@@ -1,6 +1,6 @@
 # Roadmap
 
-Dono: Gerente de Projeto. Versão 0.1, 2026-10-12. Revisão das dependências técnicas:
+Dono: Gerente de Projeto. Versão 0.2, 2026-10-12. Revisão das dependências técnicas:
 Gerente de Engenharia.
 
 Base: fases propostas pela Gerente de Engenharia em 2026-10-12 (resposta via `maestri ask`
@@ -37,26 +37,25 @@ Base: fases propostas pela Gerente de Engenharia em 2026-10-12 (resposta via `ma
 | Marco | Critério de saída | Responsável | Depende de |
 |-------|-------------------|-------------|------------|
 | M0.1 Rodada 1 consolidada | `docs/CONSOLIDATED.md` compara B, C e D com a régua da seção 7 do `docs/PRODUCT.md`, com recomendação, custo e prazo até M2.3 | Gerente de Engenharia | Benchmark, pesquisa técnica, playbook de IA e PRODUCT (BACKLOG B-01 a B-05) |
-| M0.2 Caminho e produto decididos | ADR-0009 (caminho) aceita pelo Rodolfo; decisões de produto D-P1 a D-P6 respondidas (`docs/PRODUCT.md`, seção 9); se C ou D, ADR-0010 (acesso à disassembly) decidida | Rodolfo, com pacote de decisão da Gerente de Projeto e da Gerente de Engenharia | M0.1 |
+| M0.2 Caminho e produto decididos | ADR-0009 (caminho), ADR-0015 (sem fork) e ADR-0016 (linguagem) aceitas pelo Rodolfo; ADR-0014 (o que conta como emulação) e ADR-0011 (emulador só para testes, em princípio) decididas; decisões de produto D-P1 a D-P6 respondidas (`docs/PRODUCT.md`, seção 9); se C ou D, ADR-0010 (acesso à disassembly) decidida | Rodolfo, com o pacote único da seção 6 do `docs/CONSOLIDATED.md` | M0.1 |
 
 ## Fase 1: Prova de conceito do caminho escolhido
 
 | Marco | Critério de saída | Requisitos | Depende de |
 |-------|-------------------|-----------|------------|
-| M1.1 Ferramentas aprovadas | Lista de ferramentas da fase (toolchain, emulador de referência só para testes, bibliotecas) aprovada pelo Rodolfo e registrada; checagem de propriedade intelectual antes de cada commit funcionando | REG-01, REG-03 | M0.2; ADR-0003; ADR-0011 (emulador de referência) |
+| M1.1 Ferramentas aprovadas | Lista de ferramentas da fase (toolchain, emulador de referência só para testes, bibliotecas) aprovada pelo Rodolfo e registrada; checagem de propriedade intelectual antes de cada commit funcionando | REG-01, REG-03 | M0.2; ADR-0003; ADR-0011 (emulador de referência); ADR-0016 (linguagem da engine define a toolchain) |
 | M1.2 ROM carregada e validada | ROM do usuário carregada de arquivo local, validada por hash, sem sair do navegador | JOG-01, JOG-02, REG-04 | M1.1; D-P2 (versão suportada); contratação do Engenheiro de Plataforma Web (`docs/team/roles/web-platform-engineer.md`) |
-| M1.3 Primeira imagem | Uma tela de fase desenhada a partir dos dados da ROM, na resolução original | JOG-08 | M1.2 |
-| M1.4 Entrada e áudio | Teclado e controle movem o personagem; música e efeitos tocam | JOG-05, JOG-06 | M1.3; D-P3 (controle de referência) |
+| M1.3 Primeira imagem | Uma tela de fase desenhada a partir dos dados da ROM, na resolução original | JOG-08 | M1.2; nos caminhos C e D, ADR-0010 (a primeira imagem lê a ROM pelos endereços e formatos documentados na disassembly) |
+| M1.4 Entrada e áudio | Teclado e controle movem o personagem; música e efeitos tocam | JOG-05, JOG-06 | M1.3; D-P3 (controle de referência); ADR-0014 (o que conta como emulação no áudio: sintetizador e driver original) |
 | M1.5 60 fps medidos | Taxa de quadros medida na máquina de referência, no Chrome estável | JOG-04, JOG-11 | M1.4; D-P3 (máquina de referência) |
-| M1.6 Harness mínimo | Replay de entradas e comparação de quadros contra o emulador de referência, rodando em um trecho curto; mudança injetada de propósito é detectada | JOG-09 (base), EXT-07 (base) | M1.1; contratação do Engenheiro de Verificacao (`docs/team/roles/verification-engineer.md`) |
-| M1.7 Esqueleto de extensibilidade | Repositório separado em núcleo, plataforma web, leitura do conteúdo original e conteúdo novo; teste de dependências bloqueia o núcleo de importar conteúdo; linter ativo; ADR de arquitetura do repositório aceita; nenhum emulador no build | EXT-01, EXT-02 (linter), REG-06 | M1.1; ADR de arquitetura (Gerente de Engenharia) |
+| M1.6 Harness mínimo | Replay de entradas e comparação de quadros contra o emulador de referência, rodando em um trecho curto; mudança injetada de propósito é detectada | JOG-09 (base), EXT-07 (base) | M1.1; contratação do Engenheiro de Verificacao (`docs/team/roles/verification-engineer.md`); no caminho C, ADR-0010 e o mapa entre o estado da nossa engine e a RAM original (feito pelo Analista de Disassembly) |
+| M1.7 Esqueleto de extensibilidade | Repositório separado em núcleo, plataforma web, leitura do conteúdo original e conteúdo novo; teste de dependências bloqueia o núcleo de importar conteúdo; linter ativo; ADR de arquitetura do repositório aceita; nenhum emulador no build | EXT-01, EXT-02 (linter), REG-06 | M1.1; ADR de arquitetura (Gerente de Engenharia); ADR-0014 (régua da conferência da REG-06); ADR-0016 (linguagem da engine) |
 
 **Saída da fase 1:** M1.1 a M1.7 cumpridos e demonstrados ao Rodolfo no Chrome.
 
 ## Fase 2: Fatia vertical (Angel Island Zone)
 
-Que Angel Island é a primeira zona está a confirmar em `docs/research/sonic3-internals.md`
-(pergunta aberta no `docs/PRODUCT.md`, seção 10).
+Angel Island é a primeira das seis zonas (`docs/research/sonic3-internals.md:1039-1042`).
 
 | Marco | Critério de saída | Requisitos | Depende de |
 |-------|-------------------|-----------|------------|
@@ -88,16 +87,20 @@ o ponto de reavaliar o caminho se algum critério ficar inviável.
 |---------|-------------|----------|------------------------|
 | ADR-0009 caminho técnico (B, C ou D) | Rodolfo | Fase 1 inteira | em aberto |
 | D-P1 a D-P6 (`docs/PRODUCT.md`, seção 9) | Rodolfo | M1.2, M1.4, M1.5, M2.1, M3.3, fase 4 | em aberto |
-| ADR-0010 acesso à disassembly (só C ou D) | Rodolfo | M2.1 nos caminhos C e D | em aberto |
+| ADR-0010 acesso à disassembly (só C ou D) | Rodolfo | M1.3 nos caminhos C e D; M1.6 no caminho C; M2.1 | em aberto |
 | ADR-0011 emulador como ferramenta de referência para testes, nunca como solução | Rodolfo (aprova a instalação) | M1.1, M1.6 | em aberto |
 | ADR-0012 caminho D: onde o código decompilado é gerado e o que vai para o repositório (só D) | Rodolfo, com recomendação da Gerente de Engenharia | Fase 1 no caminho D | em aberto |
 | ADR de arquitetura do repositório | Gerente de Engenharia | M1.7 | a abrir na fase 1 |
 | ADR-0013 caminho A descartado: o projeto não é um emulador | Rodolfo | (restrição permanente, REG-06) | aceita |
+| ADR-0014 o que conta como emulação na REG-06 (sintetizador de som, renderizador, driver original) | Rodolfo | M1.4, M1.7 | em aberto, com recomendação |
+| ADR-0015 nenhum fork: código próprio do zero, com cinco referências de inspiração | Rodolfo (junto com a ADR-0009) | Fase 1 inteira | proposta |
+| ADR-0016 linguagem da engine (recomendação: TypeScript) | Rodolfo (junto com a ADR-0009) | M1.1, M1.7 | proposta |
 
-Fonte da numeração das ADRs: índice de `docs/DECISIONS.md:12-24` (lido em 2026-10-12).
+Fonte da numeração das ADRs: índice de `docs/DECISIONS.md:12-27` (lido em 2026-10-12). Dependências de M1.1, M1.3, M1.4, M1.6 e M1.7 ajustadas pela revisão técnica da Gerente de Engenharia (2026-10-12, via `maestri ask`).
 
 ## Histórico
 
 | Data | Versão | Mudança |
 |------|--------|---------|
 | 2026-10-12 | 0.1 | Primeira versão (Gerente de Projeto), a partir das fases da Gerente de Engenharia, sem o caminho A |
+| 2026-10-12 | 0.2 | Revisão técnica da Gerente de Engenharia: ADR-0010 destrava M1.3 (C e D) e M1.6 (C); ADR-0014 destrava M1.4 e M1.7; ADR-0016 destrava M1.1 e M1.7; ADR-0015 entra nas dependências |

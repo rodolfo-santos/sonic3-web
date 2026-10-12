@@ -1,6 +1,6 @@
 # Backlog
 
-Dono: Gerente de Projeto. Versão 0.1, 2026-10-12.
+Dono: Gerente de Projeto. Versão 0.2, 2026-10-12.
 
 Cada item tem cargo responsável, critério de aceite e dependências. Requisitos (`JOG`, `EXT`,
 `REG`) estão no `docs/PRODUCT.md`; marcos (`M`) no `docs/ROADMAP.md`; decisões (`ADR`) no
@@ -17,15 +17,15 @@ na tabela da seção 5 do `docs/reuse/CANDIDATES.md` (Analista de Repositorios O
 
 | Id | Prio | Item | Responsável | Critério de aceite | Depende de | Status em 2026-10-12 |
 |----|------|------|-------------|--------------------|-----------|----------------------|
-| B-01 | P0 | Benchmark de recriações de jogos (B, C, D) com coluna de extensibilidade | Pesquisador de Benchmark | Critério do `docs/KICKOFF.md` (20 ou mais projetos, quadro comparativo, top 5, lacunas) mais Adendo e Adendo 2: extensibilidade por projeto, emuladores só como nota de ferramenta de teste, como cada recriação chegou ao navegador e quanto de IA usou | nenhuma | em andamento: esqueleto com 18 projetos (`docs/benchmark/BENCHMARK.md:5`, `:12-29`); ainda lista emuladores com caminho A (`:19-24`) |
-| B-02 | P0 | Base técnica: hardware, internals do Sonic 3, plataforma web, glossário e extensibilidade | Pesquisador Tecnico Mega Drive | Critério do `docs/KICKOFF.md` (fonte primária por seção, perguntas em aberto) mais `docs/research/extensibility.md` e respostas às perguntas da seção 10 do `docs/PRODUCT.md` | nenhuma | não iniciado no disco: `docs/research/` vazio |
-| B-03 | P0 | Playbook de IA focado em decompilação e reimplementação | Especialista em IA | Critério do `docs/KICKOFF.md` e Adendo 2 (sem caminho A) | nenhuma | não iniciado no disco: `docs/ai/` vazio, embora os papéis já citem `docs/ai/AI_PLAYBOOK.md` (ex.: `docs/team/roles/verification-engineer.md`) |
-| B-04 | P1 | Atualizar ROSTER e papéis: tirar caminho A e a conta com limite de 8 | Especialista em IA | Nenhuma menção a caminho A como solução nem ao limite de 8 como regra vigente (ADR-0005, ADR-0013) | nenhuma | feito: `docs/team/ROSTER.md:23` registra o fim do limite de 8 e `:41` o caminho A descartado (ADR-0013); arquivos de papéis não reconferidos |
-| B-05 | P0 | Requisitos e critérios de aceite dos dois objetivos | Gerente de Projeto | `docs/PRODUCT.md` com requisitos O/D/F verificáveis e régua para B, C e D; revisado pela Gerente de Engenharia; aprovado pelo Rodolfo | nenhuma | feito (v0.2), aguardando revisão e aprovação |
-| B-06 | P0 | Sumário executivo comparando B, C e D | Gerente de Engenharia | `docs/CONSOLIDATED.md` pontua B, C e D com a régua da seção 7 do `docs/PRODUCT.md`, com recomendação, custo e prazo até M2.3 | B-01, B-02, B-03, B-05 | não iniciado: arquivo ainda não existe |
-| B-07 | P0 | Pacote de decisão para o Rodolfo | Gerente de Projeto, com a Gerente de Engenharia | Uma página por pergunta (ADR-0009 caminho; D-P2 primeiro, depois D-P1 e D-P3 a D-P6; ADR-0010, ADR-0011 e ADR-0012 quando se aplicarem) com opções, prós e contras nos dois objetivos, recomendação e evidências; enviado via `maestri ask "Engenharia reversa"` | B-06 | não iniciado |
-| B-08 | P1 | Revisão das dependências técnicas do roadmap | Gerente de Engenharia | Comentários incorporados ao `docs/ROADMAP.md` | B-05 | não iniciado (combinado em 2026-10-12) |
-| B-09 | P1 | Commit local da Rodada 1 | Gerente de Engenharia | Commit sem nenhum arquivo da Sega (REG-01) | B-01 a B-08 | não iniciado (repositório sem commits) |
+| B-01 | P0 | Benchmark de recriações de jogos (B, C, D) com coluna de extensibilidade | Pesquisador de Benchmark | Critério do `docs/KICKOFF.md` (20 ou mais projetos, quadro comparativo, top 5, lacunas) mais Adendo e Adendo 2: extensibilidade por projeto, emuladores só como nota de ferramenta de teste, como cada recriação chegou ao navegador e quanto de IA usou | nenhuma | feito: aprovado pela Gerente de Engenharia, 38 projetos (`docs/CONSOLIDATED.md:197-206`) |
+| B-02 | P0 | Base técnica: hardware, internals do Sonic 3, plataforma web, glossário e extensibilidade | Pesquisador Tecnico Mega Drive | Critério do `docs/KICKOFF.md` (fonte primária por seção, perguntas em aberto) mais `docs/research/extensibility.md` e respostas às perguntas da seção 10 do `docs/PRODUCT.md` | nenhuma | feito: aprovado, cinco documentos em `docs/research/` (`docs/CONSOLIDATED.md:197-206`) |
+| B-03 | P0 | Playbook de IA focado em decompilação e reimplementação | Especialista em IA | Critério do `docs/KICKOFF.md` e Adendo 2 (sem caminho A) | nenhuma | feito: aprovado, `docs/ai/AI_PLAYBOOK.md` (`docs/CONSOLIDATED.md:197-206`) |
+| B-04 | P1 | Atualizar ROSTER e papéis: tirar caminho A e a conta com limite de 8 | Especialista em IA | Nenhuma menção a caminho A como solução nem ao limite de 8 como regra vigente (ADR-0005, ADR-0013) | nenhuma | feito: `docs/team/ROSTER.md:23` registra o fim do limite de 8 e `:41` o caminho A descartado (ADR-0013) |
+| B-05 | P0 | Requisitos e critérios de aceite dos dois objetivos | Gerente de Projeto | `docs/PRODUCT.md` com requisitos O/D/F verificáveis e régua para B, C e D; revisado pela Gerente de Engenharia; aprovado pelo Rodolfo | nenhuma | feito (v0.4); régua usada no `docs/CONSOLIDATED.md`; aguarda aprovação do Rodolfo |
+| B-06 | P0 | Sumário executivo comparando B, C e D | Gerente de Engenharia | `docs/CONSOLIDATED.md` pontua B, C e D com a régua da seção 7 do `docs/PRODUCT.md`, com recomendação, custo e prazo até M2.3 | B-01, B-02, B-03, B-05 | feito: recomendação C, do zero, TypeScript (`docs/CONSOLIDATED.md:8-24`) |
+| B-07 | P0 | Pacote de decisão para o Rodolfo | Gerente de Projeto, com a Gerente de Engenharia | Uma página por pergunta (ADR-0009 caminho; D-P2 primeiro, depois D-P1 e D-P3 a D-P6; ADR-0010, ADR-0011 e ADR-0012 quando se aplicarem) com opções, prós e contras nos dois objetivos, recomendação e evidências; enviado via `maestri ask "Engenharia reversa"` | B-06 | feito como pacote único na seção 6 do `docs/CONSOLIDATED.md` (decisões de produto entram como item 7); aguarda envio ao Rodolfo e resposta |
+| B-08 | P1 | Revisão das dependências técnicas do roadmap | Gerente de Engenharia | Comentários incorporados ao `docs/ROADMAP.md` | B-05 | feito: três ajustes da Gerente de Engenharia incorporados no `docs/ROADMAP.md` v0.2 |
+| B-09 | P1 | Commit local da Rodada 1 | Gerente de Engenharia | Commit sem nenhum arquivo da Sega (REG-01) | B-01 a B-08 | não iniciado |
 
 ## Próximo: fase 1 (depois do M0.2)
 
@@ -66,3 +66,4 @@ na tabela da seção 5 do `docs/reuse/CANDIDATES.md` (Analista de Repositorios O
 | Data | Versão | Mudança |
 |------|--------|---------|
 | 2026-10-12 | 0.1 | Primeira versão (Gerente de Projeto) |
+| 2026-10-12 | 0.2 | Status da fase 0 atualizado (entregas aprovadas, consolidado pronto); referência ao `docs/reuse/CANDIDATES.md` |

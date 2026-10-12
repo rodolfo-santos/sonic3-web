@@ -1,6 +1,6 @@
 # Produto: Sonic 3 no navegador
 
-Dono: Gerente de Projeto. Versão 0.3 (rascunho para revisão), 2026-10-12.
+Dono: Gerente de Projeto. Versão 0.4 (rascunho para revisão), 2026-10-12.
 Revisores: Gerente de Engenharia (usa este documento como régua no `docs/CONSOLIDATED.md`)
 e Rodolfo (aprova).
 
@@ -75,7 +75,7 @@ abaixo precisam passar. Nos marcos anteriores vale o escopo de conteúdo do JOG-
 | JOG-07 | O | Salvar o progresso do jogo entre sessões | O jogo original grava o progresso em "one of six save slots" ([Wikipedia](https://en.wikipedia.org/wiki/Sonic_the_Hedgehog_3), acesso 2026-10-12) [terceiros]. Teste: avançar de fase, fechar a aba, reabrir: o espaço de save mostra a fase e o personagem corretos | M3.1 | `docs/BRIEF.md:8` |
 | JOG-08 | O | Imagem nítida na resolução original, com tela cheia | Saída de 320 x 224 pixels, a resolução NTSC do Mega Drive ("up to 320 x 224 pixels in NTSC", [Copetti](https://classic.copetti.org/writings/consoles/mega-drive-genesis/), acesso 2026-10-12) [terceiros], ampliada por fator inteiro sem borrão. Tela cheia por botão ou tecla. Captura de tela conferida contra a do emulador de referência | M1.3 | `docs/BRIEF.md:8` |
 | JOG-09 | O | Comportamento igual ao do original | Harness de verificação (papel proposto em `docs/team/roles/verification-engineer.md`): replay de entradas gravado no emulador de referência (ADR-0011) roda no produto e o estado de jogo (posição, velocidade, anéis, pontuação, tempo, vidas) fica igual quadro a quadro até o fim do replay. Quadros de vídeo idênticos ou dentro da tolerância registrada pela Gerente de Engenharia. Um replay por ato entregue | M1.6 (harness), M2.2 (paridade da primeira zona), M3.1 (todas) | `docs/BRIEF.md:18` (testes que protegem o comportamento original) |
-| JOG-10 | O | Escopo de conteúdo do jogo original, por marco | M2.1: Angel Island Zone ato 1 com Sonic. M2.2: Angel Island Zone completa (atos 1 e 2, com chefe). M3.1: as seis zonas com dois atos cada ("six zones, each divided into two acts", [Wikipedia](https://en.wikipedia.org/wiki/Sonic_the_Hedgehog_3), acesso 2026-10-12) [terceiros], chefes, special stages e bonus stages, com Sonic, Tails e Sonic e Tails juntos (mesma fonte). Que Angel Island é a primeira zona está a confirmar em `docs/research/sonic3-internals.md` | M2.1, M2.2, M3.1 | `docs/BRIEF.md:8`; decisão D-P1 |
+| JOG-10 | O | Escopo de conteúdo do jogo original, por marco | M2.1: Angel Island Zone ato 1 com Sonic. M2.2: Angel Island Zone completa (atos 1 e 2, com chefe). M3.1: as seis zonas com dois atos cada ("six zones, each divided into two acts", [Wikipedia](https://en.wikipedia.org/wiki/Sonic_the_Hedgehog_3), acesso 2026-10-12) [terceiros], chefes, special stages e bonus stages, com Sonic, Tails e Sonic e Tails juntos (mesma fonte). Angel Island é a primeira das seis zonas, confirmado em `docs/research/sonic3-internals.md:1039-1042` | M2.1, M2.2, M3.1 | `docs/BRIEF.md:8`; decisão D-P1 |
 | JOG-11 | O | Navegador alvo: Chrome estável em computador | Suíte de aceite roda na versão estável do Chrome vigente no dia do teste, registrada no relatório, no sistema operacional da máquina de referência (D-P3) | M1.5 | `docs/BRIEF.md:8` |
 | JOG-12 | D | Do clique ao jogo em poucos passos | Da página aberta ao jogo: no máximo 3 ações (abrir, escolher ROM, Start) e carga em até 5 s na máquina de referência (limiar proposto) | M2.2 | [dedução] |
 | JOG-13 | D | Reconfigurar controles | Tela de configuração de teclado e controle, com a escolha guardada no navegador | M3.1 | [dedução] |
@@ -218,13 +218,13 @@ Rodolfo tem decide o que dá para suportar e quais referências servem para comp
 
 ## 10. Perguntas abertas para a pesquisa
 
-| Pergunta | Para quem | Afeta |
-|----------|-----------|-------|
-| Lista e ordem das zonas do Sonic 3; Angel Island é a primeira? | Pesquisador Tecnico Mega Drive | JOG-10 |
-| Que versões e revisões da ROM existem e como identificá-las por hash | Pesquisador Tecnico Mega Drive | JOG-02, D-P2 |
-| A ROM combinada Sonic 3 & Knuckles contém as zonas do Sonic 3 e dá para jogar só o Sonic 3 a partir dela? Quais são as formas legais de obter cada tipo de ROM hoje? | Pesquisador Tecnico Mega Drive (com o Pesquisador de Benchmark para as formas de obter) | D-P1, D-P2, JOG-02 |
-| Como o cartucho grava o save (tipo de memória) e como isso vira save no navegador | Pesquisador Tecnico Mega Drive | JOG-07 |
-| Que projetos do benchmark já têm fase, personagem ou objeto como dado ou módulo, e em que formato | Pesquisador de Benchmark | EXT-03 a EXT-08, régua da seção 7 |
+| Pergunta | Para quem | Afeta | Situação em 2026-10-12 |
+|----------|-----------|-------|------------------------|
+| Lista e ordem das zonas do Sonic 3; Angel Island é a primeira? | Pesquisador Tecnico Mega Drive | JOG-10 | respondida: Angel Island, Hydrocity, Marble Garden, Carnival Night, Ice Cap e Launch Base, dois atos cada (`docs/research/sonic3-internals.md:1039-1042`, fonte Sonic Retro arquivada) [fonte antiga] |
+| Que versões e revisões da ROM existem e como identificá-las por hash | Pesquisador Tecnico Mega Drive | JOG-02, D-P2 | respondida: três dumps comerciais do Sonic 3 (EUA, Japão, Europa), 2 MB cada, com SHA-1 públicos, e um do Sonic & Knuckles (`docs/research/sonic3-internals.md:250-300`) |
+| A ROM combinada Sonic 3 & Knuckles contém as zonas do Sonic 3 e dá para jogar só o Sonic 3 a partir dela? Quais são as formas legais de obter cada tipo de ROM hoje? | Pesquisador Tecnico Mega Drive (com o Pesquisador de Benchmark para as formas de obter) | D-P1, D-P2, JOG-02 | em aberto: a pesquisa registra como pergunta se a montagem combinada bate com alguma imagem oficial (`docs/research/sonic3-internals.md:239`) |
+| Como o cartucho grava o save (tipo de memória) e como isso vira save no navegador | Pesquisador Tecnico Mega Drive | JOG-07 | respondida: FRAM no cartucho, 6 espaços no Sonic 3 e 8 no combinado, com checksum e cópia de segurança (`docs/research/sonic3-internals.md:27`, seção 8) |
+| Que projetos do benchmark já têm fase, personagem ou objeto como dado ou módulo, e em que formato | Pesquisador de Benchmark | EXT-03 a EXT-08, régua da seção 7 | respondida: tabela requisito por referência na seção 5 do `docs/reuse/CANDIDATES.md` |
 
 ---
 
@@ -250,3 +250,4 @@ Rodolfo tem decide o que dá para suportar e quais referências servem para comp
 | 2026-10-12 | 0.1 | Primeira versão (Gerente de Projeto) |
 | 2026-10-12 | 0.2 | Adendo 2: caminho A descartado; produto não é emulador (REG-06); régua compara só B, C e D; citações do BRIEF atualizadas para a numeração nova |
 | 2026-10-12 | 0.3 | D-P2 reformulada e colocada antes da D-P1 (qual ROM o Rodolfo tem: Sonic 3 sozinho ou combinada), com evidência do Sonic 3 A.I.R.; nova pergunta aberta sobre a ROM combinada; sugestão do Analista de Repositorios Open Source |
+| 2026-10-12 | 0.4 | Perguntas abertas da seção 10 marcadas como respondidas pela pesquisa técnica e pelo levantamento de repositórios (fica em aberto só a ROM combinada); JOG-10 confirma Angel Island como primeira zona. Requisitos e pesos da régua não mudaram desde a v0.2 usada no `docs/CONSOLIDATED.md` |
