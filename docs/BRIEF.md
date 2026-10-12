@@ -31,7 +31,7 @@ continua vindo da ROM do usuário, em tempo de execução (regra 1).
 para decidir, com evidência, qual caminho técnico seguir. Ninguém escreve código do
 jogo nesta fase.
 
-## Caminhos candidatos (B, C ou D; ainda não escolhido)
+## Caminhos candidatos (decidido em 2026-10-12: C)
 
 | Id | Caminho | Ideia |
 |----|---------|-------|
@@ -47,6 +47,25 @@ Cada recomendação de D precisa explicitar isso.
 
 A escolha entre B, C e D é do Rodolfo, com base no benchmark e na pesquisa técnica.
 
+## Decisões do Rodolfo (pacote da Rodada 1, 2026-10-12)
+
+| # | Decisão | Escolha |
+|---|---------|---------|
+| 1 | Caminho | **C: reimplementação própria, do zero, sem fork** (ADR-0009, ADR-0015) |
+| 1b | Linguagem | **TypeScript puro**; física em ponto fixo; WebAssembly só se a medição pedir (ADR-0016) |
+| 2 | Fork do Sonic 3 A.I.R. | Fora (decorre da escolha de C) |
+| 3 | Leitura da disassembly | **Pode clonar localmente**, com sala limpa (ver regra 1, exceção) (ADR-0010) |
+| 4 | O que é emulação proibida | Só rodar o driver de som original (Z80) emulado; sintetizador e renderizador próprios são permitidos (ADR-0014) |
+| 5 | Emulador para testes | Sim, só como ferramenta de teste, com versão, origem e hash aprovados pelo Rodolfo antes de instalar (ADR-0011) |
+| 6 | Paralelismo e gasto | **Até 6 agentes rodando em paralelo**, sem contar o maestro. Os agentes usam a assinatura Claude Team, não API paga, então este teto substitui o "teto de gasto com API" (item 8 do pacote) |
+| D-P1 | Jogo-alvo | Sonic 3 primeiro; combinação com Sonic & Knuckles como marco opcional |
+| D-P2 | ROM | Rodolfo indicou a combinada Sonic 3 & Knuckles, mas **ainda não tem uma cópia**. Sem ROM, o que depende dela fica bloqueado; o time não baixa ROM |
+| D-P3 | Ambiente de referência | Este Mac (macOS) com Chrome, jogando por **teclado** |
+| D-P4 | Primeira entrega | Angel Island ato 1, som desejável (M2.1); zona completa com som no M2.2 |
+| D-P5 | Publicação | Só local até a fase 4 |
+| D-P6 | Criação de conteúdo | Arquivos de texto com guia; editor visual no futuro |
+| 9 | Arte e música por IA | Decidir depois (até o M2.3) |
+
 ## Regras inegociáveis
 
 1. **Propriedade intelectual.** Nunca baixar, commitar, hospedar ou distribuir ROM,
@@ -58,6 +77,13 @@ A escolha entre B, C e D é do Rodolfo, com base no benchmark e na pesquisa téc
    [TheGamer](https://www.thegamer.com/ai-vibecoded-decompilations-takedown-fallout-mw2-dmca/)),
    e a comunidade recomenda publicar só código, exigir a cópia do próprio usuário e
    não comercializar ([AI Signal](https://aisignal.day/en/ai-game-decompile-howto-2026/)).
+   **Exceção (Rodolfo, 2026-10-12, ADR-0010):** a disassembly (ex.: skdisasm) e scripts
+   derivados podem ser **clonados localmente para leitura**, só dentro de
+   `/Users/rodolfo/sonic3-web/.scratch/` (ignorado pelo git), nunca commitados, nunca
+   executados (a skdisasm traz arquivos `.exe`) e sempre com **sala limpa**: o que se
+   aprende vira especificação em pt-BR antes de virar código nosso. Baixar ROM continua
+   proibido para o time. Pesquisa sobre como o Rodolfo pode obter a ROM considera só vias legais
+   (compra, cópia de salvaguarda do próprio cartucho); nunca indicar ou visitar fontes piratas.
 2. **Evidência.** Todo fato registrado precisa de link (ou arquivo/linha) e data de
    acesso. Separe "a fonte diz" de "eu deduzi". Fonte com mais de 12 meses ou de
    terceiros deve ser sinalizada.

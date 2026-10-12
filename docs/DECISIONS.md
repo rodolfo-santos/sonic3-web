@@ -3,7 +3,10 @@
 Dono: Gerente de Engenharia. Criado em 2026-10-12. Formato: contexto, opções, decisão, consequências, evidências.
 
 Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda alguém decidir),
-**proposta** (Gerente de Engenharia recomenda, falta aprovação), **substituída** (aponta a decisão nova).
+**proposta** (Gerente de Engenharia recomenda, falta aprovação), **substituída** (aponta a decisão nova),
+**encerrada** (cumpriu o papel e não rege mais nada), **não se aplica** (dependia de uma opção que não foi escolhida).
+
+Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou o marco M0.2.
 
 ## Índice
 
@@ -13,18 +16,20 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
 | ADR-0002 | Padrão de evidência dos documentos | aceita | Rodolfo (BRIEF) + Gerente de Engenharia (convenção) |
 | ADR-0003 | Nada é instalado nem executado sem aprovação | aceita | Rodolfo (BRIEF) |
 | ADR-0004 | Crescimento do time: limite de 8 agentes e contratação por gatilho | substituída pela ADR-0005 | Rodolfo (ROSTER) |
-| ADR-0005 | Gerente de Engenharia contrata sem limite de agentes e sem pedir aprovação | aceita | Rodolfo (ROSTER) |
+| ADR-0005 | Gerente de Engenharia contrata sem pedir aprovação | aceita; o "sem limite de agentes" foi substituído pela ADR-0017 | Rodolfo (ROSTER) |
 | ADR-0006 | Objetivo duplo: rodar no Chrome e ter repositório extensível | aceita | Rodolfo (BRIEF) |
 | ADR-0007 | Divisão de documentos entre Gerente de Projeto e Gerente de Engenharia | aceita | Rodolfo (BRIEF, KICKOFF) |
-| ADR-0008 | Nenhuma contratação na fase 0 | aceita | Gerente de Engenharia |
-| ADR-0009 | Caminho técnico (B, C ou D) | em aberto | Rodolfo |
-| ADR-0010 | Como o time lê material derivado do código da Sega: disassembly, scripts e decompilações (só se C ou D) | em aberto, com recomendação | Rodolfo |
-| ADR-0011 | Emulador como ferramenta de referência para testes (nunca como solução) | em aberto, com recomendação | Rodolfo (aprova a instalação) |
-| ADR-0012 | Caminho D: onde o código decompilado é gerado e o que vai para o repositório (só se D) | em aberto | Rodolfo, com recomendação da Gerente de Engenharia |
+| ADR-0008 | Nenhuma contratação na fase 0 | encerrada (a fase 0 terminou com a ADR-0009) | Gerente de Engenharia |
+| ADR-0009 | Caminho técnico (B, C ou D) | **aceita: C** (2026-10-12) | Rodolfo |
+| ADR-0010 | Como o time lê material derivado do código da Sega: disassembly, scripts e decompilações | **aceita: clonar localmente**, com clone parcial e sala limpa (2026-10-12) | Rodolfo |
+| ADR-0011 | Emulador como ferramenta de referência para testes (nunca como solução) | **aceita** (2026-10-12) | Rodolfo (aprova a instalação) |
+| ADR-0012 | Caminho D: onde o código decompilado é gerado e o que vai para o repositório (só se D) | não se aplica (caminho C, ADR-0009) | Rodolfo |
 | ADR-0013 | Caminho A descartado: o projeto não é um emulador | aceita | Rodolfo |
-| ADR-0014 | O que conta como "emulação" na REG-06: síntese de som, modelo de vídeo e driver original | em aberto, com recomendação | Rodolfo |
-| ADR-0015 | Nenhum fork: código próprio do zero, com cinco referências de inspiração e regras de estudo | proposta | Rodolfo (junto com a ADR-0009) |
-| ADR-0016 | Linguagem da engine: TypeScript, C ou C++ para WebAssembly, ou Rust para WebAssembly | proposta | Rodolfo (junto com a ADR-0009) |
+| ADR-0014 | O que conta como "emulação" na REG-06: síntese de som, modelo de vídeo e driver original | **aceita: opção 2** (2026-10-12) | Rodolfo |
+| ADR-0015 | Nenhum fork: código próprio do zero, com cinco referências de inspiração e regras de estudo | **aceita** (2026-10-12) | Rodolfo |
+| ADR-0016 | Linguagem da engine | **aceita: TypeScript puro** (2026-10-12) | Rodolfo |
+| ADR-0017 | Teto de 6 agentes rodando em paralelo | aceita (2026-10-12) | Rodolfo |
+| ADR-0018 | Fase 1 sem ROM: o que anda, o que espera e gatilhos ajustados | aceita (2026-10-12) | Gerente de Engenharia, com a Gerente de Projeto |
 
 ---
 
@@ -42,7 +47,9 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   e de extrair o que precisa da ROM em tempo de execução, no navegador do usuário. Testes
   automatizados não podem depender de uma ROM versionada no repositório. Documentos citam
   a disassembly por arquivo e linha, sem colar trechos de código.
-- **Evidências:** `docs/BRIEF.md:52-60` (regra 1, com links para Kotaku, TheGamer e AI Signal).
+- **Evidências:** `docs/BRIEF.md:71-79` (regra 1, com links para Kotaku, TheGamer e AI Signal).
+  A exceção de leitura da disassembly (`docs/BRIEF.md:80-85`) não muda esta decisão: nada
+  derivado da Sega entra no repositório (ver ADR-0010).
 
 ## ADR-0002: padrão de evidência dos documentos
 
@@ -56,7 +63,7 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   não sustenta.
 - **Consequências:** documentos ficam mais longos, mas cada afirmação pode ser conferida.
   Resultado das auditorias fica registrado no `docs/CONSOLIDATED.md` da rodada.
-- **Evidências:** `docs/BRIEF.md:61-63` (regra 2). Convenção definida pela Gerente de Engenharia no pedido
+- **Evidências:** `docs/BRIEF.md:86-88` (regra 2). Convenção definida pela Gerente de Engenharia no pedido
   da Rodada 1 a Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive e Especialista em IA (2026-10-12).
 
 ## ADR-0003: nada é instalado nem executado sem aprovação
@@ -70,7 +77,7 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
 - **Consequências:** nenhuma medição de desempenho própria nesta fase; números de desempenho
   vêm de fontes publicadas. Provas de conceito (fase 1) vão precisar de aprovação explícita
   da lista de ferramentas.
-- **Evidências:** `docs/BRIEF.md:64-67` (regra 3, com o exemplo do iw4L).
+- **Evidências:** `docs/BRIEF.md:89-92` (regra 3, com o exemplo do iw4L).
 
 ## ADR-0004: crescimento do time
 
@@ -86,7 +93,8 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
 
 ## ADR-0005: Gerente de Engenharia contrata sem limite de agentes
 
-- **Status:** aceita (2026-10-12). Substitui a ADR-0004.
+- **Status:** aceita (2026-10-12). Substitui a ADR-0004. A autonomia de contratação continua;
+  o "sem limite de quantidade" foi substituído pelo teto de 6 agentes da ADR-0017 (2026-10-12).
 - **Contexto:** o limite de 8 agentes (ADR-0004) obrigaria a pedir aprovação ao Rodolfo para
   os caminhos C e D, que precisam de 9 a 10 agentes pela conta do ROSTER. O Rodolfo decidiu
   dar autonomia de contratação à Gerente de Engenharia.
@@ -101,7 +109,7 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   necessidade e ociosidade. O custo em tokens cresce com o tamanho do time, então cada
   contratação continua presa a um gatilho objetivo [dedução].
 - **Evidências:** `docs/team/ROSTER.md:20-24` (autonomia de contratação, decisão do Rodolfo);
-  `docs/BRIEF.md:98` (só a Gerente de Engenharia e o maestro contratam); `docs/KICKOFF.md:70-90`
+  `docs/BRIEF.md:123` (só a Gerente de Engenharia e o maestro contratam); `docs/KICKOFF.md:70-90`
   (Adendo). Modo maestro ativo no terminal da Gerente de Engenharia conferido com
   `maestri list` (campo `maestro: true`) em 2026-10-12.
 
@@ -119,7 +127,8 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   para cobrir extensibilidade (coluna nova no benchmark, `docs/research/extensibility.md`,
   papéis de ferramentas de conteúdo). A dúvida sobre se a emulação atenderia o objetivo 2 foi
   encerrada pela ADR-0013 (caminho A descartado).
-- **Evidências:** `docs/BRIEF.md:6-23` (objetivo e requisitos); `docs/KICKOFF.md:70-90` (Adendo).
+- **Evidências:** `docs/BRIEF.md:6-18` (objetivo e requisitos); Adendo da Rodada 1 (KICKOFF da
+  Rodada 1, no commit `e223d1b`, `docs/KICKOFF.md:70-90`).
 
 ## ADR-0007: divisão de documentos entre Gerente de Projeto e Gerente de Engenharia
 
@@ -139,7 +148,9 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
 
 ## ADR-0008: nenhuma contratação na fase 0
 
-- **Status:** aceita (2026-10-12). Revisar assim que a ADR-0009 for decidida.
+- **Status:** encerrada (2026-10-12). Valeu durante a fase 0, que terminou com a decisão da
+  ADR-0009. As contratações da fase 1 seguem a ADR-0017 (teto) e a ADR-0018 (gatilhos sem ROM),
+  com o plano no `docs/KICKOFF.md` da Rodada 2.
 - **Contexto:** com a ADR-0005, a Gerente de Engenharia pode contratar a qualquer momento. O
   Rodolfo pediu que ela decida se já vale contratar alguém nesta fase.
 - **Opções:** (1) contratar já os papéis que servem para qualquer caminho (verificação,
@@ -162,7 +173,8 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
 
 ## ADR-0009: caminho técnico (A, B, C ou D)
 
-- **Status:** em aberto. Quem decide: Rodolfo.
+- **Status:** aceita (decisão do Rodolfo, 2026-10-12): **caminho C, reimplementação própria, do
+  zero, sem fork** (`docs/BRIEF.md:54`).
 - **Contexto:** os caminhos candidatos estão no BRIEF. A escolha precisa dizer como cada
   caminho atende aos dois objetivos (ADR-0006) e respeitar a ADR-0001. O caminho A (emulação)
   foi descartado pelo Rodolfo (ADR-0013).
@@ -170,25 +182,30 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   guiada pela disassembly), D (decompilação do 68000 para C legível, compilado para
   WebAssembly). No D, recompilação estática que mantém o hardware do Mega Drive emulado por
   baixo só é aceitável se a camada de hardware também for reescrita como código próprio.
-- **Decisão:** pendente. Recomendação da Gerente de Engenharia: **caminho C**, escrito do zero
-  (ADR-0015). Comparação com a régua do `docs/PRODUCT.md` (seção 7) em `docs/CONSOLIDATED.md`:
-  C é o único caminho sem nota 0 em requisito obrigatório; B (fork do Sonic 3 A.I.R., o único
-  candidato real) tem nota 0 em REG-01 e EXT-08; D tem nota 0 em REG-01 enquanto a regra 1
-  proibir código derivado no repositório, e sem esse código no repositório perde o objetivo 2.
-- **Consequências:** destrava a ADR-0008 (contratações), a ADR-0010 e a ADR-0012 (que só valem
-  para C e D) e os critérios de saída da fase 1 no ROADMAP.
-- **Evidências:** `docs/BRIEF.md:34-47` (tabela "Caminhos candidatos" e a ressalva do caminho D);
-  `docs/KICKOFF.md` (Rodada 1 e Adendo 2).
+- **Decisão:** caminho C, como recomendado pela Gerente de Engenharia, escrito do zero
+  (ADR-0015). Base da recomendação, pela régua do `docs/PRODUCT.md` (seção 7) em
+  `docs/CONSOLIDATED.md`: C é o único caminho sem nota 0 em requisito obrigatório; B (fork do
+  Sonic 3 A.I.R., o único candidato real) tem nota 0 em REG-01 e EXT-08; D tem nota 0 em REG-01
+  enquanto a regra 1 proibir código derivado no repositório, e sem esse código no repositório
+  perde o objetivo 2.
+- **Consequências:** encerra a ADR-0008 (contratações liberadas, dentro do teto da ADR-0017);
+  a ADR-0010 passa a valer; a ADR-0012 deixa de se aplicar. Papéis do caminho C entram na fase 1:
+  Analista de Disassembly e Desenvolvedor de Engine (`docs/team/ROSTER.md`, Papéis propostos).
+  O Engenheiro de Recompilacao (só D) sai da lista de contratações.
+- **Evidências:** `docs/BRIEF.md:34-47` (tabela "Caminhos candidatos" e a ressalva do caminho D)
+  e `:54` (decisão); KICKOFF da Rodada 1 (commit `e223d1b`, Rodada 1 e Adendo 2).
 
 ## ADR-0010: como o time lê material derivado do código da Sega (só se C ou D)
 
-- **Status:** em aberto, com recomendação. Quem decide: Rodolfo (ponto juridicamente cinzento).
+- **Status:** aceita (decisão do Rodolfo, 2026-10-12): **opção 2, clonar localmente**, dentro de
+  `/Users/rodolfo/sonic3-web/.scratch/`, com sala limpa (`docs/BRIEF.md:57` e `:80-85`). As regras
+  de aplicação (clone parcial e quem lê) são da Gerente de Engenharia e estão em "Regras de aplicação" abaixo.
 - **Contexto:** a regra 1 proíbe baixar código proprietário da Sega. Os caminhos C e D precisam
   entender o comportamento do jogo original, e as fontes para isso são derivadas desse código:
   a disassembly da comunidade (skdisasm), os scripts do Sonic 3 A.I.R. (420 arquivos presos a
   endereços da ROM), as decompilações RSDK e o código e as anotações do Sonic3AndKnucklesRecomp.
   A árvore da skdisasm versiona `Split/s3.bin` e `Split/sk.bin` com 2.097.152 bytes cada
-  [dedução: pelo tamanho e pelo nome, as ROMs], cerca de 1.300 arquivos de dados do jogo e
+  [dedução: pelo tamanho e pelo nome, as ROMs], cerca de 1.360 arquivos de dados do jogo e
   6 executáveis Windows (`split.exe`, `asw.exe` e `p2bin.exe` em duas versões, `lua.exe`)
   (conferido com `gh api repos/sonicretro/skdisasm/git/trees/73de97c?recursive=1`, só
   metadados, 2026-10-12). O README não mostra licença de software e diz "Commercial usage is
@@ -209,16 +226,50 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
      do próprio usuário em tempo de execução (fato técnico, citado por arquivo e linha), sem
      copiar tabelas para o repositório; o Revisor de Propriedade Intelectual confere.
   A opção 3 fica como complemento possível na fase 1, se o Rodolfo aprovar a instalação.
-- **Decisão:** pendente; só precisa ser tomada se a ADR-0009 escolher C ou D.
-- **Consequências:** é gatilho de contratação do Analista de Disassembly. Nos caminhos C e D,
-  bloqueia o marco M1.3 (primeira imagem a partir dos dados da ROM).
-- **Evidências:** `docs/team/roles/disassembly-analyst.md:12` e `:88-94`; `docs/BRIEF.md:52-60`;
+- **Decisão (Rodolfo):** opção 2, mas dentro do repositório, em `.scratch/` (ignorado pelo git,
+  `.gitignore:2`), em vez de fora dele: material derivado pode ser clonado para leitura, nunca
+  commitado, nunca executado, sempre com sala limpa; baixar ROM continua proibido
+  (`docs/BRIEF.md:80-85`). A recomendação da Gerente de Engenharia (opção 1) não foi seguida.
+- **Regras de aplicação (Gerente de Engenharia, 2026-10-12):**
+  1. **Clone parcial, nunca completo.** A árvore da skdisasm no commit `73de97c` (o HEAD em
+     2026-10-12, o mesmo citado em `docs/research/`) tem 2.687 arquivos, entre eles
+     `Split/s3.bin` e `Split/sk.bin` com 2.097.152 bytes cada [dedução: pelo nome e pelo tamanho,
+     que é o dos dumps de 2 MB listados em `docs/research/sonic3-internals.md`, seção 1, as ROMs],
+     6 executáveis de Windows, binários `asl` para Mac, Linux, BSD e Android, e cerca de 1.360
+     arquivos de dados do jogo (`.bin`, `.kosm`, `.nem`, `.unc`, `.kos`, `.sep`, `.eni`, `.wav`,
+     `.pcx`), ao lado de 909 arquivos `.asm` (conferido com
+     `gh api "repos/sonicretro/skdisasm/git/trees/HEAD?recursive=1"`, só metadados, 2026-10-12).
+     Um clone completo baixaria as ROMs, o que a regra 1 proíbe. Por isso o clone é feito sem
+     blobs e com checkout esparso só de texto:
+     `git clone --filter=blob:none --no-checkout https://github.com/sonicretro/skdisasm.git .scratch/clones/skdisasm`,
+     depois `git sparse-checkout set --no-cone '*.asm' '*.md' '*.txt'` e `git checkout 73de97c`
+     (o commit fica fixo; outro commit só com motivo registrado em `docs/specs/SOURCES.md`).
+     Aceite do clone: nenhum arquivo fora de `.asm`, `.md` e `.txt` fora de `.git/`, e nenhum blob
+     local de 2.097.152 bytes (`git cat-file --batch-all-objects --batch-check='%(objecttype) %(objectsize)'`).
+     Não rodar comando que baixe blobs sob demanda (ex.: `git log -p`, checkout de outra pasta).
+  2. **Mesma técnica para outros materiais derivados:** dos scripts do Sonic 3 A.I.R., só a pasta
+     de scripts; das decompilações RSDK e do S3K Recomp, só o necessário, e só se uma pergunta
+     concreta pedir.
+  3. **Quem lê:** só o Analista de Disassembly (e, para pergunta de pesquisa, o Pesquisador
+     Tecnico Mega Drive). Quem implementa (Plataforma Web, Engine, Verificacao) não lê o clone nem
+     a disassembly na web; trabalha a partir de `docs/specs/`. Cada papel recebe essa regra no
+     prompt, e o Engenheiro de Verificacao propõe no M1.1 um bloqueio automático (hook) contra
+     leitura de `.scratch/clones/` pelos implementadores.
+  4. **O que sai da leitura:** especificação em pt-BR em `docs/specs/`, citando
+     `arquivo:linha@73de97c`, sem colar código nem tabelas. Endereços e formatos documentados
+     podem ser usados para ler a ROM do usuário em tempo de execução, sem copiar tabelas de dados
+     para o repositório; a checagem de propriedade intelectual (M1.1) confere.
+- **Consequências:** gatilho de contratação do Analista de Disassembly atendido (caminho C e
+  acesso decidido). As especificações andam sem a ROM do usuário (ADR-0018). O marco M1.3 continua
+  dependendo da ROM para o aceite final.
+- **Evidências:** `docs/team/roles/disassembly-analyst.md:12` e `:88-94`; `docs/BRIEF.md:71-85`;
   `docs/benchmark/projects/tecnico-round1-additions.md` (seção 1); `docs/reuse/CANDIDATES.md`
   (seção 5, regras para estudar sem contaminar o código); `docs/ai/AI_PLAYBOOK.md` (seção 6, R1 e R2).
 
 ## ADR-0011: emulador como ferramenta de referência para testes
 
-- **Status:** em aberto, com recomendação. Quem decide: Rodolfo (aprova a instalação, pela ADR-0003).
+- **Status:** aceita (decisão do Rodolfo, 2026-10-12): emulador sim, só como ferramenta de teste,
+  com versão, origem e hash aprovados pelo Rodolfo antes de instalar (`docs/BRIEF.md:59`).
 - **Contexto:** em B, C ou D, a verificação compara o que o nosso código faz (quadros, posições,
   estado) com o jogo original rodando num emulador, a partir da ROM do usuário e de replays de
   entradas. O emulador é só ferramenta de teste na máquina de quem desenvolve: nunca é o
@@ -238,16 +289,20 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   aprovada pelo Rodolfo antes da instalação. Não usar o Sonic 3 A.I.R. como referência de
   comportamento: ele muda o jogo de propósito (tela larga, correções) e só aceita a ROM combinada
   da Steam (`docs/reuse/Eukaryot-sonic3air.md`, seções 5 e 6).
-- **Decisão:** pendente.
-- **Consequências:** é gatilho de contratação do Engenheiro de Verificacao.
-- **Evidências:** `docs/team/roles/verification-engineer.md:12`; `docs/BRIEF.md:20-25`
+- **Decisão:** como recomendado. A instalação acontece só depois que o Rodolfo aprovar a lista
+  exata. Sem ROM o emulador não tem o que rodar, então a lista é preparada na Rodada 2 e a
+  instalação espera a ROM (ADR-0018).
+- **Consequências:** gatilho de contratação do Engenheiro de Verificacao atendido (caminho
+  decidido e emulador aprovado em princípio). O emulador nunca entra no build nem em `web/`
+  (REG-06), e o Sonic 3 A.I.R. não serve como referência de comportamento.
+- **Evidências:** `docs/team/roles/verification-engineer.md:12`; `docs/BRIEF.md:20-25` e `:59`
   (emulador só como ferramenta de referência para testes); ADR-0003; `docs/ai/AI_PLAYBOOK.md`
   (seção 5.2, com os links de cada candidato).
 
 ## ADR-0012: caminho D, onde o código decompilado é gerado e o que vai para o repositório
 
-- **Status:** em aberto. Quem decide: Rodolfo (ponto juridicamente cinzento), com recomendação
-  da Gerente de Engenharia.
+- **Status:** não se aplica (2026-10-12): o Rodolfo escolheu o caminho C (ADR-0009). Mantida como
+  histórico; volta à mesa só se o caminho for reavaliado (saída da fase 2, `docs/ROADMAP.md`).
 - **Contexto:** no caminho D, o código C obtido do 68000 é derivado do código da Sega
   [dedução], e a regra 1 proíbe commitar código proprietário. No precedente Zelda64Recomp
   (recompilação, não decompilação), o repositório e as releases não contêm assets do jogo e o
@@ -264,8 +319,7 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   continuar emulado); (2) gerar num build local de quem tem a ROM, sem publicar o resultado;
   (3) versionar o C decompilado no repositório, como fazem decompilações da comunidade, o que
   hoje conflita com a ADR-0001 e exigiria decisão explícita do Rodolfo.
-- **Decisão:** pendente; só precisa ser tomada se a ADR-0009 escolher D. Com a recomendação de
-  caminho C (ADR-0009), esta decisão não se aplica. A proposta do papel de recompilação considera
+- **Decisão:** nenhuma; não se aplica, porque a ADR-0009 escolheu C. A proposta do papel de recompilação considera
   a geração a partir da ROM do usuário a opção mais segura para a ADR-0001 [dedução do autor da
   proposta].
 - **Consequências:** é gatilho de contratação do Engenheiro de Recompilacao.
@@ -292,7 +346,9 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
 
 ## ADR-0014: o que conta como "emulação" na REG-06
 
-- **Status:** em aberto, com recomendação. Quem decide: Rodolfo.
+- **Status:** aceita (decisão do Rodolfo, 2026-10-12): **opção 2**. Proibido só rodar o driver
+  de som original (Z80) emulado; sintetizador e renderizador próprios são permitidos
+  (`docs/BRIEF.md:58`).
 - **Contexto:** a ADR-0013 proíbe emulador como produto. Três peças de baixo nível ficaram na
   fronteira e foram levantadas pelo time na Rodada 1: (a) um sintetizador do chip de som FM
   (YM2612) e do PSG, escrito por nós ou vindo de uma biblioteca (ex.: ymfm, citada no playbook);
@@ -313,6 +369,9 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   - (b) Renderizador permitido quando trabalha com estruturas do nosso motor (camadas, sprites,
     paletas, rolagem); proibido emular registradores, VRAM ou DMA do VDP.
   - (c) Proibido: driver original em Z80 emulado é emulação de hardware rodando código da Sega.
+- **Decisão:** opção 2. Os limites de (a) e (b) acima vieram no pacote junto com a recomendação e
+  passam a valer como regra técnica de revisão de arquitetura. Se o Rodolfo quiser afrouxar algum
+  deles, abre-se uma ADR nova.
 - **Consequências:** com a opção 1, o caminho C precisa de síntese FM própria do zero e o custo de
   áudio sobe [dedução]; com a opção 3, a fronteira com um emulador fica difícil de defender, e o
   Adendo 2 perde efeito. A decisão vira critério da revisão de arquitetura de cada marco (REG-06).
@@ -322,8 +381,8 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
 
 ## ADR-0015: nenhum fork; código próprio do zero, com referências de inspiração
 
-- **Status:** proposta (Gerente de Engenharia, 2026-10-12). Confirmação do Rodolfo junto com a
-  ADR-0009.
+- **Status:** aceita (decisão do Rodolfo, 2026-10-12): do zero, sem fork; o fork do Sonic 3 A.I.R.
+  fica fora (`docs/BRIEF.md:54` e `:56`).
 - **Contexto:** o Adendo 3 pede que o projeto faça fork ou se inspire em projetos da comunidade
   quando eles resolverem parte do objetivo. O Analista de Repositorios Open Source avaliou 46
   itens pela API, sem clonar nada, e fez dossiês dos cinco melhores.
@@ -351,8 +410,9 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
 
 ## ADR-0016: linguagem da engine
 
-- **Status:** proposta (Gerente de Engenharia, 2026-10-12). Entra no pacote de decisão do Rodolfo
-  junto com o caminho (ADR-0009). Vale para o caminho C; no D a linguagem já seria C.
+- **Status:** aceita (decisão do Rodolfo, 2026-10-12): **TypeScript puro**, física em ponto fixo,
+  WebAssembly só se a medição pedir (`docs/BRIEF.md:55`). As três salvaguardas da recomendação
+  abaixo valem como regra.
 - **Contexto:** o Rodolfo perguntou se a comunidade recria jogos antigos em JavaScript. O padrão
   dominante é outro: código recriado em C ou C++ (decompilação ou reimplementação) compilado com
   Emscripten para WebAssembly, com JavaScript só como cola, mais o arquivo de dados do próprio
@@ -389,9 +449,90 @@ Status possíveis: **aceita** (vale para o projeto), **em aberto** (aguarda algu
   Motivo principal: o objetivo 2 pede que quem cria conteúdo depois use a mesma linguagem e as
   mesmas ferramentas da engine, sem toolchain nativa nem linguagem de script extra; os motores
   nativos estudados precisaram inventar uma [dedução a partir dos dossiês].
-- **Decisão:** pendente, junto com a ADR-0009.
+- **Decisão:** TypeScript puro, com as três salvaguardas acima.
 - **Consequências:** a ADR de arquitetura do repositório (marco M1.7) parte desta escolha; a lista de
   ferramentas do M1.1 inclui Node.js e o compilador TypeScript; o teste de determinismo entra no
-  harness do M1.6.
+  harness do M1.6. Node.js 24.14.1, npm 11.11.0 e pnpm 10.33.0 já estão instalados nesta máquina
+  (conferido com `--version` em 2026-10-12); os pacotes do projeto (compilador TypeScript, testes,
+  linter, servidor de desenvolvimento) entram na lista do M1.1 para aprovação.
 - **Evidências:** as citadas na tabela; `docs/research/web-platform.md` (seções 1, 9 e "Implicações
   por caminho"); `docs/benchmark/BENCHMARK.md` (Resumo item 4, Categoria 2); dossiês em `docs/reuse/`.
+
+## ADR-0017: teto de 6 agentes rodando em paralelo
+
+- **Status:** aceita (decisão do Rodolfo, 2026-10-12). Substitui o "sem limite de quantidade" da
+  ADR-0005; a autonomia de contratação continua.
+- **Contexto:** a ADR-0005 tirou o limite de agentes. O ROSTER estimava, para o caminho C, pico de
+  11 a 13 agentes dispensando o pessoal de discovery e 14 a 16 sem dispensar
+  (`docs/team/ROSTER.md:85-89`). O Rodolfo decidiu: "Até 6 agentes rodando em paralelo, sem contar
+  o maestro (agentes usam a assinatura Claude Team)" (`docs/BRIEF.md:60`).
+- **Opções:** não houve opções no pacote; o teto veio como decisão direta do Rodolfo.
+- **Decisão:** no máximo 6 agentes do projeto com terminal ativo ao mesmo tempo, sem contar o
+  maestro, que é o terminal "Engenharia reversa" (`docs/BRIEF.md:3`).
+- **Como contar (interpretação da Gerente de Engenharia, a confirmar com o Rodolfo):**
+  1. Conta todo terminal de agente do projeto Sonic 3 que aparece em `maestri list`, inclusive a
+     Gerente de Engenharia e a Gerente de Projeto. O BRIEF só exclui o maestro, então esta é a
+     leitura conservadora [dedução].
+  2. Terminais de outros projetos que dividem o mesmo workspace do Maestri não contam
+     [dedução: a decisão está no brief deste projeto].
+  3. Subagente curto chamado de dentro de um agente (ex.: a revisão de propriedade intelectual
+     sob demanda de `docs/team/roles/ip-compliance-reviewer.md`) não conta como agente, mas cada
+     agente roda no máximo um por vez [interpretação a confirmar].
+- **Consequências:**
+  - Em 2026-10-12 o time tem exatamente 6 agentes (`maestri list`: Gerente de Engenharia, Gerente
+    de Projeto, Analista de Repositorios Open Source, Especialista em IA, Pesquisador de Benchmark
+    e Pesquisador Tecnico Mega Drive). Toda contratação exige antes uma dispensa.
+  - O time trabalha em ondas: papéis de discovery saem para os de implementação entrarem e voltam
+    sob demanda. O plano de cada onda fica no `docs/KICKOFF.md` da rodada.
+  - Contratar acima de 6 é decisão do Rodolfo, pedida via maestro.
+  - O prazo estimado até o M2.3 (cerca de 1 a 5 meses no caminho C) já supunha 4 a 6 agentes em
+    paralelo (`docs/CONSOLIDATED.md:92`), então a estimativa continua de pé. O pico de 11 a 16 do
+    ROSTER deixa de ser plano, e mais de uma instância de Desenvolvedor de Engine só entra se
+    couber no teto.
+- **Evidências:** `docs/BRIEF.md:3` e `:60`; `docs/team/ROSTER.md:78-89`; `docs/CONSOLIDATED.md:92`;
+  `maestri list` executado pela Gerente de Engenharia em 2026-10-12.
+
+## ADR-0018: fase 1 sem ROM, o que anda, o que espera e gatilhos ajustados
+
+- **Status:** aceita (Gerente de Engenharia, com a Gerente de Projeto, 2026-10-12).
+- **Contexto:** o Rodolfo indicou a ROM combinada Sonic 3 & Knuckles, mas ainda não tem uma cópia,
+  e o time não baixa ROM (`docs/BRIEF.md:62`). Vários marcos da fase 1 dependem da ROM no aceite
+  final: validar a cópia real (M1.2), desenhar a fase original (M1.3), tocar a música original
+  (M1.4) e comparar com o jogo no emulador (M1.6) (`docs/ROADMAP.md`, fase 1). O gatilho original
+  do Desenvolvedor de Engine exige "lockstep de RAM funcionando", o que só existe com ROM
+  (`docs/team/roles/engine-developer.md:12`).
+- **Opções:** (1) esperar a ROM para começar a fase 1; (2) começar pelas trilhas que não dependem
+  da ROM, com dados sintéticos, e deixar os aceites finais para quando houver ROM; (3) usar uma ROM
+  caseira (homebrew) de licença aberta para exercitar o emulador e o harness antes da ROM do jogo.
+- **Decisão:** opção 2. A opção 1 deixa o time parado com o prazo correndo. A opção 3 traria mais
+  uma decisão para o Rodolfo e um binário baixado para rodar (regra 3, `docs/BRIEF.md:89-92`) para
+  ganhar poucos dias de integração [dedução]; pode ser reaberta se a ROM demorar.
+- **Regras:**
+  1. Classificação por marco (sim, parcial, não) e o que anda sem ROM: tabela da fase 1 do
+     `docs/ROADMAP.md` (v0.3), proposta pela Gerente de Projeto e ajustada pela Gerente de
+     Engenharia. Resumo: M1.1 e M1.7 fecham sem ROM; M1.2 a M1.6 fecham a parte sintética e
+     esperam a cópia para o aceite final.
+  2. Dados sintéticos são feitos pelo time, à mão ou por gerador nosso a partir da
+     especificação; nunca extraídos de ROM nem copiados da disassembly.
+  3. Antes da ROM, a engine implementa no máximo o piloto de 10 a 20 unidades
+     (`docs/ai/AI_PLAYBOOK.md`, seção 8.3), com testes unitários escritos a partir dos casos da
+     especificação (B-38).
+  4. **Gatilho do Desenvolvedor de Engine ajustado:** contratar quando (a) o esqueleto do
+     repositório (M1.7) estiver aceito, (b) houver pelo menos 5 especificações aprovadas pela
+     Gerente de Engenharia e (c) houver vaga no teto (ADR-0017). A paridade com o original é cobrada
+     quando a ROM chegar, antes de qualquer unidade nova além do piloto.
+  5. Emulador de referência: lista com versão, origem e hash preparada na Rodada 2; instalação só
+     quando houver ROM (ADR-0011).
+  6. Do M2.3, adianta-se só o que não depende da engine: esquemas de conteúdo versionados,
+     validador e estrutura de pastas (B-24).
+  7. O carregador aceita a forma em que a cópia do Rodolfo vier (imagem combinada única de 4 MB,
+     como a que o A.I.R. confere com `size=0x400000`, `docs/reuse/CANDIDATES.md:228`, ou dois
+     arquivos de cartucho); a pesquisa da Rodada 2 confirma as formas (B-34).
+- **Consequências:** a fase 1 avança, mas não termina sem a ROM. Obter uma cópia legal é a ação do
+  Rodolfo que desbloqueia (B-00). O risco de retrabalho na física fica limitado pelo teto do piloto.
+  A Rodada 2 prioriza infraestrutura, verificação, especificações e o objetivo 2. O sintetizador FM
+  anda sem ROM, mas fica sem dono na Rodada 2 pelo teto de agentes (B-40).
+- **Evidências:** `docs/BRIEF.md:62`; `docs/ROADMAP.md` (fase 1, coluna "Sem ROM", v0.3);
+  `docs/BACKLOG.md` (B-00, B-24, B-34, B-38 e B-40, v0.3); `docs/team/roles/engine-developer.md:12`;
+  `docs/ai/AI_PLAYBOOK.md`, seção 8.3; proposta da Gerente de Projeto e ajustes da Gerente de
+  Engenharia trocados por `maestri ask` em 2026-10-12.

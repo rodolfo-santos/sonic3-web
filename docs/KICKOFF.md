@@ -1,126 +1,314 @@
-# Rodada 1: discovery
+# Rodada 2: fase 1 (prova de conceito do caminho C), começando sem ROM
 
-Coordenação: Gerente de Engenharia. Data de início: 2026-10-12.
+Coordenação: Gerente de Engenharia. Preparado em 2026-10-12. Começa quando o maestro aprovar
+este plano. O KICKOFF da Rodada 1 (discovery) está no histórico do git (commit `e223d1b`).
 
-Leia `docs/BRIEF.md` antes de tudo. Todo fato com link e data de acesso.
+Leia antes de tudo: `docs/BRIEF.md` (decisões do Rodolfo nas linhas 50-67 e exceção da regra 1
+nas linhas 80-85), `docs/DECISIONS.md` (ADR-0009 a ADR-0018), `docs/ROADMAP.md` (fase 1, coluna
+"Sem ROM") e `docs/BACKLOG.md` (v0.3). Todo fato com link ou arquivo e linha, e data de acesso
+(ADR-0002). Documentos em pt-BR; código, nomes de arquivo e mensagens em inglês.
 
-## Pesquisador de Benchmark: benchmark de projetos parecidos
+## 1. Ponto de partida
 
-Entrega: `docs/benchmark/BENCHMARK.md` e `docs/benchmark/SOURCES.md`.
+- **Caminho C**, TypeScript puro, código próprio do zero, sem fork (ADR-0009, ADR-0015, ADR-0016).
+- **Sem ROM.** O Rodolfo ainda não tem a cópia da ROM combinada Sonic 3 & Knuckles, e o time não
+  baixa ROM (`docs/BRIEF.md:62`). Tudo o que depende dela anda com dados sintéticos feitos pelo
+  time, e o aceite final espera a cópia (ADR-0018). Ninguém procura ROM em site nenhum.
+- **Teto de 6 agentes** rodando em paralelo, sem contar o maestro (ADR-0017). Hoje há 6.
+- **Nada se instala sem aprovação** (ADR-0003). A toolchain do Anexo A vai ao Rodolfo junto com
+  este plano; o emulador de referência vai depois, numa lista própria, e só se instala com ROM.
+- **Sala limpa** (ADR-0010): só o Analista de Disassembly lê a disassembly (clone parcial em
+  `.scratch/clones/`); quem implementa trabalha a partir de `docs/specs/`.
 
-Categorias a cobrir:
-1. Reimplementações, ports e remakes do Sonic 3 (e Sonic 3 & Knuckles) em qualquer plataforma.
-2. Sonic (1, 2, CD, Mania) e outros jogos de Mega Drive rodando no navegador: emuladores em WASM, ports e engines web.
-3. Projetos de disassembly e decompilação de Sonic e de jogos 68000.
-4. Reconstruções de jogos feitas com IA (matching decomp, reimplementação funcional) e as ferramentas usadas (servidores MCP, skills, loops de agente).
-5. Precedentes legais: posição da Sega sobre fan games e ports, takedowns e DMCA envolvendo Sonic e outros ports para web.
+## 2. Critério de saída da rodada
 
-Para cada projeto: link, o que é, caminho (A, B, C ou D do brief), stack, licença,
-atividade (último commit ou release e data), situação legal, o que dá para
-reaproveitar (código, ideias, documentação), riscos.
+1. **M1.1 cumprido:** toolchain aprovada e instalada; checagem de propriedade intelectual antes de
+   cada commit funcionando com arquivos sintéticos; bloqueios automáticos (hooks) de teste e de
+   sala limpa propostos, testados e aplicados; lista do emulador aprovada pelo Rodolfo (a
+   instalação espera a ROM).
+2. **M1.7 cumprido:** ADR-0019 (arquitetura do repositório) aceita; esqueleto com núcleo,
+   plataforma web, leitura do conteúdo original e conteúdo novo; teste de dependências e linter
+   ativos, cada um falhando num erro injetado de propósito.
+3. **Parte sintética de M1.2, M1.3 e M1.6** cumprida, nos termos da coluna "O que anda sem ROM" do
+   `docs/ROADMAP.md`. M1.4 (teclado e cadeia de áudio) e M1.5 (medição provisória) entram se
+   houver tempo.
+4. **Especificações:** clone parcial conferido; inventário de rotinas; especificações da
+   identificação da ROM combinada, dos formatos de compressão, dos formatos de fase da Angel
+   Island, do mapa de RAM inicial e das 5 primeiras rotinas de física do jogador.
+5. **Pesquisa da ROM** (B-34 e B-35) entregue ao Rodolfo, para ele conseguir a cópia (B-00).
+6. **Desenvolvedor de Engine contratado** se o gatilho ajustado (ADR-0018, regra 4) for atingido
+   dentro da rodada.
 
-Pistas para começar (NÃO verificadas, confirme ou descarte): Sonic 3 A.I.R.,
-skdisasm da Sonic Retro, decompilações da RSDK (Sonic 1/2 2013, CD, Mania),
-EmulatorJS e cores como Genesis Plus GX em WASM, projetos de decompilação com IA
-de Chris Lewis e Macabeus, GhidraMCP e REA.
+## 3. Time e ondas (teto de 6)
 
-Critério de aceite: pelo menos 20 projetos avaliados; quadro comparativo; top 5
-referências com justificativa; seção "lacunas: o que não encontrei".
+| Momento | Sai (dispensa) | Entra (contratação) | Time depois | Total |
+|---------|----------------|---------------------|-------------|:-----:|
+| Hoje | | | Gerente de Engenharia, Gerente de Projeto, Analista de Repositorios Open Source, Especialista em IA, Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive | 6 |
+| Onda 1a, logo após o OK do maestro | Analista de Repositorios Open Source; Pesquisador de Benchmark | Analista de Disassembly; Engenheiro de Verificacao | Gerente de Engenharia, Gerente de Projeto, Especialista em IA, Pesquisador Tecnico Mega Drive, Analista de Disassembly, Engenheiro de Verificacao | 6 |
+| Onda 1b, quando a Especialista em IA entregar I1 e I2 | Especialista em IA | Engenheiro de Plataforma Web | Gerente de Engenharia, Gerente de Projeto, Pesquisador Tecnico Mega Drive, Analista de Disassembly, Engenheiro de Verificacao, Engenheiro de Plataforma Web | 6 |
+| Onda 2, quando o Pesquisador Tecnico entregar T1 a T3 | Pesquisador Tecnico Mega Drive | (vaga reservada ao Desenvolvedor de Engine) | os 5 restantes | 5 |
+| Onda 3, no gatilho da ADR-0018, regra 4 | | Desenvolvedor de Engine | Gerente de Engenharia, Gerente de Projeto, Analista de Disassembly, Engenheiro de Verificacao, Engenheiro de Plataforma Web, Desenvolvedor de Engine | 6 |
 
-## Pesquisador Tecnico Mega Drive: base de conhecimento técnico
+Por que nesta ordem:
 
-Entrega em `docs/research/`:
-- `hardware.md`: CPU 68000 e Z80, VDP (planos, sprites, paletas, DMA, scroll), som (FM e PSG), mapa de memória, timing de quadro.
-- `sonic3-internals.md`: estrutura da ROM, relação Sonic 3 / Sonic & Knuckles (lock-on), formatos de compressão, layout de fases, objetos, física, save, música e drivers de som.
-- `web-platform.md`: o que o Chrome oferece para isso (WebAssembly e threads, Canvas/WebGL/WebGPU, Web Audio e AudioWorklet, Gamepad API, carregar arquivo local, IndexedDB/OPFS para saves) e limites de desempenho.
-- `glossary.md`: termos do domínio.
+- **Analista de Disassembly primeiro:** as especificações são o item mais longo da fase e
+  destravam o Desenvolvedor de Engine (ADR-0018, regra 4). O clone parcial não precisa de
+  instalação: usa o git já instalado e está autorizado pela exceção da regra 1.
+- **Engenheiro de Verificacao junto:** a checagem de propriedade intelectual e os bloqueios
+  automáticos são critério do M1.1, que vem antes de qualquer código no repositório, e podem ser
+  feitos com o Node já instalado, sem pacote novo.
+- **Engenheiro de Plataforma Web na onda 1b:** o trabalho dele começa com a instalação da
+  toolchain, que depende da aprovação do Anexo A. Entrar um pouco depois evita agente ocioso.
+- **Pesquisador de Benchmark e Analista de Repositorios Open Source saem já:** as entregas da
+  Rodada 1 foram aprovadas e o fork foi descartado (ADR-0015). A correção pendente do benchmark
+  (duas menções desatualizadas ao alvo "oracle" do S3K Recomp, `docs/CONSOLIDATED.md`, seção 10)
+  vira item sob demanda, sem bloquear nada.
+- **Quem sai volta sob demanda**, quando houver pergunta e vaga.
+- **Sintetizador FM (B-40) fica sem dono** nesta rodada. Para ele entrar, alguém sai (ex.: o
+  Engenheiro de Plataforma Web quando a casca estabilizar) ou o Rodolfo sobe o teto.
 
-Critério de aceite: cada seção com fonte primária (documentação oficial, wiki
-técnica reconhecida, repositório); lista de perguntas em aberto.
+Conexões (`maestri connect`), além da ligação automática com a Gerente de Engenharia:
 
-Divisão com o Pesquisador de Benchmark: Pesquisador de Benchmark cataloga projetos; Pesquisador Tecnico Mega Drive cataloga conhecimento e
-especificações. Se achar um projeto, mande para o Pesquisador de Benchmark com `maestri ask "Pesquisador de Benchmark" "..."`.
+| Agente | Conectado a | Para quê |
+|--------|-------------|----------|
+| Analista de Disassembly | Pesquisador Tecnico Mega Drive, Engenheiro de Verificacao, Engenheiro de Plataforma Web (e depois o Desenvolvedor de Engine) | Dúvidas de hardware; mapa de RAM; dúvidas de comportamento respondidas em termos de especificação, nunca com código |
+| Engenheiro de Verificacao | Engenheiro de Plataforma Web, Analista de Disassembly (e depois o Desenvolvedor de Engine) | Como o harness chama o código; relatórios de divergência |
+| Engenheiro de Plataforma Web | Gerente de Projeto, Engenheiro de Verificacao, Analista de Disassembly | Requisitos de produto; testes; especificações |
 
-## Especialista em IA: desenho do time e playbook de IA
+## 4. Donos de pasta e commits
 
-Entregas:
-- `docs/ai/AI_PLAYBOOK.md`: como usar IA em cada caminho (A a D), quais modelos e
-  ferramentas (agentes de código, servidores MCP de engenharia reversa, loops de
-  decompilação), como medir qualidade (evals, testes de equivalência, comparação de
-  quadros) e estimativa de custo em tokens, tudo com fonte.
-- `docs/team/roles/<slug>.md`: especificação dos próximos papéis que o projeto vai
-  precisar (ex.: dev de engine, especialista em áudio FM, especialista em gráficos/VDP,
-  QA de compatibilidade, revisor de propriedade intelectual), cada um com gatilho de
-  contratação ("contratar quando...").
-- Manter `docs/team/ROSTER.md` atualizado.
+Vários agentes escrevem na mesma árvore, então cada pasta tem um dono. Quem precisa mudar a pasta
+de outro pede ao dono por `maestri ask`. Nomes de pasta de código são provisórios até a ADR-0019.
 
-Critério de aceite: nenhuma contratação feita nesta rodada, só propostas; cada
-proposta diz por que um agente é melhor que uma ferramenta ou script.
+| Pasta | Dono |
+|-------|------|
+| `docs/DECISIONS.md`, `docs/CONSOLIDATED.md`, `docs/KICKOFF.md` | Gerente de Engenharia |
+| `docs/PRODUCT.md`, `docs/ROADMAP.md`, `docs/BACKLOG.md`, `docs/STATUS.md` | Gerente de Projeto |
+| `docs/specs/` | Analista de Disassembly |
+| `docs/qa/`, `tools/ip-check/`, `tools/harness/`, `tests/replays/`, `tests/golden/` | Engenheiro de Verificacao |
+| `web/`, `docs/platform/`, `package.json`, `pnpm-lock.yaml`, configuração de TypeScript e do linter | Engenheiro de Plataforma Web |
+| Núcleo do jogo (física, objetos, câmera) | Desenvolvedor de Engine, a partir da onda 3; até lá, só a estrutura vazia criada no esqueleto |
+| `docs/research/` | Pesquisador Tecnico Mega Drive |
+| `docs/team/` | Especialista em IA (especificações e estrutura do ROSTER); Gerente de Engenharia (linhas de contratação e dispensa) |
 
-## Gerente de Engenharia: coordenação e consolidação
+Só a Gerente de Engenharia faz commit (local, sem push). Fluxo: o dono avisa que a entrega está
+pronta; a Gerente de Engenharia revisa, roda a checagem de propriedade intelectual (quando ela
+existir, M1.1) e commita a entrega aprovada, com mensagem em inglês.
 
-1. Delegar as tarefas acima (use `maestri ask --batch` em segundo plano).
-2. Revisar cada entrega contra o critério de aceite e devolver o que faltar.
-3. Escrever `docs/ROADMAP.md` (fases e marcos), `docs/DECISIONS.md` (decisões em
-   aberto) e `docs/CONSOLIDATED.md` (sumário executivo para o Rodolfo, com a
-   comparação dos caminhos A a D e uma recomendação).
-4. Commit local da rodada.
-5. Avisar o maestro: `maestri ask "Engenharia reversa" "Rodada 1 concluída: <resumo>"`.
+## 5. Tarefas por papel
 
-## Adendo (2026-10-12, decisão do Rodolfo)
+### Gerente de Engenharia
 
-O objetivo agora tem duas partes de mesmo peso (ver `docs/BRIEF.md`): rodar o Sonic 3
-no Chrome **e** ter um repositório extensível para novas fases, personagens e mecânicas.
+- **G1 (B-10, parte 1):** levar o Anexo A ao Rodolfo, via maestro, junto com este plano.
+- **G2 (B-15):** escrever a ADR-0019, arquitetura do repositório, antes do esqueleto: pastas,
+  regra de dependências (o núcleo não importa conteúdo), tipo único de ponto fixo de 32 bits
+  (ADR-0016), proibição de alocar objetos no laço do quadro, onde ficam os testes protegidos e os
+  gabaritos, código TypeScript que o Node roda sem compilar nos testes e `tsc` gerando JavaScript
+  para o navegador, sem empacotador (Anexo A). Ouvir o Engenheiro de Plataforma Web antes de
+  aceitar.
+- **G3:** executar as ondas da seção 3: dispensas, papéis no Maestri, contratações, conexões,
+  `docs/team/ROSTER.md` e aviso ao maestro a cada movimento.
+- **G4:** revisar cada entrega contra o critério de aceite, auditar evidência por amostragem e
+  commitar o que for aprovado.
+- **G5 (B-10, parte 2):** levar ao Rodolfo a lista do emulador preparada pelo Engenheiro de
+  Verificacao (V5).
+- **G6:** fechar a rodada com o `docs/CONSOLIDATED.md` da Rodada 2 e avisar o maestro.
 
-- **Pesquisador de Benchmark:** para cada projeto, avaliar também a extensibilidade:
-  suporte a mods, fases ou personagens customizados, editor de fases, formato de dados
-  aberto e documentado, comunidade criando conteúdo novo. Acrescentar esta coluna ao
-  quadro e considerar isso no top 5.
-- **Pesquisador Tecnico Mega Drive:** acrescentar `docs/research/extensibility.md`: o que
-  é preciso entender para adicionar uma fase (formato de layout, chunks e blocos, colisão,
-  posição de objetos e anéis, paletas, arte), um personagem (física, sprites, animações,
-  mapeamentos) e uma mecânica (sistema de objetos), com fontes.
-- **Especialista em IA:** incluir nas propostas os cargos que a extensibilidade exige
-  (ex.: ferramentas de conteúdo e editor de fases) e atualizar o fluxo de contratação:
-  a Gerente de Engenharia agora é maestro e contrata sem limite de 8 (ver `docs/team/ROSTER.md`).
-- **Gerente de Projeto (nova):** escreve `docs/PRODUCT.md` com os requisitos e critérios
-  de aceite dos dois objetivos e assume `docs/ROADMAP.md`, `docs/BACKLOG.md` e `docs/STATUS.md`.
-- **Gerente de Engenharia:** repassa este adendo ao time, usa o `docs/PRODUCT.md` como
-  régua no `docs/CONSOLIDATED.md` (cada caminho, de A a D, avaliado nos dois objetivos)
-  e decide se já vale contratar alguém nesta fase.
+### Gerente de Projeto
 
-## Adendo 2 (2026-10-12, decisão do Rodolfo): NÃO é um emulador
+- **P1:** manter ROADMAP, BACKLOG e STATUS a cada onda, com o aceite provisório (sem ROM) e o
+  final (com ROM) de cada marco.
+- **P2:** depois da aprovação da toolchain, pôr datas no ROADMAP em dois cenários: ROM chega em
+  até 2 semanas, e ROM chega depois disso.
+- **P3:** acompanhar com o Rodolfo a ação B-00 (cópia da ROM) a partir da pesquisa T1.
 
-O caminho A (emulação) está **descartado**. O foco é como a comunidade está
-**recriando jogos** e fazendo eles rodarem no navegador: decompilações (com e sem IA),
-reimplementações de engine e ports. Ver `docs/BRIEF.md`.
+### Pesquisador Tecnico Mega Drive (até a onda 2)
 
-- **Pesquisador de Benchmark:** emuladores e EmulatorJS saem do escopo como solução
-  (podem aparecer só numa nota curta como ferramenta de referência para testes). Use o
-  esforço em: (a) recriações de jogos de Mega Drive e de Sonic (decomps, reimplementações,
-  ports de engine) e como cada uma chegou ao navegador; (b) recriações de outros jogos
-  clássicos que rodam no navegador via WebAssembly ou JS a partir de código recriado; (c)
-  como foram feitas, com que ferramentas e quanto de IA foi usado; (d) extensibilidade de
-  cada uma.
-- **Pesquisador Tecnico Mega Drive:** o hardware continua importante, mas como
-  especificação para reescrever o comportamento do jogo em código próprio, não para emular.
-- **Especialista em IA:** remover das propostas e da conta de vagas tudo o que dependia
-  do caminho A; o playbook de IA foca em decompilação e reimplementação assistidas por IA.
-- **Gerente de Projeto e Gerente de Engenharia:** PRODUCT.md, ROADMAP.md e CONSOLIDATED.md
-  comparam só B, C e D. Registrar em DECISIONS.md a decisão "caminho A descartado: não é
-  um emulador", citando o Rodolfo e a data.
+Entrega: `docs/research/rom-acquisition.md` e as perguntas abertas atualizadas em
+`docs/research/sonic3-internals.md`.
 
-## Adendo 3 (2026-10-12, pedido do Rodolfo): fork ou inspiração
+- **T1 (B-34):** formas legais de conseguir no Brasil, hoje, uma cópia da ROM combinada Sonic 3 &
+  Knuckles. Para cada forma: o que se compra ou se usa (loja, coletânea, cartucho próprio), se
+  ainda está à venda, em que forma o arquivo chega (imagem única de 4 MB, dois arquivos de
+  cartucho ou arquivo dentro de um pacote), como o próprio usuário obtém o arquivo e se há hash
+  público. Incluir a base legal brasileira de cópia de salvaguarda, marcada como "não é parecer
+  jurídico". **Só fontes oficiais** (lojas, páginas das empresas, legislação, documentação de
+  projetos); nunca abrir nem citar site de download de ROM.
+- **T2 (B-35):** como as zonas do Sonic 3 se comportam dentro do jogo combinado em comparação ao
+  Sonic 3 sozinho (Angel Island primeiro) e o que isso muda na referência de paridade (JOG-09,
+  JOG-10).
+- **T3:** identificação da imagem combinada por metadado público (tamanho, checksum do cabeçalho,
+  hash) para o pré-cadastro no carregador (B-16).
 
-Se já existir projeto da comunidade que resolva parte do objetivo, o ideal é fazer
-fork ou usá-lo de inspiração. Novo cargo contratado: **Analista de Repositorios Open
-Source** (ver `docs/team/roles/open-source-repo-analyst.md`).
+Critério de aceite: fonte primária ou oficial em cada afirmação, com data de acesso;
+recomendação de qual forma de cópia o carregador suporta primeiro; perguntas em aberto.
 
-- **Analista de Repositorios Open Source:** due diligence dos candidatos e veredito
-  FORK, INSPIRAÇÃO ou DESCARTAR em `docs/reuse/CANDIDATES.md`, com dossiês dos 3 a 5
-  melhores.
-- **Pesquisador de Benchmark:** compartilhar com ele a lista de projetos já catalogados
-  quando ele pedir.
-- **Gerente de Engenharia:** o `docs/CONSOLIDATED.md` precisa responder "fork de quê,
-  inspiração em quê, ou do zero" além do caminho B, C ou D. Se o veredito for fork, o
-  caminho B fica naturalmente favorecido.
+### Especialista em IA (até a onda 1b)
+
+- **I1:** atualizar `docs/team/roles/verification-engineer.md`, `web-platform-engineer.md`,
+  `disassembly-analyst.md` e `engine-developer.md` com as ADR-0009 a ADR-0018: TypeScript (sem
+  Emscripten nem Rust), clone parcial e quem lê, fase sem ROM, gatilho ajustado do Desenvolvedor
+  de Engine, emulador que rode no Mac de referência, pastas de cada papel (seção 4).
+- **I2:** no `docs/team/ROSTER.md`, trocar a tabela de pico pelo teto de 6 e pelas ondas desta
+  rodada, e marcar o Engenheiro de Recompilacao como "não se aplica (caminho C)".
+
+Critério de aceite: mudanças só em `docs/team/`; nenhuma contradição com as ADRs.
+
+### Analista de Disassembly (novo, onda 1a)
+
+Entrega em `docs/specs/`. Só este papel lê o clone (ADR-0010).
+
+- **D1:** clone parcial pela regra 1 da ADR-0010 e conferência de aceite; registrar em
+  `docs/specs/SOURCES.md` o comando, o commit e a saída das verificações (sem conteúdo do clone).
+- **D2:** `docs/specs/INDEX.md` com o inventário de sub-rotinas (com e sem nome, contando alvos de
+  chamada, pergunta 4 da seção de rotulagem de `docs/research/sonic3-internals.md`) e o status de
+  cada uma. O número substitui a premissa de custo do caminho C no `docs/CONSOLIDATED.md`.
+- **D3:** especificações, nesta ordem: (a) identificação e mapa da ROM combinada (cabeçalho,
+  checksum, onde ficam os dados do Sonic 3 na imagem única e no par de cartuchos), para o B-16;
+  (b) formatos de compressão usados pela Angel Island, com vetores de teste escritos à mão, para o
+  B-17; (c) formatos de fase da Angel Island (layout, chunks, blocos, colisão, paletas), para o
+  M1.3; (d) `RAM_MAP.md` inicial (jogador, câmera, contador de quadros, gerador aleatório, estado
+  do jogo), para o M1.6; (e) as 5 primeiras rotinas de física do jogador, para o gatilho do
+  Desenvolvedor de Engine e o piloto.
+
+Critério de aceite: os critérios 1, 2 e 4 de `docs/team/roles/disassembly-analyst.md` (entradas,
+saídas, efeitos na RAM, constantes com `arquivo:linha@73de97c`, casos de borda; nenhum código
+colado; hardware citado de `docs/research/` ou fonte primária). O replay de cada rotina fica para
+quando houver ROM; até lá, a especificação descreve a situação de jogo que exercita a rotina.
+Vetores sintéticos nunca são copiados de dados do jogo.
+
+### Engenheiro de Verificacao (novo, onda 1a)
+
+Entrega em `docs/qa/`, `tools/` e `tests/`. Não lê o clone nem a disassembly.
+
+- **V1 (B-11):** checagem de propriedade intelectual antes de cada commit, em `tools/ip-check/`,
+  com o Node já instalado: bloqueia cabeçalho de ROM de Mega Drive, imagem ou áudio em pasta de
+  testes, tabela numérica longa, texto com cara de assembly 68000 e binário grande; deixa passar
+  código comum. Testada com arquivos sintéticos (critério do REG-01).
+- **V2:** bloqueios automáticos (hooks do Claude Code) para (a) impedir que implementadores editem
+  `tests/golden/`, `tests/replays/` e `tools/harness/` e (b) impedir que quem está no lado limpo
+  leia `.scratch/clones/`. Entregar proposta e teste; a Gerente de Engenharia aplica nas pastas
+  de papel de cada agente.
+- **V3:** `docs/qa/VERIFICATION.md`: estratégia em dois tempos (sem ROM: unidade e determinismo da
+  nossa engine; com ROM: comparação quadro a quadro contra o emulador), formato de replay (só
+  botões por quadro) e política de gabaritos (só hashes).
+- **V4 (B-20, parte sintética):** harness de determinismo: roda um replay por N quadros e devolve
+  o hash de estado por quadro; testado com uma simulação de teste nossa; uma divergência injetada
+  no quadro N aparece no quadro N.
+- **V5 (B-10, parte 2):** lista do emulador para aprovação: candidato principal e segundo oráculo
+  (`docs/ai/AI_PLAYBOOK.md`, seção 5.2), com versão, origem oficial, hash publicado pelo projeto,
+  licença, capacidades (script de RAM e de quadro, execução sem interface, determinismo) e se roda
+  neste Mac (Apple M4, macOS 26.6.2, conferido com `sysctl` e `sw_vers` em 2026-10-12). Se o
+  projeto não publicar hash, o download vai para um diretório novo e vazio em `.scratch/untrusted/`
+  só para calcular o hash, sem executar nada.
+
+Critério de aceite: critérios 3, 4 e 5 de `docs/team/roles/verification-engineer.md`, mais V4. Os
+critérios 1 e 2 contra o emulador ficam para quando houver ROM.
+
+### Engenheiro de Plataforma Web (novo, onda 1b)
+
+Entrega em `web/` e `docs/platform/`. Não lê o clone nem a disassembly; dúvida de comportamento
+vai ao Analista de Disassembly.
+
+- **W0:** depois da aprovação do Anexo A, instalar só o que está nele, com as regras do anexo;
+  registrar em `docs/platform/ARCHITECTURE.md` o inventário de licenças das dependências
+  diretas e indiretas.
+- **W1 (B-21, M1.7):** esqueleto conforme a ADR-0019: pastas, TypeScript estrito, linter com a
+  regra do ponto fixo, teste de dependências que falha com uma importação proibida injetada,
+  servidor local nosso e página que abre no Chrome.
+- **W2 (B-16):** carregador da ROM testado com arquivos sintéticos: aceita as duas formas de cópia,
+  recusa arquivo vazio, aleatório ou com cabeçalho alterado, e um teste no Chrome instalado prova
+  que nenhuma requisição leva bytes do arquivo nem vai a terceiros (JOG-01, JOG-02, REG-04). Lista
+  de hashes pré-cadastrada a partir de T3 e da especificação D3 (a).
+- **W3 (B-17):** renderizador mínimo (planos, sprites e paletas) em 320 x 224 com escala inteira,
+  testado com dados sintéticos; descompressores escritos a partir da especificação D3 (b) e
+  testados com os vetores dela.
+- **W4 (B-18):** teclado e cadeia de áudio (AudioWorklet, sinal sintético, latência medida).
+- **W5 (B-19):** medição provisória de 60 fps com cena sintética, em `docs/platform/PERFORMANCE.md`.
+
+Critério de aceite: o da coluna "O que anda sem ROM" do `docs/ROADMAP.md` para M1.2 a M1.5 e
+M1.7, e os critérios 1 e 4 de `docs/team/roles/web-platform-engineer.md` com arquivos sintéticos.
+
+### Desenvolvedor de Engine (onda 3, se o gatilho for atingido)
+
+- **E1 (B-38):** piloto de física do jogador com no máximo 10 a 20 unidades, a partir das
+  especificações, com testes unitários dos casos de borda e o tipo de ponto fixo da ADR-0019.
+- **E2:** ligar o piloto ao harness de determinismo (V4).
+
+Não lê o clone nem a disassembly.
+
+## 6. Regras para todos
+
+1. Rode `maestri list` antes de perguntar algo a alguém.
+2. Nada da Sega no repositório: nem ROM, nem trecho de disassembly, nem tabela de dados do jogo.
+   Dados de teste são sintéticos e feitos pelo time.
+3. Nada se instala nem se executa sem aprovação, além do que o Anexo A aprovar.
+4. Nunca imprimir variáveis de ambiente nem segredos.
+5. Ao terminar uma tarefa, responder com: arquivos criados ou alterados, resumo em até 5 linhas,
+   pendências e perguntas em aberto.
+
+## 7. Perguntas ao Rodolfo, junto com este plano
+
+1. Aprovar a toolchain do Anexo A.
+2. Confirmar a contagem do teto (ADR-0017): a Gerente de Engenharia conta; subagente curto dentro
+   de um agente não conta; terminais de outros projetos no mesmo workspace do Maestri não contam.
+3. Item 8 do pacote da Rodada 1 (teto de gasto mensal com API de modelos): ele não aparece nas
+   decisões do BRIEF. A Gerente de Projeto deduziu que a assinatura Claude Team (`docs/BRIEF.md:60`)
+   o substitui. Confirmar.
+4. ROM (B-00): é a ação dele que destrava o aceite final da fase 1. A pesquisa T1 chega nesta
+   rodada.
+
+## Anexo A: toolchain TypeScript para aprovação (B-10, parte 1)
+
+Já instalados neste Mac, sem pedido novo (conferido com `--version` em 2026-10-12): Node.js
+24.14.1, npm 11.11.0, pnpm 10.33.0, git 2.39.5 e Google Chrome.
+
+Pacotes a instalar no projeto, como dependências de desenvolvimento (metadados do registro npm
+consultados com `npm view` em 2026-10-12, sem instalar nada):
+
+| Pacote | Versão | Licença | Publicado em | Para quê |
+|--------|--------|---------|--------------|----------|
+| `typescript` | 6.0.3 | Apache-2.0 | 2026-04-16 | Checagem de tipos e geração do JavaScript que o navegador carrega |
+| `@types/node` | 24.19.0 | MIT | 2026-09-25 | Tipos do Node para os testes e as ferramentas |
+| `eslint` | 10.11.0 | MIT | 2026-09-18 | Linter (EXT-02), inclusive a regra do ponto fixo |
+| `@eslint/js` | 10.0.1 | MIT | 2026-02-06 | Regras básicas do ESLint |
+| `typescript-eslint` | 8.71.0 | MIT | 2026-09-28 | Regras do linter que usam os tipos |
+| `dependency-cruiser` | 18.4.0 | MIT | 2026-09-20 | Teste de dependências: o núcleo não importa conteúdo (EXT-01) |
+| `@playwright/test` | 1.63.0 | Apache-2.0 | 2026-09-04 | Testes no Chrome já instalado: nenhuma requisição leva a ROM nem vai a terceiros (JOG-01, REG-04) |
+
+Por que estas escolhas:
+
+- **TypeScript 6.0.3, não 7.0.2.** O `typescript-eslint` 8.71.0 declara compatibilidade com
+  `typescript >=4.8.4 <6.1.0`, e o pacote `typescript` 7.0.2 tem dependências opcionais com um
+  pacote por plataforma, como `@typescript/typescript-darwin-x64`
+  (`npm view <pacote> peerDependencies optionalDependencies`, 2026-10-12) [dedução pelo nome:
+  binários nativos].
+- **Sem empacotador (Vite fica fora).** O `vite` 8.3.1 depende do `rolldown` e do `lightningcss`,
+  que têm dependências opcionais por plataforma, como `@rolldown/binding-darwin-arm64` e
+  `lightningcss-darwin-arm64` (`npm view`, 2026-10-12) [dedução pelo nome: binários nativos]. Para a fase 1 basta o `tsc` gerar módulos JavaScript e um servidor
+  local nosso, de poucas linhas, com o `node:http` embutido. Se a recarga rápida for necessária
+  depois (EXT-10, M3.2), o empacotador volta como pedido separado [dedução].
+- **Sem pacote de testes de unidade.** O executor embutido do Node roda testes em TypeScript sem
+  compilar: um teste de ponto fixo de 32 bits passou com `node --test` no Node 24.14.1 desta
+  máquina (arquivo de teste nosso, no scratchpad da Gerente de Engenharia, 2026-10-12). O Vitest
+  5.0.2 ficaria fora de qualquer jeito, porque depende do Vite.
+- **Playwright sem baixar navegador.** Os testes usam o Chrome já instalado (canal `chrome`); o
+  `@playwright/test` 1.63.0 depende só de `playwright` e `playwright-core`, sem dependência
+  opcional nativa (`npm view`, 2026-10-12).
+
+Regras da instalação:
+
+1. **pnpm**, que desde a versão 10.0.0 não executa scripts de instalação de dependências por padrão:
+   "Lifecycle scripts of dependencies are not executed during installation by default!"
+   ([release v10.0.0](https://github.com/pnpm/pnpm/releases/tag/v10.0.0), acesso 2026-10-12).
+   Nenhum pacote entra na lista de exceções (`onlyBuiltDependencies`) sem aprovação.
+2. **Idade mínima de 14 dias** para qualquer versão instalada, com a opção `minimumReleaseAge`
+   do pnpm (em minutos; existe desde a 10.16.0,
+   [release v10.16.0](https://github.com/pnpm/pnpm/releases/tag/v10.16.0), acesso 2026-10-12).
+   Todas as versões da tabela foram publicadas até 2026-09-28.
+3. **Versões exatas** no `package.json` e `pnpm-lock.yaml` versionado, com o hash de integridade
+   de cada dependência direta e indireta.
+4. **Nenhum binário nativo** sem pedido próprio ao Rodolfo. Se a instalação puxar algum, a
+   instalação para e o caso volta para a Gerente de Engenharia.
+5. Licenças das dependências indiretas inventariadas depois da instalação (W0) e conferidas na
+   REG-02.
