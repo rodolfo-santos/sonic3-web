@@ -15,6 +15,7 @@ Autor deste registro: Especialista em IA, a partir da definição do papel no Ma
 | Preset | Definido pelo maestro na contratação; não registrado no ROSTER |
 | Gatilho de contratação (registrado depois) | O Adendo 1 do KICKOFF (2026-10-12) tornou o objetivo duplo (rodar no Chrome e repositório extensível) e criou a necessidade de requisitos com critérios de aceite verificáveis, roadmap, backlog e status, separados das decisões técnicas da Gerente de Engenharia (`docs/KICKOFF.md`, Adendo 1; `docs/BRIEF.md`, seção Objetivo) |
 | Gatilho de dispensa | `docs/PRODUCT.md` e `docs/ROADMAP.md` estáveis, sem decisão pendente do Rodolfo e com backlog de baixa rotatividade por 4 semanas: a Gerente de Engenharia absorve o backlog e o papel sai do time [dedução] |
+| Skills | Só as comuns. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

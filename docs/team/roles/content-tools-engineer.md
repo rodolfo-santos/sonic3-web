@@ -12,6 +12,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Preset sugerido | Claude Code ou Codex CLI (software de aplicação comum; ver `docs/ai/AI_PLAYBOOK.md`, seção 4) |
 | Gatilho de contratação | Contratar quando o caminho estiver decidido **e** `docs/PRODUCT.md` tiver os critérios de aceite de extensibilidade **e** existir o primeiro ponto de extensão funcionando (C: uma fase carregada de dados pela engine; D: a primeira API de mods ou hook no código decompilado). No caminho B: quando a avaliação do sistema de mods da engine mostrar uma lacuna registrada pela Gerente de Projeto |
 | Gatilho de dispensa | Fase de exemplo criada só com a ferramenta, sem editar o núcleo, e sem pedido novo de formato por 4 semanas [dedução] |
+| Skills | `sonic3-data-formats` (sem o clone), `chrome-web-platform`; de terceiros: `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

@@ -11,6 +11,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Formato recomendado | **Script + subagente sob demanda, sem agente permanente** na fase 1. Vira agente permanente só pelo gatilho abaixo |
 | Preset sugerido | Subagente do Claude Code chamado pela Gerente de Engenharia antes de cada commit (ver playbook seção 4) |
 | Gatilho de contratação (agente permanente) | Contratar quando (a) o caminho C ou D for escolhido e houver mais de 5 entregas de código por semana para revisar, ou (b) antes de qualquer publicação pública do projeto (README, licença, página no ar), o que vier primeiro |
+| Skills | `clean-room-spec`, `sonic3-data-formats`, `replay-parity-verification`; global: `anthropic-skills:pdf`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

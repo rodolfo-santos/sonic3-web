@@ -10,6 +10,7 @@ pelo maestro.
 | Role no Maestri | S3 Analista de Repositorios Open Source |
 | Conectado a | Gerente de Engenharia, Gerente de Projeto, Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive |
 | Entregas | `docs/reuse/CANDIDATES.md` e `docs/reuse/<owner>-<repo>.md` |
+| Skills | Global: `anthropic-skills:pdf`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Por que um agente e não o Pesquisador de Benchmark
 

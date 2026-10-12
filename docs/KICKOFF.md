@@ -4,7 +4,7 @@ Coordenação: Gerente de Engenharia. Preparado em 2026-10-12. Começa quando o 
 este plano. O KICKOFF da Rodada 1 (discovery) está no histórico do git (commit `e223d1b`).
 
 Leia antes de tudo: `docs/BRIEF.md` (decisões do Rodolfo nas linhas 50-67 e exceção da regra 1
-nas linhas 80-85), `docs/DECISIONS.md` (ADR-0009 a ADR-0018), `docs/ROADMAP.md` (fase 1, coluna
+nas linhas 80-86), `docs/DECISIONS.md` (ADR-0009 a ADR-0018), `docs/ROADMAP.md` (fase 1, coluna
 "Sem ROM") e `docs/BACKLOG.md` (v0.3). Todo fato com link ou arquivo e linha, e data de acesso
 (ADR-0002). Documentos em pt-BR; código, nomes de arquivo e mensagens em inglês.
 
@@ -89,7 +89,7 @@ de outro pede ao dono por `maestri ask`. Nomes de pasta de código são provisó
 | `web/`, `docs/platform/`, `package.json`, `pnpm-lock.yaml`, configuração de TypeScript e do linter | Engenheiro de Plataforma Web |
 | Núcleo do jogo (física, objetos, câmera) | Desenvolvedor de Engine, a partir da onda 3; até lá, só a estrutura vazia criada no esqueleto |
 | `docs/research/` | Pesquisador Tecnico Mega Drive |
-| `docs/team/` | Especialista em IA (especificações e estrutura do ROSTER); Gerente de Engenharia (linhas de contratação e dispensa) |
+| `docs/team/`, `docs/ai/`, `.claude/skills/` | Especialista em IA (especificações, estrutura do ROSTER, playbook e skills do projeto; fora do time, a Gerente de Engenharia mantém e a chama sob demanda); Gerente de Engenharia (linhas de contratação e dispensa); maestro (skills de terceiros, registradas em `.claude/skills/THIRD_PARTY.md`) |
 
 Só a Gerente de Engenharia faz commit (local, sem push). Fluxo: o dono avisa que a entrega está
 pronta; a Gerente de Engenharia revisa, roda a checagem de propriedade intelectual (quando ela

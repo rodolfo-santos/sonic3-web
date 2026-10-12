@@ -12,6 +12,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Preset sugerido | Claude Code |
 | Gatilho de contratação | Contratar quando o caminho C ou D for escolhido **e** a engine (C) ou o código decompilado (D) já produzir o estado de vídeo da primeira fase (tiles, paletas, posições de sprites) para alimentar o renderer |
 | Gatilho de dispensa | Suíte de quadros da primeira fase jogável passando sem tolerância e efeitos das demais fases listados em `docs/render/VDP_COVERAGE.md` [dedução] |
+| Skills | `megadrive-hardware-reference`, `chrome-web-platform`, `sonic3-data-formats` (sem o clone), `replay-parity-verification`; de terceiros: `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

@@ -12,6 +12,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Formato | Agente permanente enquanto o tradutor e a refatoração estiverem em construção; a refatoração pode pedir mais de uma instância |
 | Preset sugerido | Claude Code (Opus para desenho do tradutor, Sonnet para refatoração; ver `docs/ai/AI_PLAYBOOK.md`, seção 4.2) |
 | Gatilho de contratação | Contratar quando o caminho D for escolhido **e** a Gerente de Engenharia registrar em `docs/DECISIONS.md` onde o C traduzido e refatorado vive (gerado por regras a partir da ROM do usuário, ou reescrito como código próprio), por causa da ADR-0001 (decisão em aberto na ADR-0012; ver abaixo) |
+| Skills | Nenhuma: papel só do caminho D, que não se aplica (ADR-0009). Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

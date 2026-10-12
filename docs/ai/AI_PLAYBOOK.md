@@ -390,6 +390,14 @@ instalar (ADR-0003 e ADR-0011). Determinismo não é garantido em geral: a docum
 que a garantia "is not actually a guarantee" [terceiros, trecho de busca]; o critério 1 precisa ser
 medido, não presumido.
 
+**Correção (2026-10-12, depois da escolha do Mac como referência, D-P3):** o README do BizHawk diz que
+"EmuHawk depends on certain libraries for graphics, and these don't work on macOS" e que "this probably
+won't work on Apple silicon without a lot more effort"; no Linux, "EmuHawk is for x86_64 CPUs only"
+([README](https://github.com/TASEmulators/BizHawk), acesso 2026-10-12). O Mac de referência é Apple M4
+(`docs/KICKOFF.md:200-201`). A recomendação inicial acima não vale para este Mac sem máquina virtual ou
+outro computador; a lista do emulador (V5) precisa partir dos candidatos que rodam no macOS ARM
+[dedução]. Achado do teste de descoberta de skills (`docs/ai/SKILLS.md`, seção 6).
+
 ### 5.3 Replay de entradas e comparação de quadros
 
 - **Formato.** O BK2 do BizHawk é um zip com cabeçalho, log de entradas (uma linha por quadro) e

@@ -11,6 +11,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Formato | Agente permanente; no caminho C pode precisar de mais de uma instância em paralelo (decisão da Gerente de Engenharia; instância ociosa é dispensada) |
 | Preset sugerido | Claude Code ou Codex CLI, com hook que bloqueia edição de `tests/` (playbook seção 4) |
 | Gatilho de contratação | Contratar quando o caminho C for escolhido **e** o harness de verificação já fizer comparação lockstep de RAM em pelo menos uma fase **e** existirem as primeiras especificações do analista de disassembly. No caminho B: quando a avaliação da engine a portar mostrar mudança de código fora da camada de plataforma |
+| Skills | `fixed-point-physics-ts`, `replay-parity-verification`, `clean-room-spec` (lado de quem implementa), `sonic3-data-formats` (sem o clone), `megadrive-hardware-reference`; de terceiros: `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

@@ -13,6 +13,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Preset sugerido | Claude Code |
 | Gatilho de contratação | Contratar quando o caminho C ou D for escolhido **e** a primeira fase rodar em lockstep de RAM sem som, **e** a Gerente de Engenharia responder se uma biblioteca de síntese FM pode entrar no produto como sintetizador (pergunta 4 da seção 10 do playbook) |
 | Gatilho de dispensa | Músicas e efeitos da primeira fase batendo com o oráculo na comparação de eventos e dentro da tolerância de forma de onda [dedução] |
+| Skills | `megadrive-hardware-reference`, `chrome-web-platform`, `sonic3-data-formats` (sem o clone), `fixed-point-physics-ts`, `replay-parity-verification`; de terceiros: `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

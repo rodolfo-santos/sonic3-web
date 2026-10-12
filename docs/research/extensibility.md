@@ -329,6 +329,7 @@ Tudo nesta seção é [dedução] a partir das seções anteriores, salvo onde h
 11. Quais arquivos do repositório do Sonic 3 A.I.R. são derivados do jogo original (layouts em `doc/modding/rawdata`, folhas de sprite em `doc/modding/sprites`, dados em `data`) e teriam de ficar fora de um port?
 12. O Oxygen Engine mantém o limite de VRAM e de sprites por linha do hardware ou o relaxa? (O changelog citado em agregador menciona remoção de limite de sprites; não verificado em fonte oficial.)
 13. Quantas das cerca de 440 entradas de objeto das duas listas são o mesmo objeto repetido (ex.: `Obj_Ring` aparece mais de uma vez) e quantas rotinas distintas de objeto existem de fato?
+14. Limite de anéis por ato: 512 (seções 1.4 e 1.9, deduzido da tabela de estado de $400 bytes com 1 palavra por anel, [sonic3k.constants.asm#L355](https://github.com/sonicretro/skdisasm/blob/73de97c6b55055bcb8089c1d55d006b02136f163/sonic3k.constants.asm#L355), acesso 2026-10-12) ou 511, como diz `sonic3-internals.md` seção 5 a partir da [SCHG: Level Editing](https://web.archive.org/web/20250319093529/https://info.sonicretro.org/SCHG:Sonic_the_Hedgehog_3_%26_Knuckles/Level_Editing) (acesso 2026-10-12) [fonte antiga: 2020-03]? A entrada zerada no início da lista pode explicar 511 [dedução]; confirmar na rotina que carrega os anéis antes de fixar o limite num formato próprio.
 
 ## 9. Referências
 

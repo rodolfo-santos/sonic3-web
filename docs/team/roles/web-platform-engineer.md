@@ -12,6 +12,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Preset sugerido | Claude Code ou Codex CLI (trabalho de código aberto e bem coberto por agentes; ver `docs/ai/AI_PLAYBOOK.md`, seção 4) |
 | Gatilho de contratação | Contratar quando a Gerente de Engenharia registrar o caminho escolhido em `docs/DECISIONS.md` |
 | Gatilho de dispensa | Casca estável (carregar ROM, vídeo, áudio, controle, saves, conteúdo novo) e sem demanda nova por 4 semanas [dedução] |
+| Skills | `chrome-web-platform`, `sonic3-data-formats` (sem o clone), `megadrive-hardware-reference`, `fixed-point-physics-ts`; de terceiros: `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

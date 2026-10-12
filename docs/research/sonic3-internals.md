@@ -1103,6 +1103,13 @@ Data.asm`.
     referência (comparar RAM quadro a quadro), que é ferramenta de teste e não produto.
 13. As páginas da Sonic Retro e da Sega Retro foram lidas em cópias de 2024 e 2025; conferir se
     houve mudanças relevantes nas versões atuais.
+14. Limite de anéis por ato: 511 ou 512? A seção 5 diz 511, a partir da
+    [SCHG: Level Editing](https://web.archive.org/web/20250319093529/https://info.sonicretro.org/SCHG:Sonic_the_Hedgehog_3_%26_Knuckles/Level_Editing)
+    (acesso 2026-10-12) [fonte antiga: 2020-03]; `extensibility.md` (seções 1.4 e 1.9) diz 512,
+    deduzido da tabela de estado de $400 bytes com 1 palavra por anel
+    ([sonic3k.constants.asm L355](https://github.com/sonicretro/skdisasm/blob/73de97c6b55055bcb8089c1d55d006b02136f163/sonic3k.constants.asm#L355),
+    acesso 2026-10-12). A entrada zerada no início da lista pode explicar 511 [dedução]. Confirmar
+    na rotina que carrega os anéis antes de fixar esse limite em especificação.
 
 ## Referências
 

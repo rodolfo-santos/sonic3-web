@@ -11,6 +11,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Formato | Agente permanente enquanto houver rotinas a especificar |
 | Preset sugerido | Claude Code com servidor MCP de Ghidra ou equivalente, somente leitura (ver playbook seção 4.3) |
 | Gatilho de contratação | Contratar quando o caminho C ou D for escolhido **e** o Rodolfo decidir como o time acessa a disassembly (ler na web, clonar fora do repositório, ou analisar a ROM do usuário no Ghidra; ver "Pergunta em aberto" abaixo) |
+| Skills | `clean-room-spec`, `sonic3-data-formats` (inclui a consulta ao clone), `megadrive-hardware-reference`, `fixed-point-physics-ts`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

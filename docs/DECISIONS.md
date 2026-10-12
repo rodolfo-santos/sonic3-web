@@ -48,7 +48,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   automatizados não podem depender de uma ROM versionada no repositório. Documentos citam
   a disassembly por arquivo e linha, sem colar trechos de código.
 - **Evidências:** `docs/BRIEF.md:71-79` (regra 1, com links para Kotaku, TheGamer e AI Signal).
-  A exceção de leitura da disassembly (`docs/BRIEF.md:80-85`) não muda esta decisão: nada
+  A exceção de leitura da disassembly (`docs/BRIEF.md:80-86`) não muda esta decisão: nada
   derivado da Sega entra no repositório (ver ADR-0010).
 
 ## ADR-0002: padrão de evidência dos documentos
@@ -63,7 +63,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   não sustenta.
 - **Consequências:** documentos ficam mais longos, mas cada afirmação pode ser conferida.
   Resultado das auditorias fica registrado no `docs/CONSOLIDATED.md` da rodada.
-- **Evidências:** `docs/BRIEF.md:86-88` (regra 2). Convenção definida pela Gerente de Engenharia no pedido
+- **Evidências:** `docs/BRIEF.md:87-89` (regra 2). Convenção definida pela Gerente de Engenharia no pedido
   da Rodada 1 a Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive e Especialista em IA (2026-10-12).
 
 ## ADR-0003: nada é instalado nem executado sem aprovação
@@ -77,7 +77,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Consequências:** nenhuma medição de desempenho própria nesta fase; números de desempenho
   vêm de fontes publicadas. Provas de conceito (fase 1) vão precisar de aprovação explícita
   da lista de ferramentas.
-- **Evidências:** `docs/BRIEF.md:89-92` (regra 3, com o exemplo do iw4L).
+- **Evidências:** `docs/BRIEF.md:90-93` (regra 3, com o exemplo do iw4L).
 
 ## ADR-0004: crescimento do time
 
@@ -109,7 +109,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   necessidade e ociosidade. O custo em tokens cresce com o tamanho do time, então cada
   contratação continua presa a um gatilho objetivo [dedução].
 - **Evidências:** `docs/team/ROSTER.md:20-24` (autonomia de contratação, decisão do Rodolfo);
-  `docs/BRIEF.md:123` (só a Gerente de Engenharia e o maestro contratam); `docs/KICKOFF.md:70-90`
+  `docs/BRIEF.md:124` (só a Gerente de Engenharia e o maestro contratam); `docs/KICKOFF.md:70-90`
   (Adendo). Modo maestro ativo no terminal da Gerente de Engenharia conferido com
   `maestri list` (campo `maestro: true`) em 2026-10-12.
 
@@ -198,7 +198,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 ## ADR-0010: como o time lê material derivado do código da Sega (só se C ou D)
 
 - **Status:** aceita (decisão do Rodolfo, 2026-10-12): **opção 2, clonar localmente**, dentro de
-  `/Users/rodolfo/sonic3-web/.scratch/`, com sala limpa (`docs/BRIEF.md:57` e `:80-85`). As regras
+  `/Users/rodolfo/sonic3-web/.scratch/`, com sala limpa (`docs/BRIEF.md:57` e `:80-86`). As regras
   de aplicação (clone parcial e quem lê) são da Gerente de Engenharia e estão em "Regras de aplicação" abaixo.
 - **Contexto:** a regra 1 proíbe baixar código proprietário da Sega. Os caminhos C e D precisam
   entender o comportamento do jogo original, e as fontes para isso são derivadas desse código:
@@ -229,7 +229,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Decisão (Rodolfo):** opção 2, mas dentro do repositório, em `.scratch/` (ignorado pelo git,
   `.gitignore:2`), em vez de fora dele: material derivado pode ser clonado para leitura, nunca
   commitado, nunca executado, sempre com sala limpa; baixar ROM continua proibido
-  (`docs/BRIEF.md:80-85`). A recomendação da Gerente de Engenharia (opção 1) não foi seguida.
+  (`docs/BRIEF.md:80-86`). A recomendação da Gerente de Engenharia (opção 1) não foi seguida.
 - **Regras de aplicação (Gerente de Engenharia, 2026-10-12):**
   1. **Clone parcial, nunca completo.** A árvore da skdisasm no commit `73de97c` (o HEAD em
      2026-10-12, o mesmo citado em `docs/research/`) tem 2.687 arquivos, entre eles
@@ -262,7 +262,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Consequências:** gatilho de contratação do Analista de Disassembly atendido (caminho C e
   acesso decidido). As especificações andam sem a ROM do usuário (ADR-0018). O marco M1.3 continua
   dependendo da ROM para o aceite final.
-- **Evidências:** `docs/team/roles/disassembly-analyst.md:12` e `:88-94`; `docs/BRIEF.md:71-85`;
+- **Evidências:** `docs/team/roles/disassembly-analyst.md:12` e `:88-94`; `docs/BRIEF.md:71-86`;
   `docs/benchmark/projects/tecnico-round1-additions.md` (seção 1); `docs/reuse/CANDIDATES.md`
   (seção 5, regras para estudar sem contaminar o código); `docs/ai/AI_PLAYBOOK.md` (seção 6, R1 e R2).
 
@@ -289,9 +289,9 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   aprovada pelo Rodolfo antes da instalação. Não usar o Sonic 3 A.I.R. como referência de
   comportamento: ele muda o jogo de propósito (tela larga, correções) e só aceita a ROM combinada
   da Steam (`docs/reuse/Eukaryot-sonic3air.md`, seções 5 e 6).
-- **Decisão:** como recomendado. A instalação acontece só depois que o Rodolfo aprovar a lista
-  exata. Sem ROM o emulador não tem o que rodar, então a lista é preparada na Rodada 2 e a
-  instalação espera a ROM (ADR-0018).
+- **Decisão:** como recomendado, com uma correção: o BizHawk sai do ponto de partida, porque o README dele diz que o EmuHawk depende de bibliotecas gráficas que "don't work on macOS" e que no Apple silicon não está disponível ([README](https://github.com/TASEmulators/BizHawk), linhas 171 e 177, acesso 2026-10-12), e o Mac de referência é Apple M4 (`docs/BRIEF.md:63`; correção registrada em `docs/ai/AI_PLAYBOOK.md`, seção 5.2).
+  A lista (V5 do `docs/KICKOFF.md`) parte dos candidatos que rodam no macOS ARM. A instalação acontece só depois que o Rodolfo aprovar a lista exata.
+  Sem ROM o emulador não tem o que rodar, então a lista é preparada na Rodada 2 e a instalação espera a ROM (ADR-0018).
 - **Consequências:** gatilho de contratação do Engenheiro de Verificacao atendido (caminho
   decidido e emulador aprovado em princípio). O emulador nunca entra no build nem em `web/`
   (REG-06), e o Sonic 3 A.I.R. não serve como referência de comportamento.
@@ -439,7 +439,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Recomendação da Gerente de Engenharia:** **TypeScript puro** para engine, ferramentas,
   testes e conteúdo, com três salvaguardas:
   1. Física em ponto fixo com inteiros de 32 bits através de um tipo auxiliar único (posição em
-     subpixels de 1/256, como no original, `docs/research/sonic3-internals.md:200` e `:773-777`),
+     ponto fixo 16.16 com resolução efetiva de 1/256 de pixel, e velocidade em 8.8, como no original [dedução da pesquisa], `docs/research/sonic3-internals.md:200` e `:773-777`),
      regra de linter que proíbe aritmética comum nesses valores e teste de determinismo (o mesmo
      replay gera o mesmo hash de estado).
   2. Sem alocação de objetos no laço do quadro (pools e arrays tipados).
@@ -505,7 +505,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   da ROM, com dados sintéticos, e deixar os aceites finais para quando houver ROM; (3) usar uma ROM
   caseira (homebrew) de licença aberta para exercitar o emulador e o harness antes da ROM do jogo.
 - **Decisão:** opção 2. A opção 1 deixa o time parado com o prazo correndo. A opção 3 traria mais
-  uma decisão para o Rodolfo e um binário baixado para rodar (regra 3, `docs/BRIEF.md:89-92`) para
+  uma decisão para o Rodolfo e um binário baixado para rodar (regra 3, `docs/BRIEF.md:90-93`) para
   ganhar poucos dias de integração [dedução]; pode ser reaberta se a ROM demorar.
 - **Regras:**
   1. Classificação por marco (sim, parcial, não) e o que anda sem ROM: tabela da fase 1 do

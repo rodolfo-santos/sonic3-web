@@ -12,6 +12,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Preset sugerido | Claude Code (hooks para proteger o diretório de testes e modo não interativo para rodar suítes; ver `docs/ai/AI_PLAYBOOK.md`, seção 4) |
 | Gatilho de contratação | Contratar quando a Gerente de Engenharia registrar em `docs/DECISIONS.md` o caminho escolhido **e** o Rodolfo aprovar o emulador de referência como ferramenta de teste (ADR-0003 e ADR-0011), antes da primeira linha de código do jogo ou da integração |
 | Gatilho de desligamento | Quando a suíte rodar sem intervenção por 4 semanas e nenhuma divergência nova exigir triagem: o harness continua como script e o papel sai do time [dedução] |
+| Skills | `replay-parity-verification`, `fixed-point-physics-ts`, `sonic3-data-formats` (sem o clone); de terceiros: `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 

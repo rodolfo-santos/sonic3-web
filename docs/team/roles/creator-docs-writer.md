@@ -11,6 +11,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia. Nenhuma cont
 | Formato recomendado | **Subagente sob demanda** (sem agente permanente) até existirem os três tipos de extensão (fase, personagem, mecânica). Vira agente permanente só pelo gatilho abaixo |
 | Preset sugerido | Subagente do Claude Code chamado pela Gerente de Engenharia a cada ponto de extensão novo (ver `docs/ai/AI_PLAYBOOK.md`, seção 4.1) |
 | Gatilho de contratação (agente permanente) | Contratar quando houver fase, personagem e mecânica extensíveis com teste **e** o teste de documentação (abaixo) falhar em duas rodadas seguidas por documentação desatualizada |
+| Skills | `sonic3-data-formats` (sem o clone). Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
 
