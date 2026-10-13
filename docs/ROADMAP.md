@@ -1,22 +1,27 @@
 # Roadmap
 
-Dono: Gerente de Projeto. Versão 0.4, 2026-10-12. Revisão das dependências técnicas:
+Dono: Gerente de Projeto. Versão 0.5, 2026-10-12. Revisão das dependências técnicas:
 Gerente de Engenharia.
 
 Base: fases propostas pela Gerente de Engenharia em 2026-10-12, ajustadas ao `docs/PRODUCT.md`
-e às decisões do Rodolfo de 2026-10-12 (`docs/BRIEF.md:50-67`): **caminho C**, reimplementação
-própria, do zero, sem fork, em **TypeScript**; o produto não é um emulador (`docs/BRIEF.md:20-25`).
-Os ids `JOG`, `EXT` e `REG` são requisitos do `docs/PRODUCT.md`; os ids `ADR` estão em
-`docs/DECISIONS.md`.
+e às decisões do Rodolfo de 2026-10-12: pacote da Rodada 1 (`docs/BRIEF.md:50-67`), com o
+**caminho C**, reimplementação própria, do zero, sem fork, em **TypeScript**; e decisões da
+Rodada 2 (`docs/BRIEF.md:69-80`). O produto não é um emulador (`docs/BRIEF.md:20-25`). Os ids
+`JOG`, `EXT` e `REG` são requisitos do `docs/PRODUCT.md`; os ids `ADR` estão em
+`docs/DECISIONS.md`; as tarefas `V`, `W`, `D`, `T`, `E`, `G` e `P` estão no `docs/KICKOFF.md`.
 
 > **Bloqueio principal: o Rodolfo ainda não tem cópia da ROM** (`docs/BRIEF.md:62`), e o time
-> não baixa ROM (`docs/BRIEF.md:84`, `:98`). A fase 1 anda em duas trilhas: o que não precisa
-> da ROM segue agora; o aceite final do que precisa dela espera a cópia. A coluna "Sem ROM"
-> de cada marco diz o que dá para fazer.
+> não baixa ROM (`docs/BRIEF.md:84`, `:97-98`). Cada marco da fase 1 tem um **aceite provisório**
+> (sem ROM, com dados sintéticos feitos pelo time) e um **aceite final** (com a ROM).
 >
 > **Ação de desbloqueio (do Rodolfo):** obter uma cópia legal da ROM combinada. A Rodada 2
-> entrega a ele a pesquisa de como fazer isso no Brasil, só com fontes oficiais e sem nenhum
-> site de download de ROM (Gerente de Engenharia, 2026-10-12, via `maestri ask`).
+> entrega a ele a pesquisa de como fazer isso no Brasil, só por vias legais e fontes oficiais,
+> sem nenhum site de download de ROM (`docs/BRIEF.md:98-99`; tarefa T1).
+>
+> **Portão do harness (ADR-0021):** nenhum código de engine ou de funcionalidade (casca web,
+> núcleo, leitores de formato, renderizador, áudio) entra antes de o harness estar verde
+> (`docs/BRIEF.md:77`). Por isso o código de M1.2 a M1.5 só começa depois do portão.
+> Situação em 2026-10-12: **fechado** (`docs/DECISIONS.md:34`).
 
 ## Princípios do roadmap
 
@@ -24,26 +29,34 @@ Os ids `JOG`, `EXT` e `REG` são requisitos do `docs/PRODUCT.md`; os ids `ADR` e
    (extensibilidade), para ele não virar "depois" (`docs/BRIEF.md:12-13`).
 2. **Primeira entrega jogável pequena:** Angel Island ato 1 (M2.1), antes da zona completa
    (D-P4, `docs/BRIEF.md:64`).
-3. **Nada se instala sem aprovação** (ADR-0003); por isso o primeiro marco da fase 1 é a
-   aprovação das ferramentas.
-4. **Sem ROM, priorizar o que não depende dela:** infraestrutura, esqueleto de extensibilidade,
-   esquemas de conteúdo, especificações a partir da disassembly e um piloto pequeno de física.
-   Do M2.3 só se adianta o que não depende da engine (esquemas, validador e estrutura de
-   pastas); os três exemplos do kit esperam a engine. Ajuste da Gerente de Engenharia,
-   2026-10-12.
-5. **Prazo:** a estimativa da Gerente de Engenharia para o caminho C é de cerca de 1 a 5 meses
+3. **Harness primeiro.** Na fase 1, a ordem é: ambiente, checagens e esqueleto de replay
+   provados com erro injetado; portão aberto pela Gerente de Engenharia; só então o código da
+   casca e da engine (`docs/BRIEF.md:77`; ADR-0021; `docs/KICKOFF.md`, Adendo 1, A3).
+4. **Tudo em container.** Instalação de pacotes, build, testes, linter e Playwright rodam em
+   container Docker com imagens oficiais fixadas por digest; no Mac ficam só Docker, git e o
+   Chrome (`docs/BRIEF.md:76`; ADR-0020). O Chrome do Mac fica para o aceite manual e a medição de
+   quadros por segundo (`docs/KICKOFF.md`, Adendo 1, A2).
+5. **Entrega no GitHub privado.** A Gerente de Engenharia faz push para o repositório privado
+   depois de cada commit, nunca com force push e nunca tornando o repositório público
+   (`docs/BRIEF.md:78`; ADR-0022). O CI no GitHub Actions roda o mesmo comando único de checagem,
+   só na parte que não precisa de ROM (ADR-0021, decisão 3).
+6. **Sem ROM, priorizar o que não depende dela:** harness, esqueleto de extensibilidade,
+   especificações a partir da disassembly e, depois do portão, a parte sintética da casca e um
+   piloto pequeno de física. Do M2.3 só se adianta o que não depende da engine (esquemas,
+   validador e estrutura de pastas); os três exemplos do kit esperam a engine.
+7. **Prazo:** a estimativa da Gerente de Engenharia para o caminho C é de cerca de 1 a 5 meses
    até o M2.3, com 4 a 6 agentes em paralelo, sem contar o tempo do Rodolfo
    (`docs/CONSOLIDATED.md:65`, `:81-92`) [dedução da Gerente de Engenharia, a calibrar com o
-   piloto da fase 1]. O Rodolfo liberou até 6 agentes em paralelo (`docs/BRIEF.md:60`). Os marcos
-   que dependem da ROM ficam sem data até a cópia existir.
+   piloto da fase 1]. Teto de 6 agentes em paralelo (`docs/BRIEF.md:60`, `:74`; ADR-0017). Datas
+   em dois cenários (ROM em até 2 semanas, ROM depois disso) entram na próxima versão (tarefa P2).
 
 ## Visão geral
 
-| Fase | Nome | Sai quando | Objetivo | Situação |
-|------|------|-----------|----------|----------|
-| 0 | Discovery | Rodolfo escolhe o caminho e responde as decisões de produto | Decidir com evidência | concluída em 2026-10-12 |
-| 1 | Prova de conceito do caminho C | Casca no Chrome com ROM, imagem, entrada, áudio, 60 fps, harness mínimo e esqueleto de extensibilidade | Provar que o caminho funciona no Chrome e que o repositório nasce separado em núcleo e conteúdo | pode começar; aceite final de parte dos marcos espera a ROM |
-| 2 | Fatia vertical | Angel Island completa com paridade verificada e kit de extensão com os três tipos | Primeira prova dos dois objetivos juntos | M2.1 e M2.2 bloqueados sem ROM; M2.3 pode adiantar com conteúdo próprio |
+| Fase | Nome | Sai quando | Objetivo | Situação em 2026-10-12 |
+|------|------|-----------|----------|------------------------|
+| 0 | Discovery | Rodolfo escolhe o caminho e responde as decisões de produto | Decidir com evidência | concluída |
+| 1 | Prova de conceito do caminho C | Harness verde; casca no Chrome com ROM, imagem, entrada, áudio, 60 fps; harness mínimo; esqueleto de extensibilidade | Provar que o caminho funciona no Chrome e que o repositório nasce separado em núcleo e conteúdo | em andamento: onda 1a executada; portão fechado |
+| 2 | Fatia vertical | Angel Island completa com paridade verificada e kit de extensão com os três tipos | Primeira prova dos dois objetivos juntos | M2.1 e M2.2 bloqueados sem ROM; do M2.3 só os esquemas podem ser adiantados |
 | 3 | Jogo completo | Sonic 3 inteiro com paridade, kit de extensão mantido verde | O1 completo; O2 mantido | depende da ROM |
 | 4 | Publicação (D-P5: só local até aqui) | Revisão de propriedade intelectual, licença, README e hospedagem | Compartilhar sem risco | futura |
 
@@ -52,43 +65,68 @@ Os ids `JOG`, `EXT` e `REG` são requisitos do `docs/PRODUCT.md`; os ids `ADR` e
 | Marco | Critério de saída | Situação |
 |-------|-------------------|----------|
 | M0.1 Rodada 1 consolidada | `docs/CONSOLIDATED.md` compara B, C e D com a régua da seção 7 do `docs/PRODUCT.md` | feito |
-| M0.2 Caminho e produto decididos | Caminho, sem fork, linguagem, leitura da disassembly, o que conta como emulação, emulador para testes e D-P1 a D-P6 decididos | feito: decisões em `docs/BRIEF.md:50-67`; registro nas ADRs a cargo da Gerente de Engenharia |
+| M0.2 Caminho e produto decididos | Caminho, sem fork, linguagem, leitura da disassembly, o que conta como emulação, emulador para testes e D-P1 a D-P6 decididos | feito (`docs/BRIEF.md:50-67`; ADRs aceitas em `docs/DECISIONS.md:23-32`) |
 
 ## Fase 1: Prova de conceito do caminho C
 
-Coluna "Sem ROM": **sim** = o marco fecha sem ROM; **parcial** = constrói e testa com dados
-sintéticos feitos pelo time, e o aceite final espera a ROM; **não** = bloqueado. Classificação
-proposta pela Gerente de Projeto e confirmada pela Gerente de Engenharia em 2026-10-12, com os
-acréscimos dela incorporados na coluna "O que anda sem ROM".
+### Time da fase (teto de 6, ondas em `docs/KICKOFF.md`, seção 3)
 
-| Marco | Critério de saída | Requisitos | Sem ROM | O que anda sem ROM | Depende de |
-|-------|-------------------|-----------|---------|--------------------|------------|
-| M1.1 Ferramentas aprovadas | Lista de ferramentas da fase (toolchain TypeScript, emulador de referência só para testes, bibliotecas) aprovada pelo Rodolfo e registrada; checagem de propriedade intelectual antes de cada commit funcionando | REG-01, REG-03 | sim | Lista de ferramentas, inclusive a do emulador de referência (versão, origem, hash); checagem com arquivos sintéticos. Já instalados neste Mac: Node 24.14.1, npm 11.11.0 e pnpm 10.33.0 (`--version`, 2026-10-12); os pacotes npm do projeto (TypeScript, testes, linter) ainda precisam de aprovação. **Instalar o emulador só faz sentido com ROM** | ADR-0003; ADR-0011 (versão, origem e hash do emulador aprovados antes de instalar, `docs/BRIEF.md:59`); ADR-0016 (TypeScript) |
-| M1.2 ROM carregada e validada | ROM do usuário carregada de arquivo local, validada por hash, sem sair do navegador | JOG-01, JOG-02, REG-04 | parcial | Seletor, recusa de arquivos sintéticos, prova de que nada vai para a rede, armazenamento local. O carregador aceita a forma que o Rodolfo tiver: imagem combinada única de 4 MB (o A.I.R. confere `size=0x400000`, `docs/reuse/CANDIDATES.md:228`) ou dois arquivos de cartucho (S&K e Sonic 3, 2 MB cada, no esquema lock-on); qual forma é pergunta da Rodada 2. Hash pré-cadastrado de fonte pública e confirmado com a cópia dele | M1.1; contratação do Engenheiro de Plataforma Web; **aceite com a ROM real e hash fixado: cópia do Rodolfo** |
-| M1.3 Primeira imagem | Uma tela de fase desenhada a partir dos dados da ROM, na resolução original | JOG-08 | parcial | Renderizador próprio testado com tiles e paletas sintéticos; leitura dos formatos da ROM (descompressores e endereços na ROM combinada) implementada a partir da especificação e testada com vetores sintéticos escritos à mão na própria especificação | M1.2; ADR-0010 (clone parcial, `docs/BRIEF.md:57`); **desenhar a fase original: cópia do Rodolfo** |
-| M1.4 Entrada e áudio | Teclado move o personagem; música e efeitos tocam | JOG-05, JOG-06 | parcial | Teclado com cena sintética; cadeia de áudio (AudioWorklet, latência, sem estalo com sinal sintético). O sintetizador FM próprio também anda sem ROM, mas **fica sem dono na Rodada 2** pelo teto de 6 agentes e entra quando abrir vaga | M1.3; D-P3 (teclado, `docs/BRIEF.md:63`); ADR-0014 (sintetizador próprio permitido, driver original emulado não, `docs/BRIEF.md:58`); **música e efeitos originais: cópia do Rodolfo** |
-| M1.5 60 fps medidos | Taxa de quadros medida no Mac de referência (`docs/PRODUCT.md`, seção 9.2), no Chrome estável | JOG-04, JOG-11 | parcial | Medição provisória com cena sintética | M1.4; **revalidação com conteúdo original: cópia do Rodolfo** |
-| M1.6 Harness mínimo | Replay de entradas e comparação de quadros contra o emulador de referência, em um trecho curto; mudança injetada de propósito é detectada | JOG-09 (base), EXT-07 (base) | parcial | Formato de replay, determinismo da nossa engine, detecção de divergência injetada, mapa de RAM e mapa entre o estado da engine e a RAM original (especificação do Analista de Disassembly) | M1.1; contratação do Engenheiro de Verificacao; ADR-0010 e o mapa feito pelo Analista de Disassembly; **comparação com o original (emulador rodando a ROM): cópia do Rodolfo** |
-| M1.7 Esqueleto de extensibilidade | Repositório separado em núcleo, plataforma web, leitura do conteúdo original e conteúdo novo; teste de dependências bloqueia o núcleo de importar conteúdo; linter ativo; ADR-0019 (arquitetura) aceita; nenhum emulador no build | EXT-01, EXT-02 (linter), REG-06 | sim | Tudo, com conteúdo próprio do time | M1.1; ADR-0019 (arquitetura, Gerente de Engenharia); ADR-0014; ADR-0016 |
+| Onda | Movimento | Situação em 2026-10-12 |
+|------|-----------|------------------------|
+| 1a | Entram Analista de Disassembly e Engenheiro de Verificacao; saem Analista de Repositorios Open Source e Pesquisador de Benchmark | **executada** (commit `93feb0f`; `docs/team/ROSTER.md:10`, `:12`) |
+| 1b | Entra Engenheiro de Plataforma Web; sai Especialista em IA (depois de I1 a I3) | aguardando entregas da Especialista em IA |
+| 2 | Sai Pesquisador Tecnico Mega Drive (depois de T1 a T3); vaga reservada ao Desenvolvedor de Engine | futura |
+| 3 | Entra Desenvolvedor de Engine, no gatilho da ADR-0018 (regra 4) mais "harness verde" | futura |
 
-Também anda sem ROM na fase 1:
+### Sequência
 
-- **Especificações de comportamento** do Analista de Disassembly, lendo a disassembly por um
-  **clone parcial**: sem blobs, com sparse-checkout só de `*.asm` e documentação, num commit
-  fixo, em `.scratch/clones/` (ADR-0010; exceção da regra 1, `docs/BRIEF.md:93-98`). Clone
+1. **Antes do portão:** M1.1, a estrutura e as regras do M1.7 e o esqueleto de replay do M1.6
+   (tarefas G2, V0, V8, V1, V2, V4 e V7). Em paralelo, sem esperar o portão: especificações
+   (D1 a D3), pesquisa (T1 a T3) e o desenho da casca em `docs/platform/ARCHITECTURE.md`.
+2. **Portão H:** a Gerente de Engenharia confere as provas e abre o portão na ADR-0021 (G8).
+3. **Depois do portão:** código de M1.2 a M1.5 (W1 a W5) e, com vaga e gatilho, o piloto de
+   física (E1).
+4. **Quando houver ROM:** aceite final de M1.2 a M1.6.
+
+### Marcos
+
+Coluna "Sem ROM": **sim** = o marco fecha sem ROM; **parcial** = o aceite provisório sai com
+dados sintéticos feitos pelo time e o aceite final espera a ROM. Classificação confirmada pela
+Gerente de Engenharia em 2026-10-12 (ADR-0018).
+
+| Marco | Critério de saída | Requisitos | Portão | Sem ROM | Aceite provisório (sem ROM) | Aceite final (com ROM) | Depende de |
+|-------|-------------------|-----------|--------|---------|-----------------------------|------------------------|------------|
+| M1.1 Ferramentas e ambiente | Toolchain do Anexo A (aprovada, `docs/BRIEF.md:73`) instalada só dentro do container, com imagens fixadas por digest (ADR-0020); checagem de propriedade intelectual dentro do comando único; hook `pre-commit`; lista do emulador de testes aprovada | REG-01, REG-03 | antes (faz parte do portão) | sim | Ambiente Docker sobe com um comando (V0); checagem de propriedade intelectual com arquivos sintéticos (V1); hooks (V2); cada um provado com erro injetado e saída em `docs/qa/`; lista do emulador com versão, origem e hash (V5) | Instalação do emulador de testes, que só faz sentido com ROM (ADR-0011) | ADR-0020, ADR-0021, ADR-0011; Engenheiro de Verificacao (contratado na onda 1a) |
+| M1.7 Esqueleto de extensibilidade | ADR-0019 aceita; estrutura de pastas com núcleo, plataforma web, leitura do conteúdo original e conteúdo novo; teste de dependências bloqueia o núcleo de importar conteúdo; linter com a regra do ponto fixo; nenhum emulador no build; página mínima no Chrome | EXT-01, EXT-02 (linter), REG-06 | estrutura e regras antes (V8); página mínima depois (W1) | sim | Igual ao final: estrutura e regras no comando único, cada regra provada com erro injetado; servidor local e página mínima depois do portão | Igual ao provisório | ADR-0019 (G2, antes do V8); ADR-0014; ADR-0016 |
+| M1.6 Harness mínimo | Replay de entradas e comparação de quadros contra o emulador de referência, em um trecho curto; mudança injetada de propósito é detectada | JOG-09 (base), EXT-07 (base) | esqueleto de replay antes (faz parte do portão) | parcial | Esqueleto de replay determinístico: mesmo replay, mesmos hashes; divergência injetada no quadro N aparece no quadro N (V4); estratégia em `docs/qa/VERIFICATION.md` (V3); mapa de RAM inicial (D3 d) | Comparação com o original, com o emulador rodando a ROM do Rodolfo | V4, D3 (d); emulador instalado (M1.1 final); B-00 |
+| **Portão H: harness verde** | (a) ambiente Docker; (b) comando único de checagem (tipos, linter, dependências, propriedade intelectual, testes) que falha se qualquer etapa falhar; (c) hook `pre-commit` e hooks do Claude Code; (d) esqueleto de replay determinístico; cada item provado com erro injetado; CI no GitHub Actions com o mesmo comando (V7) | REG-01, EXT-07 (parte sem ROM) | é o portão | sim | Gerente de Engenharia confere as provas em `docs/qa/` e abre o portão na ADR-0021 (G8) | Não se aplica | M1.1; estrutura e regras do M1.7; esqueleto do M1.6; V7 |
+| M1.2 ROM carregada e validada | ROM do usuário carregada de arquivo local, validada por hash, sem sair do navegador | JOG-01, JOG-02, REG-04 | depois | parcial | Carregador (W2) com arquivos sintéticos: aceita as duas formas de cópia (imagem única de 4 MB ou dois arquivos de cartucho), recusa arquivo vazio, aleatório ou com cabeçalho alterado; teste no navegador do container do Playwright prova que nenhuma requisição leva bytes do arquivo; hashes pré-cadastrados de fonte pública (T3, D3 a) | Aceitar a cópia real do Rodolfo e confirmar o hash, calculado no computador dele | Portão H; Engenheiro de Plataforma Web (onda 1b); T3; D3 (a); B-00 |
+| M1.3 Primeira imagem | Uma tela de fase desenhada a partir dos dados da ROM, na resolução original | JOG-08 | depois | parcial | Renderizador (W3) com planos, sprites e paletas sintéticos em 320 x 224 com escala inteira; descompressores escritos a partir da especificação D3 (b) e testados com os vetores escritos à mão nela | Desenhar uma tela da Angel Island a partir da ROM do Rodolfo | M1.2; D3 (b) e (c); ADR-0010; B-00 |
+| M1.4 Entrada e áudio | Teclado move o personagem; música e efeitos tocam | JOG-05, JOG-06 | depois | parcial | Teclado com cena sintética; cadeia de áudio (AudioWorklet, latência medida, sem estalo com sinal sintético) (W4). Sintetizador FM próprio sem dono na Rodada 2 (B-40) | Música e efeitos originais tocando, sem estalo | M1.3; D-P3 (teclado, `docs/BRIEF.md:63`); ADR-0014 (`docs/BRIEF.md:58`); B-00 |
+| M1.5 60 fps medidos | Taxa de quadros medida no Mac de referência (`docs/PRODUCT.md`, seção 9.2), no Chrome estável | JOG-04, JOG-11 | depois | parcial | Medição provisória com cena sintética no Chrome do Mac, registrada em `docs/platform/PERFORMANCE.md` (W5) | Revalidação com conteúdo original | M1.4; B-00 |
+
+Também anda sem ROM na fase 1, sem esperar o portão:
+
+- **Especificações de comportamento** do Analista de Disassembly (D1 a D3), lendo a disassembly
+  por um **clone parcial**: sem blobs, com sparse-checkout só de `*.asm` e documentação, num
+  commit fixo, em `.scratch/clones/` (ADR-0010; exceção da regra 1, `docs/BRIEF.md:93-99`). Clone
   completo é proibido: a árvore da skdisasm traz `Split/s3.bin` e `Split/sk.bin` com 2.097.152
   bytes cada (metadados por `gh api repos/sonicretro/skdisasm/git/trees/HEAD?recursive=1`,
   acesso 2026-10-12) [dedução da Gerente de Engenharia: pelo nome e tamanho, as ROMs], 6
   executáveis `.exe` (mesma consulta) e arquivos de dados do jogo; clonar tudo equivaleria a
   baixar a ROM.
-- **Física do jogador a partir da especificação**, com testes unitários, limitada ao piloto de
-  10 a 20 unidades (`docs/ai/AI_PLAYBOOK.md`, seção 8.3) para calibrar custo sem acumular código
-  que a paridade pode mandar refazer. A paridade com o original espera a ROM.
+- **Pesquisa da ROM** (T1 a T3): como obter a cópia, como as zonas do Sonic 3 se comportam no
+  jogo combinado e como identificar a imagem por metadado público.
+- **Avaliação do teste diferencial por rotina** (V6, ADR-0023): só avaliação, nada instalado.
 
-**Saída da fase 1:** M1.1 a M1.7 cumpridos e demonstrados ao Rodolfo no Chrome. Sem ROM, a fase
-pode chegar a "M1.1 e M1.7 cumpridos; M1.2 a M1.6 cumpridos na parte sintética", e o aceite final
-de M1.2 a M1.6 acontece quando a cópia existir.
+Depois do portão e com vaga e gatilho: **piloto de física do jogador** (E1), limitado a 10 a 20
+unidades (`docs/ai/AI_PLAYBOOK.md`, seção 8.3), para calibrar custo sem acumular código que a
+paridade pode mandar refazer.
 
+**Saída da fase 1:** todos os marcos com aceite final e demonstrados ao Rodolfo no Chrome. Sem
+ROM, a fase chega a "M1.1, M1.7 e portão cumpridos; M1.2 a M1.6 com aceite provisório", e o aceite
+final de M1.2 a M1.6 acontece quando a cópia existir. Critério de saída da Rodada 2 em
+`docs/KICKOFF.md`, seção 2.
 
 ## Fase 2: Fatia vertical (Angel Island Zone)
 
@@ -96,9 +134,9 @@ Angel Island é a primeira das seis zonas (`docs/research/sonic3-internals.md:10
 
 | Marco | Critério de saída | Requisitos | Sem ROM | Depende de |
 |-------|-------------------|-----------|---------|------------|
-| M2.1 Primeira entrega jogável | Angel Island ato 1 jogável com Sonic do início ao fim do ato, no Chrome, com a ROM do usuário; som desejável (D-P4) | JOG-10 (escopo M2.1), JOG-03 | não | Fase 1; Analista de Disassembly e Desenvolvedor de Engine contratados; **cópia do Rodolfo** |
+| M2.1 Primeira entrega jogável | Angel Island ato 1 jogável com Sonic do início ao fim do ato, no Chrome, com a ROM do usuário; som desejável (D-P4) | JOG-10 (escopo M2.1), JOG-03 | não | Fase 1; Desenvolvedor de Engine contratado (ADR-0018, regra 4, mais harness verde); **cópia do Rodolfo** |
 | M2.2 Zona completa com paridade | Atos 1 e 2 com chefe; replays por ato com paridade verificada pelo harness; áudio sem estalos | JOG-05, JOG-09, JOG-10 (escopo M2.2), JOG-12, EXT-07 | não | M2.1 |
-| M2.3 Kit de extensão v1 | Três exemplos no repositório, cada um com diff só na pasta de conteúdo: uma fase nova, um personagem novo e uma mecânica nova; três guias seguidos por alguém que não os escreveu; esquemas de conteúdo em arquivos de texto (D-P6), versionados, com validador; teste de descoberta com agente novo; replays originais seguem passando | EXT-02 a EXT-09 | parcial: só se adianta o que não depende da engine (esquemas de conteúdo versionados, validador e estrutura de pastas); os três exemplos e os guias vêm depois da engine; "jogável com Sonic", replays originais e EXT-09 esperam a ROM | M1.7; decisão sobre arte e música por IA até aqui (`docs/BRIEF.md:67`) |
+| M2.3 Kit de extensão v1 | Três exemplos no repositório, cada um com diff só na pasta de conteúdo: uma fase nova, um personagem novo e uma mecânica nova; três guias seguidos por alguém que não os escreveu; esquemas de conteúdo em arquivos de texto (D-P6), versionados, com validador; teste de descoberta com agente novo; replays originais seguem passando | EXT-02 a EXT-09 | parcial: só se adianta o que não depende da engine (esquemas de conteúdo versionados, validador e estrutura de pastas); os três exemplos e os guias vêm depois da engine; "jogável com Sonic", replays originais e EXT-09 esperam a ROM | M1.7; portão H; decisão sobre arte e música por IA até aqui (`docs/BRIEF.md:67`) |
 
 **Saída da fase 2:** M2.2 e M2.3 cumpridos. É a primeira prova dos dois objetivos juntos e
 o ponto de reavaliar o caminho se algum critério ficar inviável.
@@ -108,31 +146,39 @@ o ponto de reavaliar o caminho se algum critério ficar inviável.
 | Marco | Critério de saída | Requisitos | Depende de |
 |-------|-------------------|-----------|------------|
 | M3.1 Sonic 3 completo | Seis zonas do Sonic 3 com dois atos cada, chefes, special stages e bonus stages; Sonic, Tails e Sonic e Tails; saves persistentes; paridade por replay em todos os atos; kit de extensão (M2.3) continua verde | JOG-07, JOG-09, JOG-10 (escopo M3.1), JOG-13, JOG-14, JOG-18, EXT-07 | Fase 2 |
-| M3.2 Ferramentas de criação v1 | Seleção direta de fase, modo de depuração, recarga rápida de conteúdo, pontos de extensão documentados e versionados | EXT-10, EXT-11 | M2.3; papel de ferramentas de conteúdo a especificar pela Especialista em IA (Adendo do `docs/KICKOFF.md`) |
+| M3.2 Ferramentas de criação v1 | Seleção direta de fase, modo de depuração, recarga rápida de conteúdo, pontos de extensão documentados e versionados | EXT-10, EXT-11 | M2.3; papel de ferramentas de conteúdo a especificar pela Especialista em IA (Adendo do `docs/KICKOFF.md` da Rodada 1) |
 | M3.3 Zonas do Sonic & Knuckles (opcional) | Marco opcional decidido pelo Rodolfo (D-P1, `docs/BRIEF.md:61`); escopo e critério definidos quando for ativado | JOG-17 | M3.1 |
 
 ## Fase 4: Publicação (só local até aqui, D-P5)
 
+O repositório já fica no GitHub, mas **privado** (ADR-0022); publicar é outra coisa e continua
+fora do escopo até esta fase (`docs/BRIEF.md:65`, `:78`).
+
 | Marco | Critério de saída | Requisitos | Depende de |
 |-------|-------------------|-----------|------------|
 | M4.1 Pronto para publicar | Revisão de propriedade intelectual registrada; inventário de licenças completo; licença do projeto escolhida; README declara uso de IA e exige a ROM do próprio usuário; funciona sem internet após o primeiro acesso | REG-01, REG-02, JOG-15 | M3.1; Revisor de Propriedade Intelectual como agente permanente, conforme gatilho em `docs/team/roles/ip-compliance-reviewer.md` |
-| M4.2 No ar | Hospedagem escolhida pelo Rodolfo; página publicada sem nenhum conteúdo da Sega | REG-01 | M4.1; decisão do Rodolfo sobre hospedagem |
+| M4.2 No ar | Hospedagem escolhida pelo Rodolfo; página publicada sem nenhum conteúdo da Sega | REG-01 | M4.1; decisão do Rodolfo sobre hospedagem e sobre tornar algo público |
 
 ## Dependências de decisão (quem destrava o quê)
 
 | Decisão | Destrava | Situação em 2026-10-12 |
 |---------|----------|------------------------|
-| **Cópia legal da ROM combinada (Rodolfo)** | Aceite final de M1.2 a M1.6; instalação do emulador de testes; M2.1, M2.2 e fase 3 | **pendente: principal bloqueio**; a Rodada 2 entrega a pesquisa de como obter |
+| **Cópia legal da ROM combinada (Rodolfo)** | Aceite final de M1.2 a M1.6; instalação do emulador de testes; M2.1, M2.2 e fase 3 | **pendente: principal bloqueio**; a Rodada 2 entrega a pesquisa de como obter (T1) |
+| **Portão H (ADR-0021)** | Código de M1.2 a M1.5 (W1 a W5), piloto de física (E1) e, depois, o Desenvolvedor de Engine | aceita; **portão fechado** (`docs/DECISIONS.md:34`) |
+| ADR-0020 tudo em container, imagens oficiais fixadas por digest | M1.1 e todo o código da fase | aceita (`docs/DECISIONS.md:33`; `docs/BRIEF.md:76`) |
+| ADR-0022 GitHub privado, push depois de cada commit | Cópia do repositório fora do Mac; CI | aceita (`docs/DECISIONS.md:35`; `docs/BRIEF.md:78`) |
+| ADR-0023 REA não instalado; teste diferencial por rotina a avaliar | V6 (só avaliação) | aceita (`docs/DECISIONS.md:36`; `docs/BRIEF.md:80`) |
+| Toolchain do Anexo A (R2-1) | M1.1 (dentro do container) | aprovada (`docs/BRIEF.md:73`) |
 | ADR-0009, ADR-0015 caminho C, do zero, sem fork | Fase 1 | aceita (`docs/DECISIONS.md:23`, `:29`; `docs/BRIEF.md:54-56`) |
 | ADR-0016 TypeScript puro | M1.1, M1.7 | aceita (`docs/DECISIONS.md:30`) |
-| ADR-0010 clone parcial da disassembly (sem blobs, só `*.asm` e documentação), com sala limpa | M1.3, M1.6, M2.1 | aceita, com a regra do clone parcial (`docs/DECISIONS.md:24`; `docs/BRIEF.md:57`, `:93-98`) |
+| ADR-0010 clone parcial da disassembly (sem blobs, só `*.asm` e documentação), com sala limpa | M1.3, M1.6, M2.1 | aceita (`docs/DECISIONS.md:24`; `docs/BRIEF.md:57`, `:93-99`) |
 | ADR-0014 só o driver de som original emulado é proibido | M1.4, M1.7 | aceita (`docs/DECISIONS.md:28`) |
-| ADR-0011 emulador só para testes, com versão, origem e hash aprovados antes de instalar | M1.1, M1.6 | aceita (`docs/DECISIONS.md:25`); lista exata no M1.1; instalação só com ROM |
+| ADR-0011 emulador só para testes, com versão, origem e hash aprovados antes de instalar | M1.1 (lista, V5), M1.6 (aceite final) | aceita (`docs/DECISIONS.md:25`); lista a levar ao Rodolfo (G5); instalação só com ROM |
+| ADR-0017 teto de 6 agentes rodando em paralelo | Tamanho do time por onda | aceita (`docs/DECISIONS.md:31`); contagem confirmada pelo Rodolfo (`docs/BRIEF.md:74`) |
+| ADR-0018 fase 1 sem ROM | Aceites provisórios da fase 1 e gatilho do Desenvolvedor de Engine | aceita (`docs/DECISIONS.md:32`); o gatilho ganhou a condição "harness verde" (`docs/KICKOFF.md`, Adendo 1, A4) |
+| ADR-0019 arquitetura do repositório | M1.7 e o comando único (V8) | a escrever (G2), antes do V8 |
 | D-P1 a D-P6 | M1.2, M1.4, M1.5, M2.1, M3.3, fase 4 | decididas (`docs/BRIEF.md:61-66`) |
 | Arte e música por IA no conteúdo novo | M2.3 | decidir até o M2.3 (`docs/BRIEF.md:67`) |
-| ADR-0017 teto de 6 agentes rodando em paralelo | Tamanho do time por onda (`docs/KICKOFF.md`, seção 3) | aceita (`docs/DECISIONS.md:31`); interpretação da contagem a confirmar pelo Rodolfo |
-| ADR-0018 fase 1 sem ROM | Trilhas sem ROM (coluna "Sem ROM" da fase 1) e gatilho do Desenvolvedor de Engine | aceita (`docs/DECISIONS.md:32`) |
-| ADR-0019 arquitetura do repositório | M1.7 | a abrir na fase 1 (Gerente de Engenharia) |
 | ADR-0012 (só caminho D) | nada | não se aplica: caminho C escolhido |
 
 ## Histórico
@@ -143,3 +189,4 @@ o ponto de reavaliar o caminho se algum critério ficar inviável.
 | 2026-10-12 | 0.2 | Revisão técnica da Gerente de Engenharia: ADR-0010 destrava M1.3 (C e D) e M1.6 (C); ADR-0014 destrava M1.4 e M1.7; ADR-0016 destrava M1.1 e M1.7; ADR-0015 entra nas dependências |
 | 2026-10-12 | 0.3 | Decisões do Rodolfo: fase 0 concluída, caminho C em TypeScript; falta de ROM como bloqueio principal, com a ação de desbloqueio; coluna "Sem ROM" nas fases 1 e 2, confirmada pela Gerente de Engenharia com 9 ajustes (clone parcial, emulador só com ROM, duas formas de cópia, leitores de formato com vetores sintéticos, sintetizador FM sem dono na Rodada 2, mapa de RAM, piloto de física, só esquemas adiantados do M2.3); prazo estimado do consolidado; M3.3 passa a ser as zonas do Sonic & Knuckles |
 | 2026-10-12 | 0.4 | Dependências de decisão: ADRs do pacote marcadas como aceitas; ADR-0017 (teto de 6 agentes) e ADR-0018 (fase 1 sem ROM) incluídas; ADR de arquitetura vira ADR-0019 (pedido da Gerente de Engenharia) |
+| 2026-10-12 | 0.5 | Decisões da Rodada 2 (`docs/BRIEF.md:69-80`), tarefas P1 e P4: portão H antes do código de M1.2 a M1.5; tudo em container; CI; push para o GitHub privado; ondas do time (1a executada); aceite provisório e final por marco; citações do BRIEF conferidas depois do deslocamento feito pela Gerente de Engenharia |

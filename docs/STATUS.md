@@ -1,52 +1,76 @@
 # Status
 
-Dono: Gerente de Projeto. Atualizado a cada rodada.
+Dono: Gerente de Projeto. Atualizado a cada onda (tarefa P1, `docs/KICKOFF.md`, seção 5).
 
-## Situação em 2026-10-12 (fim da Rodada 1, início da fase 1)
+## Situação em 2026-10-12 (Rodada 2, fase 1, depois da onda 1a)
 
-**Resumo:** a Rodada 1 terminou e foi commitada pela Gerente de Engenharia (commits `e223d1b`
-e `1d81c84`, `git log`). O Rodolfo decidiu o pacote (`docs/BRIEF.md:50-67`): **caminho C**,
-reimplementação própria, do zero, sem fork, em **TypeScript**. **O principal bloqueio é que
-ele ainda não tem cópia da ROM** (`docs/BRIEF.md:62`). A fase 1 começa pelo que anda sem ROM;
-o aceite final dos marcos que dependem dela espera a cópia.
+**Resumo:** caminho C em TypeScript (`docs/BRIEF.md:50-67`). O Rodolfo decidiu a Rodada 2
+(`docs/BRIEF.md:69-80`):
+- toolchain aprovada;
+- **tudo em container** (ADR-0020);
+- **harness primeiro, com portão** (ADR-0021);
+- GitHub privado com push depois de cada commit (ADR-0022);
+- REA fora (ADR-0023).
+
+A **onda 1a foi executada**: entraram o Analista de Disassembly e o Engenheiro de Verificacao, e
+saíram o Analista de Repositorios Open Source e o Pesquisador de Benchmark (commit `93feb0f`). O
+**portão H está fechado** (`docs/DECISIONS.md:34`): nenhum código de engine ou de funcionalidade
+até o harness ficar verde. **O principal bloqueio continua a falta de ROM** (`docs/BRIEF.md:62`).
 
 ### Bloqueio principal: falta de ROM
 
-- **O quê:** o Rodolfo indicou a ROM combinada Sonic 3 & Knuckles, mas ainda não tem cópia.
-  O time não baixa ROM (`docs/BRIEF.md:84`, `:98`).
+- **O quê:** o Rodolfo indicou a ROM combinada Sonic 3 & Knuckles, mas ainda não tem cópia. O
+  time não baixa ROM (`docs/BRIEF.md:84`, `:97-98`).
 - **Ação de desbloqueio (do Rodolfo):** obter uma cópia legal da ROM combinada. A Rodada 2
-  entrega a ele a pesquisa de como fazer isso no Brasil, só com fontes oficiais e sem nenhum
-  site de download de ROM, e em que forma a cópia vem (imagem única de 4 MB ou dois arquivos de
-  cartucho) (B-00 e B-34 no `docs/BACKLOG.md`).
-- **O que anda sem ROM** (classificação alinhada com a Gerente de Engenharia em 2026-10-12,
-  detalhe no `docs/ROADMAP.md`, fase 1):
+  entrega a ele a pesquisa de como fazer isso no Brasil, só por vias legais e fontes oficiais,
+  sem nenhum site de download de ROM (`docs/BRIEF.md:98-99`; T1, B-34). A Gerente de Projeto
+  acompanha a ação com ele a partir da pesquisa (P3).
 
-| Marco | Sem ROM | Em uma frase |
-|-------|---------|--------------|
-| M1.1 Ferramentas aprovadas | sim | Lista sai agora; instalar o emulador de testes só faz sentido com ROM |
-| M1.2 ROM carregada e validada | parcial | Fluxo, recusa e "nada na rede" com arquivos sintéticos; aceitar a ROM real espera a cópia |
-| M1.3 Primeira imagem | parcial | Renderizador e leitores de formato com dados sintéticos; desenhar a fase original espera a cópia |
-| M1.4 Entrada e áudio | parcial | Teclado e cadeia de áudio com sinal sintético; sintetizador FM sem dono na Rodada 2 |
-| M1.5 60 fps | parcial | Medição provisória com cena sintética no Mac de referência |
-| M1.6 Harness mínimo | parcial | Replay, determinismo e mapa de RAM sem ROM; comparar com o original espera a cópia |
-| M1.7 Esqueleto de extensibilidade | sim | Núcleo separado de conteúdo, com conteúdo próprio |
-| M2.1, M2.2 | não | Precisam do conteúdo original |
-| M2.3 Kit de extensão | parcial | Só esquemas, validador e estrutura de pastas antes da engine |
+### Marcos da fase 1: aceite provisório e final
+
+Nada foi entregue ainda: em 2026-10-12 não existem `docs/specs/`, `docs/qa/`, `docs/platform/`,
+`tools/`, `tests/` nem configuração de CI no repositório (`ls` na raiz do projeto).
+
+| Marco | Portão | Aceite provisório (sem ROM) | Situação | Aceite final (com ROM) | Situação |
+|-------|--------|-----------------------------|----------|------------------------|----------|
+| M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | não iniciado (V0, V1, V2, V5) | Emulador de testes instalado | bloqueado: ROM |
+| M1.7 Esqueleto de extensibilidade | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome | não iniciado (G2, V8; W1 depois do portão) | Igual ao provisório | não iniciado |
+| M1.6 Harness mínimo | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial | não iniciado (V3, V4, D3 d) | Comparação com o original no emulador | bloqueado: ROM |
+| **Portão H** | é o portão | Provas de (a) a (d) e CI conferidas pela Gerente de Engenharia | **fechado** | Não se aplica | |
+| M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia, nada na rede | não iniciado (W2; depende de T3 e D3 a) | Cópia real aceita e hash confirmado | bloqueado: ROM |
+| M1.3 Primeira imagem | depois | Renderizador e descompressores com dados e vetores sintéticos | não iniciado (W3; depende de D3 b e c) | Tela da Angel Island a partir da ROM | bloqueado: ROM |
+| M1.4 Entrada e áudio | depois | Teclado e cadeia de áudio com sinal sintético; sintetizador FM sem dono | não iniciado (W4; B-40 sem dono) | Música e efeitos originais | bloqueado: ROM |
+| M1.5 60 fps | depois | Medição com cena sintética no Chrome do Mac | não iniciado (W5) | Revalidação com conteúdo original | bloqueado: ROM |
+
+Fonte da tabela: `docs/ROADMAP.md` v0.5, fase 1; `docs/KICKOFF.md`, Adendo 1, A3 e A4.
+
+### Ambiente e entrega
+
+- **Container:** instalação, build, testes, linter e Playwright rodam em Docker, com
+  `node:24.20.0-trixie-slim` e `mcr.microsoft.com/playwright:v1.63.0-noble` fixadas por digest
+  (`docs/DECISIONS.md:558-561`). No Mac ficam só Docker, git e o Chrome (`docs/BRIEF.md:76`). O
+  Chrome do Mac é usado no aceite manual e na medição de quadros por segundo (`docs/KICKOFF.md`,
+  Adendo 1, A2).
+- **CI:** GitHub Actions com o mesmo comando único, só na parte que não precisa de ROM (ADR-0021,
+  decisão 3). Ainda não configurado (V7, B-46).
+- **Push:** a Gerente de Engenharia faz push para o repositório privado
+  `rodolfo-santos/sonic3-web` depois de cada commit; nunca force push, nunca público
+  (`docs/BRIEF.md:78`; ADR-0022). Remoto `origin` conferido com `git remote -v` em 2026-10-12.
 
 ### Próximos passos (Rodada 2)
 
-1. Feito: decisões do Rodolfo registradas nas ADRs, inclusive o clone parcial na ADR-0010, e
-   novas ADR-0017 (teto de 6 agentes) e ADR-0018 (fase 1 sem ROM) (`docs/DECISIONS.md:15-32`).
-   O plano da Rodada 2 (`docs/KICKOFF.md`, ondas de contratação na seção 3) aguarda o OK do
-   maestro.
-2. Gerente de Engenharia monta a lista de ferramentas para aprovação do Rodolfo: pacotes npm do
-   projeto e emulador de testes com versão, origem e hash (B-10).
-3. Contratações, dentro do teto de 6 agentes em paralelo (`docs/BRIEF.md:60`): Engenheiro de
-   Plataforma Web, Analista de Disassembly, Engenheiro de Verificacao e, depois, Desenvolvedor
-   de Engine (B-12 a B-14).
-4. Pesquisa de como obter a ROM legalmente no Brasil e em que forma ela vem (B-34).
-5. Trabalho sem ROM: esqueleto de extensibilidade (B-21), esquemas de conteúdo (B-24),
-   especificações a partir da disassembly (B-37) e piloto de física de 10 a 20 unidades (B-38).
+1. **Antes do portão:** ADR-0019 (G2), e então V0, V8, V1, V2, V4 e V7 (Engenheiro de
+   Verificacao). Depois a Gerente de Engenharia confere as provas e abre o portão (G8).
+2. **Sem esperar o portão:**
+   - especificações D1 a D3 (Analista de Disassembly);
+   - pesquisa T1 a T3 (Pesquisador Tecnico Mega Drive);
+   - atualização de papéis e skills I1 a I3 (Especialista em IA).
+3. **Onda 1b**, quando I1 a I3 estiverem entregues: entra o Engenheiro de Plataforma Web, que
+   começa pelo desenho da casca em `docs/platform/ARCHITECTURE.md`.
+4. **Depois do portão:** W1 a W5. Com vaga e gatilho, o Desenvolvedor de Engine (onda 3) e o
+   piloto de física (E1).
+5. **Gerente de Projeto:** datas em dois cenários no ROADMAP (P2), com as estimativas da Gerente de
+   Engenharia para o portão e para W1 a W5.
 
 ## Decisões do Rodolfo (2026-10-12)
 
@@ -54,20 +78,28 @@ o aceite final dos marcos que dependem dela espera a cópia.
 |------|---------|-------|
 | Caminho e fork | C, do zero, sem fork | `docs/BRIEF.md:54`, `:56` |
 | Linguagem | TypeScript puro; física em ponto fixo; WebAssembly só se a medição pedir | `docs/BRIEF.md:55` |
-| Disassembly | Clone local para leitura, com sala limpa; regra de clone parcial na ADR-0010 | `docs/BRIEF.md:57`, `:93-98` |
+| Disassembly | Clone local para leitura, com sala limpa; clone parcial (ADR-0010) | `docs/BRIEF.md:57`, `:93-99` |
 | Emulação proibida | Só rodar o driver de som original emulado | `docs/BRIEF.md:58` |
 | Emulador para testes | Sim, com versão, origem e hash aprovados antes de instalar | `docs/BRIEF.md:59` |
-| Paralelismo | Até 6 agentes em paralelo, sem contar o maestro | `docs/BRIEF.md:60` |
+| Paralelismo e gasto | Até 6 agentes em paralelo, sem contar o maestro; assinatura Claude Team, sem teto em dólar | `docs/BRIEF.md:60`, `:74-75` |
 | D-P1 a D-P6 | Sonic 3 primeiro; ROM combinada (sem cópia ainda); Mac com Chrome e teclado; Angel Island ato 1 no M2.1; só local até a fase 4; arquivos de texto com guia | `docs/BRIEF.md:61-66` |
+| Toolchain (R2-1) | Anexo A do `docs/KICKOFF.md` aprovado como está | `docs/BRIEF.md:73` |
+| Docker (R2-4) | Tudo em container; imagens oficiais | `docs/BRIEF.md:76` |
+| Harness primeiro (R2-5) | Nenhum código de engine ou funcionalidade antes do harness verde | `docs/BRIEF.md:77` |
+| GitHub (R2-6) | Repositório privado; push depois de cada commit; nunca force push; nunca público | `docs/BRIEF.md:78` |
+| Onda 1a (R2-7) | Liberada (executada) | `docs/BRIEF.md:79` |
+| REA (R2-8) | Não instalado | `docs/BRIEF.md:80` |
 
 ## Pendências do Rodolfo
 
 | Pendência | Quando | Onde |
 |-----------|--------|------|
-| **Obter uma cópia legal da ROM combinada** | assim que possível; destrava M1.2 a M1.6 (aceite final), M2.1 e M2.2 | B-00 |
-| Aprovar a lista de ferramentas (pacotes npm, emulador de testes) | início da fase 1 (M1.1) | B-10 |
+| **Obter uma cópia legal da ROM combinada** | assim que possível; destrava o aceite final de M1.1, M1.2 a M1.6, e M2.1 e M2.2 | B-00 |
+| Aprovar a lista do emulador de testes (versão, origem, hash, se roda em container) | quando o Engenheiro de Verificacao entregar V5 (G5) | B-10, parte 2 |
 | Arte e música geradas por IA no conteúdo novo | até o M2.3 (`docs/BRIEF.md:67`) | B-39 |
-| Confirmar que o teto de gasto com API (item 8 do pacote, `docs/CONSOLIDATED.md`, seção 6) não se aplica, já que os agentes usam a assinatura Claude Team (`docs/BRIEF.md:60`) [dedução da Gerente de Projeto: o item 8 não aparece nas decisões] | antes dos loops autônomos da fase 1 | este arquivo |
+
+Resolvidas nesta atualização: aprovação da toolchain (`docs/BRIEF.md:73`) e teto de gasto com API,
+substituído pelo teto de 6 agentes (`docs/BRIEF.md:60`, `:75`).
 
 ## Riscos
 
@@ -76,25 +108,29 @@ Escala: probabilidade e impacto em baixo, médio ou alto. Classificação da Ger
 
 | Id | Risco | Prob. | Impacto | Mitigação | Dono | Evidência |
 |----|-------|-------|---------|-----------|------|-----------|
-| R-12 | **Sem ROM, a fase 1 não fecha e as fases 2 e 3 não começam** | alto (já acontece) | alto | Trilha sem ROM (tabela acima); pesquisa de como obter a cópia legalmente (B-34) | Rodolfo (ação); Gerente de Projeto (acompanhamento) | `docs/BRIEF.md:62` |
+| R-12 | **Sem ROM, a fase 1 não fecha e as fases 2 e 3 não começam** | alto (já acontece) | alto | Aceite provisório de cada marco com dados sintéticos; pesquisa de como obter a cópia legalmente (T1, B-34) | Rodolfo (ação); Gerente de Projeto (acompanhamento, P3) | `docs/BRIEF.md:62` |
+| R-16 | Portão fechado segura todo o código da casca: se o harness atrasar, M1.2 a M1.5 atrasam juntos | médio | médio | Itens do portão como P0 (B-42 a B-46); especificações, pesquisa e desenho da casca andam em paralelo | Gerente de Engenharia | `docs/BRIEF.md:77`; ADR-0021 |
+| R-17 | Conteúdo da Sega chegar ao GitHub, agora que o repositório tem cópia fora do Mac | baixo | alto | Checagem de propriedade intelectual no comando único, hook `pre-commit`, CI como segunda checagem; repositório nunca público | Gerente de Engenharia (commit e push); Engenheiro de Verificacao (checagens) | ADR-0022, consequências; ADR-0021, decisão 3 |
+| R-18 | Aceite automático roda no navegador do container do Playwright, não no Chrome do Mac exigido pelo JOG-11 | médio | baixo | Aceite manual e medição de fps no Chrome do Mac; JOG-11 ajustado no `docs/PRODUCT.md` | Gerente de Projeto | `docs/KICKOFF.md`, Adendo 1, A2 |
+| R-19 | Minutos de CI do plano da conta acabarem | baixo | baixo | Execuções curtas; CI em push na `main` e sob demanda. O plano da conta do Rodolfo não foi conferido | Gerente de Engenharia | ADR-0021, decisão 3 (2.000 minutos por mês no GitHub Free para repositório privado, [GitHub Docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions), acesso 2026-10-12, citado pela Gerente de Engenharia) |
 | R-13 | Clone completo da disassembly traria arquivos com o tamanho das ROMs e executáveis | médio | alto | Clone parcial sem blobs, só `*.asm` e documentação, num commit fixo (ADR-0010) | Gerente de Engenharia | `Split/s3.bin` e `Split/sk.bin` com 2.097.152 bytes cada e 6 `.exe` na árvore da skdisasm (`gh api repos/sonicretro/skdisasm/git/trees/HEAD?recursive=1`, acesso 2026-10-12) |
-| R-14 | Código feito antes da paridade precisa ser refeito quando a ROM chegar | médio | médio | Piloto de física limitado a 10 a 20 unidades; exemplos do kit só depois da engine | Gerente de Engenharia | `docs/ai/AI_PLAYBOOK.md`, seção 8.3; `docs/ROADMAP.md`, princípio 4 |
-| R-15 | Sintetizador FM sem dono na Rodada 2 atrasa o áudio original | médio | médio | Entra quando abrir vaga no teto de 6 agentes; cadeia de áudio já tem dono | Gerente de Engenharia | Teto em `docs/BRIEF.md:60` |
-| R-01 | Pedido de remoção (takedown) ou problema jurídico, maior por depender da disassembly | médio | alto | REG-01, ROM sempre do usuário, sala limpa e clone parcial (ADR-0010), só local até a fase 4 (D-P5) | Gerente de Engenharia | Takedowns de 2026 em `docs/BRIEF.md:88-92` |
-| R-02 | Licença de código de terceiros contamina o projeto | baixo | médio | Código próprio do zero (ADR-0015); regras de estudo sem copiar código; inventário de licenças desde a fase 1 | Gerente de Engenharia | `docs/reuse/CANDIDATES.md`, seção 5 |
-| R-04 | Extensibilidade fica para depois sob pressão de "fazer rodar" | médio | alto | M1.7 e esquemas (B-24) andam já, sem ROM; M2.3 com critério de saída | Gerente de Projeto | Objetivos de mesmo peso (`docs/BRIEF.md:12-13`) |
+| R-14 | Código feito antes da paridade precisa ser refeito quando a ROM chegar | médio | médio | Piloto de física limitado a 10 a 20 unidades; exemplos do kit só depois da engine | Gerente de Engenharia | `docs/ai/AI_PLAYBOOK.md`, seção 8.3; `docs/ROADMAP.md`, princípio 6 |
+| R-15 | Sintetizador FM sem dono na Rodada 2 atrasa o áudio original | médio | médio | Entra quando abrir vaga no teto de 6 agentes; cadeia de áudio tem dono (W4) | Gerente de Engenharia | Teto em `docs/BRIEF.md:60`; `docs/KICKOFF.md`, seção 3 |
+| R-01 | Pedido de remoção (takedown) ou problema jurídico, maior por depender da disassembly | médio | alto | REG-01, ROM sempre do usuário, sala limpa e clone parcial (ADR-0010), repositório privado e só local até a fase 4 (D-P5) | Gerente de Engenharia | Takedowns de 2026 em `docs/BRIEF.md:88-92` |
+| R-02 | Licença de código de terceiros contamina o projeto | baixo | médio | Código próprio do zero (ADR-0015); regras de estudo sem copiar código; inventário de licenças | Gerente de Engenharia | `docs/reuse/CANDIDATES.md`, seção 5 |
+| R-04 | Extensibilidade fica para depois sob pressão de "fazer rodar" | médio | alto | Estrutura e regras do M1.7 dentro do portão; esquemas (B-24) logo depois; M2.3 com critério de saída | Gerente de Projeto | Objetivos de mesmo peso (`docs/BRIEF.md:12-13`) |
 | R-05 | Escopo grande no caminho C: ninguém recriou o Sonic 3 em TypeScript; física idêntica, volume de objetos e áudio FM são os pontos difíceis | alto | alto | Primeira entrega pequena (M2.1); verificação quadro a quadro; reavaliação ao fim da fase 2 | Gerente de Engenharia (execução), Gerente de Projeto (escopo) | `docs/CONSOLIDATED.md:16-24` |
-| R-06 | Agentes de IA "passam" nos testes alterando os testes ou o ambiente | médio | alto | Papel de verificação separado, testes protegidos contra edição | Gerente de Engenharia | `docs/team/roles/verification-engineer.md:105`; `docs/ai/AI_PLAYBOOK.md`, seção 6 |
-| R-07 | Testes de paridade precisam da ROM local, então não rodam em integração contínua pública | alto | médio | EXT-07 separa a parte que roda sem ROM | Gerente de Engenharia | ADR-0001 |
-| R-09 | Documentos desalinhados depois de mudanças (o BRIEF já foi renumerado duas vezes nesta rodada) | médio | baixo | Cada dono reconfere citações de linha ao mudar um documento citado | Gerente de Projeto | Citações do BRIEF remapeadas em 2026-10-12 neste arquivo, no PRODUCT, no ROADMAP e no BACKLOG |
-| R-11 | A forma da cópia que o Rodolfo conseguir (imagem única ou dois arquivos) não bater com a que o carregador espera | médio | médio | Carregador aceita as duas formas; pesquisa na Rodada 2 (B-34) | Gerente de Projeto | [oxygenproject.json:8-9](https://github.com/Eukaryot/sonic3air/blob/de0fd6a7c07b399c9a612cb7cb8d61b54cb339d1/Oxygen/sonic3air/oxygenproject.json#L8-L9) e [sonic3air.org](https://sonic3air.org/) (acesso 2026-10-12) |
+| R-06 | Agentes de IA "passam" nos testes alterando os testes ou o ambiente | médio | alto | Engenheiro de Verificacao dono do harness e da configuração das checagens; hooks impedem quem implementa de editar (ADR-0021, decisão 2) | Gerente de Engenharia | `docs/team/roles/verification-engineer.md:105`; `docs/ai/AI_PLAYBOOK.md`, seção 6 |
+| R-07 | Testes de paridade precisam da ROM local, então não rodam no CI | alto | médio | CI só com a parte sem ROM (EXT-07); paridade roda no Mac quando houver ROM | Gerente de Engenharia | ADR-0001; ADR-0021, decisão 3 |
+| R-09 | Documentos desalinhados depois de mudanças (o BRIEF foi renumerado três vezes em 2026-10-12) | médio | baixo | Cada dono reconfere citações de linha ao mudar um documento citado | Gerente de Projeto | Citações do BRIEF deslocadas pela Gerente de Engenharia e conferidas pela Gerente de Projeto em 2026-10-12 |
+| R-11 | A forma da cópia que o Rodolfo conseguir (imagem única ou dois arquivos) não bater com a que o carregador espera | médio | médio | Carregador aceita as duas formas; pesquisa T1 e T3 | Gerente de Projeto | [oxygenproject.json:8-9](https://github.com/Eukaryot/sonic3air/blob/de0fd6a7c07b399c9a612cb7cb8d61b54cb339d1/Oxygen/sonic3air/oxygenproject.json#L8-L9) e [sonic3air.org](https://sonic3air.org/) (acesso 2026-10-12) |
 
-Riscos encerrados nesta atualização: R-03 (caminho D virar emulador: D não foi escolhido),
-R-08 (custo com API: os agentes usam a assinatura Claude Team, `docs/BRIEF.md:60`, a confirmar)
-e R-10 (gargalo de decisão: o pacote foi decidido).
+Riscos encerrados: R-03 (caminho D virar emulador: D não foi escolhido), R-08 (custo com API:
+substituído pelo teto de 6 agentes, `docs/BRIEF.md:75`) e R-10 (gargalo de decisão).
 
 ## Histórico de rodadas
 
 | Data | Rodada | Resumo |
 |------|--------|--------|
 | 2026-10-12 | 1 | Discovery concluído e commitado; caminho A descartado; Rodolfo escolheu C, do zero, em TypeScript; falta de ROM é o bloqueio principal |
+| 2026-10-12 | 2 (início) | Decisões R2: container, harness primeiro com portão, GitHub privado com push, REA fora; onda 1a executada; portão fechado; ROM ainda ausente |

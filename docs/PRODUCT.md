@@ -1,6 +1,6 @@
 # Produto: Sonic 3 no navegador
 
-Dono: Gerente de Projeto. Versão 0.5, 2026-10-12.
+Dono: Gerente de Projeto. Versão 0.6, 2026-10-12.
 Revisores: Gerente de Engenharia (usou a v0.2 como régua no `docs/CONSOLIDATED.md`) e Rodolfo.
 Decisões de produto D-P1 a D-P6 tomadas pelo Rodolfo em 2026-10-12 (`docs/BRIEF.md:61-66`);
 ver seção 9.
@@ -82,7 +82,7 @@ abaixo precisam passar. Nos marcos anteriores vale o escopo de conteúdo do JOG-
 | JOG-08 | O | Imagem nítida na resolução original, com tela cheia | Saída de 320 x 224 pixels, a resolução NTSC do Mega Drive ("up to 320 x 224 pixels in NTSC", [Copetti](https://classic.copetti.org/writings/consoles/mega-drive-genesis/), acesso 2026-10-12) [terceiros], ampliada por fator inteiro sem borrão. Tela cheia por botão ou tecla. Captura de tela conferida contra a do emulador de referência | M1.3 | `docs/BRIEF.md:8` |
 | JOG-09 | O | Comportamento igual ao do original | Harness de verificação (papel proposto em `docs/team/roles/verification-engineer.md`): replay de entradas gravado no emulador de referência (ADR-0011) roda no produto e o estado de jogo (posição, velocidade, anéis, pontuação, tempo, vidas) fica igual quadro a quadro até o fim do replay. Quadros de vídeo idênticos ou dentro da tolerância registrada pela Gerente de Engenharia. Um replay por ato entregue | M1.6 (harness), M2.2 (paridade da primeira zona), M3.1 (todas) | `docs/BRIEF.md:18` (testes que protegem o comportamento original) |
 | JOG-10 | O | Escopo de conteúdo do jogo original, por marco | M2.1: Angel Island Zone ato 1 com Sonic, som desejável (D-P4). M2.2: Angel Island Zone completa (atos 1 e 2, com chefe), com som. M3.1: as seis zonas do Sonic 3 com dois atos cada ("six zones, each divided into two acts", [Wikipedia](https://en.wikipedia.org/wiki/Sonic_the_Hedgehog_3), acesso 2026-10-12) [terceiros], chefes, special stages e bonus stages, com Sonic, Tails e Sonic e Tails juntos (mesma fonte). Angel Island é a primeira das seis zonas (`docs/research/sonic3-internals.md:1039-1042`). Como a ROM suportada é a combinada, a referência de paridade é o comportamento dessas zonas no jogo combinado [dedução, a confirmar pela Gerente de Engenharia] | M2.1, M2.2, M3.1 | `docs/BRIEF.md:8`; D-P1 e D-P4 (`docs/BRIEF.md:61`, `:64`) |
-| JOG-11 | O | Navegador alvo: Chrome estável no Mac de referência | Suíte de aceite roda na versão estável do Chrome vigente no dia do teste, registrada no relatório, no Mac de referência (seção 9.2) | M1.5 | `docs/BRIEF.md:8`; D-P3 |
+| JOG-11 | O | Navegador alvo: Chrome estável no Mac de referência | Testes automáticos rodam no navegador do container do Playwright (ADR-0020); o aceite é no Chrome estável do Mac de referência (seção 9.2), por roteiro manual e pela medição de quadros por segundo (`docs/KICKOFF.md`, Adendo 1, A2), com a versão do Chrome registrada no relatório | M1.5 | `docs/BRIEF.md:8`; D-P3; `docs/BRIEF.md:76` |
 | JOG-12 | D | Do clique ao jogo em poucos passos | Da página aberta ao jogo: no máximo 3 ações (abrir, escolher ROM, Start) e carga em até 5 s na máquina de referência (limiar proposto) | M2.2 | [dedução] |
 | JOG-13 | D | Reconfigurar teclas | Tela de configuração do teclado (e do controle, se JOG-18 existir), com a escolha guardada no navegador | M3.1 | [dedução] |
 | JOG-14 | D | Exportar e importar o save | Arquivo de save baixado e reimportado reproduz o mesmo progresso | M3.1 | [dedução] |
@@ -221,7 +221,7 @@ from" a Steam; o FAQ diz que essa ROM "is not available for purchase any more" e
 ### 9.1 Bloqueio principal: ainda não há ROM
 
 O Rodolfo indicou a ROM combinada, mas ainda não tem cópia (`docs/BRIEF.md:62`), e baixar
-ROM é proibido para o time (`docs/BRIEF.md:84`, `:98`). Enquanto isso, cada requisito fica
+ROM é proibido para o time (`docs/BRIEF.md:84`, `:97-98`). Enquanto isso, cada requisito fica
 numa de três situações [classificação da Gerente de Projeto; marcos da fase 1 alinhados com a
 Gerente de Engenharia no `docs/ROADMAP.md`]:
 
@@ -291,3 +291,4 @@ Lido neste Mac em 2026-10-12 (`sysctl hw.model`, `sysctl machdep.cpu.brand_strin
 | 2026-10-12 | 0.3 | D-P2 reformulada e colocada antes da D-P1 (qual ROM o Rodolfo tem: Sonic 3 sozinho ou combinada), com evidência do Sonic 3 A.I.R.; nova pergunta aberta sobre a ROM combinada; sugestão do Analista de Repositorios Open Source |
 | 2026-10-12 | 0.4 | Perguntas abertas da seção 10 marcadas como respondidas pela pesquisa técnica e pelo levantamento de repositórios (fica em aberto só a ROM combinada); JOG-10 confirma Angel Island como primeira zona. Requisitos e pesos da régua não mudaram desde a v0.2 usada no `docs/CONSOLIDATED.md` |
 | 2026-10-12 | 0.5 | Decisões do Rodolfo (D-P1 a D-P6, caminho C em TypeScript) incorporadas; falta de ROM registrada como bloqueio principal (seção 9.1); ambiente de referência (seção 9.2); JOG-06 só teclado e JOG-18 (controle, desejável); JOG-02 (duas formas de cópia), JOG-04, JOG-07, JOG-10, JOG-11, JOG-13 e JOG-17 ajustados; ajustes da Gerente de Engenharia na seção 9.1 e na seção 10; citações do BRIEF atualizadas para a numeração nova |
+| 2026-10-12 | 0.6 | JOG-11: testes automáticos no container do Playwright e aceite no Chrome do Mac (ADR-0020; Adendo 1, A2 do `docs/KICKOFF.md`); citação do BRIEF sobre baixar ROM corrigida para `:97-98` |

@@ -1,29 +1,33 @@
 # Backlog
 
-Dono: Gerente de Projeto. Versão 0.4, 2026-10-12.
+Dono: Gerente de Projeto. Versão 0.5, 2026-10-12.
 
 Cada item tem cargo responsável, critério de aceite e dependências. Requisitos (`JOG`, `EXT`,
-`REG`) estão no `docs/PRODUCT.md`; marcos (`M`) no `docs/ROADMAP.md`; decisões (`ADR`) no
-`docs/DECISIONS.md`; decisões do Rodolfo em `docs/BRIEF.md:50-67`.
+`REG`) estão no `docs/PRODUCT.md`; marcos (`M`) e o portão H no `docs/ROADMAP.md`; decisões
+(`ADR`) no `docs/DECISIONS.md`; decisões do Rodolfo em `docs/BRIEF.md:50-67` (Rodada 1) e
+`docs/BRIEF.md:69-80` (Rodada 2); tarefas `V`, `W`, `D`, `T`, `E`, `G`, `I` e `P` no
+`docs/KICKOFF.md`, seção 5 e Adendo 1.
 
 **Prioridade:** P0 = bloqueia o próximo marco; P1 = necessário na fase; P2 = pode esperar.
-**Status:** feito, em andamento, não iniciado, bloqueado (com o motivo).
-**Sem ROM:** sim = fecha sem ROM; parcial = parte sintética agora, aceite final com a ROM;
-não = bloqueado até a cópia existir (classificação do `docs/PRODUCT.md`, seção 9.1, e do
-`docs/ROADMAP.md`, fase 1).
-Cargos marcados "(proposto)" ainda não foram contratados (`docs/team/ROSTER.md`, seção
-"Papéis propostos"); a contratação é da Gerente de Engenharia (ADR-0005), com até 6 agentes
-em paralelo (`docs/BRIEF.md:60`).
-**Referências para quem implementar:** o que estudar por requisito (sem copiar código) está
-na tabela da seção 5 do `docs/reuse/CANDIDATES.md`.
+**Sem ROM:** sim = fecha sem ROM; parcial = aceite provisório com dados sintéticos, aceite final
+com a ROM; não = bloqueado até a cópia existir (`docs/PRODUCT.md`, seção 9.1; ADR-0018).
+**Portão H (ADR-0021):** nenhum código de engine ou de funcionalidade antes de o harness estar
+verde (`docs/BRIEF.md:77`). Situação em 2026-10-12: fechado (`docs/DECISIONS.md:34`).
+**Ambiente:** tudo roda em container (ADR-0020); push para o GitHub privado depois de cada
+commit, feito pela Gerente de Engenharia (ADR-0022).
+Cargos marcados "(proposto)" ainda não foram contratados (`docs/team/ROSTER.md`); a contratação é
+da Gerente de Engenharia, com até 6 agentes em paralelo (ADR-0017).
+**Referências para quem implementar:** o que estudar por requisito (sem copiar código) está na
+tabela da seção 5 do `docs/reuse/CANDIDATES.md`.
 
 ## Bloqueio principal: ROM
 
 | Id | Prio | Item | Responsável | Critério de aceite | Depende de | Status em 2026-10-12 |
 |----|------|------|-------------|--------------------|-----------|----------------------|
-| B-00 | P0 | **Ação de desbloqueio:** ter uma cópia legal da ROM combinada Sonic 3 & Knuckles no Mac de referência | Rodolfo | A cópia está fora do repositório, numa das duas formas (imagem única de 4 MB ou dois arquivos de cartucho); o hash foi calculado localmente e só o hash foi registrado (ADR-0001) | B-34 (pesquisa da Rodada 2 entregue ao Rodolfo) | **bloqueado: o Rodolfo ainda não tem cópia** (`docs/BRIEF.md:62`); o time não baixa ROM (`docs/BRIEF.md:84`, `:98`) |
-| B-34 | P0 | Rodada 2: pesquisar como obter no Brasil uma cópia legal da ROM combinada e em que forma ela vem (imagem única de 4 MB ou dois arquivos de cartucho) | Pesquisa da Rodada 2 (a Gerente de Engenharia distribui) | Opções só de fontes oficiais, com link e data de acesso; nenhum site de download de ROM; perguntas da seção 10 do `docs/PRODUCT.md` respondidas; resultado entregue ao Rodolfo | nenhuma | não iniciado |
-| B-35 | P1 | Confirmar a referência de paridade: como as zonas do Sonic 3 se comportam no jogo combinado | Pesquisador Tecnico Mega Drive | Pergunta da seção 10 do `docs/PRODUCT.md` respondida com fonte; impacto no JOG-10 registrado | nenhuma | não iniciado |
+| B-00 | P0 | **Ação de desbloqueio:** ter uma cópia legal da ROM combinada Sonic 3 & Knuckles no Mac de referência | Rodolfo | A cópia está fora do repositório, numa das duas formas (imagem única de 4 MB ou dois arquivos de cartucho); o hash foi calculado localmente e só o hash foi registrado (ADR-0001) | B-34 entregue ao Rodolfo | **bloqueado: o Rodolfo ainda não tem cópia** (`docs/BRIEF.md:62`); o time não baixa ROM (`docs/BRIEF.md:84`, `:97-98`) |
+| B-34 | P0 | T1: como obter no Brasil uma cópia legal da ROM combinada e em que forma ela vem | Pesquisador Tecnico Mega Drive | Critério do T1 (`docs/KICKOFF.md`, seção 5): só vias legais e fontes oficiais, nenhum site de download de ROM (`docs/BRIEF.md:98-99`); base legal de cópia de salvaguarda marcada como "não é parecer jurídico"; resultado em `docs/research/rom-acquisition.md`, entregue ao Rodolfo | nenhuma | não iniciado |
+| B-35 | P1 | T2: como as zonas do Sonic 3 se comportam no jogo combinado (referência de paridade) | Pesquisador Tecnico Mega Drive | Pergunta da seção 10 do `docs/PRODUCT.md` respondida com fonte; impacto no JOG-09 e no JOG-10 registrado | nenhuma | não iniciado |
+| B-41 | P1 | T3: identificação da imagem combinada por metadado público (tamanho, checksum do cabeçalho, hash) | Pesquisador Tecnico Mega Drive | Dados para o pré-cadastro de hashes do carregador (B-16), com fonte | nenhuma | não iniciado |
 
 ## Fase 0 (concluída)
 
@@ -38,41 +42,59 @@ na tabela da seção 5 do `docs/reuse/CANDIDATES.md`.
 | B-07 | Pacote de decisão para o Rodolfo | Gerente de Projeto e Gerente de Engenharia | feito: decidido em `docs/BRIEF.md:50-67` |
 | B-08 | Revisão técnica do roadmap | Gerente de Engenharia | feito |
 | B-09 | Commit local da Rodada 1 | Gerente de Engenharia | feito (commits `e223d1b` e `1d81c84`, `git log`) |
+| B-36 | Registrar as decisões do Rodolfo nas ADRs | Gerente de Engenharia | feito (`docs/DECISIONS.md:23-36`) |
 
-## Agora: fase 1 (caminho C)
+## Fase 1: time (ondas, `docs/KICKOFF.md`, seção 3)
+
+| Id | Prio | Item | Responsável | Critério de aceite | Depende de | Status em 2026-10-12 |
+|----|------|------|-------------|--------------------|-----------|----------------------|
+| B-12 | P0 | Onda 1a: contratar Engenheiro de Verificacao e Analista de Disassembly; dispensar Analista de Repositorios Open Source e Pesquisador de Benchmark | Gerente de Engenharia | Gatilhos em `docs/team/roles/`; ROSTER atualizado; Rodolfo avisado | `docs/BRIEF.md:79` (onda 1a liberada) | **feito** (commit `93feb0f`; `docs/team/ROSTER.md:10`, `:12`) |
+| B-13 | P0 | Onda 1b: contratar Engenheiro de Plataforma Web; dispensar Especialista em IA | Gerente de Engenharia | Gatilho de `docs/team/roles/web-platform-engineer.md`; ROSTER atualizado | B-50 (I1 a I3 entregues) | não iniciado |
+| B-14 | P0 | Onda 3: contratar Desenvolvedor de Engine | Gerente de Engenharia | Gatilho da ADR-0018, regra 4: (a) esqueleto M1.7 aceito, (b) pelo menos 5 especificações aprovadas, (c) vaga no teto de 6 e (d) harness verde (`docs/DECISIONS.md:524-527`) | B-21, B-37, B-45; onda 2 (saída do Pesquisador Tecnico) | não iniciado |
+| B-50 | P1 | I1 a I3: atualizar papéis, ROSTER e skills do projeto para as ADR-0009 a ADR-0023 (container, portão, push) | Especialista em IA | Mudanças só em `docs/team/` e nas skills; nenhuma contradição com as ADRs; citações reconferidas | nenhuma | não iniciado |
+
+## Fase 1: antes do portão H (harness)
+
+Sequência do Adendo 1, A3: G2 (ADR-0019), depois V0, V8, V1, V2, V4 e V7, e então a Gerente de
+Engenharia abre o portão.
 
 | Id | Prio | Item | Responsável | Critério de aceite | Sem ROM | Depende de | Marco |
 |----|------|------|-------------|--------------------|---------|-----------|-------|
-| B-36 | P0 | Registrar as decisões do Rodolfo nas ADRs (0009, 0010, 0011, 0014, 0015, 0016) | Gerente de Engenharia | **Feito:** índice com 0009, 0010 (com clone parcial), 0011, 0014, 0015 e 0016 aceitas, 0012 "não se aplica", 0008 encerrada, novas 0017 e 0018 (`docs/DECISIONS.md:15-32`) | sim | nenhuma | M0.2 |
-| B-10 | P0 | Lista de ferramentas da fase 1 para aprovação (toolchain TypeScript, emulador de testes com versão, origem e hash) | Gerente de Engenharia | Lista com nome, versão, licença, origem, hash e motivo; aprovada pelo Rodolfo e registrada (REG-03; `docs/BRIEF.md:59`). Já instalados: Node 24.14.1, npm 11.11.0, pnpm 10.33.0 (`--version`, 2026-10-12); pacotes npm do projeto precisam de aprovação. A lista do emulador sai agora; **instalar o emulador só com ROM** | sim | B-36 | M1.1 |
-| B-11 | P0 | Checagem de propriedade intelectual antes de cada commit | Revisor de Propriedade Intelectual (proposto; script mais subagente) | Critério do REG-01 (teste com arquivos sintéticos) | sim | B-10 | M1.1 |
-| B-12 | P0 | Contratar Engenheiro de Verificacao | Gerente de Engenharia | Gatilho de `docs/team/roles/verification-engineer.md` atendido; Rodolfo avisado | sim | B-10 | M1.6 |
-| B-13 | P0 | Contratar Engenheiro de Plataforma Web | Gerente de Engenharia | Gatilho de `docs/team/roles/web-platform-engineer.md` atendido; Rodolfo avisado | sim | B-36 | M1.2 |
-| B-14 | P0 | Contratar Analista de Disassembly (onda 1a) e, depois, Desenvolvedor de Engine (onda 3) | Gerente de Engenharia | Analista: gatilho em `docs/team/roles/disassembly-analyst.md`. Desenvolvedor de Engine, gatilho ajustado pela ADR-0018: (a) esqueleto M1.7 aceito, (b) pelo menos 5 especificações aprovadas pela Gerente de Engenharia e (c) vaga no teto de 6 agentes (ADR-0017) (`docs/DECISIONS.md:524-527`) | sim | B-36; Desenvolvedor de Engine: B-21 e B-37 | M1.3, M1.6 |
-| B-15 | P0 | ADR-0019: arquitetura do repositório (núcleo, plataforma, leitura do conteúdo original, conteúdo novo) | Gerente de Engenharia | ADR aceita com a estrutura de pastas e a regra de dependências | sim | B-36 | M1.7 |
-| B-21 | P0 | Esqueleto de extensibilidade | Gerente de Engenharia define; implementador executa | EXT-01, EXT-02 (linter), REG-06 | sim | B-15 | M1.7 |
-| B-37 | P0 | Especificações de comportamento a partir da disassembly (sala limpa, em pt-BR), começando por formatos de fase, física do jogador e mapa de RAM | Analista de Disassembly (proposto) | Especificação sem trechos de código colados; citação por arquivo e linha; vetores de teste sintéticos escritos à mão; revisão da Gerente de Engenharia | sim | B-14; **clone parcial** sem blobs, sparse-checkout só de `*.asm` e documentação, commit fixo, em `.scratch/clones/` (ADR-0010; `docs/BRIEF.md:93-98`); clone completo proibido porque traria arquivos com o tamanho das ROMs | M1.3, M1.6 |
-| B-16 | P0 | Carregar e validar a ROM localmente | Engenheiro de Plataforma Web (proposto) | JOG-01, JOG-02, REG-04; aceita as duas formas de cópia; hash pré-cadastrado de fonte pública | parcial | B-13; aceite final: B-00 | M1.2 |
-| B-17 | P1 | Renderizador próprio, leitores de formato da ROM (descompressores, endereços na ROM combinada) e primeira imagem | Engenheiro de Plataforma Web (proposto) com o Desenvolvedor de Engine | JOG-08; leitores testados com vetores sintéticos escritos à mão na especificação | parcial | B-16, B-37; aceite final: B-00 | M1.3 |
-| B-18 | P1 | Teclado e cadeia de áudio (AudioWorklet, latência, sem estalo com sinal sintético) | Engenheiro de Plataforma Web (proposto) | JOG-06; JOG-05 com sinal sintético | parcial | B-17; música original: B-00 | M1.4 |
+| B-15 | P0 | G2: ADR-0019, arquitetura do repositório (pastas, regra de dependências, tipo único de ponto fixo, sem alocação no laço do quadro, onde ficam testes protegidos e gabaritos) | Gerente de Engenharia | ADR aceita, ouvido o Engenheiro de Plataforma Web | sim | B-36 | M1.7 |
+| B-42 | P0 | V0: ambiente Docker e Compose com as duas imagens fixadas por digest; pnpm dentro do container; só os pacotes do Anexo A | Engenheiro de Verificacao | Sobe com um comando, documentado em `docs/qa/VERIFICATION.md`; dependências fora da pasta do Mac (ADR-0020) | sim | `docs/BRIEF.md:73`, `:76` | M1.1, portão (a) |
+| B-43 | P0 | V8: comando único de checagem (`tsc`, ESLint, dependency-cruiser, checagem de propriedade intelectual, `node --test`), com a estrutura de pastas e as regras da ADR-0019 e a regra do ponto fixo | Engenheiro de Verificacao | Termina com erro se qualquer etapa falhar; cada etapa provada com erro injetado e saída em `docs/qa/` | sim | B-15, B-42 | M1.1, M1.7, portão (b) |
+| B-11 | P0 | V1: checagem de propriedade intelectual, como etapa do V8 | Engenheiro de Verificacao | Critério do REG-01: bloqueia cabeçalho de ROM, imagem ou áudio em pasta de testes, tabela numérica longa, texto com cara de assembly 68000 e binário grande, com arquivos sintéticos; deixa passar código comum | sim | B-43 | M1.1, portão (b) |
+| B-44 | P0 | V2: hook `pre-commit` do git que roda o comando único, e hooks do Claude Code (implementador não edita gabaritos, harness nem configuração; lado limpo não lê `.scratch/clones/`) | Engenheiro de Verificacao propõe e testa; Gerente de Engenharia aplica | Cada bloqueio provado com tentativa injetada | sim | B-43 | M1.1, portão (c) |
+| B-20 | P0 | V4 e V3: esqueleto de replay determinístico e `docs/qa/VERIFICATION.md` | Engenheiro de Verificacao | Mesmo replay, mesmos hashes por quadro; divergência injetada no quadro N aparece no quadro N; estratégia em dois tempos documentada | parcial | B-43 | M1.6, portão (d) |
+| B-46 | P0 | V7: CI no GitHub Actions com o mesmo comando único e as mesmas imagens | Engenheiro de Verificacao | Termos da ADR-0021, decisão 3: só a parte sem ROM, permissão só de leitura, sem segredos, ações fixadas por SHA, tempo máximo por job | sim | B-43 | portão |
+| B-45 | P0 | G8: conferir as provas e abrir o portão H na ADR-0021 | Gerente de Engenharia | Provas de (a) a (d) e do CI registradas em `docs/qa/`; ADR-0021 atualizada para "portão aberto" | sim | B-42, B-43, B-11, B-44, B-20, B-46 | portão |
+| B-10 | P0 | Lista de ferramentas: parte 1 (toolchain do Anexo A) e parte 2 (V5, emulador de testes com versão, origem, hash, licença e se roda em container ou só no Mac) | Gerente de Engenharia (G1, G5); Engenheiro de Verificacao (V5) | Parte 1 aprovada (`docs/BRIEF.md:73`); parte 2 aprovada pelo Rodolfo; **instalação do emulador só com ROM** (ADR-0011) | sim | B-00 para instalar | M1.1 |
+
+## Fase 1: sem esperar o portão
+
+| Id | Prio | Item | Responsável | Critério de aceite | Sem ROM | Depende de | Marco |
+|----|------|------|-------------|--------------------|---------|-----------|-------|
+| B-37 | P0 | D1 a D3: clone parcial, inventário de rotinas e especificações (identificação da ROM combinada, compressão, formatos de fase da Angel Island, `RAM_MAP.md` inicial, 5 primeiras rotinas de física) | Analista de Disassembly | Critérios 1, 2 e 4 de `docs/team/roles/disassembly-analyst.md`; nenhum código colado; vetores sintéticos escritos à mão; **clone parcial** sem blobs, só `*.asm` e documentação, commit fixo, em `.scratch/clones/` (ADR-0010; `docs/BRIEF.md:93-99`) | sim | onda 1a (feita) | M1.2, M1.3, M1.6 |
+| B-47 | P1 | Desenho da casca e das interfaces em `docs/platform/ARCHITECTURE.md`, sem código; contribuição para a ADR-0019 | Engenheiro de Plataforma Web (proposto, onda 1b) | Documento revisado pela Gerente de Engenharia | sim | B-13 | M1.2 a M1.5 |
+| B-48 | P2 | V6: avaliar o teste diferencial por rotina com um núcleo 68000 usado só em teste | Engenheiro de Verificacao | Candidatos, licença, como montar o estado a partir do `RAM_MAP.md`, sala limpa e custo; nada instalado (ADR-0023) | sim | B-37 (`RAM_MAP.md`) | M1.6 |
+
+## Fase 1: depois do portão H
+
+| Id | Prio | Item | Responsável | Critério de aceite | Sem ROM | Depende de | Marco |
+|----|------|------|-------------|--------------------|---------|-----------|-------|
+| B-21 | P0 | W1: servidor local nosso e página mínima no Chrome, sobre a estrutura do V8 | Engenheiro de Plataforma Web (proposto) | EXT-01, EXT-02 (linter), REG-06; página abre no Chrome | sim | B-45, B-13 | M1.7 |
+| B-16 | P0 | W2: carregar e validar a ROM localmente | Engenheiro de Plataforma Web (proposto) | Provisório: JOG-01, JOG-02, REG-04 com arquivos sintéticos, as duas formas de cópia, teste no navegador do container do Playwright; hashes pré-cadastrados. Final: cópia real do Rodolfo | parcial | B-45, B-41, B-37 (D3 a); final: B-00 | M1.2 |
+| B-17 | P1 | W3: renderizador mínimo e descompressores a partir da especificação | Engenheiro de Plataforma Web (proposto) | Provisório: JOG-08 com dados sintéticos; descompressores testados com os vetores da especificação D3 (b). Final: tela da Angel Island a partir da ROM | parcial | B-16, B-37 (D3 b, c); final: B-00 | M1.3 |
+| B-18 | P1 | W4: teclado e cadeia de áudio (AudioWorklet, latência medida, sinal sintético) | Engenheiro de Plataforma Web (proposto) | Provisório: JOG-06; JOG-05 com sinal sintético. Final: música e efeitos originais | parcial | B-17; final: B-00 | M1.4 |
 | B-40 | P2 | Sintetizador FM próprio | **sem dono na Rodada 2** (teto de 6 agentes); entra quando abrir vaga | JOG-05 com sequências sintéticas; sem driver original emulado (ADR-0014, `docs/BRIEF.md:58`) | parcial | B-18; música original: B-00 | M1.4 |
-| B-19 | P1 | Medir 60 fps no Mac de referência | Engenheiro de Plataforma Web (proposto) | JOG-04, JOG-11 | parcial | B-18; revalidação: B-00 | M1.5 |
-| B-20 | P0 | Harness mínimo de verificação | Engenheiro de Verificacao (proposto) | Critérios 1 e 2 de `docs/team/roles/verification-engineer.md` (determinismo; divergência injetada é apontada) | parcial | B-12, B-37; comparação com o original: B-00 | M1.6 |
-| B-38 | P1 | Piloto de física do jogador a partir da especificação, com testes unitários | Desenvolvedor de Engine (proposto) | No máximo 10 a 20 unidades antes da ROM (`docs/ai/AI_PLAYBOOK.md`, seção 8.3), para calibrar custo; testes unitários batem com a especificação; paridade com o original fica para quando houver ROM | parcial | B-37 | M2.1 |
+| B-19 | P1 | W5: medição provisória de 60 fps no Chrome do Mac | Engenheiro de Plataforma Web (proposto) | Provisório: JOG-04, JOG-11 com cena sintética, em `docs/platform/PERFORMANCE.md`. Final: revalidar com conteúdo original | parcial | B-18; final: B-00 | M1.5 |
+| B-38 | P1 | E1 e E2: piloto de física do jogador (10 a 20 unidades) ligado ao harness de determinismo | Desenvolvedor de Engine (proposto, onda 3) | Testes unitários dos casos de borda com o tipo de ponto fixo da ADR-0019; ligado ao V4 (`docs/ai/AI_PLAYBOOK.md`, seção 8.3); paridade com o original quando houver ROM | parcial | B-14, B-37, B-20 | M2.1 |
 
-## Adiantável sem ROM: esquemas do kit de extensão (M2.3)
-
-Do M2.3, só se adianta o que não depende da engine (ajuste da Gerente de Engenharia,
-2026-10-12; `docs/ROADMAP.md`, princípio 4).
+## Kit de extensão (M2.3)
 
 | Id | Prio | Item | Responsável | Critério de aceite | Sem ROM | Depende de | Marco |
 |----|------|------|-------------|--------------------|---------|-----------|-------|
-| B-24 | P1 | Esquemas de conteúdo em arquivos de texto, versionados, com validador e estrutura de pastas | Gerente de Engenharia define; implementador executa | EXT-08; formato texto (D-P6, `docs/BRIEF.md:66`) | sim | B-21 | M2.3 |
-
-## Kit de extensão: exemplos e guias (depois da engine)
-
-| Id | Prio | Item | Responsável | Critério de aceite | Sem ROM | Depende de | Marco |
-|----|------|------|-------------|--------------------|---------|-----------|-------|
+| B-24 | P1 | Esquemas de conteúdo em arquivos de texto, versionados, com validador e estrutura de pastas | Gerente de Engenharia define; implementador executa | EXT-08; formato texto (D-P6, `docs/BRIEF.md:66`) | sim | B-21; depois do portão H [dedução da Gerente de Projeto: o validador é código; a confirmar com a Gerente de Engenharia] | M2.3 |
 | B-25 | P1 | Exemplo de fase nova e guia | Implementador | EXT-03, EXT-06 (guia de fase) | parcial | B-24 e engine; "jogável com Sonic": B-00 | M2.3 |
 | B-26 | P1 | Exemplo de personagem novo e guia | Implementador | EXT-04, EXT-06 (guia de personagem) | parcial | B-24, B-38 e engine; replays originais: B-00 | M2.3 |
 | B-27 | P1 | Exemplo de mecânica nova e guia | Implementador | EXT-05, EXT-06 (guia de mecânica) | parcial | B-24 e engine | M2.3 |
@@ -85,7 +107,7 @@ Do M2.3, só se adianta o que não depende da engine (ajuste da Gerente de Engen
 |----|------|------|-------------|--------------------|-----------|-------|
 | B-22 | P1 | Angel Island ato 1 jogável | Desenvolvedor de Engine e Engenheiro de Plataforma Web (propostos) | JOG-10 (escopo M2.1), JOG-03 | Fase 1; B-00 | M2.1 |
 | B-23 | P1 | Angel Island completa com paridade | Os mesmos; verificação pelo Engenheiro de Verificacao | JOG-05, JOG-09, JOG-10 (escopo M2.2), JOG-12, EXT-07 | B-22 | M2.2 |
-| B-29 | P2 | Especificar o papel de ferramentas de conteúdo e editor de fases | Especialista em IA | Arquivo em `docs/team/roles/` com gatilho de contratação | M2.3 | M3.2 |
+| B-29 | P2 | Especificar o papel de ferramentas de conteúdo e editor de fases | Especialista em IA (sob demanda) | Arquivo em `docs/team/roles/` com gatilho de contratação | M2.3 | M3.2 |
 | B-30 | P2 | Jogo completo com paridade | Papéis do caminho C | M3.1 (`docs/ROADMAP.md`) | M2.2, M2.3 | M3.1 |
 | B-31 | P2 | Ferramentas de criação v1 | Papel de ferramentas de conteúdo (a especificar) | EXT-10, EXT-11 | B-29 | M3.2 |
 | B-32 | P2 | Zonas do Sonic & Knuckles (opcional) | Papéis do caminho C | JOG-17 | M3.1 | M3.3 |
@@ -99,3 +121,4 @@ Do M2.3, só se adianta o que não depende da engine (ajuste da Gerente de Engen
 | 2026-10-12 | 0.2 | Status da fase 0 atualizado (entregas aprovadas, consolidado pronto); referência ao `docs/reuse/CANDIDATES.md` |
 | 2026-10-12 | 0.3 | Decisões do Rodolfo: fase 0 concluída; bloqueio da ROM com ação de desbloqueio (B-00, B-34, B-35); fase 1 do caminho C com coluna "Sem ROM", confirmada pela Gerente de Engenharia; novos itens B-36 a B-40 (sintetizador FM sem dono na Rodada 2); clone parcial da disassembly; piloto de física limitado; do kit de extensão só os esquemas são adiantados |
 | 2026-10-12 | 0.4 | B-36 feito; B-14 com o gatilho do Desenvolvedor de Engine da ADR-0018; B-15 vira ADR-0019 (pedido da Gerente de Engenharia) |
+| 2026-10-12 | 0.5 | Rodada 2 (`docs/BRIEF.md:69-80`), tarefas P1 e P4: fase 1 dividida em time, antes do portão H, sem esperar o portão e depois do portão; itens novos B-41 a B-50 ligados às tarefas do `docs/KICKOFF.md` (V0, V2, V6, V7, V8, G8, T3, I1 a I3, desenho da casca); onda 1a feita; B-11 e B-34 com donos da Rodada 2; gatilho do Desenvolvedor de Engine com "harness verde" |
