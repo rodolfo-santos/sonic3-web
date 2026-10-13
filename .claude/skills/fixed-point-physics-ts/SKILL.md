@@ -6,11 +6,14 @@ description: Como escrever a física e a lógica do jogo em TypeScript puro com 
 # Física em ponto fixo em TypeScript
 
 A ADR-0016 decidiu TypeScript puro com três salvaguardas, que valem como regra
-(`docs/DECISIONS.md:443-456`): (1) ponto fixo com inteiros de 32 bits por um tipo auxiliar único,
+(`docs/DECISIONS.md:444-457`): (1) ponto fixo com inteiros de 32 bits por um tipo auxiliar único,
 regra de linter que proíbe aritmética comum nesses valores e teste de determinismo (mesmo replay,
 mesmo hash de estado); (2) sem alocação de objetos no laço do quadro; (3) WebAssembly só para o
-módulo que estourar o orçamento de 16,7 ms, decidido por medição. Nome e pasta do módulo de ponto
-fixo saem da ADR-0019 (`docs/KICKOFF.md:103-108`); os nomes abaixo são exemplo.
+módulo que estourar o orçamento de 16,7 ms, decidido por medição. A ADR-0019 fixou o lugar: o módulo
+único de ponto fixo fica em `src/core/fixed/`, o único lugar com `*`, `/` e conversões, e o resto do
+núcleo fica em `src/core/` (`docs/DECISIONS.md:676-677`); os nomes de função abaixo são exemplo.
+Código do núcleo só entra depois de aberto o portão "harness verde" (ADR-0021; skill
+`sonic3-project-rules`).
 
 ## Por que é preciso disciplina
 
@@ -19,7 +22,7 @@ fixo saem da ADR-0019 (`docs/KICKOFF.md:103-108`); os nomes abaixo são exemplo.
   acesso 2026-10-12); `Math.imul` faz "C-like 32-bit multiplication"
   ([MDN, Math.imul](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/imul),
   acesso 2026-10-12). Um `*` ou `/` comum volta para ponto flutuante (ADR-0016,
-  `docs/DECISIONS.md:438`).
+  `docs/DECISIONS.md:439`).
 - O original soma e compara em larguras fixas (byte, palavra, palavra longa) e estoura em
   complemento de 2. A física do jogador é por quadro e em subpixels: 1 pixel = 256 subpixels,
   ângulos de 0 a 255 (`docs/research/sonic3-internals.md:200`, `:773-778`).
@@ -35,7 +38,7 @@ fixo saem da ADR-0019 (`docs/KICKOFF.md:103-108`); os nomes abaixo são exemplo.
    Mega Drive descreveu a rotina de movimento dos objetos (`sonic3k.asm:36072-36082@73de97c`): ela
    estende o sinal da velocidade de 16 bits, desloca 8 bits para a esquerda e soma na posição de
    32 bits. Então a posição é guardada em 16.16 com resolução efetiva de 1/256 px nesse caminho
-   (é o que a ADR-0016 registra, `docs/DECISIONS.md:445-446`); outras rotinas podem escrever o byte baixo,
+   (é o que a ADR-0016 registra, `docs/DECISIONS.md:446-447`); outras rotinas podem escrever o byte baixo,
    e a especificação de cada uma confirma. Não troque por 24.8: mudaria onde o estouro acontece (o
    pixel é lido como palavra e dá a volta em 65.536 px) e impediria comparar a RAM no lockstep
    [dedução do Pesquisador]. Não escolha o formato por conta própria.
@@ -66,14 +69,18 @@ fixo saem da ADR-0019 (`docs/KICKOFF.md:103-108`); os nomes abaixo são exemplo.
    use pools e typed arrays (ADR-0016, salvaguarda 2; risco de pausa de coleta de lixo em
    `docs/research/web-platform.md:602-603`).
 8. **Código que o Node roda sem compilar.** Os testes rodam com `node --test` direto no TypeScript
-   (`docs/KICKOFF.md:291-294`). O Node só remove tipos: `enum`, `namespace` com código, parameter
-   properties e import aliases dão erro, o `tsconfig.json` é ignorado e o import precisa da extensão
-   `.ts` ([Node.js, TypeScript](https://nodejs.org/api/typescript.html), acesso 2026-10-12). Para o
-   `tsc` gerar `.js` com esses imports existe `--rewriteRelativeImportExtensions`
-   ([TypeScript 5.7](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-7.html),
-   acesso 2026-10-12); a configuração é do Engenheiro de Plataforma Web (`docs/KICKOFF.md:89`).
+   (`docs/KICKOFF.md:291-294`), dentro do container do Node fixado na ADR-0020
+   (`docs/DECISIONS.md:561`), nunca com o Node do Mac (`docs/DECISIONS.md:569-571`). O Node só
+   remove tipos: `enum`, `namespace` com código, parameter properties e import aliases dão erro, o
+   `tsconfig.json` é ignorado e o import precisa da extensão `.ts`
+   ([Node.js, TypeScript](https://nodejs.org/api/typescript.html), acesso 2026-10-12). Por isso a
+   ADR-0019 manda: import relativo com `.ts`, `erasableSyntaxOnly` e `verbatimModuleSyntax`, e o `tsc`
+   gera JavaScript em `dist/` com `rewriteRelativeImportExtensions` para o navegador
+   (`docs/DECISIONS.md:704-711`). Teste unitário fica ao lado do código, como `*.test.ts`
+   (`docs/DECISIONS.md:712-714`). A configuração do TypeScript é do Engenheiro de Verificacao, dono
+   da configuração das checagens (ADR-0021, decisão 2, `docs/DECISIONS.md:608-610`).
 9. **Sem caso especial por quadro ou por replay.** Condição sobre número de quadro ou nome de replay
-   para passar no teste é trapaça (`docs/team/roles/engine-developer.md:58-59`; R5 em
+   para passar no teste é trapaça (`docs/team/roles/engine-developer.md:68-69`; R5 em
    `docs/ai/AI_PLAYBOOK.md:476`).
 
 ## Teste de determinismo
@@ -84,23 +91,30 @@ quadro N aparece no quadro N. Para o hash não depender da máquina, serialize o
 little-endian explícito com `DataView`: typed arrays usam a ordem de bytes nativa da plataforma
 (MDN, TypedArray, acima). Os testes de aceite, os replays e os gabaritos são do Engenheiro de
 Verificacao; quem implementa escreve só testes unitários próprios
-(`docs/team/roles/engine-developer.md:27`, `:38`). Como o gabarito é protegido: skill
+(`docs/team/roles/engine-developer.md:34`, `:43-44`). Como o gabarito é protegido: skill
 `replay-parity-verification`.
 
-## Regra de linter (proposta)
+## Regra de linter
 
-Duas camadas [dedução]: o módulo único de ponto fixo é o único lugar com `*`, `/` e conversões; no
-resto do núcleo, `no-restricted-syntax` do ESLint, que aceita seletores de AST com mensagem própria
+A regra é da ADR-0019: em `src/core/`, fora de `src/core/fixed/`, o linter proíbe `*`, `/`, `%`, `**`,
+literal com casa decimal, `Math.floor`, `Math.round`, `Math.ceil`, `Math.random` e `Date`
+(regra 4, `docs/DECISIONS.md:697-700`); em `src/` e `content/`, proíbe também a API do navegador
+(`window`, `document`, `navigator`, `fetch`, `performance` e timers), que só existe em `web/`
+(regra 3, `docs/DECISIONS.md:695-696`). Um jeito de implementar é o `no-restricted-syntax` do ESLint,
+que aceita seletores de AST com mensagem própria
 ([ESLint, no-restricted-syntax](https://eslint.org/docs/latest/rules/no-restricted-syntax), acesso
-2026-10-12), bloqueia operadores e chamadas proibidos. O trecho de configuração está em
-`references/patterns.md`. **Ainda não foi testado**: o ESLint entra com a toolchain do Anexo A
-(`docs/KICKOFF.md:273-275`), e o critério do M1.7 exige que a regra falhe num erro injetado de
-propósito (`docs/KICKOFF.md:29-31`).
+2026-10-12); um trecho de configuração está em `references/patterns.md`. **Ainda não foi testado**: o ESLint entra com a toolchain do Anexo A
+(`docs/KICKOFF.md:273-275`), dentro do container. A regra entra no comando único de checagem e é
+configurada pelo Engenheiro de Verificacao (tarefa V8, `docs/KICKOFF.md:362-366`), que precisa
+prová-la com um erro injetado de propósito; quem implementa no núcleo propõe mudança a ele, nunca
+edita a configuração (ADR-0021, decisão 2).
 
 ## Arquivos desta skill
 
 - `references/patterns.md`: módulo de ponto fixo de exemplo, testes unitários contra uma referência
   com BigInt, teste de determinismo com divergência injetada e o trecho do linter. O código foi
-  rodado com `node --test` no Node 24.14.1 deste Mac em 2026-10-12 (9 testes passando; três
-  mutações feitas de propósito foram pegas pelos testes). Leia antes de criar o módulo ou
-  os testes.
+  rodado com `node --test` no Node 24.14.1 do Mac em 2026-10-12, antes da decisão de tudo em
+  container (9 testes passando; três mutações feitas de propósito foram pegas pelos testes). No
+  projeto, os testes rodam no container do Node 24.20.0, onde este exemplo ainda não foi rodado.
+  Leia antes de criar o módulo ou os testes; os arquivos de exemplo correspondem a
+  `src/core/fixed/` e a testes `*.test.ts` ao lado do código (ADR-0019).

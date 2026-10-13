@@ -137,8 +137,8 @@ agente-dias de um agente):
 
 | Bloco | Esforço | Base citada por ela |
 |-------|---------|---------------------|
-| Portão H (V0, V1, V8, V2, V4, V7) | 4 a 10 agente-dias | Cerca de um terço dos 15 a 30 agente-dias do harness inicial completo, que inclui o emulador (`docs/team/roles/verification-engineer.md:177`) |
-| Casca sintética (W1 a W5), a partir do portão | 10 a 25 agente-dias | `docs/team/roles/web-platform-engineer.md:127` |
+| Portão H (V0, V1, V8, V2, V4, V7) | 4 a 10 agente-dias | Cerca de um terço dos 15 a 30 agente-dias do harness inicial completo, que inclui o emulador (`docs/team/roles/verification-engineer.md:178`) |
+| Casca sintética (W1 a W5), a partir do portão | 10 a 25 agente-dias | `docs/team/roles/web-platform-engineer.md:131` |
 | Instalação do emulador (V5, depois da aprovação do Rodolfo) e aceite final de M1.2 a M1.6 | sem estimativa | Depende da escolha do emulador |
 
 **Premissas da conversão em datas** [dedução da Gerente de Projeto]:

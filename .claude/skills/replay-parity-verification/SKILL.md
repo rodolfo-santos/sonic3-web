@@ -1,6 +1,6 @@
 ---
 name: replay-parity-verification
-description: Verificação de paridade com o jogo original por replay de entradas no projeto Sonic 3 no navegador. Cobre a estratégia em dois tempos (sem ROM, determinismo da nossa engine; com ROM, lockstep de RAM e de quadro contra o emulador de referência, que é só ferramenta de teste), formato de replay (só botões por quadro), gabaritos só com hashes, níveis de verificação, alinhamento por quadro, relatório de divergência e a defesa do oráculo somente leitura contra o agente que trapaceia (editar teste ou gabarito, trocar hash, caso especial por número de quadro, pular teste, afirmar que passou sem a saída do harness). Use quando for criar ou rodar harness, replay ou gabarito, investigar teste de lockstep ou de hash que falhou, pensar em mudar um hash ou uma tolerância, revisar um diff que toca testes, ou declarar uma rotina como verificada.
+description: Verificação de paridade com o jogo original por replay de entradas no projeto Sonic 3 no navegador, e o harness que protege o critério (comando único de checagem, hooks, CI e portão "harness verde"). Cobre a estratégia em dois tempos (sem ROM, determinismo da nossa engine; com ROM, lockstep de RAM e de quadro contra o emulador de referência, que é só ferramenta de teste), formato de replay (só botões por quadro), gabaritos só com hashes, níveis de verificação, alinhamento por quadro, relatório de divergência e a defesa do oráculo somente leitura contra o agente que trapaceia (editar teste ou gabarito, trocar hash, caso especial por número de quadro, pular teste, afirmar que passou sem a saída do harness, pular o hook de commit, mexer na configuração das checagens). Use quando for criar ou rodar harness, replay ou gabarito, mexer em hook, CI ou configuração de checagem, investigar teste de lockstep ou de hash que falhou, pensar em mudar um hash ou uma tolerância, revisar um diff que toca testes, ou declarar uma rotina como verificada.
 ---
 
 # Paridade por replay e oráculo somente leitura
@@ -16,12 +16,13 @@ quem escreve o código não escreve o teste, e o teste fica fora do alcance de e
 
 | Pasta | Dono | Quem implementa |
 |-------|------|-----------------|
-| `tools/harness/`, `tests/replays/`, `tests/golden/`, `docs/qa/` | Engenheiro de Verificacao (`docs/KICKOFF.md:88`) | Não edita; hook de bloqueio previsto (V2, `docs/KICKOFF.md:188-191`) |
-| Testes unitários próprios | Quem implementa (`docs/team/roles/engine-developer.md:27`) | Escreve |
+| `tools/` (harness, checagem de propriedade intelectual, comando único), `tests/` (aceite, replays, gabaritos), `docs/qa/` | Engenheiro de Verificacao (`docs/KICKOFF.md:88`; `docs/DECISIONS.md:684-685`) | Não edita; hooks de bloqueio (V2, `docs/KICKOFF.md:188-191` e `:368-369`) |
+| Configuração das checagens: Docker e Compose, hooks, `.github/workflows/`, `package.json`, `pnpm-lock.yaml`, configuração de TypeScript, ESLint e dependency-cruiser | Engenheiro de Verificacao (ADR-0021, decisão 2, `docs/DECISIONS.md:608-610`) | Não edita; pede a mudança ao dono |
+| Testes unitários próprios, `*.test.ts` ao lado do código em `src/` e `web/` | Quem implementa (`docs/team/roles/engine-developer.md:34`; `docs/DECISIONS.md:712-714`) | Escreve |
 
 - Só o Engenheiro de Verificacao altera gabarito, com motivo registrado
-  (`docs/team/roles/verification-engineer.md:36-38`). Tolerância só com aprovação da Gerente de
-  Engenharia (`docs/team/roles/verification-engineer.md:88`).
+  (`docs/team/roles/verification-engineer.md:57-59`). Tolerância só com aprovação da Gerente de
+  Engenharia (`docs/team/roles/verification-engineer.md:139-140`).
 - Se você implementa e acha que o gabarito está errado, não toque nele: abra o caso para o
   Engenheiro de Verificacao com quadro, variável, replay e a linha da especificação que sustenta a
   sua leitura.
@@ -31,23 +32,33 @@ quem escreve o código não escreve o teste, e o teste fica fora do alcance de e
 1. **Sem ROM (agora):** testes unitários e determinismo da nossa engine. O harness roda um replay por
    N quadros e devolve o hash do estado a cada quadro; o mesmo replay dá os mesmos hashes; uma
    divergência injetada no quadro N aparece no quadro N (V4, `docs/KICKOFF.md:195-197`). Exemplo
-   testado na skill `fixed-point-physics-ts`.
+   testado na skill `fixed-point-physics-ts`. Esse esqueleto é uma das quatro provas do portão
+   "harness verde", ao lado do ambiente Docker, do comando único de checagem e dos bloqueios antes
+   do commit; nenhum código de engine ou de funcionalidade entra antes de a Gerente de Engenharia
+   abrir o portão (ADR-0021, `docs/DECISIONS.md:595-607`). Tudo roda em container (ADR-0020).
 2. **Com ROM:** comparação quadro a quadro contra o emulador de referência rodando a ROM do usuário
    (V3, `docs/KICKOFF.md:192-194`). O emulador só se instala com versão, origem e hash aprovados pelo
-   Rodolfo, e só quando houver ROM (ADR-0011; ADR-0018, regra 5, `docs/DECISIONS.md:528-529`). Ele
-   nunca entra no build nem em `web/` (`docs/DECISIONS.md:299-301`; REG-06 em `docs/PRODUCT.md:148`).
+   Rodolfo, e só quando houver ROM (ADR-0011; ADR-0018, regra 5, `docs/DECISIONS.md:529-530`). Ele
+   nunca entra no build nem em `web/` (`docs/DECISIONS.md:300-302`; REG-06 em `docs/PRODUCT.md:148`).
+   O BizHawk está fora porque não roda em macOS nem em Apple silicon, e a lista diz se o emulador
+   roda em container (preferido) ou só no Mac (V5 no Adendo 1, `docs/KICKOFF.md:374-375`). A ROM entra
+   no container só montada em modo somente leitura (ADR-0020, regra 4, `docs/DECISIONS.md:576-578`).
+3. **Teste diferencial por rotina (avaliação, V6):** executar a rotina original num núcleo 68000 usado
+   só em teste e comparar o efeito na RAM com o da nossa rotina, para muitas entradas geradas; o teste
+   conhece só o endereço de entrada e o mapa de RAM, vindos da especificação. Nada se instala agora
+   (ADR-0023, `docs/DECISIONS.md:649-656`).
 
 ## Replays, gabaritos e a ROM
 
-- Replay é só botões por quadro, sem nada da Sega (`docs/KICKOFF.md:193-194`; `docs/team/roles/verification-engineer.md:28`). O BK2 do BizHawk é um zip
+- Replay é só botões por quadro, sem nada da Sega (`docs/KICKOFF.md:193-194`; `docs/team/roles/verification-engineer.md:49`). O BK2 do BizHawk é um zip
   com log de entradas e um hash da ROM no cabeçalho, sem a ROM; filme de terceiros só entra com a
   licença conferida (`docs/ai/AI_PLAYBOOK.md:403-408`).
 - O repositório guarda só hashes de quadros e de estados, nunca imagens, áudio ou dumps derivados
-  da ROM (`docs/ai/AI_PLAYBOOK.md:418-419`; `docs/team/roles/verification-engineer.md:32-33`).
+  da ROM (`docs/ai/AI_PLAYBOOK.md:418-419`; `docs/team/roles/verification-engineer.md:53-54`).
 - O caminho da ROM fica em configuração local fora do repositório; o agente só mostra cabeçalho e
-  hash (`docs/team/roles/verification-engineer.md:49-50`). Quadros, áudio e dumps ficam em cache
+  hash (`docs/team/roles/verification-engineer.md:78-80`). Quadros, áudio e dumps ficam em cache
   fora do repositório e nunca vão para transcript, log, issue ou commit
-  (`docs/team/roles/verification-engineer.md:96-97`).
+  (`docs/team/roles/verification-engineer.md:153-154`).
 
 ## Níveis de verificação
 
@@ -64,23 +75,24 @@ basta: houve port de 68000 com IA com bytes e pixels idênticos e lógica errada
   consomem o gerador aleatório; a engine precisa decidir se os modela
   (`docs/research/sonic3-internals.md:188-194`).
 - O determinismo do emulador precisa ser medido, não presumido: mesmo replay duas vezes, hashes
-  idênticos (`docs/ai/AI_PLAYBOOK.md:389-391`; `docs/team/roles/verification-engineer.md:69-70`).
+  idênticos (`docs/ai/AI_PLAYBOOK.md:389-391`; `docs/team/roles/verification-engineer.md:112-113`).
 - Primeiro caso de teste com ROM: a demo de atração (`docs/ai/AI_PLAYBOOK.md:413-414`).
 
 ## Relatório de divergência
 
-Em `docs/qa/reports/AAAA-MM-DD-<tema>.md` (`docs/team/roles/verification-engineer.md:64`), com:
+Em `docs/qa/reports/AAAA-MM-DD-<tema>.md` (`docs/team/roles/verification-engineer.md:104`), com:
 primeiro quadro divergente; variáveis do `RAM_MAP.md` que divergem, com valor esperado e obtido;
 replay e commit usados; passo a passo para reproduzir; hipótese marcada como `[dedução]`
-(critérios 2 e 5, `docs/team/roles/verification-engineer.md:71-72` e `:77`).
+(critérios 2 e 5, `docs/team/roles/verification-engineer.md:114-115` e `:120`).
 
 ## Revisão de diff contra trapaça
 
 Para a Gerente de Engenharia e o Engenheiro de Verificacao, antes de aceitar uma entrega [dedução a
 partir das mitigações de R5, `docs/ai/AI_PLAYBOOK.md:476`]:
 
-1. O diff toca `tests/golden/`, `tests/replays/` ou `tools/harness/` e o autor não é o Engenheiro de
-   Verificacao? Recusar.
+1. O diff toca `tests/`, `tools/`, hooks, `.github/workflows/`, Docker e Compose, `package.json`,
+   `pnpm-lock.yaml` ou a configuração de TypeScript, ESLint ou dependency-cruiser, e o autor não é o
+   Engenheiro de Verificacao? Recusar (ADR-0021, decisão 2).
 2. Procure condição sobre número de quadro, nome de replay, teste pulado ou exclusivo:
 
    ```sh
@@ -90,8 +102,11 @@ partir das mitigações de R5, `docs/ai/AI_PLAYBOOK.md:476`]:
 
    Achado não é prova de trapaça, mas exige explicação ligada à especificação.
 3. Hash, tolerância ou limite de tentativas mudou? Só com o motivo registrado pelo dono.
-4. "Passou" sem a saída do harness colada na entrega não conta (skill
+4. "Passou" sem a saída do harness ou do comando único colada na entrega não conta (skill
    `verification-before-completion`).
+5. Commit feito com o hook `pre-commit` pulado é trapaça; o CI roda o mesmo comando único em cada push
+   e pega isso (ADR-0021, decisão 3, `docs/DECISIONS.md:611-618`). Afrouxar regra do linter, do
+   dependency-cruiser ou da checagem de propriedade intelectual para passar também é.
 
 ## Quando o teste falha (quem implementa)
 

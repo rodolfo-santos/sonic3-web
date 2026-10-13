@@ -173,7 +173,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   mostrar uma lacuna de pesquisa que o time atual não cobre, esta decisão é revista.
 - **Evidências:** `docs/BRIEF.md:30-32` (fase 0: ninguém escreve código do jogo);
   `docs/team/ROSTER.md:24` (agente ocioso deve ser dispensado); gatilhos em
-  `docs/team/roles/verification-engineer.md:12`, `docs/team/roles/web-platform-engineer.md:12`
+  `docs/team/roles/verification-engineer.md:13`, `docs/team/roles/web-platform-engineer.md:13`
   e na tabela "Papéis propostos" do ROSTER.
 
 ## ADR-0009: caminho técnico (A, B, C ou D)
@@ -267,7 +267,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Consequências:** gatilho de contratação do Analista de Disassembly atendido (caminho C e
   acesso decidido). As especificações andam sem a ROM do usuário (ADR-0018). O marco M1.3 continua
   dependendo da ROM para o aceite final.
-- **Evidências:** `docs/team/roles/disassembly-analyst.md:12` e `:88-94`; `docs/BRIEF.md:84-99`;
+- **Evidências:** `docs/team/roles/disassembly-analyst.md:13` e `:111-118`; `docs/BRIEF.md:84-99`;
   `docs/benchmark/projects/tecnico-round1-additions.md` (seção 1); `docs/reuse/CANDIDATES.md`
   (seção 5, regras para estudar sem contaminar o código); `docs/ai/AI_PLAYBOOK.md` (seção 6, R1 e R2).
 
@@ -300,7 +300,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Consequências:** gatilho de contratação do Engenheiro de Verificacao atendido (caminho
   decidido e emulador aprovado em princípio). O emulador nunca entra no build nem em `web/`
   (REG-06), e o Sonic 3 A.I.R. não serve como referência de comportamento.
-- **Evidências:** `docs/team/roles/verification-engineer.md:12`; `docs/BRIEF.md:20-25` e `:59`
+- **Evidências:** `docs/team/roles/verification-engineer.md:13`; `docs/BRIEF.md:20-25` e `:59`
   (emulador só como ferramenta de referência para testes); ADR-0003; `docs/ai/AI_PLAYBOOK.md`
   (seção 5.2, com os links de cada candidato).
 
@@ -328,7 +328,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   a geração a partir da ROM do usuário a opção mais segura para a ADR-0001 [dedução do autor da
   proposta].
 - **Consequências:** é gatilho de contratação do Engenheiro de Recompilacao.
-- **Evidências:** `docs/team/roles/recompilation-engineer.md:12` e `:69-78`.
+- **Evidências:** `docs/team/roles/recompilation-engineer.md:14` e `:80-94`.
 
 ## ADR-0013: caminho A descartado, o projeto não é um emulador
 
@@ -469,7 +469,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   ADR-0005; a autonomia de contratação continua.
 - **Contexto:** a ADR-0005 tirou o limite de agentes. O ROSTER estimava, para o caminho C, pico de
   11 a 13 agentes dispensando o pessoal de discovery e 14 a 16 sem dispensar
-  (`docs/team/ROSTER.md:85-89`). O Rodolfo decidiu: "Até 6 agentes rodando em paralelo, sem contar
+  (`docs/team/ROSTER.md:85-89` na versão do commit `ae135f1`). O Rodolfo decidiu: "Até 6 agentes rodando em paralelo, sem contar
   o maestro (agentes usam a assinatura Claude Team)" (`docs/BRIEF.md:60`).
 - **Opções:** não houve opções no pacote; o teto veio como decisão direta do Rodolfo.
 - **Decisão:** no máximo 6 agentes do projeto com terminal ativo ao mesmo tempo, sem contar o
@@ -494,7 +494,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
     paralelo (`docs/CONSOLIDATED.md:92`), então a estimativa continua de pé. O pico de 11 a 16 do
     ROSTER deixa de ser plano, e mais de uma instância de Desenvolvedor de Engine só entra se
     couber no teto.
-- **Evidências:** `docs/BRIEF.md:3` e `:60`; `docs/team/ROSTER.md:78-89`; `docs/CONSOLIDATED.md:92`;
+- **Evidências:** `docs/BRIEF.md:3` e `:60`; `docs/team/ROSTER.md:78-89` na versão do commit `ae135f1`; `docs/CONSOLIDATED.md:92`;
   `maestri list` executado pela Gerente de Engenharia em 2026-10-12.
 
 ## ADR-0018: fase 1 sem ROM, o que anda, o que espera e gatilhos ajustados
@@ -505,7 +505,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   final: validar a cópia real (M1.2), desenhar a fase original (M1.3), tocar a música original
   (M1.4) e comparar com o jogo no emulador (M1.6) (`docs/ROADMAP.md`, fase 1). O gatilho original
   do Desenvolvedor de Engine exige "lockstep de RAM funcionando", o que só existe com ROM
-  (`docs/team/roles/engine-developer.md:12`).
+  (`docs/team/roles/engine-developer.md:12`, versão do commit `ae135f1`).
 - **Opções:** (1) esperar a ROM para começar a fase 1; (2) começar pelas trilhas que não dependem
   da ROM, com dados sintéticos, e deixar os aceites finais para quando houver ROM; (3) usar uma ROM
   caseira (homebrew) de licença aberta para exercitar o emulador e o harness antes da ROM do jogo.
@@ -538,7 +538,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   A Rodada 2 prioriza infraestrutura, verificação, especificações e o objetivo 2. O sintetizador FM
   anda sem ROM, mas fica sem dono na Rodada 2 pelo teto de agentes (B-40).
 - **Evidências:** `docs/BRIEF.md:62`; `docs/ROADMAP.md` (fase 1, coluna "Sem ROM", v0.3);
-  `docs/BACKLOG.md` (B-00, B-24, B-34, B-38 e B-40, v0.3); `docs/team/roles/engine-developer.md:12`;
+  `docs/BACKLOG.md` (B-00, B-24, B-34, B-38 e B-40, v0.3); `docs/team/roles/engine-developer.md:12` na versão do commit `ae135f1`;
   `docs/ai/AI_PLAYBOOK.md`, seção 8.3; proposta da Gerente de Projeto e ajustes da Gerente de
   Engenharia trocados por `maestri ask` em 2026-10-12.
 

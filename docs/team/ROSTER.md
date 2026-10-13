@@ -5,12 +5,12 @@ Atualizado em 2026-10-12. Dono deste arquivo: Especialista em IA.
 | Nome | Papel (role no Maestri) | Responsável por | Conectado a | Status |
 |----------|-------------------------|-----------------|-------------|--------|
 | Engenharia reversa | Maestro | Recruta agentes, cria papéis, fala com o Rodolfo | todos | ativo |
-| Gerente de Engenharia | S3 Gerente de Engenharia | Maestro do time de engenharia: contrata, decide o "como" (arquitetura, ADRs), conduz rodadas, revisa entregas, consolida, commits | Gerente de Projeto, Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive, Especialista em IA | ativo |
-| Gerente de Projeto | S3 Gerente de Projeto | O "o quê" e o "quando": requisitos (PRODUCT.md), roadmap, backlog, status, riscos, pacotes de decisão para o Rodolfo | Gerente de Engenharia, Especialista em IA, Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive | ativo |
+| Gerente de Engenharia | S3 Gerente de Engenharia | Maestro do time de engenharia: contrata, decide o "como" (arquitetura, ADRs), conduz rodadas, revisa entregas, consolida, commits | todos os agentes do time e o maestro | ativo |
+| Gerente de Projeto | S3 Gerente de Projeto | O "o quê" e o "quando": requisitos (PRODUCT.md), roadmap, backlog, status, riscos, pacotes de decisão para o Rodolfo | Gerente de Engenharia, Especialista em IA, Pesquisador Tecnico Mega Drive, maestro | ativo |
 | Analista de Disassembly | S3 Analista de Disassembly | Lê a disassembly pelo clone parcial (ADR-0010) e escreve especificações em `docs/specs/` (sala limpa) | Gerente de Engenharia, Engenheiro de Verificacao, Pesquisador Tecnico Mega Drive | ativo desde 2026-10-12 (onda 1a); nesta linha estava o Analista de Repositorios Open Source, dispensado em 2026-10-12 |
-| Especialista em IA | S3 Especialista em IA | Desenho de novos agentes, playbook de IA, roster | Gerente de Engenharia, Pesquisador de Benchmark | ativo |
+| Especialista em IA | S3 Especialista em IA | Desenho de novos agentes, playbook de IA, roster e skills do projeto | Gerente de Engenharia, Gerente de Projeto, Pesquisador Tecnico Mega Drive | ativo até a onda 1b (tarefas I1 a I3); depois, sob demanda |
 | Engenheiro de Verificacao | S3 Engenheiro de Verificacao | Dono do harness: ambiente Docker, comando único de checagem, hooks, CI, replays e gabaritos (ADR-0021) | Gerente de Engenharia, Analista de Disassembly | ativo desde 2026-10-12 (onda 1a); nesta linha estava o Pesquisador de Benchmark, dispensado em 2026-10-12 |
-| Pesquisador Tecnico Mega Drive | S3 Pesquisador Tecnico Mega Drive | Hardware do Mega Drive, internals do Sonic 3, plataforma web | Gerente de Engenharia, Pesquisador de Benchmark | ativo |
+| Pesquisador Tecnico Mega Drive | S3 Pesquisador Tecnico Mega Drive | Hardware do Mega Drive, internals do Sonic 3, plataforma web | Gerente de Engenharia, Especialista em IA, Gerente de Projeto, Analista de Disassembly, maestro | ativo |
 
 ## Como o time cresce
 
@@ -20,7 +20,7 @@ para não quebrar o `maestri ask`.
 
 Autonomia de contratação (decisão do Rodolfo, 2026-10-12): a **Gerente de Engenharia
 também é maestro** e pode contratar devs e outros cargos quando julgar necessário, sem
-pedir aprovação. Não há mais limite de 8 agentes. Cada contratação precisa de
+pedir aprovação, dentro do teto de 6 agentes em paralelo (ADR-0017). Cada contratação precisa de
 justificativa registrada em `docs/team/roles/<slug>.md` e de aviso ao Rodolfo (via
 maestro), e agente ocioso deve ser dispensado.
 
@@ -48,19 +48,19 @@ nenhum papel depende dele, e emulador só aparece como ferramenta de teste (ADR-
 | `project-manager` | Gerente de Projeto | contratado pelo maestro em 2026-10-12, ativo |
 | `open-source-repo-analyst` | Analista de Repositorios Open Source | contratado pelo maestro em 2026-10-12; dispensado pela Gerente de Engenharia em 2026-10-12 (onda 1a), volta sob demanda |
 
-### Propostos (Rodada 1, revisados pelos Adendos 1 e 2)
+### Propostos (Rodada 1, revisados pelos Adendos 1 e 2 e pelas decisões das Rodadas 1 e 2)
 
-Status de todos: **proposto**. Nenhuma contratação feita pelo Especialista em IA; quem decide e
-recruta é a Gerente de Engenharia (ADR-0005), e a fase 0 não contrata (ADR-0008). Ordem por prioridade.
+Status na última coluna. As contratações seguem as ondas da seção "Teto de 6 agentes e ondas"; quem decide e
+recruta é a Gerente de Engenharia (ADR-0005), dentro do teto de 6 (ADR-0017). Ordem por prioridade.
 
 | Prioridade | Slug | Nome do agente | Caminhos | Permanente ou sob demanda | Gatilho resumido ("contratar quando...") | Status |
 |-----------:|------|----------------|----------|---------------------------|------------------------------------------|--------|
 | 1 | `verification-engineer` | Engenheiro de Verificacao | Qualquer (B, C, D) | Permanente na fase 1; vira script quando o harness estabilizar | caminho decidido e emulador de referência aprovado como ferramenta de teste (ADR-0011), antes do primeiro código | contratado pela Gerente de Engenharia em 2026-10-12 (onda 1a) |
-| 2 | `web-platform-engineer` | Engenheiro de Plataforma Web | Qualquer (B, C, D) | Permanente; em B pode ser sob demanda se a engine já tiver build web | caminho decidido (ADR-0009) | proposto |
+| 2 | `web-platform-engineer` | Engenheiro de Plataforma Web | Qualquer (B, C, D) | Permanente | caminho decidido (ADR-0009): atendido | proposto; entra na onda 1b |
 | 3 | `ip-compliance-reviewer` | Revisor de Propriedade Intelectual | Qualquer (risco maior em C e D) | Sob demanda (script + subagente) | vira permanente com C ou D e mais de 5 entregas de código por semana, ou antes de publicar | proposto |
 | 4 | `disassembly-analyst` | Analista de Disassembly | C (essencial), D (apoio) | Permanente enquanto houver rotinas a especificar | C ou D decidido e acesso à disassembly decidido (ADR-0010) | contratado pela Gerente de Engenharia em 2026-10-12 (onda 1a) |
-| 5 | `engine-developer` | Desenvolvedor de Engine | C (essencial); B (se mudar a engine) | Permanente; mais de uma instância em C | C decidido, lockstep de RAM funcionando e primeiras especificações prontas | proposto |
-| 6 | `recompilation-engineer` | Engenheiro de Recompilacao | Só D | Permanente durante tradutor e refatoração | D decidido e decidido onde o C traduzido e refatorado vive (ADR-0012) | proposto |
+| 5 | `engine-developer` | Desenvolvedor de Engine | C (essencial); B (se mudar a engine) | Permanente; mais de uma instância só dentro do teto | esqueleto (M1.7) aceito, 5 especificações aprovadas, vaga no teto e harness verde (ADR-0018, regra 4; ADR-0021) | proposto; vaga reservada à onda 3 |
+| 6 | `recompilation-engineer` | Engenheiro de Recompilacao | Só D | Permanente durante tradutor e refatoração | D decidido e decidido onde o C traduzido e refatorado vive (ADR-0012) | não se aplica (caminho C, ADR-0009) |
 | 7 | `vdp-graphics-specialist` | Especialista em Graficos VDP | C, D (renderer próprio obrigatório); B só se exigirem reescrever o vídeo | Temporário | C ou D decidido e estado de vídeo da primeira fase disponível | proposto |
 | 8 | `fm-audio-specialist` | Especialista em Audio FM | C, D (áudio próprio); B só se exigirem trocar a emulação de som da engine | Temporário | C ou D decidido, primeira fase em lockstep sem som e resposta sobre biblioteca de síntese | proposto |
 | 9 | `content-tools-engineer` | Engenheiro de Ferramentas de Conteudo | C, D (objetivo 2); B só se os mods da engine não cobrirem | Permanente na construção; depois sob demanda | caminho decidido, critérios de extensibilidade no PRODUCT.md e primeiro ponto de extensão funcionando | proposto |
@@ -75,24 +75,31 @@ recruta é a Gerente de Engenharia (ADR-0005), e a fase 0 não contrata (ADR-000
   (extensível). Os papéis 1, 3, 5 e 6 também têm escopo de extensibilidade (suíte com e sem
   conteúdo novo, procedência do conteúdo, pontos de extensão).
 
-### Tamanho do time por caminho (sem limite de vagas) [dedução]
+### Teto de 6 agentes e ondas
 
-Hoje há 7 agentes ativos: maestro, Gerente de Engenharia, Gerente de Projeto, Analista de
-Repositorios Open Source, Especialista em IA e os dois pesquisadores. Os picos abaixo supõem
-que todos os papéis coincidem no tempo; na prática, 7, 8 e 9 entram depois da primeira fase
-jogável, então o pico real tende a ser menor.
+O tamanho do time não é mais estimado por caminho: vale o teto de 6 agentes do projeto rodando em
+paralelo, sem contar o maestro (ADR-0017; `docs/BRIEF.md:60`). Pela contagem que o Rodolfo confirmou, a
+Gerente de Engenharia conta, e subagente curto e terminal de outro projeto não contam (R2-2,
+`docs/BRIEF.md:74`). Quem entra precisa de vaga, então o time trabalha em ondas, planejadas no
+`docs/KICKOFF.md`, seção 3. As estimativas de pico por caminho da Rodada 1 (11 a 13 agentes no
+caminho C dispensando o pessoal de discovery) estão no histórico do git, neste arquivo, no commit
+`ae135f1`, seção "Tamanho do time por caminho".
 
-| Caminho | A contratar (permanentes ou temporários) | Sob demanda | Pico com o time atual | Pico dispensando os 3 de discovery quando ociosos |
-|---------|------------------------------------------|-------------|-----------------------|---------------------------------------------------|
-| B (port de engine) | 1, 2; e 5, 7, 8 ou 9 só se a engine exigir | 3, 10 | 9 a 13 | 6 a 10 |
-| C (reimplementação) | 1, 2, 4, 5 (1 a 3 instâncias), 7, 8, 9 | 3, 10 | 14 a 16 | 11 a 13 |
-| D (decompilação) | 1, 2, 4, 6 (1 ou 2 instâncias), 7, 8, 9 | 3, 10 | 14 a 15 | 11 a 12 |
+| Onda da Rodada 2 | Sai | Entra | Total |
+|------------------|-----|-------|:-----:|
+| Início | | | 6 |
+| 1a (feita em 2026-10-12) | Analista de Repositorios Open Source; Pesquisador de Benchmark | Analista de Disassembly; Engenheiro de Verificacao | 6 |
+| 1b, quando o Especialista em IA entregar I1 a I3 | Especialista em IA | Engenheiro de Plataforma Web | 6 |
+| 2, quando o Pesquisador Tecnico Mega Drive entregar T1 a T3 | Pesquisador Tecnico Mega Drive | (vaga reservada ao Desenvolvedor de Engine) | 5 |
+| 3, no gatilho do Desenvolvedor de Engine (ADR-0018, regra 4; harness verde, ADR-0021) | | Desenvolvedor de Engine | 6 |
 
-Dispensar quando ocioso (regra da ADR-0005): ao fim do discovery, Pesquisador de Benchmark,
-Pesquisador Tecnico Mega Drive e Analista de Repositorios Open Source devem ser dispensados quando
-não houver pergunta para eles e chamados de novo (sessão pontual ou subagente) quando houver. O
-mesmo vale para o Especialista em IA entre rodadas e para os papéis temporários (7 e 8) depois
-do gatilho de dispensa de cada um [dedução].
+Fonte das ondas: `docs/KICKOFF.md`, seção 3, e Adendo 1 (A4: I3 entra antes da dispensa do
+Especialista em IA). O sintetizador FM (B-40) fica sem dono nesta rodada: para ele entrar, alguém sai ou o
+Rodolfo sobe o teto. Contratar acima de 6 é decisão do Rodolfo (ADR-0017).
+
+Dispensar quando ocioso (ADR-0005): quem sai volta sob demanda (sessão pontual ou subagente), quando
+houver pergunta e vaga. Fora do time, o Especialista em IA é chamado pela Gerente de Engenharia, que
+mantém as skills do projeto enquanto isso (`docs/KICKOFF.md`, seção 4).
 
 ### Considerados e descartados como agente (ferramenta, script ou outro papel resolve)
 

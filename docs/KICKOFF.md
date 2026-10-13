@@ -91,7 +91,7 @@ de outro pede ao dono por `maestri ask`. Nomes de pasta de código são provisó
 | `docs/research/` | Pesquisador Tecnico Mega Drive |
 | `docs/team/`, `docs/ai/`, `.claude/skills/` | Especialista em IA (especificações, estrutura do ROSTER, playbook e skills do projeto; fora do time, a Gerente de Engenharia mantém e a chama sob demanda); Gerente de Engenharia (linhas de contratação e dispensa); maestro (skills de terceiros, registradas em `.claude/skills/THIRD_PARTY.md`) |
 
-Só a Gerente de Engenharia faz commit (local, sem push). Fluxo: o dono avisa que a entrega está
+Só a Gerente de Engenharia faz commit, com push depois de cada commit (ADR-0022). Fluxo: o dono avisa que a entrega está
 pronta; a Gerente de Engenharia revisa, roda a checagem de propriedade intelectual (quando ela
 existir, M1.1) e commita a entrega aprovada, com mensagem em inglês.
 
@@ -409,3 +409,15 @@ Lista completa por cargo na linha "Skills" de cada arquivo de `docs/team/roles/`
 | Engenheiro de Verificacao | `replay-parity-verification`, `fixed-point-physics-ts`, `sonic3-data-formats` (sem o clone), `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` |
 | Engenheiro de Plataforma Web | `chrome-web-platform`, `sonic3-data-formats` (sem o clone), `megadrive-hardware-reference`, `fixed-point-physics-ts`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` |
 | Desenvolvedor de Engine | `fixed-point-physics-ts`, `replay-parity-verification`, `clean-room-spec` (lado de quem implementa), `sonic3-data-formats` (sem o clone), `megadrive-hardware-reference`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` |
+
+### A6. Ajustes depois da entrega da Especialista em IA (2026-10-12)
+
+- **Inventário de licenças (REG-02):** acompanha a instalação. O Engenheiro de Verificacao registra
+  a licença de cada dependência direta e indireta em `docs/qa/LICENSES.md`, como parte do V0, e
+  o mantém a cada mudança no lockfile. O antigo W0 do Engenheiro de Plataforma Web sai.
+- **Exemplo da skill `fixed-point-physics-ts`:** foi testado no Node do Mac, antes da R2-4. O
+  Engenheiro de Verificacao roda os testes de `references/patterns.md` no container do Node quando
+  o V0 estiver pronto e registra a saída em `docs/qa/`. A regra de ESLint da skill entra no V8.
+- **Skills nos agentes já abertos:** a descrição nova das skills só aparece depois de reiniciar.
+  Quem foi aberto antes da I3 reinicia quando terminar a tarefa em curso, a pedido da Gerente de
+  Engenharia.

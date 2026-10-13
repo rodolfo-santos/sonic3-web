@@ -3,7 +3,7 @@
 Dono: Especialista em IA. Criado em 2026-10-12, a pedido do maestro (upgrade das habilidades de cada
 agente). Leitores: Gerente de Engenharia (revisa e commita), maestro, todos os agentes.
 
-Convenção de evidência: ADR-0002 (`docs/DECISIONS.md:58-71`).
+Convenção de evidência: ADR-0002 (`docs/DECISIONS.md:59-72`).
 
 ## 1. O que é uma skill e como os agentes a enxergam
 
@@ -37,15 +37,21 @@ escrita (pedido do maestro): nome em inglês, corpo em pt-BR, `SKILL.md` enxuto 
 `docs/` em vez de copiar, `description` dizendo quando usar, todo fato com fonte e nada de conteúdo
 da Sega (sem código transcrito da disassembly, sem bytes de ROM).
 
+Atualizadas em 2026-10-12 (tarefa I3, `docs/KICKOFF.md`, Adendo 1, A4) para as decisões da Rodada 2
+(`docs/BRIEF.md:69-80`) e as ADR-0019 a ADR-0023: tudo em container (R2-4, ADR-0020), portão "harness
+verde" antes de qualquer código de funcionalidade (R2-5, ADR-0021), push depois de cada commit (R2-6,
+ADR-0022), configuração das checagens com o Engenheiro de Verificacao (ADR-0021, decisão 2), áreas e
+regras do repositório (ADR-0019) e teste diferencial por rotina como avaliação (ADR-0023).
+
 | Skill | Para quê | Fontes que resume | Revisão técnica |
 |-------|----------|-------------------|-----------------|
-| `sonic3-project-rules` | Regras inegociáveis e fluxo: decisões do Rodolfo, propriedade intelectual, sala limpa, evidência, caminhos absolutos, donos de pasta, quem commita, instalação, comunicação, entrega | `docs/BRIEF.md`, `docs/KICKOFF.md`, `docs/DECISIONS.md` (ADR-0001 a 0003, 0010, 0013, 0014, 0017, 0018), `docs/team/ROSTER.md`, prompts de papel em `.maestri/roles/*/CLAUDE.md` | Gerente de Engenharia (na revisão do commit) |
+| `sonic3-project-rules` | Regras inegociáveis e fluxo: decisões do Rodolfo, propriedade intelectual, sala limpa, evidência, caminhos absolutos, container, portão "harness verde", donos de pasta e da configuração das checagens, commit e push, instalação, comunicação, entrega | `docs/BRIEF.md`, `docs/KICKOFF.md` (com o Adendo 1), `docs/DECISIONS.md` (ADR-0001 a 0003, 0010, 0013, 0014, 0017 a 0022), `docs/team/ROSTER.md`, prompts de papel em `.maestri/roles/*/CLAUDE.md` | Gerente de Engenharia (na revisão do commit) |
 | `megadrive-hardware-reference` | Mapa e números do hardware; o que imitar e o que ignorar | `docs/research/hardware.md`, ADR-0014 | Pesquisador Tecnico Mega Drive (seção 7) |
 | `sonic3-data-formats` | Formatos de dados do jogo, limites, uso da ROM do usuário e consulta ao clone local (só para quem pode ler) | `docs/research/sonic3-internals.md`, `docs/research/extensibility.md`, ADR-0010, ADR-0018 | Pesquisador Tecnico Mega Drive (seção 7) |
 | `clean-room-spec` | Processo e modelo para virar leitura da disassembly em especificação, checagem com script, revisão e lado de quem implementa | ADR-0010, `docs/KICKOFF.md` (D1 a D3), `docs/team/roles/disassembly-analyst.md`, `engine-developer.md`, `docs/ai/AI_PLAYBOOK.md` (R1 a R3) | Gerente de Engenharia (na revisão do commit) |
-| `fixed-point-physics-ts` | Ponto fixo de 32 bits em TypeScript, subpixel de 1/256, typed arrays, linter, teste de determinismo por hash | ADR-0016, `docs/research/sonic3-internals.md` (seção 7), `docs/KICKOFF.md` (Anexo A, V4), MDN, Node.js, ESLint, TypeScript | Pesquisador Tecnico Mega Drive (seção 7) |
-| `replay-parity-verification` | Paridade por replay, gabaritos só com hashes, relatório de divergência, oráculo somente leitura contra agente que trapaceia | `docs/ai/AI_PLAYBOOK.md` (seções 5 e 6), `docs/team/roles/verification-engineer.md`, `docs/KICKOFF.md` (V1 a V5), ADR-0011, ADR-0018 | Gerente de Engenharia (na revisão do commit) |
-| `chrome-web-platform` | Laço de quadro, vídeo, áudio, teclado, ROM local, saves, isolamento, contexto seguro, CSP | `docs/research/web-platform.md`, `docs/KICKOFF.md` (Anexo A, W0 a W5), MDN | Gerente de Engenharia (na revisão do commit) |
+| `fixed-point-physics-ts` | Ponto fixo de 32 bits em TypeScript, subpixel de 1/256, typed arrays, linter, teste de determinismo por hash | ADR-0016, ADR-0019 (`src/core/fixed/`, regras 3, 4, 6 e 7), ADR-0020, ADR-0021, `docs/research/sonic3-internals.md` (seção 7), `docs/KICKOFF.md` (Anexo A, V4, V8), MDN, Node.js, ESLint, TypeScript | Pesquisador Tecnico Mega Drive (seção 7) |
+| `replay-parity-verification` | Paridade por replay, gabaritos só com hashes, relatório de divergência, oráculo somente leitura contra agente que trapaceia, portão, hooks e CI | `docs/ai/AI_PLAYBOOK.md` (seções 5 e 6), `docs/team/roles/verification-engineer.md`, `docs/KICKOFF.md` (V1 a V8), ADR-0011, ADR-0018 a ADR-0021, ADR-0023 | Gerente de Engenharia (na revisão do commit) |
+| `chrome-web-platform` | Laço de quadro, vídeo, áudio, teclado, ROM local, saves, isolamento, contexto seguro, CSP | `docs/research/web-platform.md`, `docs/KICKOFF.md` (Anexo A, W0 a W5, Adendo 1), ADR-0019 a ADR-0021, MDN | Gerente de Engenharia (na revisão do commit) |
 
 Arquivos de apoio: `clean-room-spec/references/spec-template.md` (modelos de especificação, de
 `RAM_MAP.md` e de `INDEX.md`), `clean-room-spec/scripts/check-spec.sh` (pré-checagem heurística de
@@ -94,12 +100,12 @@ Status dos cargos: `docs/team/ROSTER.md` e `docs/KICKOFF.md:42-50` (ondas da Rod
 | Engenharia reversa (maestro) | ativo | `maestri-manager` | Recruta e conecta |
 | Gerente de Engenharia | ativo | `maestri-manager`, `clean-room-spec`, `replay-parity-verification`, `requesting-code-review` | Aprova especificações, revisa diffs contra trapaça e contaminação, commita |
 | Gerente de Projeto | ativo | nenhuma | Trabalho de produto e planejamento; as regras bastam |
-| Especialista em IA | ativo (até a onda 1b) | `anthropic-skills:skill-creator`, `anthropic-skills:pdf`, todas as do projeto (mantém) | Mantém as skills e o playbook |
-| Pesquisador de Benchmark | ativo (sai na onda 1a) | `anthropic-skills:pdf` | Pesquisa de projetos e precedentes |
+| Especialista em IA | ativo até a onda 1b; depois, sob demanda | `anthropic-skills:skill-creator`, `anthropic-skills:pdf`, todas as do projeto (mantém) | Mantém as skills e o playbook |
+| Pesquisador de Benchmark | dispensado na onda 1a; volta sob demanda | `anthropic-skills:pdf` | Pesquisa de projetos e precedentes |
 | Pesquisador Tecnico Mega Drive | ativo (até a onda 2) | `megadrive-hardware-reference`, `sonic3-data-formats`, `chrome-web-platform`, `clean-room-spec`, `anthropic-skills:pdf` | Dono das fontes que essas skills resumem; pode ler o clone para pergunta de pesquisa (ADR-0010) |
-| Analista de Repositorios Open Source | ativo (sai na onda 1a) | `anthropic-skills:pdf` | Due diligence de licenças e repositórios |
-| Analista de Disassembly | onda 1a | `clean-room-spec`, `sonic3-data-formats`, `megadrive-hardware-reference`, `fixed-point-physics-ts` | Escreve especificações; a última ajuda na seção "Aritmética e precisão" |
-| Engenheiro de Verificacao | onda 1a | `replay-parity-verification`, `fixed-point-physics-ts`, `sonic3-data-formats`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` | Harness, determinismo, identificação da ROM, checagem de propriedade intelectual |
+| Analista de Repositorios Open Source | dispensado na onda 1a; volta sob demanda | `anthropic-skills:pdf` | Due diligence de licenças e repositórios |
+| Analista de Disassembly | ativo desde a onda 1a | `clean-room-spec`, `sonic3-data-formats`, `megadrive-hardware-reference`, `fixed-point-physics-ts` | Escreve especificações; a última ajuda na seção "Aritmética e precisão" |
+| Engenheiro de Verificacao | ativo desde a onda 1a | `replay-parity-verification`, `fixed-point-physics-ts`, `sonic3-data-formats`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` | Harness, determinismo, identificação da ROM, checagem de propriedade intelectual |
 | Engenheiro de Plataforma Web | onda 1b | `chrome-web-platform`, `sonic3-data-formats`, `megadrive-hardware-reference`, `fixed-point-physics-ts`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` | Casca web, carregador, renderizador, descompressores e regra do linter |
 | Desenvolvedor de Engine | onda 3 (gatilho da ADR-0018) | `fixed-point-physics-ts`, `replay-parity-verification`, `clean-room-spec`, `sonic3-data-formats`, `megadrive-hardware-reference`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` | Física e lógica a partir de especificação, com lockstep |
 | Revisor de Propriedade Intelectual | proposto (subagente sob demanda) | `clean-room-spec`, `sonic3-data-formats`, `replay-parity-verification`, `anthropic-skills:pdf` | Script de checagem, gabaritos só com hash, o que é dado da Sega |
@@ -185,12 +191,13 @@ API do GitHub, sem gravar em disco, e não editou arquivos. Todas as correções
 | `fixed-point-physics-ts` | 5 correções | (1) posição 16.16 com resolução efetiva de 1/256 px, a partir da rotina de movimento dos objetos; não há contradição com a ADR-0016, mas a frase dela é imprecisa; helpers renomeados para `speedToPositionDelta` e `positionToPixel`. (2) Os helpers modelam campos de memória, não registradores nem flags. (3) Contagem de deslocamento módulo 64 no 68000 (`& 63`). (4) `mul32` marcado como "não é instrução do 68000" e helper de MULU.W criado. (5) Helpers de DIVS.W e DIVU.W (quociente, resto e overflow como no 68000), com teste contra BigInt cobrindo overflow e resto negativo; mensagem do linter atualizada |
 
 Sugestão do Pesquisador para a ADR-0016 ("posição 16.16 com resolução efetiva de 1/256 px"): aplicada
-pela Gerente de Engenharia na revisão do pacote, em 2026-10-12 (`docs/DECISIONS.md:445-446`).
+pela Gerente de Engenharia na revisão do pacote, em 2026-10-12 (`docs/DECISIONS.md:446-447`).
 
 ## 8. Como manter
 
-- **Dono:** Especialista em IA para as skills do projeto; o maestro para as de terceiros
-  (`THIRD_PARTY.md`). Quem achar erro numa skill avisa o dono por `maestri ask`.
+- **Dono:** Especialista em IA para as skills do projeto; fora do time, a Gerente de Engenharia as
+  mantém e o chama sob demanda; o maestro cuida das de terceiros, registradas em `THIRD_PARTY.md`
+  (`docs/KICKOFF.md:92`). Quem achar erro numa skill avisa o dono por `maestri ask`.
 - **Fonte muda, skill muda:** as skills citam linhas de `docs/`. Quando um documento citado muda de
   forma relevante, as referências precisam ser conferidas de novo. Em 2026-10-12 todas as referências
   `arquivo:linha` das 7 skills foram conferidas por script (linha existe e o trecho bate com o que a

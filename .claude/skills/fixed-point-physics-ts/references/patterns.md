@@ -1,8 +1,9 @@
 # Padrões de ponto fixo em TypeScript (exemplos testados)
 
 Os três arquivos abaixo foram rodados juntos com `node --test fixed.test.ts determinism.test.ts`
-no Node 24.14.1 deste Mac (Apple M4, little-endian) em 2026-10-12, pelo Especialista em IA, no
-scratchpad da sessão: 9 testes passando. Para conferir que os testes pegam erro, três mutações
+no Node 24.14.1 do Mac (Apple M4, little-endian) em 2026-10-12, pelo Especialista em IA, no
+scratchpad da sessão, antes da decisão de tudo em container (R2-4): 9 testes passando. No projeto
+eles rodam no container do Node 24.20.0 da ADR-0020, onde ainda não foram rodados. Para conferir que os testes pegam erro, três mutações
 foram feitas de propósito, uma por vez: multiplicação de `mul32` trocada por `(a * b) | 0` (2
 testes falharam), contagem de deslocamento sem `& 63` (1 falhou) e resto de DIVS.W sem sinal (1
 falhou). Nomes, pastas e o formato de cada variável são exemplo; os definitivos vêm da ADR-0019 e
@@ -20,7 +21,7 @@ Conteúdo: 1. módulo de ponto fixo; 2. testes unitários contra BigInt; 3. test
 A simulação do teste de determinismo usa constantes inventadas (dado sintético, ADR-0018, regra 2).
 Nada aqui vem do jogo.
 
-## 1. Módulo único de ponto fixo (`fixed.ts`)
+## 1. Módulo único de ponto fixo (`fixed.ts`, em `src/core/fixed/` pela ADR-0019)
 
 Os helpers modelam campos de memória (variáveis do `RAM_MAP.md`), não registradores: num
 registrador de dados, operações de palavra ou byte mudam só a parte baixa e preservam a alta; num
@@ -170,7 +171,7 @@ porque o dividendo é menor que 2^53. O teste abaixo confere contra `BigInt` em 
 helpers de DIVS.W e DIVU.W devolvem o registrador de destino inteiro (resto na palavra alta,
 quociente na baixa) em vez de um objeto, para não alocar no laço do quadro.
 
-## 2. Testes unitários contra uma referência exata (`fixed.test.ts`)
+## 2. Testes unitários contra uma referência exata (`fixed.test.ts`, ao lado do módulo)
 
 ```ts
 import { test } from "node:test";
@@ -380,36 +381,56 @@ test("a divergence injected at frame N is first seen at frame N", () => {
 
 ## 4. Trecho de linter proposto (não testado)
 
-Para `eslint.config.js` (ESLint 10, configuração "flat"). A pasta é provisória até a ADR-0019. O
-módulo de ponto fixo fica fora do bloco porque é o único lugar com `*` e `/`. Precisa ser testado no
-W1 com um erro injetado (`docs/KICKOFF.md:216-218`).
+Para `eslint.config.js` (ESLint 10, configuração "flat"), seguindo as regras 3 e 4 da ADR-0019
+(`docs/DECISIONS.md:695-700`). Cada bloco usa uma regra diferente, para não depender de como o ESLint
+combina as opções de uma mesma regra em dois blocos que casam o mesmo arquivo: a página de
+configuração diz só que blocos que casam o mesmo arquivo "are merged" e que o último vence em
+conflito
+([ESLint, Configuration Files](https://eslint.org/docs/latest/use/configure/configuration-files),
+acesso 2026-10-12). O módulo `src/core/fixed/` fica fora do segundo bloco porque é o único lugar com
+`*` e `/`. A configuração é do Engenheiro de Verificacao, que a testa com um erro injetado no comando
+único (tarefa V8, `docs/KICKOFF.md:362-366`; ADR-0021, decisão 2).
 
 ```js
+const browserGlobals = ["window", "document", "navigator", "fetch", "performance",
+  "setTimeout", "setInterval", "requestAnimationFrame"];
+
 export default [
   {
+    // Regra 3 da ADR-0019: API do navegador só em web/.
+    files: ["src/**/*.ts", "content/**/*.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        ...browserGlobals.map((name) => ({ name, message: "Browser APIs live only in web/ (ADR-0019, rule 3)." })),
+      ],
+    },
+  },
+  {
+    // Regra 4 da ADR-0019: ponto fixo e determinismo no núcleo.
     files: ["src/core/**/*.ts"],
-    ignores: ["src/core/fixed.ts"],
+    ignores: ["src/core/fixed/**"],
     rules: {
       "no-restricted-syntax": [
         "error",
         {
           selector: "BinaryExpression[operator=/^(\\*|\\/|%|\\*\\*)$/]",
-          message: "Use the fixed-point helpers (mulSigned16, mulUnsigned16, divSigned16, divUnsigned16, shiftRightArithmetic).",
+          message: "Use the fixed-point helpers in src/core/fixed/ (mulSigned16, mulUnsigned16, divSigned16, divUnsigned16, shiftRightArithmetic).",
         },
         {
           selector: "AssignmentExpression[operator=/^(\\*=|\\/=|%=|\\*\\*=)$/]",
-          message: "Use the fixed-point helpers (mulSigned16, mulUnsigned16, divSigned16, divUnsigned16, shiftRightArithmetic).",
+          message: "Use the fixed-point helpers in src/core/fixed/.",
         },
         {
           selector: "Literal[raw=/^[0-9]*\\.[0-9]/]",
           message: "No fractional literals in game logic; use integer subpixels.",
         },
         {
-          selector: "MemberExpression[object.name='Math'][property.name=/^(floor|ceil|round|trunc|random|fround)$/]",
+          selector: "MemberExpression[object.name='Math'][property.name=/^(floor|round|ceil|random)$/]",
           message: "Not deterministic or not integer: use the fixed-point helpers or the game RNG.",
         },
         {
-          selector: ":matches(NewExpression[callee.name='Date'], MemberExpression[object.name='Date'], MemberExpression[object.name='performance'])",
+          selector: ":matches(NewExpression[callee.name='Date'], MemberExpression[object.name='Date'])",
           message: "Game logic advances one frame per step and never reads real time.",
         },
       ],
@@ -420,5 +441,7 @@ export default [
 
 Seletores com expressão regular nos atributos (`[attr=/regex/]`) e o `:matches(...)` seguem a
 sintaxe de seletores do ESLint
-([ESLint, Selectors](https://eslint.org/docs/latest/extend/selectors), acesso 2026-10-12)
-[não testado aqui].
+([ESLint, Selectors](https://eslint.org/docs/latest/extend/selectors), acesso 2026-10-12); o
+`no-restricted-globals` aceita objetos com `name` e `message`
+([ESLint, no-restricted-globals](https://eslint.org/docs/latest/rules/no-restricted-globals), acesso
+2026-10-12). Nada disso foi testado aqui.

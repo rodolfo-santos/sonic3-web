@@ -1,7 +1,7 @@
 # Modelos de especificação (sala limpa)
 
 Modelos para `docs/specs/`. Os campos seguem o critério de aceite do Analista de Disassembly
-(`docs/team/roles/disassembly-analyst.md:55-62`) e da rodada (`docs/KICKOFF.md:174-178`). Apague as
+(`docs/team/roles/disassembly-analyst.md:66-74`) e da rodada (`docs/KICKOFF.md:174-178`). Apague as
 instruções entre `<>` ao preencher. Texto em pt-BR; nomes de variáveis do `RAM_MAP.md` em inglês.
 
 ## 1. Especificação de rotina: `docs/specs/<subsistema>/<rotina>.md`
@@ -12,6 +12,7 @@ instruções entre `<>` ao preencher. Texto em pt-BR; nomes de variáveis do `RA
 | Campo | Valor |
 |-------|-------|
 | Rotina | `<NomeDaRotina>` em `sonic3k.asm:<linha>@73de97c` (e `s3.asm:<linha>@73de97c` se o Sonic 3 sozinho for diferente) |
+| Endereço de entrada | <endereço da rotina em cada versão de ROM suportada; metadado de identificação, sem bytes. O teste diferencial por rotina da ADR-0023 conhece só este endereço e o `RAM_MAP.md`> |
 | Status | especificada (espelhar em `docs/specs/INDEX.md`) |
 | Autor e data | Analista de Disassembly, AAAA-MM-DD |
 | Chamada por | <rotina e momento no quadro, ex.: passo N do laço da fase (`docs/research/sonic3-internals.md:727-733`)> |
@@ -89,7 +90,7 @@ acesso.>
 ## 2. Entrada do mapa de RAM: `docs/specs/RAM_MAP.md`
 
 O mapa serve ao harness de verificação (comparar estado quadro a quadro) e ao desenho do estado da
-engine (`docs/team/roles/disassembly-analyst.md:27-28`; `docs/team/roles/engine-developer.md:25-26`).
+engine (`docs/team/roles/disassembly-analyst.md:33-35`; `docs/team/roles/engine-developer.md:32-33`).
 
 ```markdown
 | Nome (inglês) | Endereço | Tamanho | Sinal | Formato | Significado | Comparar no lockstep? | Fonte |
@@ -108,5 +109,5 @@ motivo.
 |--------|-----------------------|------------|--------|---------------|------------|
 ```
 
-Status possíveis (`docs/team/roles/disassembly-analyst.md:53`): especificada, implementada,
+Status possíveis (`docs/team/roles/disassembly-analyst.md:64`): especificada, implementada,
 verificada.
