@@ -421,3 +421,21 @@ Lista completa por cargo na linha "Skills" de cada arquivo de `docs/team/roles/`
 - **Skills nos agentes já abertos:** a descrição nova das skills só aparece depois de reiniciar.
   Quem foi aberto antes da I3 reinicia quando terminar a tarefa em curso, a pedido da Gerente de
   Engenharia.
+
+### A7. Revisão do V0, V1 e A6 (Gerente de Engenharia, 2026-10-12)
+
+Conferido no container pela Gerente de Engenharia: `pnpm run ip-check` (100 arquivos, 0 bloqueados),
+`pnpm run test:tools` (33 de 33) e `pnpm run doctor` ("environment ready", 140 licenças aceitas,
+1 binário na lista de exceções). Decisões sobre as pendências do Engenheiro de Verificacao:
+
+1. **Exceção do WebAssembly** `playwright-core/lib/webp_codec.wasm`, fixado por sha256 em
+   `tools/deps-check/allowed-binaries.json`: aceita. Não é código nativo, vem de pacote aprovado
+   (Anexo A) e só roda nas ferramentas de teste, fora do produto. Qualquer outro binário continua
+   exigindo pedido próprio ao Rodolfo (Anexo A, regra 4).
+2. **Imagem e áudio barrados em qualquer pasta**, mais estrito que a REG-01: confirmado. Arte própria
+   entra pela lista de exceções, com sha256.
+3. **Pasta `.scratch/specs-work/`** gravável no serviço do Analista, fora do git: confirmada; é onde
+   fica a lista completa de rotinas, que não é versionada.
+4. **Regra para linhas só de hexadecimal sem prefixo** e **`.gitignore` com `node_modules/` e
+   `dist/`**: entram no V8.
+5. Liberado o **V8**, a partir da ADR-0019; depois V2, V4 e V7, nessa ordem.

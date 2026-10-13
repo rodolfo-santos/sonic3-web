@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "path": ".pnpm/playwright-core@1.63.0/node_modules/playwright-core/lib/webp_codec.wasm",
+      "sha256": "164cd9583a3e4d081f767d3b41ff0a730443dc7535fcc5caff83561463384b79",
+      "kind": "webassembly",
+      "reason": "WebAssembly module shipped inside playwright-core 1.63.0 (approved in KICKOFF Annex A); not native code, runs inside the JavaScript engine sandbox",
+      "approvedBy": "Engenheiro de Verificacao (pending review by Gerente de Engenharia)",
+      "date": "2026-10-12"
+    }
+  ]
+}

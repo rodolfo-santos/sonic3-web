@@ -1,0 +1,96 @@
+# Ambiente do projeto (ADR-0020). Uso e provas em docs/qa/VERIFICATION.md.
+#   docker compose run --rm dev                 -> sobe o ambiente e imprime o relatório (doctor)
+#   docker compose run --rm dev <comando>       -> roda um comando dentro do container
+#   docker compose run --rm browser             -> confere o container do Playwright
+name: sonic3-web
+
+x-hardening: &hardening
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  dev:
+    <<: *hardening
+    build:
+      context: tools/docker
+    image: sonic3-web-dev:local
+    pull_policy: build
+    environment:
+      npm_config_store_dir: /pnpm-store
+    volumes:
+      - type: bind
+        source: .
+        target: /workspace
+      # Dependências num volume do container, nunca na pasta do Mac (ADR-0019, regra 8).
+      - type: volume
+        source: node_modules
+        target: /workspace/node_modules
+      - type: volume
+        source: pnpm_store
+        target: /pnpm-store
+      # .scratch (clone da disassembly, downloads não confiáveis) e .maestri ficam invisíveis no
+      # container: sala limpa (ADR-0010) e nada baixado é executado (ADR-0003).
+      - type: tmpfs
+        target: /workspace/.scratch
+      - type: tmpfs
+        target: /workspace/.maestri
+
+  browser:
+    <<: *hardening
+    image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+    profiles: [browser]
+    user: pwuser
+    working_dir: /workspace
+    # Sem rede: o navegador só fala com o próprio container (REG-04). Muda só pelo dono do harness.
+    network_mode: none
+    shm_size: "1gb"
+    volumes:
+      - type: bind
+        source: .
+        target: /workspace
+      # Usa as dependências instaladas pelo serviço dev, sem poder alterá-las.
+      - type: volume
+        source: node_modules
+        target: /workspace/node_modules
+        read_only: true
+      - type: tmpfs
+        target: /workspace/.scratch
+      - type: tmpfs
+        target: /workspace/.maestri
+    command: ["node", "tools/docker/browser-smoke.ts"]
+
+  # Serviço do Analista de Disassembly para os scripts de docs/specs/tools/ (Perl da própria imagem).
+  # Monta só o necessário: clone somente leitura, docs/specs com escrita e uma pasta de trabalho fora
+  # do git para saídas com rótulos da disassembly. Sem rede e com o sistema de arquivos da imagem
+  # somente leitura. O resto do repositório não aparece aqui.
+  specs:
+    <<: *hardening
+    build:
+      context: tools/docker
+    image: sonic3-web-dev:local
+    pull_policy: build
+    profiles: [specs]
+    network_mode: none
+    read_only: true
+    tmpfs: ["/tmp"]
+    entrypoint: ["/usr/bin/env"]
+    command: ["perl", "-v"]
+    working_dir: /work
+    volumes:
+      - type: bind
+        source: docs/specs
+        target: /work/docs/specs
+      - type: bind
+        source: .scratch/clones
+        target: /work/.scratch/clones
+        read_only: true
+      - type: bind
+        source: .scratch/specs-work
+        target: /work/.scratch/specs-work
+        bind:
+          create_host_path: true
+
+volumes:
+  node_modules:
+  pnpm_store:

@@ -1,0 +1,21 @@
+# Regras de instalação do Anexo A do docs/KICKOFF.md (ADR-0020, regra 1). Dono: Engenheiro de
+# Verificacao. Qualquer mudança aqui passa pela Gerente de Engenharia; exceção de build, pelo Rodolfo.
+
+# Idade mínima de 14 dias para qualquer versão, direta ou indireta (minutos: 14 * 24 * 60).
+minimumReleaseAge: 20160
+
+# Dependência com script de instalação faz a instalação falhar, em vez de só ser ignorada.
+strictDepBuilds: true
+
+# Nenhum pacote pode rodar script de instalação sem aprovação do Rodolfo.
+onlyBuiltDependencies: []
+
+# Versões exatas no package.json.
+saveExact: true
+savePrefix: ''
+
+# O pnpm em uso tem de ser exatamente o do campo packageManager.
+packageManagerStrictVersion: true
+
+# Sem consulta de versão nova a cada comando; atualização é decisão registrada, não aviso.
+updateNotifier: false
