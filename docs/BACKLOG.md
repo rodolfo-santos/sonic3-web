@@ -1,6 +1,6 @@
 # Backlog
 
-Dono: Gerente de Projeto. Versão 0.6, 2026-10-12.
+Dono: Gerente de Projeto. Versão 0.7, 2026-10-12.
 
 Cada item tem cargo responsável, critério de aceite e dependências. Requisitos (`JOG`, `EXT`,
 `REG`) estão no `docs/PRODUCT.md`; marcos (`M`) e o portão H no `docs/ROADMAP.md`; decisões
@@ -94,8 +94,8 @@ Engenharia abre o portão.
 
 | Id | Prio | Item | Responsável | Critério de aceite | Sem ROM | Depende de | Marco |
 |----|------|------|-------------|--------------------|---------|-----------|-------|
-| B-51 | P1 | Documento dos esquemas de conteúdo (texto que descreve o formato de fase, personagem e objeto), sem código | A definir pela Gerente de Engenharia | Formato em arquivos de texto (D-P6, `docs/BRIEF.md:66`); revisado pela Gerente de Engenharia | sim | nenhuma; **pode ser rascunhado antes do portão**, porque documentação não é barrada (ADR-0021, decisão 4) | M2.3 |
-| B-24 | P1 | Esquemas de conteúdo versionados, validador e estrutura de pastas (código) | Gerente de Engenharia define; implementador executa | EXT-08; segue o documento do B-51 | sim | B-51, B-21; **depois do portão H** (confirmado pela Gerente de Engenharia em 2026-10-12: o validador é código) | M2.3 |
+| B-51 | P1 | Documento dos esquemas de conteúdo (texto que descreve o formato de fase, personagem e objeto), sem código | Engenheiro de Plataforma Web (proposto, onda 1b; até o portão só documentação), definido pela Gerente de Engenharia em 2026-10-12 | Formato em arquivos de texto (D-P6, `docs/BRIEF.md:66`); conteúdo novo em `content/`, que importa só `src/core/api/` (ADR-0019, `docs/DECISIONS.md:678`, `:682`, `:690`); revisado pela Gerente de Engenharia | sim | nenhuma; **pode ser rascunhado antes do portão**, porque documentação não é barrada (ADR-0021, decisão 4) | M2.3 |
+| B-24 | P1 | Esquemas de conteúdo versionados, validador e estrutura de pastas (código) | Gerente de Engenharia define; implementador executa, em `content/` e `src/core/api/` (ADR-0019) | EXT-08; segue o documento do B-51 | sim | B-51, B-21; **depois do portão H** (confirmado pela Gerente de Engenharia em 2026-10-12: o validador é código) | M2.3 |
 | B-25 | P1 | Exemplo de fase nova e guia | Implementador | EXT-03, EXT-06 (guia de fase) | parcial | B-24 e engine; "jogável com Sonic": B-00 | M2.3 |
 | B-26 | P1 | Exemplo de personagem novo e guia | Implementador | EXT-04, EXT-06 (guia de personagem) | parcial | B-24, B-38 e engine; replays originais: B-00 | M2.3 |
 | B-27 | P1 | Exemplo de mecânica nova e guia | Implementador | EXT-05, EXT-06 (guia de mecânica) | parcial | B-24 e engine | M2.3 |
@@ -124,3 +124,4 @@ Engenharia abre o portão.
 | 2026-10-12 | 0.4 | B-36 feito; B-14 com o gatilho do Desenvolvedor de Engine da ADR-0018; B-15 vira ADR-0019 (pedido da Gerente de Engenharia) |
 | 2026-10-12 | 0.5 | Rodada 2 (`docs/BRIEF.md:69-80`), tarefas P1 e P4: fase 1 dividida em time, antes do portão H, sem esperar o portão e depois do portão; itens novos B-41 a B-50 ligados às tarefas do `docs/KICKOFF.md` (V0, V2, V6, V7, V8, G8, T3, I1 a I3, desenho da casca); onda 1a feita; B-11 e B-34 com donos da Rodada 2; gatilho do Desenvolvedor de Engine com "harness verde" |
 | 2026-10-12 | 0.6 | B-24 depois do portão (confirmado pela Gerente de Engenharia); novo B-51, documento dos esquemas, que pode ser rascunhado antes do portão |
+| 2026-10-12 | 0.7 | B-51 com dono: Engenheiro de Plataforma Web (onda 1b), definido pela Gerente de Engenharia; B-51 e B-24 citam as pastas `content/` e `src/core/api/` da ADR-0019 |
