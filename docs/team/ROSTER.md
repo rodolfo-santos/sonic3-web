@@ -7,9 +7,9 @@ Atualizado em 2026-10-12. Dono deste arquivo: Especialista em IA.
 | Engenharia reversa | Maestro | Recruta agentes, cria papéis, fala com o Rodolfo | todos | ativo |
 | Gerente de Engenharia | S3 Gerente de Engenharia | Maestro do time de engenharia: contrata, decide o "como" (arquitetura, ADRs), conduz rodadas, revisa entregas, consolida, commits | Gerente de Projeto, Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive, Especialista em IA | ativo |
 | Gerente de Projeto | S3 Gerente de Projeto | O "o quê" e o "quando": requisitos (PRODUCT.md), roadmap, backlog, status, riscos, pacotes de decisão para o Rodolfo | Gerente de Engenharia, Especialista em IA, Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive | ativo |
-| Analista de Repositorios Open Source | S3 Analista de Repositorios Open Source | Due diligence de repositórios da comunidade (GitHub e outros): licença, conteúdo da Sega, arquitetura, extensibilidade, porte para o Chrome; veredito FORK, INSPIRAÇÃO ou DESCARTAR | Gerente de Engenharia, Gerente de Projeto, Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive | ativo |
+| Analista de Disassembly | S3 Analista de Disassembly | Lê a disassembly pelo clone parcial (ADR-0010) e escreve especificações em `docs/specs/` (sala limpa) | Gerente de Engenharia, Engenheiro de Verificacao, Pesquisador Tecnico Mega Drive | ativo desde 2026-10-12 (onda 1a); nesta linha estava o Analista de Repositorios Open Source, dispensado em 2026-10-12 |
 | Especialista em IA | S3 Especialista em IA | Desenho de novos agentes, playbook de IA, roster | Gerente de Engenharia, Pesquisador de Benchmark | ativo |
-| Pesquisador de Benchmark | S3 Pesquisador de Benchmark | Projetos parecidos na internet, comparativo, precedentes legais | Gerente de Engenharia, Pesquisador Tecnico Mega Drive, Especialista em IA | ativo |
+| Engenheiro de Verificacao | S3 Engenheiro de Verificacao | Dono do harness: ambiente Docker, comando único de checagem, hooks, CI, replays e gabaritos (ADR-0021) | Gerente de Engenharia, Analista de Disassembly | ativo desde 2026-10-12 (onda 1a); nesta linha estava o Pesquisador de Benchmark, dispensado em 2026-10-12 |
 | Pesquisador Tecnico Mega Drive | S3 Pesquisador Tecnico Mega Drive | Hardware do Mega Drive, internals do Sonic 3, plataforma web | Gerente de Engenharia, Pesquisador de Benchmark | ativo |
 
 ## Como o time cresce
@@ -46,7 +46,7 @@ nenhum papel depende dele, e emulador só aparece como ferramenta de teste (ADR-
 | Slug | Nome do agente | Status |
 |------|----------------|--------|
 | `project-manager` | Gerente de Projeto | contratado pelo maestro em 2026-10-12, ativo |
-| `open-source-repo-analyst` | Analista de Repositorios Open Source | contratado pelo maestro em 2026-10-12, ativo |
+| `open-source-repo-analyst` | Analista de Repositorios Open Source | contratado pelo maestro em 2026-10-12; dispensado pela Gerente de Engenharia em 2026-10-12 (onda 1a), volta sob demanda |
 
 ### Propostos (Rodada 1, revisados pelos Adendos 1 e 2)
 
@@ -55,10 +55,10 @@ recruta é a Gerente de Engenharia (ADR-0005), e a fase 0 não contrata (ADR-000
 
 | Prioridade | Slug | Nome do agente | Caminhos | Permanente ou sob demanda | Gatilho resumido ("contratar quando...") | Status |
 |-----------:|------|----------------|----------|---------------------------|------------------------------------------|--------|
-| 1 | `verification-engineer` | Engenheiro de Verificacao | Qualquer (B, C, D) | Permanente na fase 1; vira script quando o harness estabilizar | caminho decidido e emulador de referência aprovado como ferramenta de teste (ADR-0011), antes do primeiro código | proposto |
+| 1 | `verification-engineer` | Engenheiro de Verificacao | Qualquer (B, C, D) | Permanente na fase 1; vira script quando o harness estabilizar | caminho decidido e emulador de referência aprovado como ferramenta de teste (ADR-0011), antes do primeiro código | contratado pela Gerente de Engenharia em 2026-10-12 (onda 1a) |
 | 2 | `web-platform-engineer` | Engenheiro de Plataforma Web | Qualquer (B, C, D) | Permanente; em B pode ser sob demanda se a engine já tiver build web | caminho decidido (ADR-0009) | proposto |
 | 3 | `ip-compliance-reviewer` | Revisor de Propriedade Intelectual | Qualquer (risco maior em C e D) | Sob demanda (script + subagente) | vira permanente com C ou D e mais de 5 entregas de código por semana, ou antes de publicar | proposto |
-| 4 | `disassembly-analyst` | Analista de Disassembly | C (essencial), D (apoio) | Permanente enquanto houver rotinas a especificar | C ou D decidido e acesso à disassembly decidido (ADR-0010) | proposto |
+| 4 | `disassembly-analyst` | Analista de Disassembly | C (essencial), D (apoio) | Permanente enquanto houver rotinas a especificar | C ou D decidido e acesso à disassembly decidido (ADR-0010) | contratado pela Gerente de Engenharia em 2026-10-12 (onda 1a) |
 | 5 | `engine-developer` | Desenvolvedor de Engine | C (essencial); B (se mudar a engine) | Permanente; mais de uma instância em C | C decidido, lockstep de RAM funcionando e primeiras especificações prontas | proposto |
 | 6 | `recompilation-engineer` | Engenheiro de Recompilacao | Só D | Permanente durante tradutor e refatoração | D decidido e decidido onde o C traduzido e refatorado vive (ADR-0012) | proposto |
 | 7 | `vdp-graphics-specialist` | Especialista em Graficos VDP | C, D (renderer próprio obrigatório); B só se exigirem reescrever o vídeo | Temporário | C ou D decidido e estado de vídeo da primeira fase disponível | proposto |
