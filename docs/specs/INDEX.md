@@ -1,0 +1,321 @@
+# Índice de rotinas e inventário de sub-rotinas
+
+| Campo | Valor |
+|-------|-------|
+| Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
+| Tarefa | D2 (`docs/KICKOFF.md:163-165`) |
+| Atualizado em | 2026-10-12 |
+| Fonte | clone parcial da skdisasm no commit `73de97c`, conferido em `docs/specs/SOURCES.md` |
+| Responde | pergunta 4 de `docs/research/sonic3-internals.md:242` ("qual a fração real de rotinas sem nome?") |
+
+Este índice tem duas partes: o inventário (quantas sub-rotinas o jogo tem, com e sem nome, e como
+foram contadas) e a tabela de status das rotinas que entraram na fila de especificação. Nenhum
+rótulo genérico, trecho de código ou dado da disassembly aparece aqui; rotina sem nome é citada só
+por `arquivo:linha@73de97c`.
+
+## 1. Resultado em uma tabela
+
+Build principal: `sonic3k.asm` com `Sonic3_Complete` igual a 0 e `FixBugs` igual a 0, que é o código
+do S&K que roda o S3&K quando a ROM do Sonic 3 está encaixada (`docs/specs/SOURCES.md`, seção 2).
+Para comparação, o `s3.asm` (Sonic 3 sozinho) com `FixBugs` igual a 0.
+
+| Medida | S3&K (`sonic3k.asm`) | Sonic 3 sozinho (`s3.asm`) |
+|--------|---------------------:|---------------------------:|
+| Arquivos `.asm` lidos (o principal e os incluídos) | 619 | 575 |
+| Linhas lidas | 254.842 | 177.182 |
+| Pontos de chamada de sub-rotina | 9.317 | 5.117 |
+| ... com alvo por nome (diretos) | 9.024 | 4.920 |
+| ... por registrador ou tabela (indiretos) | 293 (3,1%) | 197 (3,8%) |
+| **Sub-rotinas distintas chamadas diretamente** | **1.642** | **1.083** |
+| ... com nome descritivo | 585 (35,6%) | 522 (48,2%) |
+| ... sem nome (rótulo genérico de ferramenta) | 1.054 (64,2%) | 561 (51,8%) |
+| ... nome descritivo com sufixo de endereço | 1 (0,1%) | 0 |
+| ... rótulo local | 2 (0,1%) | 0 |
+| Fração das chamadas diretas que vai para sub-rotinas com nome | 78,2% | 79,9% |
+| Sub-rotinas chamadas uma única vez | 726 (44,2%) | 491 |
+| Rotinas alcançadas só por salto (`jmp`), nunca chamadas | 89 (61 com nome) | 62 (48 com nome) |
+| Pontos de entrada de código, estimativa ampla (seção 4.2) | 7.144 (73,2% sem nome) | 4.116 (65,6% sem nome) |
+
+Leitura curta [dedução]: o S3&K tem cerca de **1.640 sub-rotinas** no sentido estrito (alvos de
+chamada) e cerca de **7.100 pontos de entrada de código** no sentido amplo (somando estados de objeto
+e rotinas despachadas por tabela). Dois terços das sub-rotinas não têm nome, mas as que têm nome
+recebem quase 80% das chamadas: o núcleo muito usado está nomeado, e o que falta nomear é a cauda
+de rotinas pequenas e específicas.
+
+Das 1.642 sub-rotinas do S3&K, 18 (todas com nome) ficam na ROM do Sonic 3 encaixada: o S&K as
+chama por posições declaradas em `Lockon S3/LockOn Pointers.asm` (`sonic3k.asm:203823-203830@73de97c`).
+
+## 2. O que foi contado
+
+| Termo | Definição usada |
+|-------|-----------------|
+| Ponto de chamada | linha de código com instrução de chamada de sub-rotina do 68000 (as formas longa e curta de "jump to subroutine" e "branch to subroutine") |
+| Chamada direta | o operando nomeia o destino (rótulo, com ou sem endereçamento relativo ao contador de programa) |
+| Chamada indireta | o destino vem de registrador ou de tabela indexada; o alvo não é contado |
+| Sub-rotina | rótulo que é destino de pelo menos uma chamada direta |
+| Com nome | rótulo descritivo dado pela comunidade (ex.: `Sonic_Jump`) |
+| Sem nome | rótulo gerado por ferramenta: prefixo automático (`loc_`, `locret_`, `sub_`, `byte_`, `word_`, `dword_`, `off_`) seguido só do endereço em hexadecimal; mesmo critério da pesquisa (`docs/research/sonic3-internals.md:92`) |
+| Sufixo de endereço | nome descritivo que ainda termina com o endereço (4 a 6 dígitos hexadecimais) |
+| Rótulo local | rótulo que começa com ponto, válido só dentro do último rótulo global |
+
+## 3. Método de contagem
+
+Scripts em `docs/specs/tools/`, em Perl (o `/usr/bin/perl` 5.34.1 do macOS; nada instalado). Eles só
+leem os arquivos de texto do clone. A lista por rotina que geram contém rótulos da disassembly e por
+isso fica em `/Users/rodolfo/sonic3-web/.scratch/inventory/`, ignorada pelo git.
+
+### 3.1 Sub-rotinas por alvo de chamada (`count_call_targets.pl`)
+
+1. Começa no arquivo principal e segue as inclusões de arquivos `.asm` (as de binário são
+   ignoradas), cada arquivo uma vez.
+2. Remove comentários (ponto e vírgula fora de aspas) e pula o corpo das macros (modelo, não código
+   no lugar). Nenhuma macro do projeto contém chamada de sub-rotina (conferido com busca nos corpos de
+   macro de `sonic3k.asm`, `s3.asm` e `sonic3k.macros.asm`).
+3. Avalia a montagem condicional com as flags do build: `FixBugs` 0, `Sonic3_Complete` 0 ou 1 e
+   `strip_padding` igual a `Sonic3_Complete` (`sonic3k.asm:35@73de97c`). Condição que depende de
+   outra coisa (driver de som, tamanhos calculados) conta os dois ramos; nenhuma chamada de
+   sub-rotina ficou dentro delas (saída 3.3).
+4. Registra cada rótulo definido na coluna 0 (global) ou começando com ponto (local) e o arquivo e a
+   linha onde aparece.
+5. Em cada ponto de chamada, classifica o operando: nome entre parênteses com sufixo de tamanho,
+   nome relativo ao contador de programa, rótulo local ou nome simples são diretos; o resto é
+   indireto.
+6. Classifica cada alvo direto pelo nome (seção 2) e confere que todos os alvos estão definidos
+   (0 alvos sem definição nas cinco rodadas).
+
+Conferência por amostragem, contra busca de texto na fonte (2026-10-12): 3 sub-rotinas sem nome
+sorteadas e 6 com nome (`Play_SFX` 569 chamadas, `MoveSprite2` 433, `Kos_Decomp` 41, `Nem_Decomp` 29,
+`Player_SlopeResist` 6, `Sonic_Jump` 4). As 9 bateram: rótulo na linha registrada, primeira chamada
+na linha registrada e mesmo número de chamadas.
+
+### 3.2 Pontos de entrada de código (`classify_entry_points.pl`)
+
+Heurística de um arquivo só, que classifica cada rótulo de código (rótulo cujo primeiro comando é
+instrução, não diretiva de dados) pelo mecanismo que leva a execução até ele, sem contar o mesmo
+rótulo duas vezes, nesta precedência:
+
+| Categoria | Como a execução chega | S3&K | Sonic 3 sozinho |
+|-----------|-----------------------|-----:|----------------:|
+| chamada | chamada direta (seção 3.1) | 1.619 | 1.082 |
+| só salto | salto por nome, sem chamada | 83 | 61 |
+| tabela | nome citado numa tabela de dados (tabela de despacho, lista de ponteiros de objeto) | 2.809 | 1.664 |
+| imediato | nome usado como valor imediato ou endereço carregado (ex.: o objeto grava o endereço do próximo estado) | 2.633 | 1.309 |
+| interno | nenhum dos anteriores: destino de desvio dentro de uma rotina | 12.167 | 7.023 |
+| **pontos de entrada** (soma das quatro primeiras) | | **7.144** | **4.116** |
+
+As listas de ponteiros de objeto ficam em arquivos incluídos (`Levels/Misc/Object pointers - SK Set 1.asm`,
+`... - SK Set 2.asm` e `... - S3 Set.asm`, incluídos em `sonic3k.asm:200430-200431@73de97c` e
+`s3.asm:116482@73de97c`) e entram como tabela. Com elas, só 20 dos rótulos de objeto do S3&K ficam
+na categoria interno.
+
+Conferência por amostragem: `Sonic_Move` cai em chamada; `Sonic_MdNormal` e `Sonic_MdAir` (modos do
+jogador, 0 chamadas diretas) caem em tabela; `EntryPoint` (início do programa, citado na tabela de vetores do
+início da ROM, `sonic3k.asm:54@73de97c`) cai em tabela.
+
+### 3.3 Saídas completas
+
+S3&K, configuração principal:
+
+```text
+root=sonic3k.asm mode=eval Sonic3_Complete=0 FixBugs=0
+files_read=619 lines_read=254842
+defined_global_labels=31138 defined_generic_sub_labels=1025 defined_Obj_labels=858
+call_sites_direct=9024 call_sites_indirect=293 call_sites_in_unknown_conditionals=0
+distinct_direct_targets=1642 undefined_targets=0
+  targets_by_class: named=585 hexsuffix=1 generic=1054 local=2
+  call_sites_by_class: named=7059 hexsuffix=4 generic=1959 local=2
+  targets_called_once=726 generic_sub_called=1025 Obj_called=14
+jmp_only_targets=89 by_class: named=61 hexsuffix=0 generic=28 local=0
+indirect_shapes: ID(ID,ID.ID)=235 (ID)=49 ID-4(ID,ID.ID)=4 (ID,ID.ID)=2 .ID(ID,ID.ID)=2 ID-2(ID,ID.ID)=1
+unknown_conditions_with_both_branches_counted=27
+```
+
+Variações, para mostrar a sensibilidade da contagem:
+
+| Rodada | Arquivos | Chamadas diretas | Indiretas | Sub-rotinas | Com nome | Sem nome | Locais |
+|--------|---------:|-----------------:|----------:|------------:|---------:|---------:|-------:|
+| `sonic3k.asm`, `Sonic3_Complete` 0 (principal) | 619 | 9.024 | 293 | 1.642 | 585 | 1.054 | 2 |
+| `sonic3k.asm`, `Sonic3_Complete` 1 | 803 | 9.080 | 293 | 1.676 | 602 | 1.070 | 3 |
+| `sonic3k.asm`, todos os ramos | 804 | 9.086 | 293 | 1.676 | 602 | 1.070 | 3 |
+| `s3.asm`, avaliado | 575 | 4.920 | 197 | 1.083 | 522 | 561 | 0 |
+| `s3.asm`, todos os ramos | 575 | 4.921 | 197 | 1.083 | 522 | 561 | 0 |
+
+Todos os rótulos `sub_` definidos no build principal são chamados (1.025 de 1.025); as 29 sub-rotinas
+sem nome restantes têm outros prefixos genéricos. Com `Sonic3_Complete` igual a 1, entram 34
+sub-rotinas a mais: 30 definidas em `Lockon S3/Screen Events.asm`, que só é incluído por
+`Lockon S3/LockOn Data.asm:245@73de97c`, arquivo usado só nessa configuração
+(`sonic3k.asm:203827-203828@73de97c`), e 4 em trechos do `sonic3k.asm` condicionados à mesma flag.
+No cartucho original, esse código das telas fica do lado do Sonic 3 [dedução pelo nome da pasta].
+
+Pontos de entrada, saída do segundo script:
+
+```text
+file=sonic3k.asm code_labels=19311
+  called    total=1619 named=567 generic=1052 Obj_=12
+  jmp_only  total=83 named=55 generic=28 Obj_=3
+  table     total=2809 named=888 generic=1921 Obj_=487
+  immediate total=2633 named=404 generic=2229 Obj_=262
+  internal  total=12167 named=774 generic=11393 Obj_=20
+file=s3.asm code_labels=11139
+  called    total=1082 named=522 generic=560 Obj_=6
+  jmp_only  total=61 named=47 generic=14 Obj_=1
+  table     total=1664 named=568 generic=1096 Obj_=301
+  immediate total=1309 named=277 generic=1032 Obj_=162
+  internal  total=7023 named=680 generic=6343 Obj_=24
+```
+
+### 3.4 Como reproduzir
+
+```sh
+R=/Users/rodolfo/sonic3-web
+C=$R/.scratch/clones/skdisasm
+O=$R/.scratch/inventory
+T=$R/docs/specs/tools
+mkdir -p "$O"
+perl "$T/count_call_targets.pl" "$C" sonic3k.asm eval 0 "$O/sk_eval0.tsv"
+perl "$T/count_call_targets.pl" "$C" sonic3k.asm eval 1 "$O/sk_eval1.tsv"
+perl "$T/count_call_targets.pl" "$C" sonic3k.asm text 0 "$O/sk_text.tsv"
+perl "$T/count_call_targets.pl" "$C" s3.asm eval 0 "$O/s3_eval.tsv"
+perl "$T/count_call_targets.pl" "$C" s3.asm text 0 "$O/s3_text.tsv"
+perl "$T/classify_entry_points.pl" "$C" sonic3k.asm "$O/sk_eval0.tsv" \
+  'refs:Levels/Misc/Object pointers - SK Set 1.asm' 'refs:Levels/Misc/Object pointers - SK Set 2.asm'
+perl "$T/classify_entry_points.pl" "$C" s3.asm "$O/s3_eval.tsv" 'refs:Levels/Misc/Object pointers - S3 Set.asm'
+perl "$T/zone_share.pl" "$C" sonic3k.asm "$O/sk_eval0.tsv"
+perl "$T/zone_share.pl" "$C" s3.asm "$O/s3_eval.tsv"
+```
+
+Só quem pode ler o clone roda estes comandos (ADR-0010, `docs/DECISIONS.md:258-262`).
+
+### 3.5 Limitações
+
+- A contagem é sintática: lê o texto da disassembly, não monta o programa. Erro de classificação de
+  operando apareceria como alvo sem definição, e houve 0.
+- Chamadas indiretas (293) não identificam o alvo; rotinas alcançadas só assim ficam fora das 1.642
+  e entram, quando citadas em tabela ou como imediato, nos pontos de entrada da seção 3.2.
+- A seção 3.2 lê só o arquivo principal e as três listas de ponteiros de objeto; 5 das 1.624
+  sub-rotinas definidas no `sonic3k.asm` não foram reconhecidas como rótulo de código porque o
+  primeiro comando delas é uma diretiva (ex.: início de bloco condicional), e por isso aparecem 1.619
+  na categoria chamada.
+- "Com nome" mede a rotulagem da comunidade, não a compreensão da rotina: um nome pode ser
+  provisório ou errado (o README admite nomes inconsistentes, `docs/research/sonic3-internals.md:115`).
+- O código do driver de som (Z80) não usa as instruções de chamada do 68000 e fica fora da contagem.
+
+## 4. Distribuição por zona (heurística)
+
+Cada sub-rotina com nome recebe a sigla de zona do próprio nome; cada uma sem nome recebe a do rótulo
+descritivo mais próximo acima dela no arquivo (`zone_share.pl`). É indicativo, não fato
+[dedução]: rotinas compartilhadas entre zonas e rotinas de zona com nome sem sigla caem em "sem sigla".
+
+| Zona | S3&K (1.624 definidas no `sonic3k.asm`) | Sonic 3 sozinho (1.083) |
+|------|----------------------------------------:|------------------------:|
+| sem sigla de zona (jogador, objetos comuns, menus, estágios especiais, som, sistema) | 942 (58,0%) | 725 (66,9%) |
+| **AIZ (Angel Island)** | **46 (2,8%)** | **41 (3,8%)** |
+| DEZ | 85 | 0 |
+| LBZ | 69 | 66 |
+| HCZ | 66 | 67 |
+| SOZ | 60 | 0 |
+| CNZ, FBZ, MHZ | 47 cada | 42, 20, 0 |
+| LRZ | 42 | 2 |
+| ICZ | 40 | 51 |
+| SSZ | 31 | 0 |
+| MGZ | 30 | 32 |
+| DDZ | 24 | 0 |
+| estágios de bônus (Slots, Gumball, Pachinko) | 36 | 12 |
+| demais siglas (HPZ, BPZ, CGZ, EMZ, DPZ, ALZ) | 12 | 25 |
+
+## 5. O que isso muda na premissa de custo do caminho C
+
+A premissa em vigor diz que a Angel Island e o núcleo compartilhado usam de 20% a 30% das rotinas
+(`docs/CONSOLIDATED.md:87-89`), sem número absoluto de rotinas (`docs/CONSOLIDATED.md:210-211`).
+
+- Número de rotinas, para trocar a premissa: **1.642 sub-rotinas** (sentido estrito) ou **7.144
+  pontos de entrada de código** (sentido amplo) no S3&K. A unidade de trabalho do piloto
+  (`docs/ai/AI_PLAYBOOK.md`, seção 8.3) fica entre as duas [dedução].
+- O específico da Angel Island pelo nome é pequeno: cerca de 46 sub-rotinas (2,8%) [dedução
+  heurística, seção 4].
+- O "núcleo compartilhado" está dentro das 942 sub-rotinas sem sigla de zona, junto com menus,
+  estágios especiais, modo competição e som. Separar o que o ato 1 da Angel Island realmente usa
+  pede um grafo de chamadas a partir das rotinas da fase e dos objetos que o ato 1 coloca, e a lista
+  de objetos de cada ato está em arquivo binário de dados, fora do clone esparso. Isso fica para
+  quando houver a ROM do Rodolfo ou para uma pergunta específica (pergunta 3).
+- A proporção sem nome (64,2% das sub-rotinas, 73,2% dos pontos de entrada) é menor que os 77,4% de
+  rótulos genéricos da pesquisa (`docs/research/sonic3-internals.md:105`), porque aquele número
+  inclui rótulos de desvio internos (`docs/research/sonic3-internals.md:114`).
+
+Atualizar o `docs/CONSOLIDATED.md` é tarefa da Gerente de Engenharia (`docs/KICKOFF.md:85`).
+
+## 6. Status das rotinas
+
+Status possíveis, em ordem. Os três últimos são os do papel
+(`docs/team/roles/disassembly-analyst.md:64`); os anteriores marcam a fila, e "aprovada" é a que
+conta para o gatilho do Desenvolvedor de Engine (ADR-0018, regra 4, `docs/DECISIONS.md:525-528`).
+
+| Status | Significado |
+|--------|-------------|
+| não iniciada | ninguém leu a rotina para especificar (padrão de toda rotina que não está na tabela abaixo) |
+| planejada | está na fila do D3, ainda sem leitura |
+| em especificação | em leitura e escrita |
+| especificada | especificação entregue, aguardando revisão da Gerente de Engenharia |
+| aprovada | aprovada pela Gerente de Engenharia |
+| implementada | código próprio escrito a partir da especificação |
+| verificada | passou no teste de paridade com o original (lockstep, quando houver ROM) |
+
+Toda sub-rotina do inventário que não aparece abaixo está **não iniciada**. A lista completa por
+rotina não está versionada (pergunta 1).
+
+### 6.1 Fila do D3 (liberada pela Gerente de Engenharia, na ordem a até e)
+
+As rotinas abaixo são candidatas encontradas por nome; o escopo final de cada item sai da leitura
+no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `73de97c`.
+
+| D3 | Rotina ou documento | `sonic3k.asm` | `s3.asm` | Subsistema | Status | Especificação | Observação |
+|----|---------------------|--------------:|---------:|------------|--------|---------------|------------|
+| a | Cabeçalho da ROM (bloco de dados `Header`) | 70 | 55 | identificação | planejada | `docs/specs/rom/identification.md` | metadado; nenhum byte entra na especificação |
+| a | `Test_Checksum` | 378 | 545 | identificação | planejada | idem | 2 chamadas diretas |
+| a | `Test_LockOn` | 271 | não há | identificação | planejada | idem | detecção do cartucho encaixado (`docs/research/sonic3-internals.md:424`) |
+| a | Posições na ROM encaixada | `Lockon S3/LockOn Pointers.asm:1` | não se aplica | mapa da ROM | planejada | `docs/specs/rom/combined-map.md` | onde ficam os dados do Sonic 3 a partir de $200000 |
+| a | Lista de trechos separados da ROM | `Split/sk.txt`, `Split/s3.txt` | | mapa da ROM | planejada | idem | posições, nunca conteúdo |
+| b | `Kos_Decomp` | 2587 | 2721 | compressão | planejada | `docs/specs/compression/kosinski.md` | 41 chamadas |
+| b | `Queue_Kos_Module`, `Process_Kos_Module_Queue` | 2690, 2758 | 2824, 2892 | compressão | planejada | `docs/specs/compression/kosinski-moduled.md` | 123 e 17 chamadas |
+| b | `Queue_Kos`, `Process_Kos_Queue` | 2835, 2872 | 2969, 3006 | compressão | planejada | `docs/specs/compression/kosinski.md` | fila de Kosinski |
+| b | `Nem_Decomp`, `Nem_Decomp_To_RAM` | 1805, 1819 | 1939, 1953 | compressão | planejada | `docs/specs/compression/nemesis.md` | 29 e 1 chamadas |
+| b | `Eni_Decomp` | 2321 | 2455 | compressão | planejada | `docs/specs/compression/enigma.md` | 29 chamadas |
+| c | `LoadLevelLoadBlock`, `LoadLevelLoadBlock2` | 9737, 38709 | 7500, 31964 | fase | planejada | `docs/specs/level/` | carga de arte, blocos e chunks |
+| c | `Load_Level`, `Get_LevelSizeStart` | 38782, 38103 | 32037, 31402 | fase | planejada | `docs/specs/level/` | layout e limites |
+| c | `LoadSolids` | 9575 | 7347 | fase | planejada | `docs/specs/level/` | colisão |
+| c | `Load_Sprites`, `Load_Rings` | 37433, 18254 | 30867, 15776 | fase | planejada | `docs/specs/level/` | objetos e anéis |
+| c | `LoadPalette`, `Load_PLC` | 5346, 2026 | 4728, 2160 | fase | planejada | `docs/specs/level/` | paletas e listas de carga de arte |
+| d | Mapa de RAM inicial | `sonic3k.constants.asm` | `s3.constants.asm` | RAM | planejada | `docs/specs/RAM_MAP.md` | formato combinado com o Engenheiro de Verificacao |
+| e | `Sonic_Move` | 22463 | 20220 | física do jogador | planejada | `docs/specs/player/` | candidata |
+| e | `Sonic_Jump`, `Sonic_JumpHeight` | 23323, 23400 | 21012, 21077 | física do jogador | planejada | `docs/specs/player/` | candidatas |
+| e | `Sonic_ChgJumpDir` | 23123 | 20834 | física do jogador | planejada | `docs/specs/player/` | candidata |
+| e | `Player_SlopeResist` | 23861 | 21433 | física do jogador | planejada | `docs/specs/player/` | candidata |
+| e | `MoveSprite`, `MoveSprite2` | 36072, 36093 | 29564, 29585 | movimento de objeto | planejada | `docs/specs/player/` | candidatas; 104 e 433 chamadas |
+| e | `Sonic_MdNormal`, `Sonic_MdAir` | 22328, 22385 | 20122, 20150 | física do jogador | planejada | `docs/specs/player/` | 0 chamadas diretas; despachadas por tabela de modos |
+
+Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
+
+## 7. Perguntas em aberto
+
+1. **Lista completa por rotina no repositório?** Não versionei a lista das 1.642 sub-rotinas (nem a
+   dos 7.144 pontos de entrada): ela seria uma cópia em massa dos nomes dados pela comunidade num
+   repositório sem licença, e quase todas as linhas diriam "não iniciada". Ela é regenerada pela
+   seção 3.4 e fica em `.scratch/inventory/`. Se a Gerente de Engenharia preferir a lista no
+   repositório, proponho `docs/specs/inventory.md` só com `arquivo:linha@73de97c`, nome descritivo
+   quando houver, número de chamadas e status, sem rótulo genérico.
+2. **Scripts fora do container.** Os scripts de `docs/specs/tools/` rodaram com o Perl do macOS,
+   não no container da ADR-0020; são leitura de texto, como o `grep` e o `awk` da Rodada 1. Se a
+   regra "tudo em container" valer também para eles, rodo de novo no container quando o ambiente do
+   V0 estiver pronto, e a Gerente decide se os scripts ficam em `docs/specs/tools/` ou vão para
+   `tools/` (dono: Engenheiro de Verificacao).
+3. **Fatia da Angel Island.** Quer um grafo de chamadas por zona (a partir das rotinas com sigla AIZ
+   e das rotinas de fase) antes do D3, ou isso espera a ROM, que traz a lista de objetos do ato?
+
+## 8. Fontes
+
+- Clone `skdisasm@73de97c`, conferido em `docs/specs/SOURCES.md` (2026-10-12): `sonic3k.asm`, `s3.asm`,
+  `Lockon S3/LockOn Pointers.asm`, `Levels/Misc/Object pointers - SK Set 1.asm`, `... - SK Set 2.asm`,
+  `... - S3 Set.asm`, `sonic3k.macros.asm`.
+- `docs/research/sonic3-internals.md`, seção "Rotulagem" (`:90-118`) e pergunta 4 (`:242`).
+- `docs/CONSOLIDATED.md:81-91` e `:210-211` (premissa de custo).
+- `docs/KICKOFF.md`, seção 5 (`:157-178`); ADR-0010, ADR-0018 e ADR-0021 (`docs/DECISIONS.md`).
