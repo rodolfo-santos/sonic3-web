@@ -30,11 +30,12 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 | ADR-0016 | Linguagem da engine | **aceita: TypeScript puro** (2026-10-12) | Rodolfo |
 | ADR-0017 | Teto de 6 agentes rodando em paralelo | aceita (2026-10-12) | Rodolfo |
 | ADR-0018 | Fase 1 sem ROM: o que anda, o que espera e gatilhos ajustados | aceita (2026-10-12) | Gerente de Engenharia, com a Gerente de Projeto |
-| ADR-0019 | Arquitetura do repositório: áreas, regras de dependência e módulos | aceita (2026-10-12) | Gerente de Engenharia |
+| ADR-0019 | Arquitetura do repositório: áreas, regras de dependência e módulos | aceita (2026-10-12); versão 2 com os ajustes A1 a A5 | Gerente de Engenharia |
 | ADR-0020 | Tudo roda em container, com imagens oficiais fixadas por digest | aceita (2026-10-12) | Rodolfo (R2-4); imagens: Gerente de Engenharia |
 | ADR-0021 | Harness primeiro: comando único de checagem, bloqueios e CI | aceita (2026-10-12); portão fechado | Rodolfo (R2-5); CI: Gerente de Engenharia |
 | ADR-0022 | Repositório privado no GitHub; push depois de cada commit | aceita (2026-10-12) | Rodolfo (R2-6) |
 | ADR-0023 | REA não instalado; teste diferencial por rotina como ideia a avaliar | aceita (2026-10-12) | Rodolfo (R2-8) |
+| ADR-0024 | Decisões da casca web e do formato do conteúdo novo (versão 1) | aceita (2026-10-12) | Gerente de Engenharia |
 
 ---
 
@@ -721,3 +722,64 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   com os nomes de pasta acima.
 - **Evidências:** `docs/ROADMAP.md:100`; `docs/PRODUCT.md:119-123`, `:127` e `:129`; ADR-0014,
   ADR-0016, ADR-0020 e ADR-0021; `docs/reuse/CANDIDATES.md`, seção 5; TSConfig Reference citada.
+- **Versão 2 (2026-10-12): ajustes aceitos**, propostos pelo Engenheiro de Plataforma Web
+  (`docs/platform/ARCHITECTURE.md`, seção 14) antes do portão. O Engenheiro de Verificacao os
+  implementa no V8, porque mexem na configuração das checagens (ADR-0021, decisão 2).
+  - **A1.** As regras 4 (ponto fixo e determinismo) e 5 (sem alocação no laço) valem também em
+    `content/`: mecânica nova roda dentro do passo do quadro, e um `*` comum quebraria o replay da
+    fase nova. O conteúdo usa o ponto fixo pela `src/core/api/`.
+  - **A2.** Contratos do quadro (cena para o renderizador, comandos de som, estado dos botões) em
+    `src/core/frame/`. Dono: Desenvolvedor de Engine, com o Engenheiro de Plataforma Web; até a
+    onda 3, o Engenheiro de Plataforma Web escreve esses contratos no W3 e no W4, com revisão da
+    Gerente de Engenharia.
+  - **A3.** A regra 3 usa `no-restricted-globals` com lista explícita (a da regra mais `self`,
+    `globalThis`, `crypto`, `indexedDB`, `localStorage`, `XMLHttpRequest`, `WebSocket`, `Worker`,
+    `requestAnimationFrame`, `AudioContext`, `ImageData` e `console`) e, como reforço, um projeto
+    do `tsc` para `src/` e `content/` sem as definições de navegador no `lib`.
+  - **A4.** Exceção da regra 2 para testes: `*.test.ts` podem importar `node:*`, e `*.spec.ts`
+    podem importar `@playwright/test`.
+  - **A5.** Sufixos: `*.test.ts` rodam com `node --test` no container do Node; `*.spec.ts` rodam
+    com o Playwright no container do navegador.
+
+## ADR-0024: decisões da casca web e do formato do conteúdo novo (versão 1)
+
+- **Status:** aceita (Gerente de Engenharia, 2026-10-12), a partir das propostas do Engenheiro de
+  Plataforma Web em `docs/platform/ARCHITECTURE.md` (seção 15) e `docs/platform/CONTENT_SCHEMAS.md`
+  (seção 11). A Q9 (língua do nome exibido) é da Gerente de Projeto e a Q4 (constantes de física
+  por personagem) é pergunta de comportamento para o Analista de Disassembly.
+- **Contexto:** antes do portão do harness (ADR-0021), a casca e o formato do conteúdo novo (B-51)
+  foram desenhados só em documento. Faltavam decisões para o código começar sem retrabalho.
+- **Decisão, casca:**
+  - **D-L1:** passo fixo de lógica a 59,9227 Hz, sem interpolação; a escolha por interpolar, se
+    vier, é decisão registrada depois da medição do W5.
+  - **D-L2:** o relógio fica só na casca; o harness chama o passo do núcleo direto, sem relógio.
+  - **D-L3:** sem controle dinâmico de taxa do áudio na fase 1; medir antes.
+  - **D-S1:** CSP restritiva da seção 10 do documento de arquitetura.
+  - **D-S2:** `Cross-Origin-Opener-Policy` e `Cross-Origin-Embedder-Policy` desde o W1. Tudo é da
+    mesma origem, e o isolamento melhora a resolução do `performance.now()` usada na medição do W5
+    (100 µs sem isolamento e 5 µs com, segundo o documento de arquitetura, seção 11.4).
+  - **D-T1:** tudo na thread principal na fase 1; worker só se a medição do W5 pedir.
+  - **Comando único e testes de navegador:** o comando único da ADR-0021 inclui os testes de
+    navegador. Ele é um script do host que roda as checagens no container do Node e os testes
+    `*.spec.ts` no container do Playwright, e só passa se os dois passarem; o hook de commit e o CI
+    chamam o mesmo script. Nenhum container recebe o socket do Docker [decisão de segurança].
+- **Decisão, conteúdo novo, versão 1:**
+  - **Q1:** layout em células de 16 px; referência a chunks originais de 128 px fica para uma
+    versão 2 do esquema, junto com o reaproveitamento por referência (EXT-09).
+  - **Q2:** arte pequena de exemplo pode ser em texto; imagem própria (PNG) entra em `content/`
+    arquivo a arquivo, pela lista de exceções da checagem de propriedade intelectual com sha256,
+    depois de revisão (KICKOFF, A7). Arte gerada por IA continua dependendo do Rodolfo (até o M2.3).
+  - **Q3:** espaço de 512 cores do Mega Drive e 16 cores por linha de paleta na versão 1; relaxar é
+    nova versão do esquema.
+  - **Q5:** o núcleo tem limites padrão fixos; a fase pode declarar `limits` até o máximo do núcleo,
+    conferido pelo validador. O Desenvolvedor de Engine confirma os números.
+  - **Q6:** esquemas como objetos TypeScript em `src/core/api/schemas/`, com validador próprio; sem
+    pacote novo de JSON Schema.
+  - **Q7:** limites de sprite do hardware desligados por padrão no conteúdo novo e ligados no
+    conteúdo original, por causa da paridade.
+  - **Q8:** música nova só por referência `original:` até o sintetizador (B-40) ter dono.
+  - **Q10:** ângulo de colisão calculado (`"auto"`) aceito no conteúdo novo; não afeta a paridade.
+- **Consequências:** o V8 implementa A1 a A5 e o comando único com os dois containers. O B-24
+  (validador, depois do portão) parte destas escolhas. Q4 e Q9 seguem com os donos citados.
+- **Evidências:** `docs/platform/ARCHITECTURE.md` (seções 10, 11, 14 e 15);
+  `docs/platform/CONTENT_SCHEMAS.md` (seção 11); ADR-0019; ADR-0021; `docs/KICKOFF.md`, A7.

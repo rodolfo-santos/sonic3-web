@@ -6,12 +6,12 @@ description: Como escrever a física e a lógica do jogo em TypeScript puro com 
 # Física em ponto fixo em TypeScript
 
 A ADR-0016 decidiu TypeScript puro com três salvaguardas, que valem como regra
-(`docs/DECISIONS.md:444-457`): (1) ponto fixo com inteiros de 32 bits por um tipo auxiliar único,
+(`docs/DECISIONS.md:445-458`): (1) ponto fixo com inteiros de 32 bits por um tipo auxiliar único,
 regra de linter que proíbe aritmética comum nesses valores e teste de determinismo (mesmo replay,
 mesmo hash de estado); (2) sem alocação de objetos no laço do quadro; (3) WebAssembly só para o
 módulo que estourar o orçamento de 16,7 ms, decidido por medição. A ADR-0019 fixou o lugar: o módulo
 único de ponto fixo fica em `src/core/fixed/`, o único lugar com `*`, `/` e conversões, e o resto do
-núcleo fica em `src/core/` (`docs/DECISIONS.md:676-677`); os nomes de função abaixo são exemplo.
+núcleo fica em `src/core/` (`docs/DECISIONS.md:677-678`); os nomes de função abaixo são exemplo.
 Código do núcleo só entra depois de aberto o portão "harness verde" (ADR-0021; skill
 `sonic3-project-rules`).
 
@@ -22,7 +22,7 @@ Código do núcleo só entra depois de aberto o portão "harness verde" (ADR-002
   acesso 2026-10-12); `Math.imul` faz "C-like 32-bit multiplication"
   ([MDN, Math.imul](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/imul),
   acesso 2026-10-12). Um `*` ou `/` comum volta para ponto flutuante (ADR-0016,
-  `docs/DECISIONS.md:439`).
+  `docs/DECISIONS.md:440`).
 - O original soma e compara em larguras fixas (byte, palavra, palavra longa) e estoura em
   complemento de 2. A física do jogador é por quadro e em subpixels: 1 pixel = 256 subpixels,
   ângulos de 0 a 255 (`docs/research/sonic3-internals.md:200`, `:773-778`).
@@ -38,7 +38,7 @@ Código do núcleo só entra depois de aberto o portão "harness verde" (ADR-002
    Mega Drive descreveu a rotina de movimento dos objetos (`sonic3k.asm:36072-36082@73de97c`): ela
    estende o sinal da velocidade de 16 bits, desloca 8 bits para a esquerda e soma na posição de
    32 bits. Então a posição é guardada em 16.16 com resolução efetiva de 1/256 px nesse caminho
-   (é o que a ADR-0016 registra, `docs/DECISIONS.md:446-447`); outras rotinas podem escrever o byte baixo,
+   (é o que a ADR-0016 registra, `docs/DECISIONS.md:447-448`); outras rotinas podem escrever o byte baixo,
    e a especificação de cada uma confirma. Não troque por 24.8: mudaria onde o estouro acontece (o
    pixel é lido como palavra e dá a volta em 65.536 px) e impediria comparar a RAM no lockstep
    [dedução do Pesquisador]. Não escolha o formato por conta própria.
@@ -70,15 +70,15 @@ Código do núcleo só entra depois de aberto o portão "harness verde" (ADR-002
    `docs/research/web-platform.md:602-603`).
 8. **Código que o Node roda sem compilar.** Os testes rodam com `node --test` direto no TypeScript
    (`docs/KICKOFF.md:291-294`), dentro do container do Node fixado na ADR-0020
-   (`docs/DECISIONS.md:561`), nunca com o Node do Mac (`docs/DECISIONS.md:569-571`). O Node só
+   (`docs/DECISIONS.md:562`), nunca com o Node do Mac (`docs/DECISIONS.md:570-572`). O Node só
    remove tipos: `enum`, `namespace` com código, parameter properties e import aliases dão erro, o
    `tsconfig.json` é ignorado e o import precisa da extensão `.ts`
    ([Node.js, TypeScript](https://nodejs.org/api/typescript.html), acesso 2026-10-12). Por isso a
    ADR-0019 manda: import relativo com `.ts`, `erasableSyntaxOnly` e `verbatimModuleSyntax`, e o `tsc`
    gera JavaScript em `dist/` com `rewriteRelativeImportExtensions` para o navegador
-   (`docs/DECISIONS.md:704-711`). Teste unitário fica ao lado do código, como `*.test.ts`
-   (`docs/DECISIONS.md:712-714`). A configuração do TypeScript é do Engenheiro de Verificacao, dono
-   da configuração das checagens (ADR-0021, decisão 2, `docs/DECISIONS.md:608-610`).
+   (`docs/DECISIONS.md:705-712`). Teste unitário fica ao lado do código, como `*.test.ts`
+   (`docs/DECISIONS.md:713-715`). A configuração do TypeScript é do Engenheiro de Verificacao, dono
+   da configuração das checagens (ADR-0021, decisão 2, `docs/DECISIONS.md:609-611`).
 9. **Sem caso especial por quadro ou por replay.** Condição sobre número de quadro ou nome de replay
    para passar no teste é trapaça (`docs/team/roles/engine-developer.md:68-69`; R5 em
    `docs/ai/AI_PLAYBOOK.md:476`).
@@ -98,9 +98,9 @@ Verificacao; quem implementa escreve só testes unitários próprios
 
 A regra é da ADR-0019: em `src/core/`, fora de `src/core/fixed/`, o linter proíbe `*`, `/`, `%`, `**`,
 literal com casa decimal, `Math.floor`, `Math.round`, `Math.ceil`, `Math.random` e `Date`
-(regra 4, `docs/DECISIONS.md:697-700`); em `src/` e `content/`, proíbe também a API do navegador
+(regra 4, `docs/DECISIONS.md:698-701`); em `src/` e `content/`, proíbe também a API do navegador
 (`window`, `document`, `navigator`, `fetch`, `performance` e timers), que só existe em `web/`
-(regra 3, `docs/DECISIONS.md:695-696`). Um jeito de implementar é o `no-restricted-syntax` do ESLint,
+(regra 3, `docs/DECISIONS.md:696-697`). Um jeito de implementar é o `no-restricted-syntax` do ESLint,
 que aceita seletores de AST com mensagem própria
 ([ESLint, no-restricted-syntax](https://eslint.org/docs/latest/rules/no-restricted-syntax), acesso
 2026-10-12); um trecho de configuração está em `references/patterns.md`. **Ainda não foi testado**: o ESLint entra com a toolchain do Anexo A

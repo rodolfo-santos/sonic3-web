@@ -3,7 +3,7 @@
 Dono: Especialista em IA. Criado em 2026-10-12, a pedido do maestro (upgrade das habilidades de cada
 agente). Leitores: Gerente de Engenharia (revisa e commita), maestro, todos os agentes.
 
-Convenção de evidência: ADR-0002 (`docs/DECISIONS.md:59-72`).
+Convenção de evidência: ADR-0002 (`docs/DECISIONS.md:60-73`).
 
 ## 1. O que é uma skill e como os agentes a enxergam
 
@@ -191,7 +191,7 @@ API do GitHub, sem gravar em disco, e não editou arquivos. Todas as correções
 | `fixed-point-physics-ts` | 5 correções | (1) posição 16.16 com resolução efetiva de 1/256 px, a partir da rotina de movimento dos objetos; não há contradição com a ADR-0016, mas a frase dela é imprecisa; helpers renomeados para `speedToPositionDelta` e `positionToPixel`. (2) Os helpers modelam campos de memória, não registradores nem flags. (3) Contagem de deslocamento módulo 64 no 68000 (`& 63`). (4) `mul32` marcado como "não é instrução do 68000" e helper de MULU.W criado. (5) Helpers de DIVS.W e DIVU.W (quociente, resto e overflow como no 68000), com teste contra BigInt cobrindo overflow e resto negativo; mensagem do linter atualizada |
 
 Sugestão do Pesquisador para a ADR-0016 ("posição 16.16 com resolução efetiva de 1/256 px"): aplicada
-pela Gerente de Engenharia na revisão do pacote, em 2026-10-12 (`docs/DECISIONS.md:446-447`).
+pela Gerente de Engenharia na revisão do pacote, em 2026-10-12 (`docs/DECISIONS.md:447-448`).
 
 ## 8. Como manter
 

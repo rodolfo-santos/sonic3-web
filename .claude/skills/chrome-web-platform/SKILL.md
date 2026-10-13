@@ -14,21 +14,21 @@ skill resume o que vale para o caminho C e aponta o trecho; leia o trecho antes 
 - Ambiente de referência: este Mac com Chrome, jogando por teclado (`docs/BRIEF.md:63`;
   `docs/PRODUCT.md:242-254`).
 - TypeScript puro, sem empacotador: o `tsc` gera módulos JavaScript em `dist/` e um servidor local
-  nosso, de poucas linhas, usa o `node:http` (`docs/KICKOFF.md:286-297`; `docs/DECISIONS.md:704-711`).
+  nosso, de poucas linhas, usa o `node:http` (`docs/KICKOFF.md:286-297`; `docs/DECISIONS.md:705-712`).
   Nada fora do Anexo A se instala (`docs/KICKOFF.md:261-314`).
 - **Tudo em container (ADR-0020):** o servidor local (`web/server/`) e os testes rodam no container do
   Node; os testes no navegador rodam no container do Playwright, com o navegador da própria imagem. O
   Chrome do Mac fica para o aceite manual e para a medição de quadros por segundo
-  (`docs/DECISIONS.md:572-573`). A página aberta no Chrome do Mac a partir de `http://localhost`
+  (`docs/DECISIONS.md:573-574`). A página aberta no Chrome do Mac a partir de `http://localhost`
   continua em contexto seguro (seção "Isolamento, contexto seguro e CSP").
 - **Portão "harness verde" (ADR-0021):** antes de a Gerente de Engenharia abrir o portão, este papel
   só escreve `docs/platform/ARCHITECTURE.md` e contribui para a ADR-0019; código da casca, do
   carregador, do renderizador ou do áudio só depois (`docs/KICKOFF.md:381-385`).
-- **Áreas da ADR-0019** (`docs/DECISIONS.md:674-685`): `web/` é a casca e a raiz de composição, a única
+- **Áreas da ADR-0019** (`docs/DECISIONS.md:675-686`): `web/` é a casca e a raiz de composição, a única
   área com API do navegador (`window`, `document`, `navigator`, `fetch`, `performance`, timers),
-  proibida em `src/` e `content/` pelo linter (`docs/DECISIONS.md:695-696`); o renderizador próprio fica
+  proibida em `src/` e `content/` pelo linter (`docs/DECISIONS.md:696-697`); o renderizador próprio fica
   em `src/render/` e desenha num framebuffer em typed array; os leitores do conteúdo original ficam em
-  `src/original/`. O produto não importa pacote npm, só caminho relativo (`docs/DECISIONS.md:693-694`).
+  `src/original/`. O produto não importa pacote npm, só caminho relativo (`docs/DECISIONS.md:694-695`).
 - **Donos:** `web/` e `docs/platform/` são do Engenheiro de Plataforma Web; `package.json`, lockfile,
   Docker e a configuração de TypeScript, ESLint e dependency-cruiser são do Engenheiro de Verificacao,
   a quem se pede mudança (ADR-0021, decisão 2; `docs/KICKOFF.md:88-89`).
@@ -73,7 +73,7 @@ skill resume o que vale para o caminho C e aponta o trecho; leia o trecho antes 
   entrega W3 pede escala inteira (`docs/KICKOFF.md:223`).
 - WebGL2 como base e WebGPU como melhoria opcional (`web-platform.md:240-241`).
 - O renderizador trabalha com camadas, sprites, paletas e rolagem do nosso motor; emular
-  registradores, VRAM ou DMA do VDP é proibido (ADR-0014, `docs/DECISIONS.md:374-375`). Cores pela
+  registradores, VRAM ou DMA do VDP é proibido (ADR-0014, `docs/DECISIONS.md:375-376`). Cores pela
   rampa medida, não linear (`docs/research/hardware.md:202`).
 
 ### Áudio
@@ -110,7 +110,7 @@ skill resume o que vale para o caminho C e aponta o trecho; leia o trecho antes 
 - `SubtleCrypto.digest` faz SHA-1 e SHA-256, sem MD5 nem CRC32, só em contexto seguro
   (`web-platform.md:460-464`). Hashes e campos de identificação: skill `sonic3-data-formats`.
 - Aceite as duas formas de cópia: dois arquivos de cartucho ou imagem combinada (ADR-0018, regra 7,
-  `docs/DECISIONS.md:533-535`).
+  `docs/DECISIONS.md:534-536`).
 - Critério do W2: testado com arquivos sintéticos, e um teste no navegador prova que nenhuma
   requisição leva bytes do arquivo nem vai a terceiros (`docs/KICKOFF.md:219-222`); o teste roda no
   container do Playwright (`docs/KICKOFF.md:384-385`). ROM real nunca

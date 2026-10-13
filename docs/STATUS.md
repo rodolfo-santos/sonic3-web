@@ -48,7 +48,7 @@ Fonte da tabela: `docs/ROADMAP.md` v0.5, fase 1; `docs/KICKOFF.md`, Adendo 1, A3
 
 - **Container:** instalação, build, testes, linter e Playwright rodam em Docker, com
   `node:24.20.0-trixie-slim` e `mcr.microsoft.com/playwright:v1.63.0-noble` fixadas por digest
-  (`docs/DECISIONS.md:559-562`). No Mac ficam só Docker, git e o Chrome (`docs/BRIEF.md:76`). O
+  (`docs/DECISIONS.md:560-563`). No Mac ficam só Docker, git e o Chrome (`docs/BRIEF.md:76`). O
   Chrome do Mac é usado no aceite manual e na medição de quadros por segundo (`docs/KICKOFF.md`,
   Adendo 1, A2).
 - **CI:** GitHub Actions com o mesmo comando único, só na parte que não precisa de ROM (ADR-0021,

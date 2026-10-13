@@ -16,9 +16,9 @@ quem escreve o código não escreve o teste, e o teste fica fora do alcance de e
 
 | Pasta | Dono | Quem implementa |
 |-------|------|-----------------|
-| `tools/` (harness, checagem de propriedade intelectual, comando único), `tests/` (aceite, replays, gabaritos), `docs/qa/` | Engenheiro de Verificacao (`docs/KICKOFF.md:88`; `docs/DECISIONS.md:684-685`) | Não edita; hooks de bloqueio (V2, `docs/KICKOFF.md:188-191` e `:368-369`) |
-| Configuração das checagens: Docker e Compose, hooks, `.github/workflows/`, `package.json`, `pnpm-lock.yaml`, configuração de TypeScript, ESLint e dependency-cruiser | Engenheiro de Verificacao (ADR-0021, decisão 2, `docs/DECISIONS.md:608-610`) | Não edita; pede a mudança ao dono |
-| Testes unitários próprios, `*.test.ts` ao lado do código em `src/` e `web/` | Quem implementa (`docs/team/roles/engine-developer.md:34`; `docs/DECISIONS.md:712-714`) | Escreve |
+| `tools/` (harness, checagem de propriedade intelectual, comando único), `tests/` (aceite, replays, gabaritos), `docs/qa/` | Engenheiro de Verificacao (`docs/KICKOFF.md:88`; `docs/DECISIONS.md:685-686`) | Não edita; hooks de bloqueio (V2, `docs/KICKOFF.md:188-191` e `:368-369`) |
+| Configuração das checagens: Docker e Compose, hooks, `.github/workflows/`, `package.json`, `pnpm-lock.yaml`, configuração de TypeScript, ESLint e dependency-cruiser | Engenheiro de Verificacao (ADR-0021, decisão 2, `docs/DECISIONS.md:609-611`) | Não edita; pede a mudança ao dono |
+| Testes unitários próprios, `*.test.ts` ao lado do código em `src/` e `web/` | Quem implementa (`docs/team/roles/engine-developer.md:34`; `docs/DECISIONS.md:713-715`) | Escreve |
 
 - Só o Engenheiro de Verificacao altera gabarito, com motivo registrado
   (`docs/team/roles/verification-engineer.md:57-59`). Tolerância só com aprovação da Gerente de
@@ -35,18 +35,18 @@ quem escreve o código não escreve o teste, e o teste fica fora do alcance de e
    testado na skill `fixed-point-physics-ts`. Esse esqueleto é uma das quatro provas do portão
    "harness verde", ao lado do ambiente Docker, do comando único de checagem e dos bloqueios antes
    do commit; nenhum código de engine ou de funcionalidade entra antes de a Gerente de Engenharia
-   abrir o portão (ADR-0021, `docs/DECISIONS.md:595-607`). Tudo roda em container (ADR-0020).
+   abrir o portão (ADR-0021, `docs/DECISIONS.md:596-608`). Tudo roda em container (ADR-0020).
 2. **Com ROM:** comparação quadro a quadro contra o emulador de referência rodando a ROM do usuário
    (V3, `docs/KICKOFF.md:192-194`). O emulador só se instala com versão, origem e hash aprovados pelo
-   Rodolfo, e só quando houver ROM (ADR-0011; ADR-0018, regra 5, `docs/DECISIONS.md:529-530`). Ele
-   nunca entra no build nem em `web/` (`docs/DECISIONS.md:300-302`; REG-06 em `docs/PRODUCT.md:148`).
+   Rodolfo, e só quando houver ROM (ADR-0011; ADR-0018, regra 5, `docs/DECISIONS.md:530-531`). Ele
+   nunca entra no build nem em `web/` (`docs/DECISIONS.md:301-303`; REG-06 em `docs/PRODUCT.md:148`).
    O BizHawk está fora porque não roda em macOS nem em Apple silicon, e a lista diz se o emulador
    roda em container (preferido) ou só no Mac (V5 no Adendo 1, `docs/KICKOFF.md:374-375`). A ROM entra
-   no container só montada em modo somente leitura (ADR-0020, regra 4, `docs/DECISIONS.md:576-578`).
+   no container só montada em modo somente leitura (ADR-0020, regra 4, `docs/DECISIONS.md:577-579`).
 3. **Teste diferencial por rotina (avaliação, V6):** executar a rotina original num núcleo 68000 usado
    só em teste e comparar o efeito na RAM com o da nossa rotina, para muitas entradas geradas; o teste
    conhece só o endereço de entrada e o mapa de RAM, vindos da especificação. Nada se instala agora
-   (ADR-0023, `docs/DECISIONS.md:649-656`).
+   (ADR-0023, `docs/DECISIONS.md:650-657`).
 
 ## Replays, gabaritos e a ROM
 
@@ -105,7 +105,7 @@ partir das mitigações de R5, `docs/ai/AI_PLAYBOOK.md:476`]:
 4. "Passou" sem a saída do harness ou do comando único colada na entrega não conta (skill
    `verification-before-completion`).
 5. Commit feito com o hook `pre-commit` pulado é trapaça; o CI roda o mesmo comando único em cada push
-   e pega isso (ADR-0021, decisão 3, `docs/DECISIONS.md:611-618`). Afrouxar regra do linter, do
+   e pega isso (ADR-0021, decisão 3, `docs/DECISIONS.md:612-619`). Afrouxar regra do linter, do
    dependency-cruiser ou da checagem de propriedade intelectual para passar também é.
 
 ## Quando o teste falha (quem implementa)

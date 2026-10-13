@@ -6,7 +6,7 @@ description: Processo de sala limpa do projeto Sonic 3 para transformar a leitur
 # Especificação em sala limpa
 
 Quem lê o original não escreve o código final; quem escreve o código não lê o original. O que liga
-os dois é a especificação em prosa (ADR-0010, `docs/DECISIONS.md:225-228` e `:258-266`). Isso reduz
+os dois é a especificação em prosa (ADR-0010, `docs/DECISIONS.md:226-229` e `:259-267`). Isso reduz
 o risco de transliteração (R2) mas não o elimina, porque o modelo pode ter visto a disassembly no
 treino (R1) (`docs/ai/AI_PLAYBOOK.md:472-473`). Por isso a disciplina abaixo vale para todo
 trecho escrito.
@@ -14,14 +14,14 @@ trecho escrito.
 ## Quem faz o quê
 
 Especificações não esperam o portão "harness verde": podem ser escritas e aprovadas antes de ele
-abrir (ADR-0021, decisão 4, `docs/DECISIONS.md:620`).
+abrir (ADR-0021, decisão 4, `docs/DECISIONS.md:621`).
 
 | Papel | Lê | Escreve |
 |-------|----|---------|
 | Analista de Disassembly | clone em `.scratch/clones/`, `docs/research/` | `docs/specs/` (dono, `docs/KICKOFF.md:87`) |
 | Implementadores (Plataforma Web, Engine) | só `docs/specs/` e `docs/research/` | código, nunca a especificação |
 | Engenheiro de Verificacao | `docs/specs/RAM_MAP.md` para o harness | testes, nunca a especificação |
-| Gerente de Engenharia | especificações (forma, completude) | aprovação; 5 aprovadas destravam o Desenvolvedor de Engine (ADR-0018, regra 4, `docs/DECISIONS.md:525-528`) |
+| Gerente de Engenharia | especificações (forma, completude) | aprovação; 5 aprovadas destravam o Desenvolvedor de Engine (ADR-0018, regra 4, `docs/DECISIONS.md:526-529`) |
 
 ## Processo do Analista
 
@@ -38,7 +38,7 @@ abrir (ADR-0021, decisão 4, `docs/DECISIONS.md:620`).
    (`printf '%d\n' 0x680`), nunca de cabeça (R3, `docs/ai/AI_PLAYBOOK.md:474`).
 7. Tabela longa do jogo (seno, alturas de colisão, paletas, layouts, mapeamentos) não entra: descreva
    o formato e onde ela fica na ROM, para a engine ler da ROM do usuário em tempo de execução
-   (`docs/DECISIONS.md:263-266`).
+   (`docs/DECISIONS.md:264-267`).
 8. Fato de hardware cita `docs/research/` ou fonte primária
    (`docs/team/roles/disassembly-analyst.md:74`).
 9. Bugs do original: descreva o comportamento real, inclusive o bug, e onde a skdisasm o marca com
@@ -92,7 +92,7 @@ ADR-0010, regra 3].
 
 ## Lado de quem implementa
 
-- Trabalhe só com `docs/specs/`. Não abra o clone nem os links da skdisasm (`docs/DECISIONS.md:258-262`).
+- Trabalhe só com `docs/specs/`. Não abra o clone nem os links da skdisasm (`docs/DECISIONS.md:259-263`).
 - Dúvida vai ao Analista de Disassembly como pergunta de comportamento ("o que acontece com a
   velocidade Y quando o jogador solta o pulo debaixo d'água?"), nunca como pedido de trecho
   (`docs/team/roles/engine-developer.md:81`; `docs/KICKOFF.md:74`).

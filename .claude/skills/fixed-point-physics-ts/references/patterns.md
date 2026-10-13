@@ -382,7 +382,7 @@ test("a divergence injected at frame N is first seen at frame N", () => {
 ## 4. Trecho de linter proposto (não testado)
 
 Para `eslint.config.js` (ESLint 10, configuração "flat"), seguindo as regras 3 e 4 da ADR-0019
-(`docs/DECISIONS.md:695-700`). Cada bloco usa uma regra diferente, para não depender de como o ESLint
+(`docs/DECISIONS.md:696-701`). Cada bloco usa uma regra diferente, para não depender de como o ESLint
 combina as opções de uma mesma regra em dois blocos que casam o mesmo arquivo: a página de
 configuração diz só que blocos que casam o mesmo arquivo "are merged" e que o último vence em
 conflito
