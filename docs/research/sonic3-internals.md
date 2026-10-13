@@ -1111,6 +1111,39 @@ Data.asm`.
     acesso 2026-10-12). A entrada zerada no início da lista pode explicar 511 [dedução]. Confirmar
     na rotina que carrega os anéis antes de fixar esse limite em especificação.
 
+Atualização da Rodada 2 (2026-10-12). Os itens 15 a 19 resumem o que mudou com
+`rom-acquisition.md`. Os itens anteriores e a seção 1 ficam como estavam, para não deslocar
+citações; onde houver conflito, valem estes itens.
+
+15. **Respondida em parte (item 1 acima e item 1 da seção "Estado da documentação").**
+    - Hash da imagem combinada: a Sonic Retro publica o dump de 4 MiB do S3&K (CRC32 `63522553`,
+      SHA-1 `cfbf98c36c776677290a872547ac47c53d2761d6`). Por combinação de CRC32, ele é o S&K
+      seguido do Sonic 3 dos EUA (`rom-acquisition.md`, seção 3.2).
+    - A imagem combinada oficial é o S&K com a ROM do Sonic 3 anexada. A montagem com
+      `Sonic3_Complete = 1` gera outro binário ("without any filler", com "minor changes to the
+      code", segundo o README) e não bate com imagem oficial [dedução a partir do README].
+    - O No-Intro continua não consultado.
+16. **Respondida (item 3 acima, em parte).** Os três dumps regionais do Sonic 3 diferem só no byte
+    de região em $1F0, conferido pela linearidade do CRC32 sobre os valores publicados
+    (`rom-acquisition.md`, seção 3.2).
+    - Os endereços de dados são os mesmos nas três versões, e a escolha de região não muda tabela
+      de endereços.
+    - Isso refina a frase da seção 1 sobre validar extração "por versão": basta validar a dupla S&K
+      e Sonic 3, com o byte de região normalizado.
+    - A dupla suportada continua sendo decisão do Rodolfo (D-P2: a combinada).
+17. **Nova, para o Analista de Disassembly.** Nas zonas do Sonic 3 dentro do S3&K, o motor do
+    jogador vem do `sonic3k.asm` e o layout, a colisão e parte do código de fundo vêm da metade
+    Sonic 3 (`Lockon S3/LockOn Pointers.asm`).
+    - A física e a colisão do jogador do `sonic3k.asm` diferem das do `s3.asm`? Falta comparar
+      rotina a rotina.
+    - A referência de paridade é o S3&K (`rom-acquisition.md`, seção 2.3).
+18. **Nova.** Qual é o byte em $2001F0 e o SHA-1 do arquivo `Sonic_Knuckles_wSonic3.bin` da Steam?
+    O código do Sonic 3 A.I.R. troca esse byte para 'J' antes de conferir. Resolve-se com o hash da
+    cópia do Rodolfo (`rom-acquisition.md`, pergunta 1).
+19. **Nova, para a Gerente de Projeto (JOG-10, M3.1).** No S3&K, Sonic e Tails pulam o chefe final
+    da Launch Base, e a posição da Flying Battery na ordem das zonas não foi confirmada
+    (`rom-acquisition.md`, pergunta 5).
+
 ## Referências
 
 Repositórios e código (acesso 2026-10-12):
