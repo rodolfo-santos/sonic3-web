@@ -134,5 +134,5 @@ Veja `docs/team/ROSTER.md`. Todo agente roda `maestri list` antes de perguntar a
 alguém. Para falar com um colega: `maestri ask "<Nome>" "<mensagem>"`.
 Para escalar ao Rodolfo: `maestri ask "Engenharia reversa" "<pergunta objetiva>"`.
 
-Só a Gerente de Engenharia faz commit (local, sem push), e só ela e o maestro contratam. Os demais apenas escrevem arquivos e
+Só a Gerente de Engenharia faz commit e push para o repositório privado (R2-6; nunca force push, nunca público), e só ela e o maestro contratam. Os demais apenas escrevem arquivos e
 informam o que mudou.
