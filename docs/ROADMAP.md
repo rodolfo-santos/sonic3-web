@@ -1,6 +1,6 @@
 # Roadmap
 
-Dono: Gerente de Projeto. Versão 0.5, 2026-10-12. Revisão das dependências técnicas:
+Dono: Gerente de Projeto. Versão 0.6, 2026-10-12. Revisão das dependências técnicas:
 Gerente de Engenharia.
 
 Base: fases propostas pela Gerente de Engenharia em 2026-10-12, ajustadas ao `docs/PRODUCT.md`
@@ -21,7 +21,7 @@ Rodada 2 (`docs/BRIEF.md:69-80`). O produto não é um emulador (`docs/BRIEF.md:
 > **Portão do harness (ADR-0021):** nenhum código de engine ou de funcionalidade (casca web,
 > núcleo, leitores de formato, renderizador, áudio) entra antes de o harness estar verde
 > (`docs/BRIEF.md:77`). Por isso o código de M1.2 a M1.5 só começa depois do portão.
-> Situação em 2026-10-12: **fechado** (`docs/DECISIONS.md:34`).
+> Situação em 2026-10-12: **fechado** (`docs/DECISIONS.md:35`).
 
 ## Princípios do roadmap
 
@@ -48,7 +48,7 @@ Rodada 2 (`docs/BRIEF.md:69-80`). O produto não é um emulador (`docs/BRIEF.md:
    até o M2.3, com 4 a 6 agentes em paralelo, sem contar o tempo do Rodolfo
    (`docs/CONSOLIDATED.md:65`, `:81-92`) [dedução da Gerente de Engenharia, a calibrar com o
    piloto da fase 1]. Teto de 6 agentes em paralelo (`docs/BRIEF.md:60`, `:74`; ADR-0017). Datas
-   em dois cenários (ROM em até 2 semanas, ROM depois disso) entram na próxima versão (tarefa P2).
+   da fase 1 em dois cenários na seção "Datas estimadas da fase 1" (tarefa P2).
 
 ## Visão geral
 
@@ -128,6 +128,47 @@ ROM, a fase chega a "M1.1, M1.7 e portão cumpridos; M1.2 a M1.6 com aceite prov
 final de M1.2 a M1.6 acontece quando a cópia existir. Critério de saída da Rodada 2 em
 `docs/KICKOFF.md`, seção 2.
 
+## Datas estimadas da fase 1 (tarefa P2)
+
+**Tudo aqui é estimativa a recalibrar no piloto** (`docs/ai/AI_PLAYBOOK.md`, seção 8.3).
+
+**Estimativas da Gerente de Engenharia** (2026-10-12, via `maestri ask`, todas [dedução], em
+agente-dias de um agente):
+
+| Bloco | Esforço | Base citada por ela |
+|-------|---------|---------------------|
+| Portão H (V0, V1, V8, V2, V4, V7) | 4 a 10 agente-dias | Cerca de um terço dos 15 a 30 agente-dias do harness inicial completo, que inclui o emulador (`docs/team/roles/verification-engineer.md:177`) |
+| Casca sintética (W1 a W5), a partir do portão | 10 a 25 agente-dias | `docs/team/roles/web-platform-engineer.md:127` |
+| Instalação do emulador (V5, depois da aprovação do Rodolfo) e aceite final de M1.2 a M1.6 | sem estimativa | Depende da escolha do emulador |
+
+**Premissas da conversão em datas** [dedução da Gerente de Projeto]:
+- 1 agente-dia de um agente equivale a 1 dia corrido, porque cada bloco tem um único dono:
+  o portão é do Engenheiro de Verificacao e a casca, do Engenheiro de Plataforma Web.
+- O trabalho começa em 2026-10-13, o dia seguinte à onda 1a.
+- O Engenheiro de Plataforma Web entra na onda 1b, antes do portão. Até o portão ele só faz
+  documentação, e a casca começa no dia seguinte ao portão.
+- A ADR-0019 (G2), que vem antes do V8, cabe dentro da faixa do portão.
+- Não entra o tempo do Rodolfo para aprovar ou testar.
+
+Datas calculadas com `date -j -v+Nd` a partir de 2026-10-12.
+
+| Marco | Cenário 1: ROM chega até 2026-10-26 (2 semanas) | Cenário 2: ROM chega depois de 2026-10-26 |
+|-------|-------------------------------------------------|-------------------------------------------|
+| Portão H aberto (inclui M1.1 provisório, estrutura do M1.7 e esqueleto do M1.6) | 2026-10-16 a 2026-10-22 | 2026-10-16 a 2026-10-22 |
+| Casca sintética pronta: M1.2 a M1.5 com aceite provisório e M1.7 completo | 2026-10-26 a 2026-11-16 | 2026-10-26 a 2026-11-16 |
+| Emulador de testes instalado (depois da aprovação do V5) | Logo depois da chegada da ROM, em paralelo com a casca; sem estimativa | A partir da data em que a ROM chegar; sem estimativa |
+| Aceite final de M1.2 a M1.6 | Começa quando houver ROM, emulador e a parte sintética de cada marco; termina depois de 2026-10-26 a 2026-11-16, sem estimativa para o trecho final | Começa na data em que a ROM chegar; até lá a fase 1 fica em "aceite provisório"; sem estimativa |
+| Saída da fase 1 | Depois do aceite final; sem data até haver estimativa do emulador | Depende da data da ROM; sem data |
+| M2.1 (Angel Island ato 1) e seguintes | Sem data: depende do Desenvolvedor de Engine (onda 3) e do aceite final da fase 1 | Sem data |
+
+**Leitura dos cenários** [dedução da Gerente de Projeto]:
+- No cenário 1, o Engenheiro de Verificacao fica livre depois do portão para instalar o emulador
+  e preparar a comparação com o original, enquanto a casca é construída. A fase 1 pode fechar
+  pouco depois da casca sintética.
+- No cenário 2, a casca termina igual, mas o Engenheiro de Verificacao pode ficar sem trabalho
+  que dependa da ROM depois do portão. A Gerente de Engenharia decide se ele segue em outra
+  frente ou se é dispensado e volta sob demanda (regra de agente ocioso, ADR-0005).
+
 ## Fase 2: Fatia vertical (Angel Island Zone)
 
 Angel Island é a primeira das seis zonas (`docs/research/sonic3-internals.md:1039-1042`).
@@ -164,10 +205,10 @@ fora do escopo até esta fase (`docs/BRIEF.md:65`, `:78`).
 | Decisão | Destrava | Situação em 2026-10-12 |
 |---------|----------|------------------------|
 | **Cópia legal da ROM combinada (Rodolfo)** | Aceite final de M1.2 a M1.6; instalação do emulador de testes; M2.1, M2.2 e fase 3 | **pendente: principal bloqueio**; a Rodada 2 entrega a pesquisa de como obter (T1) |
-| **Portão H (ADR-0021)** | Código de M1.2 a M1.5 (W1 a W5), piloto de física (E1) e, depois, o Desenvolvedor de Engine | aceita; **portão fechado** (`docs/DECISIONS.md:34`) |
-| ADR-0020 tudo em container, imagens oficiais fixadas por digest | M1.1 e todo o código da fase | aceita (`docs/DECISIONS.md:33`; `docs/BRIEF.md:76`) |
-| ADR-0022 GitHub privado, push depois de cada commit | Cópia do repositório fora do Mac; CI | aceita (`docs/DECISIONS.md:35`; `docs/BRIEF.md:78`) |
-| ADR-0023 REA não instalado; teste diferencial por rotina a avaliar | V6 (só avaliação) | aceita (`docs/DECISIONS.md:36`; `docs/BRIEF.md:80`) |
+| **Portão H (ADR-0021)** | Código de M1.2 a M1.5 (W1 a W5), piloto de física (E1) e, depois, o Desenvolvedor de Engine | aceita; **portão fechado** (`docs/DECISIONS.md:35`) |
+| ADR-0020 tudo em container, imagens oficiais fixadas por digest | M1.1 e todo o código da fase | aceita (`docs/DECISIONS.md:34`; `docs/BRIEF.md:76`) |
+| ADR-0022 GitHub privado, push depois de cada commit | Cópia do repositório fora do Mac; CI | aceita (`docs/DECISIONS.md:36`; `docs/BRIEF.md:78`) |
+| ADR-0023 REA não instalado; teste diferencial por rotina a avaliar | V6 (só avaliação) | aceita (`docs/DECISIONS.md:37`; `docs/BRIEF.md:80`) |
 | Toolchain do Anexo A (R2-1) | M1.1 (dentro do container) | aprovada (`docs/BRIEF.md:73`) |
 | ADR-0009, ADR-0015 caminho C, do zero, sem fork | Fase 1 | aceita (`docs/DECISIONS.md:23`, `:29`; `docs/BRIEF.md:54-56`) |
 | ADR-0016 TypeScript puro | M1.1, M1.7 | aceita (`docs/DECISIONS.md:30`) |
@@ -190,3 +231,4 @@ fora do escopo até esta fase (`docs/BRIEF.md:65`, `:78`).
 | 2026-10-12 | 0.3 | Decisões do Rodolfo: fase 0 concluída, caminho C em TypeScript; falta de ROM como bloqueio principal, com a ação de desbloqueio; coluna "Sem ROM" nas fases 1 e 2, confirmada pela Gerente de Engenharia com 9 ajustes (clone parcial, emulador só com ROM, duas formas de cópia, leitores de formato com vetores sintéticos, sintetizador FM sem dono na Rodada 2, mapa de RAM, piloto de física, só esquemas adiantados do M2.3); prazo estimado do consolidado; M3.3 passa a ser as zonas do Sonic & Knuckles |
 | 2026-10-12 | 0.4 | Dependências de decisão: ADRs do pacote marcadas como aceitas; ADR-0017 (teto de 6 agentes) e ADR-0018 (fase 1 sem ROM) incluídas; ADR de arquitetura vira ADR-0019 (pedido da Gerente de Engenharia) |
 | 2026-10-12 | 0.5 | Decisões da Rodada 2 (`docs/BRIEF.md:69-80`), tarefas P1 e P4: portão H antes do código de M1.2 a M1.5; tudo em container; CI; push para o GitHub privado; ondas do time (1a executada); aceite provisório e final por marco; citações do BRIEF conferidas depois do deslocamento feito pela Gerente de Engenharia |
+| 2026-10-12 | 0.6 | Tarefa P2: datas estimadas da fase 1 em dois cenários (ROM até 2026-10-26 ou depois), a partir das estimativas da Gerente de Engenharia; tudo a recalibrar no piloto |

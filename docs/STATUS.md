@@ -14,7 +14,7 @@ Dono: Gerente de Projeto. Atualizado a cada onda (tarefa P1, `docs/KICKOFF.md`, 
 
 A **onda 1a foi executada**: entraram o Analista de Disassembly e o Engenheiro de Verificacao, e
 saíram o Analista de Repositorios Open Source e o Pesquisador de Benchmark (commit `93feb0f`). O
-**portão H está fechado** (`docs/DECISIONS.md:34`): nenhum código de engine ou de funcionalidade
+**portão H está fechado** (`docs/DECISIONS.md:35`): nenhum código de engine ou de funcionalidade
 até o harness ficar verde. **O principal bloqueio continua a falta de ROM** (`docs/BRIEF.md:62`).
 
 ### Bloqueio principal: falta de ROM
@@ -48,7 +48,7 @@ Fonte da tabela: `docs/ROADMAP.md` v0.5, fase 1; `docs/KICKOFF.md`, Adendo 1, A3
 
 - **Container:** instalação, build, testes, linter e Playwright rodam em Docker, com
   `node:24.20.0-trixie-slim` e `mcr.microsoft.com/playwright:v1.63.0-noble` fixadas por digest
-  (`docs/DECISIONS.md:558-561`). No Mac ficam só Docker, git e o Chrome (`docs/BRIEF.md:76`). O
+  (`docs/DECISIONS.md:559-562`). No Mac ficam só Docker, git e o Chrome (`docs/BRIEF.md:76`). O
   Chrome do Mac é usado no aceite manual e na medição de quadros por segundo (`docs/KICKOFF.md`,
   Adendo 1, A2).
 - **CI:** GitHub Actions com o mesmo comando único, só na parte que não precisa de ROM (ADR-0021,
@@ -69,8 +69,11 @@ Fonte da tabela: `docs/ROADMAP.md` v0.5, fase 1; `docs/KICKOFF.md`, Adendo 1, A3
    começa pelo desenho da casca em `docs/platform/ARCHITECTURE.md`.
 4. **Depois do portão:** W1 a W5. Com vaga e gatilho, o Desenvolvedor de Engine (onda 3) e o
    piloto de física (E1).
-5. **Gerente de Projeto:** datas em dois cenários no ROADMAP (P2), com as estimativas da Gerente de
-   Engenharia para o portão e para W1 a W5.
+5. **Datas estimadas** (P2, `docs/ROADMAP.md`, seção "Datas estimadas da fase 1"), a recalibrar no
+   piloto:
+   - portão aberto entre 2026-10-16 e 2026-10-22;
+   - casca sintética pronta entre 2026-10-26 e 2026-11-16, nos dois cenários de ROM;
+   - aceite final de M1.2 a M1.6 sem data, porque depende da ROM e da escolha do emulador.
 
 ## Decisões do Rodolfo (2026-10-12)
 

@@ -1,6 +1,6 @@
 # Backlog
 
-Dono: Gerente de Projeto. Versão 0.5, 2026-10-12.
+Dono: Gerente de Projeto. Versão 0.6, 2026-10-12.
 
 Cada item tem cargo responsável, critério de aceite e dependências. Requisitos (`JOG`, `EXT`,
 `REG`) estão no `docs/PRODUCT.md`; marcos (`M`) e o portão H no `docs/ROADMAP.md`; decisões
@@ -12,7 +12,7 @@ Cada item tem cargo responsável, critério de aceite e dependências. Requisito
 **Sem ROM:** sim = fecha sem ROM; parcial = aceite provisório com dados sintéticos, aceite final
 com a ROM; não = bloqueado até a cópia existir (`docs/PRODUCT.md`, seção 9.1; ADR-0018).
 **Portão H (ADR-0021):** nenhum código de engine ou de funcionalidade antes de o harness estar
-verde (`docs/BRIEF.md:77`). Situação em 2026-10-12: fechado (`docs/DECISIONS.md:34`).
+verde (`docs/BRIEF.md:77`). Situação em 2026-10-12: fechado (`docs/DECISIONS.md:35`).
 **Ambiente:** tudo roda em container (ADR-0020); push para o GitHub privado depois de cada
 commit, feito pela Gerente de Engenharia (ADR-0022).
 Cargos marcados "(proposto)" ainda não foram contratados (`docs/team/ROSTER.md`); a contratação é
@@ -42,7 +42,7 @@ tabela da seção 5 do `docs/reuse/CANDIDATES.md`.
 | B-07 | Pacote de decisão para o Rodolfo | Gerente de Projeto e Gerente de Engenharia | feito: decidido em `docs/BRIEF.md:50-67` |
 | B-08 | Revisão técnica do roadmap | Gerente de Engenharia | feito |
 | B-09 | Commit local da Rodada 1 | Gerente de Engenharia | feito (commits `e223d1b` e `1d81c84`, `git log`) |
-| B-36 | Registrar as decisões do Rodolfo nas ADRs | Gerente de Engenharia | feito (`docs/DECISIONS.md:23-36`) |
+| B-36 | Registrar as decisões do Rodolfo nas ADRs | Gerente de Engenharia | feito (`docs/DECISIONS.md:23-37`) |
 
 ## Fase 1: time (ondas, `docs/KICKOFF.md`, seção 3)
 
@@ -50,7 +50,7 @@ tabela da seção 5 do `docs/reuse/CANDIDATES.md`.
 |----|------|------|-------------|--------------------|-----------|----------------------|
 | B-12 | P0 | Onda 1a: contratar Engenheiro de Verificacao e Analista de Disassembly; dispensar Analista de Repositorios Open Source e Pesquisador de Benchmark | Gerente de Engenharia | Gatilhos em `docs/team/roles/`; ROSTER atualizado; Rodolfo avisado | `docs/BRIEF.md:79` (onda 1a liberada) | **feito** (commit `93feb0f`; `docs/team/ROSTER.md:10`, `:12`) |
 | B-13 | P0 | Onda 1b: contratar Engenheiro de Plataforma Web; dispensar Especialista em IA | Gerente de Engenharia | Gatilho de `docs/team/roles/web-platform-engineer.md`; ROSTER atualizado | B-50 (I1 a I3 entregues) | não iniciado |
-| B-14 | P0 | Onda 3: contratar Desenvolvedor de Engine | Gerente de Engenharia | Gatilho da ADR-0018, regra 4: (a) esqueleto M1.7 aceito, (b) pelo menos 5 especificações aprovadas, (c) vaga no teto de 6 e (d) harness verde (`docs/DECISIONS.md:524-527`) | B-21, B-37, B-45; onda 2 (saída do Pesquisador Tecnico) | não iniciado |
+| B-14 | P0 | Onda 3: contratar Desenvolvedor de Engine | Gerente de Engenharia | Gatilho da ADR-0018, regra 4: (a) esqueleto M1.7 aceito, (b) pelo menos 5 especificações aprovadas, (c) vaga no teto de 6 e (d) harness verde (`docs/DECISIONS.md:525-528`) | B-21, B-37, B-45; onda 2 (saída do Pesquisador Tecnico) | não iniciado |
 | B-50 | P1 | I1 a I3: atualizar papéis, ROSTER e skills do projeto para as ADR-0009 a ADR-0023 (container, portão, push) | Especialista em IA | Mudanças só em `docs/team/` e nas skills; nenhuma contradição com as ADRs; citações reconferidas | nenhuma | não iniciado |
 
 ## Fase 1: antes do portão H (harness)
@@ -94,7 +94,8 @@ Engenharia abre o portão.
 
 | Id | Prio | Item | Responsável | Critério de aceite | Sem ROM | Depende de | Marco |
 |----|------|------|-------------|--------------------|---------|-----------|-------|
-| B-24 | P1 | Esquemas de conteúdo em arquivos de texto, versionados, com validador e estrutura de pastas | Gerente de Engenharia define; implementador executa | EXT-08; formato texto (D-P6, `docs/BRIEF.md:66`) | sim | B-21; depois do portão H [dedução da Gerente de Projeto: o validador é código; a confirmar com a Gerente de Engenharia] | M2.3 |
+| B-51 | P1 | Documento dos esquemas de conteúdo (texto que descreve o formato de fase, personagem e objeto), sem código | A definir pela Gerente de Engenharia | Formato em arquivos de texto (D-P6, `docs/BRIEF.md:66`); revisado pela Gerente de Engenharia | sim | nenhuma; **pode ser rascunhado antes do portão**, porque documentação não é barrada (ADR-0021, decisão 4) | M2.3 |
+| B-24 | P1 | Esquemas de conteúdo versionados, validador e estrutura de pastas (código) | Gerente de Engenharia define; implementador executa | EXT-08; segue o documento do B-51 | sim | B-51, B-21; **depois do portão H** (confirmado pela Gerente de Engenharia em 2026-10-12: o validador é código) | M2.3 |
 | B-25 | P1 | Exemplo de fase nova e guia | Implementador | EXT-03, EXT-06 (guia de fase) | parcial | B-24 e engine; "jogável com Sonic": B-00 | M2.3 |
 | B-26 | P1 | Exemplo de personagem novo e guia | Implementador | EXT-04, EXT-06 (guia de personagem) | parcial | B-24, B-38 e engine; replays originais: B-00 | M2.3 |
 | B-27 | P1 | Exemplo de mecânica nova e guia | Implementador | EXT-05, EXT-06 (guia de mecânica) | parcial | B-24 e engine | M2.3 |
@@ -122,3 +123,4 @@ Engenharia abre o portão.
 | 2026-10-12 | 0.3 | Decisões do Rodolfo: fase 0 concluída; bloqueio da ROM com ação de desbloqueio (B-00, B-34, B-35); fase 1 do caminho C com coluna "Sem ROM", confirmada pela Gerente de Engenharia; novos itens B-36 a B-40 (sintetizador FM sem dono na Rodada 2); clone parcial da disassembly; piloto de física limitado; do kit de extensão só os esquemas são adiantados |
 | 2026-10-12 | 0.4 | B-36 feito; B-14 com o gatilho do Desenvolvedor de Engine da ADR-0018; B-15 vira ADR-0019 (pedido da Gerente de Engenharia) |
 | 2026-10-12 | 0.5 | Rodada 2 (`docs/BRIEF.md:69-80`), tarefas P1 e P4: fase 1 dividida em time, antes do portão H, sem esperar o portão e depois do portão; itens novos B-41 a B-50 ligados às tarefas do `docs/KICKOFF.md` (V0, V2, V6, V7, V8, G8, T3, I1 a I3, desenho da casca); onda 1a feita; B-11 e B-34 com donos da Rodada 2; gatilho do Desenvolvedor de Engine com "harness verde" |
+| 2026-10-12 | 0.6 | B-24 depois do portão (confirmado pela Gerente de Engenharia); novo B-51, documento dos esquemas, que pode ser rascunhado antes do portão |

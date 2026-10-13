@@ -30,6 +30,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 | ADR-0016 | Linguagem da engine | **aceita: TypeScript puro** (2026-10-12) | Rodolfo |
 | ADR-0017 | Teto de 6 agentes rodando em paralelo | aceita (2026-10-12) | Rodolfo |
 | ADR-0018 | Fase 1 sem ROM: o que anda, o que espera e gatilhos ajustados | aceita (2026-10-12) | Gerente de Engenharia, com a Gerente de Projeto |
+| ADR-0019 | Arquitetura do repositório: áreas, regras de dependência e módulos | aceita (2026-10-12) | Gerente de Engenharia |
 | ADR-0020 | Tudo roda em container, com imagens oficiais fixadas por digest | aceita (2026-10-12) | Rodolfo (R2-4); imagens: Gerente de Engenharia |
 | ADR-0021 | Harness primeiro: comando único de checagem, bloqueios e CI | aceita (2026-10-12); portão fechado | Rodolfo (R2-5); CI: Gerente de Engenharia |
 | ADR-0022 | Repositório privado no GitHub; push depois de cada commit | aceita (2026-10-12) | Rodolfo (R2-6) |
@@ -654,3 +655,69 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   mapa de RAM, ambos vindos da especificação. Candidatos de núcleo já listados no playbook (seção
   5.1, nível 1).
 - **Evidências:** `docs/BRIEF.md:80`; `docs/ai/AI_PLAYBOOK.md`, seção 5.1.
+
+## ADR-0019: arquitetura do repositório
+
+- **Status:** aceita (Gerente de Engenharia, 2026-10-12). O Engenheiro de Plataforma Web pode
+  propor ajuste antes do portão do harness (ADR-0021); ajuste aceito vira nova versão desta ADR.
+- **Contexto:** o M1.7 pede o repositório separado em núcleo, plataforma web, leitura do conteúdo
+  original e conteúdo novo, com teste de dependências e linter (`docs/ROADMAP.md:100`; EXT-01 e
+  EXT-02 em `docs/PRODUCT.md:119-120`). O comando único de checagem (V8, ADR-0021) precisa destas
+  regras. Valem a ADR-0014 (renderizador e sintetizador próprios, sem emular registradores), a
+  ADR-0016 (TypeScript, ponto fixo, sem alocação no laço) e a ADR-0020 (tudo em container, sem
+  empacotador). Referências de arquitetura extensível estudadas: registro de objetos por nome
+  (RSDK) e conteúdo descoberto por pasta (Open Surge) (`docs/reuse/CANDIDATES.md`, seção 5).
+- **Opções:** (1) um pacote por área (workspaces do pnpm), com mais isolamento e mais configuração;
+  (2) um pacote só, com áreas em pastas e regras de dependência testadas no comando único.
+- **Decisão:** opção 2; dá para migrar para pacotes depois sem mudar as fronteiras [dedução].
+
+| Pasta | O que é | Pode importar | Dono |
+|-------|---------|---------------|------|
+| `src/core/` | Núcleo: laço lógico de um quadro por passo, estado em typed arrays, sistemas (física, colisão, objetos, câmera, gerador aleatório) e registros de fase, personagem e objeto | só `src/core/` | Desenvolvedor de Engine |
+| `src/core/fixed/` | Módulo único de ponto fixo, o único lugar com `*`, `/` e conversões | nada | Desenvolvedor de Engine |
+| `src/core/api/` | Pontos de extensão públicos e versionados (EXT-05, EXT-11) | `src/core/` | Desenvolvedor de Engine, com a Gerente de Engenharia |
+| `src/original/` | Leitura do conteúdo original da ROM do usuário: identificação, descompressores, leitores de formato e adaptadores que registram no núcleo as zonas e os objetos originais | `src/core/` | Engenheiro de Plataforma Web (leitores); Desenvolvedor de Engine (adaptadores) |
+| `src/render/` | Renderizador próprio: camadas, sprites, paletas e rolagem do nosso motor para um framebuffer em typed array | `src/core/` | Engenheiro de Plataforma Web |
+| `src/audio/` | Sintetizador e tocador próprios, que rodam dentro do AudioWorklet | `src/core/` | sem dono na Rodada 2 (B-40) |
+| `content/` | Conteúdo novo do Rodolfo: dados em texto e módulos de mecânica nova | só `src/core/api/` | Rodolfo; exemplos do kit, quem implementa |
+| `web/` | Casca no Chrome: página, laço de apresentação, canvas, ponte com o AudioWorklet, entrada, arquivo da ROM, armazenamento; raiz de composição que liga tudo; `web/server/` é o servidor local em Node | `src/`, `content/` | Engenheiro de Plataforma Web |
+| `tools/` | Harness, checagem de propriedade intelectual, comando único | `src/`, `content/` (só para testar) | Engenheiro de Verificacao |
+| `tests/` | Testes de aceite, replays e gabaritos (só hashes), protegidos por hook | `src/`, `content/`, `tools/` | Engenheiro de Verificacao |
+
+- **Regras** (cada uma provada com um erro injetado no comando único, V8):
+  1. **Dependências** (dependency-cruiser): nada em `src/` ou `content/` importa `web/`, `tools/`
+     ou `tests/`; `src/core/` não importa nenhuma outra área; `src/original/`, `src/render/` e
+     `src/audio/` importam só `src/core/`; `content/` importa só `src/core/api/`. Reaproveitar arte
+     ou música original no conteúdo novo é por identificador resolvido em tempo de execução pelo
+     registro, nunca por import (EXT-09).
+  2. **Sem pacote no produto:** `src/`, `content/` e `web/` (fora de `web/server/`) importam só
+     caminho relativo. Todas as dependências do projeto são de desenvolvimento.
+  3. **API do navegador só em `web/`:** em `src/` e `content/`, o linter proíbe `window`,
+     `document`, `navigator`, `fetch`, `performance` e timers.
+  4. **Ponto fixo e determinismo** (ADR-0016): em `src/core/`, fora de `src/core/fixed/`, o linter
+     proíbe `*`, `/`, `%`, `**`, literal com casa decimal, `Math.floor`, `Math.round`, `Math.ceil`,
+     `Math.random` e `Date`. Estado em typed arrays; o hash de estado serializa em little-endian
+     (skill `fixed-point-physics-ts`).
+  5. **Sem alocação no laço do quadro:** sistemas alocam na inicialização; função chamada por
+     quadro não cria objeto, array, closure nem string. O linter não cobre tudo; a revisão cobra
+     e o harness pode medir o crescimento da memória em N quadros [dedução].
+  6. **Módulos:** TypeScript estrito; import relativo com a extensão `.ts`; só sintaxe que o Node
+     consegue apagar, com `erasableSyntaxOnly` ("will cause TypeScript to error on most
+     TypeScript-specific constructs that have runtime behavior") e `verbatimModuleSyntax`, porque
+     os testes rodam com `node --test` direto no TypeScript; para o navegador, `tsc` gera
+     JavaScript em `dist/` com `rewriteRelativeImportExtensions` (5.7: "Rewrite `.ts` ... file
+     extensions in relative import paths to their JavaScript equivalent")
+     ([TSConfig Reference](https://www.typescriptlang.org/tsconfig/), acesso 2026-10-12). Sem
+     empacotador (Anexo A do KICKOFF).
+  7. **Testes:** teste unitário de quem implementa fica ao lado do código (`*.test.ts` em `src/` e
+     `web/`); aceite, replays e gabaritos ficam em `tests/` e só o Engenheiro de Verificacao os
+     altera; testes de navegador rodam no container do Playwright (ADR-0020).
+  8. **Fora do git:** `dist/`, `node_modules/` (volume do container), `.scratch/`, `.maestri/` e
+     qualquer caminho de ROM.
+  9. **Formato do conteúdo novo:** arquivos de texto (D-P6); o formato e o validador saem do B-24,
+     depois do portão.
+- **Consequências:** o V8 implementa as regras 1 a 4 e 6 a 8 e cria as pastas vazias; o M1.7 fecha
+  quando o comando único prova cada regra. A tabela de donos do `docs/KICKOFF.md` passa a valer
+  com os nomes de pasta acima.
+- **Evidências:** `docs/ROADMAP.md:100`; `docs/PRODUCT.md:119-123`, `:127` e `:129`; ADR-0014,
+  ADR-0016, ADR-0020 e ADR-0021; `docs/reuse/CANDIDATES.md`, seção 5; TSConfig Reference citada.
