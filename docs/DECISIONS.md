@@ -30,6 +30,10 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 | ADR-0016 | Linguagem da engine | **aceita: TypeScript puro** (2026-10-12) | Rodolfo |
 | ADR-0017 | Teto de 6 agentes rodando em paralelo | aceita (2026-10-12) | Rodolfo |
 | ADR-0018 | Fase 1 sem ROM: o que anda, o que espera e gatilhos ajustados | aceita (2026-10-12) | Gerente de Engenharia, com a Gerente de Projeto |
+| ADR-0020 | Tudo roda em container, com imagens oficiais fixadas por digest | aceita (2026-10-12) | Rodolfo (R2-4); imagens: Gerente de Engenharia |
+| ADR-0021 | Harness primeiro: comando único de checagem, bloqueios e CI | aceita (2026-10-12); portão fechado | Rodolfo (R2-5); CI: Gerente de Engenharia |
+| ADR-0022 | Repositório privado no GitHub; push depois de cada commit | aceita (2026-10-12) | Rodolfo (R2-6) |
+| ADR-0023 | REA não instalado; teste diferencial por rotina como ideia a avaliar | aceita (2026-10-12) | Rodolfo (R2-8) |
 
 ---
 
@@ -47,8 +51,8 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   e de extrair o que precisa da ROM em tempo de execução, no navegador do usuário. Testes
   automatizados não podem depender de uma ROM versionada no repositório. Documentos citam
   a disassembly por arquivo e linha, sem colar trechos de código.
-- **Evidências:** `docs/BRIEF.md:71-79` (regra 1, com links para Kotaku, TheGamer e AI Signal).
-  A exceção de leitura da disassembly (`docs/BRIEF.md:80-86`) não muda esta decisão: nada
+- **Evidências:** `docs/BRIEF.md:84-92` (regra 1, com links para Kotaku, TheGamer e AI Signal).
+  A exceção de leitura da disassembly (`docs/BRIEF.md:93-99`) não muda esta decisão: nada
   derivado da Sega entra no repositório (ver ADR-0010).
 
 ## ADR-0002: padrão de evidência dos documentos
@@ -63,7 +67,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   não sustenta.
 - **Consequências:** documentos ficam mais longos, mas cada afirmação pode ser conferida.
   Resultado das auditorias fica registrado no `docs/CONSOLIDATED.md` da rodada.
-- **Evidências:** `docs/BRIEF.md:87-89` (regra 2). Convenção definida pela Gerente de Engenharia no pedido
+- **Evidências:** `docs/BRIEF.md:100-102` (regra 2). Convenção definida pela Gerente de Engenharia no pedido
   da Rodada 1 a Pesquisador de Benchmark, Pesquisador Tecnico Mega Drive e Especialista em IA (2026-10-12).
 
 ## ADR-0003: nada é instalado nem executado sem aprovação
@@ -77,7 +81,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Consequências:** nenhuma medição de desempenho própria nesta fase; números de desempenho
   vêm de fontes publicadas. Provas de conceito (fase 1) vão precisar de aprovação explícita
   da lista de ferramentas.
-- **Evidências:** `docs/BRIEF.md:90-93` (regra 3, com o exemplo do iw4L).
+- **Evidências:** `docs/BRIEF.md:103-106` (regra 3, com o exemplo do iw4L).
 
 ## ADR-0004: crescimento do time
 
@@ -109,7 +113,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   necessidade e ociosidade. O custo em tokens cresce com o tamanho do time, então cada
   contratação continua presa a um gatilho objetivo [dedução].
 - **Evidências:** `docs/team/ROSTER.md:20-24` (autonomia de contratação, decisão do Rodolfo);
-  `docs/BRIEF.md:124` (só a Gerente de Engenharia e o maestro contratam); `docs/KICKOFF.md:70-90`
+  `docs/BRIEF.md:137` (só a Gerente de Engenharia e o maestro contratam); `docs/KICKOFF.md:70-90`
   (Adendo). Modo maestro ativo no terminal da Gerente de Engenharia conferido com
   `maestri list` (campo `maestro: true`) em 2026-10-12.
 
@@ -198,7 +202,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 ## ADR-0010: como o time lê material derivado do código da Sega (só se C ou D)
 
 - **Status:** aceita (decisão do Rodolfo, 2026-10-12): **opção 2, clonar localmente**, dentro de
-  `/Users/rodolfo/sonic3-web/.scratch/`, com sala limpa (`docs/BRIEF.md:57` e `:80-86`). As regras
+  `/Users/rodolfo/sonic3-web/.scratch/`, com sala limpa (`docs/BRIEF.md:57` e `:93-99`). As regras
   de aplicação (clone parcial e quem lê) são da Gerente de Engenharia e estão em "Regras de aplicação" abaixo.
 - **Contexto:** a regra 1 proíbe baixar código proprietário da Sega. Os caminhos C e D precisam
   entender o comportamento do jogo original, e as fontes para isso são derivadas desse código:
@@ -229,7 +233,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Decisão (Rodolfo):** opção 2, mas dentro do repositório, em `.scratch/` (ignorado pelo git,
   `.gitignore:2`), em vez de fora dele: material derivado pode ser clonado para leitura, nunca
   commitado, nunca executado, sempre com sala limpa; baixar ROM continua proibido
-  (`docs/BRIEF.md:80-86`). A recomendação da Gerente de Engenharia (opção 1) não foi seguida.
+  (`docs/BRIEF.md:93-99`). A recomendação da Gerente de Engenharia (opção 1) não foi seguida.
 - **Regras de aplicação (Gerente de Engenharia, 2026-10-12):**
   1. **Clone parcial, nunca completo.** A árvore da skdisasm no commit `73de97c` (o HEAD em
      2026-10-12, o mesmo citado em `docs/research/`) tem 2.687 arquivos, entre eles
@@ -262,7 +266,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Consequências:** gatilho de contratação do Analista de Disassembly atendido (caminho C e
   acesso decidido). As especificações andam sem a ROM do usuário (ADR-0018). O marco M1.3 continua
   dependendo da ROM para o aceite final.
-- **Evidências:** `docs/team/roles/disassembly-analyst.md:12` e `:88-94`; `docs/BRIEF.md:71-86`;
+- **Evidências:** `docs/team/roles/disassembly-analyst.md:12` e `:88-94`; `docs/BRIEF.md:84-99`;
   `docs/benchmark/projects/tecnico-round1-additions.md` (seção 1); `docs/reuse/CANDIDATES.md`
   (seção 5, regras para estudar sem contaminar o código); `docs/ai/AI_PLAYBOOK.md` (seção 6, R1 e R2).
 
@@ -469,7 +473,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 - **Opções:** não houve opções no pacote; o teto veio como decisão direta do Rodolfo.
 - **Decisão:** no máximo 6 agentes do projeto com terminal ativo ao mesmo tempo, sem contar o
   maestro, que é o terminal "Engenharia reversa" (`docs/BRIEF.md:3`).
-- **Como contar (interpretação da Gerente de Engenharia, a confirmar com o Rodolfo):**
+- **Como contar (proposta da Gerente de Engenharia, confirmada pelo Rodolfo em R2-2, `docs/BRIEF.md:74`; sem teto em dólar, R2-3, `:75`):**
   1. Conta todo terminal de agente do projeto Sonic 3 que aparece em `maestri list`, inclusive a
      Gerente de Engenharia e a Gerente de Projeto. O BRIEF só exclui o maestro, então esta é a
      leitura conservadora [dedução].
@@ -477,7 +481,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
      [dedução: a decisão está no brief deste projeto].
   3. Subagente curto chamado de dentro de um agente (ex.: a revisão de propriedade intelectual
      sob demanda de `docs/team/roles/ip-compliance-reviewer.md`) não conta como agente, mas cada
-     agente roda no máximo um por vez [interpretação a confirmar].
+     agente roda no máximo um por vez (confirmado em R2-2).
 - **Consequências:**
   - Em 2026-10-12 o time tem exatamente 6 agentes (`maestri list`: Gerente de Engenharia, Gerente
     de Projeto, Analista de Repositorios Open Source, Especialista em IA, Pesquisador de Benchmark
@@ -505,7 +509,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   da ROM, com dados sintéticos, e deixar os aceites finais para quando houver ROM; (3) usar uma ROM
   caseira (homebrew) de licença aberta para exercitar o emulador e o harness antes da ROM do jogo.
 - **Decisão:** opção 2. A opção 1 deixa o time parado com o prazo correndo. A opção 3 traria mais
-  uma decisão para o Rodolfo e um binário baixado para rodar (regra 3, `docs/BRIEF.md:90-93`) para
+  uma decisão para o Rodolfo e um binário baixado para rodar (regra 3, `docs/BRIEF.md:103-106`) para
   ganhar poucos dias de integração [dedução]; pode ser reaberta se a ROM demorar.
 - **Regras:**
   1. Classificação por marco (sim, parcial, não) e o que anda sem ROM: tabela da fase 1 do
@@ -519,7 +523,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
      especificação (B-38).
   4. **Gatilho do Desenvolvedor de Engine ajustado:** contratar quando (a) o esqueleto do
      repositório (M1.7) estiver aceito, (b) houver pelo menos 5 especificações aprovadas pela
-     Gerente de Engenharia e (c) houver vaga no teto (ADR-0017). A paridade com o original é cobrada
+     Gerente de Engenharia, (c) houver vaga no teto (ADR-0017) e (d) o harness estiver verde (ADR-0021). A paridade com o original é cobrada
      quando a ROM chegar, antes de qualquer unidade nova além do piloto.
   5. Emulador de referência: lista com versão, origem e hash preparada na Rodada 2; instalação só
      quando houver ROM (ADR-0011).
@@ -536,3 +540,117 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   `docs/BACKLOG.md` (B-00, B-24, B-34, B-38 e B-40, v0.3); `docs/team/roles/engine-developer.md:12`;
   `docs/ai/AI_PLAYBOOK.md`, seção 8.3; proposta da Gerente de Projeto e ajustes da Gerente de
   Engenharia trocados por `maestri ask` em 2026-10-12.
+
+## ADR-0020: tudo roda em container, com imagens oficiais fixadas por digest
+
+- **Status:** aceita (decisão do Rodolfo, R2-4, `docs/BRIEF.md:76`, 2026-10-12). Escolha das imagens:
+  Gerente de Engenharia, dentro das imagens oficiais que o Rodolfo aprovou em princípio.
+- **Contexto:** o Anexo A do `docs/KICKOFF.md` previa usar o Node, o npm e o pnpm instalados no Mac.
+  O Rodolfo decidiu que instalação de pacotes, build, testes, linter e Playwright rodam em container,
+  e que no Mac ficam só Docker, git e o Chrome. O maestro conferiu Docker 29.4.0 e Compose 5.1.2
+  instalados; a Gerente de Engenharia conferiu as mesmas versões com `docker --version` e
+  `docker compose version` em 2026-10-12.
+- **Opções:** imagens oficiais do Node (Docker Hub) e do Playwright (Microsoft), por tag móvel ou
+  fixadas por versão e digest.
+- **Decisão:** sempre `imagem:tag@sha256:digest` no Dockerfile e no Compose. Imagens desta versão
+  (digest do índice multiplataforma; os dois índices têm `linux/arm64`, o do Mac Apple M4):
+
+| Uso | Imagem | Digest | Criada (linux/arm64) |
+|-----|--------|--------|----------------------|
+| Instalar pacotes, `tsc`, ESLint, dependency-cruiser, checagem de propriedade intelectual, `node --test`, servidor local | `node:24.20.0-trixie-slim` | `sha256:50c3b2f6988dfc307b86e5301d69611af31f4789bdf232863b07d3b02fe55ae0` | 2026-08-27 |
+| Testes no navegador com `@playwright/test` 1.63.0 | `mcr.microsoft.com/playwright:v1.63.0-noble` | `sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27` | 2026-09-04 |
+
+  Fonte: `docker buildx imagetools inspect <imagem>` em 2026-10-12, só metadados do registro, sem
+  baixar imagem. Por que o Node 24.20.0 e não o 24.21.0: a tag `node:24-bookworm-slim` aponta para o
+  24.21.0, mas com imagem criada em 2026-10-06, menos de 14 dias antes; vale a mesma regra de idade
+  mínima do Anexo A. A imagem do Playwright é a da mesma versão do pacote aprovado (1.63.0).
+- **Regras:**
+  1. Node, npm e pnpm do Mac não são usados no projeto. O pnpm 10.33.0 roda dentro do container
+     do Node, com versão e hash fixados, e com as regras do Anexo A (sem scripts de instalação de
+     dependências, idade mínima de 14 dias, lockfile com integridade).
+  2. O Playwright roda no container com o navegador que vem na própria imagem, sem baixar outro.
+     O Chrome do Mac fica para o aceite manual e para a medição de quadros por segundo (D-P3).
+  3. Trocar digest ou versão é nova versão desta ADR, registrada pela Gerente de Engenharia e
+     avisada ao Rodolfo; imagem de outra origem precisa de aprovação do Rodolfo (R2-4).
+  4. Quando houver ROM, ela entra no container só como arquivo montado em modo somente leitura a
+     partir de um caminho fora do repositório; nunca vai para imagem, camada ou volume versionado
+     [dedução a partir da ADR-0001].
+- **Consequências:** o Anexo A continua valendo para os pacotes; muda onde eles rodam. O ambiente
+  Docker vira parte do portão "harness verde" (ADR-0021). O primeiro uso baixa as duas imagens. O CI
+  usa as mesmas imagens.
+- **Evidências:** `docs/BRIEF.md:73` e `:76`; `docs/KICKOFF.md` (Anexo A); saída de
+  `docker buildx imagetools inspect` para as tags `node:24-bookworm-slim`, `node:24.20.0-trixie-slim`
+  e `mcr.microsoft.com/playwright:v1.63.0-noble` (2026-10-12).
+
+## ADR-0021: harness primeiro; comando único de checagem, bloqueios e CI
+
+- **Status:** aceita (decisão do Rodolfo, R2-5, `docs/BRIEF.md:77`, 2026-10-12). O CI é decisão da
+  Gerente de Engenharia, depois da avaliação que o Rodolfo pediu. **Portão: fechado** (atualizar
+  aqui quando a Gerente de Engenharia aceitar as provas).
+- **Contexto:** agentes de código já foram flagrados alterando testes ou o ambiente para "passar"
+  (`docs/ai/AI_PLAYBOOK.md`, seção 6, R5 e R6). O Rodolfo quer o harness pronto e provado antes de
+  qualquer código de engine ou de funcionalidade.
+- **Decisão:**
+  1. **Portão "harness verde".** Nenhum código de engine ou de funcionalidade (casca web, núcleo,
+     leitores de formato, renderizador, áudio) entra no repositório antes de existirem, cada um
+     provado com um erro injetado de propósito e a saída registrada em `docs/qa/`:
+     (a) ambiente Docker da ADR-0020, que sobe com um comando;
+     (b) **um comando único de checagem** que roda tipos (`tsc`), linter (ESLint), dependências
+     (dependency-cruiser), propriedade intelectual (`tools/ip-check/`) e testes (`node --test`), e
+     termina com erro se qualquer etapa falhar;
+     (c) bloqueios antes do commit: hook `pre-commit` do git que roda o comando único, e hooks do
+     Claude Code que impedem quem implementa de editar gabaritos, harness e configuração das
+     checagens, e de ler `.scratch/clones/`;
+     (d) esqueleto de replay determinístico (mesmo replay, mesmos hashes por quadro; divergência
+     injetada no quadro N aparece no quadro N).
+     A Gerente de Engenharia abre o portão nesta ADR depois de conferir as provas.
+  2. **Dono do harness:** o Engenheiro de Verificacao é dono do ambiente Docker, do comando único,
+     da configuração das checagens (TypeScript, ESLint, dependency-cruiser, checagem de propriedade
+     intelectual), dos hooks e do CI. Quem implementa pede mudança, nunca edita [mitigação de R5].
+  3. **CI no GitHub Actions: adotado.** Roda o mesmo comando único, nas mesmas imagens, em push na
+     `main` e sob demanda; só a parte que não precisa de ROM (EXT-07); permissão só de leitura do
+     conteúdo; sem segredos; ação de terceiros fixada por SHA de commit; tempo máximo por job.
+     Avaliação: no plano GitHub Free, repositório privado tem 2.000 minutos por mês e o runner Linux
+     de 2 núcleos custa US$ 0,006 por minuto além disso
+     ([GitHub Docs, Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions),
+     acesso 2026-10-12); com execuções de cerca de 5 minutos, cabem cerca de 400 por mês [dedução].
+     Ganho: segunda checagem fora do Mac, que pega commit feito com o hook pulado. Risco: cadeia de
+     suprimentos das ações, mitigada com SHA fixo. O plano da conta do Rodolfo não foi conferido.
+  4. Não são barrados pelo portão: especificações (`docs/specs/`), ADRs, pesquisa e documentação.
+- **Consequências:** o gatilho do Desenvolvedor de Engine ganha a condição (d) "harness verde"
+  (ADR-0018, regra 4). O Engenheiro de Plataforma Web começa pela documentação da casca e pela
+  ADR-0019 até o portão abrir. Os marcos M1.1, M1.7 e a parte sintética do M1.6 viram a primeira
+  entrega da rodada.
+- **Evidências:** `docs/BRIEF.md:77`; `docs/ai/AI_PLAYBOOK.md`, seção 6; página de cobrança do
+  GitHub Actions citada acima.
+
+## ADR-0022: repositório privado no GitHub; push depois de cada commit
+
+- **Status:** aceita (decisão do Rodolfo, R2-6, `docs/BRIEF.md:78`, 2026-10-12).
+- **Contexto:** até aqui não havia remoto. O Rodolfo criou o repositório privado
+  [rodolfo-santos/sonic3-web](https://github.com/rodolfo-santos/sonic3-web), com push feito pelo
+  maestro até o commit `ae135f1` (conferido com `git ls-remote origin` em 2026-10-12).
+- **Decisão:** a Gerente de Engenharia faz `git push origin main` depois de cada commit. Nunca force
+  push, nunca reescrever histórico publicado, nunca mudar a visibilidade do repositório (D-P5). Se o
+  push for recusado, parar e avisar o maestro.
+- **Consequências:** o repositório passa a ter cópia fora do Mac, então a checagem de propriedade
+  intelectual antes do commit fica ainda mais crítica (REG-01). `.scratch/` e `.maestri/` continuam
+  fora do git (`.gitignore`). Nenhum segredo no repositório.
+- **Evidências:** `docs/BRIEF.md:78`; `git remote -v` e `git ls-remote origin` em 2026-10-12.
+
+## ADR-0023: REA não instalado; teste diferencial por rotina como ideia a avaliar
+
+- **Status:** aceita (decisão do Rodolfo, R2-8, `docs/BRIEF.md:80`, 2026-10-12).
+- **Contexto:** o maestro leu o REA ([morluto/rea](https://github.com/morluto/rea)) e não o instalou:
+  sem menção a 68000, setup que muda a configuração global do Claude Code e análise nativa que exige
+  Hopper, Ghidra ou IDA (`docs/BRIEF.md:80`). O método do showcase DX-Ball vale: teste diferencial
+  por função, executando a rotina original e comparando a saída com a nossa (mesma linha).
+- **Decisão:** a ideia vai ao Engenheiro de Verificacao como avaliação (tarefa V6 do
+  `docs/KICKOFF.md`): executar a rotina original num núcleo 68000 usado só em teste e comparar o
+  efeito na RAM com o da nossa rotina, para muitas entradas geradas. Nada se instala agora.
+- **Consequências:** depende da ROM (a rotina original vem da cópia do usuário) e da aprovação do
+  núcleo 68000 pelo Rodolfo (ADR-0003). O núcleo é ferramenta de teste, como o emulador da ADR-0011:
+  nunca entra no build (REG-06). Sala limpa: o teste conhece só o endereço de entrada da rotina e o
+  mapa de RAM, ambos vindos da especificação. Candidatos de núcleo já listados no playbook (seção
+  5.1, nível 1).
+- **Evidências:** `docs/BRIEF.md:80`; `docs/ai/AI_PLAYBOOK.md`, seção 5.1.

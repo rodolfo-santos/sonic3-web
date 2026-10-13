@@ -10,7 +10,7 @@ Os ids `JOG`, `EXT` e `REG` são requisitos do `docs/PRODUCT.md`; os ids `ADR` e
 `docs/DECISIONS.md`.
 
 > **Bloqueio principal: o Rodolfo ainda não tem cópia da ROM** (`docs/BRIEF.md:62`), e o time
-> não baixa ROM (`docs/BRIEF.md:71`, `:85`). A fase 1 anda em duas trilhas: o que não precisa
+> não baixa ROM (`docs/BRIEF.md:84`, `:98`). A fase 1 anda em duas trilhas: o que não precisa
 > da ROM segue agora; o aceite final do que precisa dela espera a cópia. A coluna "Sem ROM"
 > de cada marco diz o que dá para fazer.
 >
@@ -75,7 +75,7 @@ Também anda sem ROM na fase 1:
 
 - **Especificações de comportamento** do Analista de Disassembly, lendo a disassembly por um
   **clone parcial**: sem blobs, com sparse-checkout só de `*.asm` e documentação, num commit
-  fixo, em `.scratch/clones/` (ADR-0010; exceção da regra 1, `docs/BRIEF.md:80-85`). Clone
+  fixo, em `.scratch/clones/` (ADR-0010; exceção da regra 1, `docs/BRIEF.md:93-98`). Clone
   completo é proibido: a árvore da skdisasm traz `Split/s3.bin` e `Split/sk.bin` com 2.097.152
   bytes cada (metadados por `gh api repos/sonicretro/skdisasm/git/trees/HEAD?recursive=1`,
   acesso 2026-10-12) [dedução da Gerente de Engenharia: pelo nome e tamanho, as ROMs], 6
@@ -125,7 +125,7 @@ o ponto de reavaliar o caminho se algum critério ficar inviável.
 | **Cópia legal da ROM combinada (Rodolfo)** | Aceite final de M1.2 a M1.6; instalação do emulador de testes; M2.1, M2.2 e fase 3 | **pendente: principal bloqueio**; a Rodada 2 entrega a pesquisa de como obter |
 | ADR-0009, ADR-0015 caminho C, do zero, sem fork | Fase 1 | aceita (`docs/DECISIONS.md:23`, `:29`; `docs/BRIEF.md:54-56`) |
 | ADR-0016 TypeScript puro | M1.1, M1.7 | aceita (`docs/DECISIONS.md:30`) |
-| ADR-0010 clone parcial da disassembly (sem blobs, só `*.asm` e documentação), com sala limpa | M1.3, M1.6, M2.1 | aceita, com a regra do clone parcial (`docs/DECISIONS.md:24`; `docs/BRIEF.md:57`, `:80-85`) |
+| ADR-0010 clone parcial da disassembly (sem blobs, só `*.asm` e documentação), com sala limpa | M1.3, M1.6, M2.1 | aceita, com a regra do clone parcial (`docs/DECISIONS.md:24`; `docs/BRIEF.md:57`, `:93-98`) |
 | ADR-0014 só o driver de som original emulado é proibido | M1.4, M1.7 | aceita (`docs/DECISIONS.md:28`) |
 | ADR-0011 emulador só para testes, com versão, origem e hash aprovados antes de instalar | M1.1, M1.6 | aceita (`docs/DECISIONS.md:25`); lista exata no M1.1; instalação só com ROM |
 | D-P1 a D-P6 | M1.2, M1.4, M1.5, M2.1, M3.3, fase 4 | decididas (`docs/BRIEF.md:61-66`) |

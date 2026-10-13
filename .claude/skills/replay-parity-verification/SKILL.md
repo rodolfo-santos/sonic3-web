@@ -34,8 +34,8 @@ quem escreve o código não escreve o teste, e o teste fica fora do alcance de e
    testado na skill `fixed-point-physics-ts`.
 2. **Com ROM:** comparação quadro a quadro contra o emulador de referência rodando a ROM do usuário
    (V3, `docs/KICKOFF.md:192-194`). O emulador só se instala com versão, origem e hash aprovados pelo
-   Rodolfo, e só quando houver ROM (ADR-0011; ADR-0018, regra 5, `docs/DECISIONS.md:524-525`). Ele
-   nunca entra no build nem em `web/` (`docs/DECISIONS.md:295-297`; REG-06 em `docs/PRODUCT.md:148`).
+   Rodolfo, e só quando houver ROM (ADR-0011; ADR-0018, regra 5, `docs/DECISIONS.md:528-529`). Ele
+   nunca entra no build nem em `web/` (`docs/DECISIONS.md:299-301`; REG-06 em `docs/PRODUCT.md:148`).
 
 ## Replays, gabaritos e a ROM
 

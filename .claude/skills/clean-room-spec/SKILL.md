@@ -6,7 +6,7 @@ description: Processo de sala limpa do projeto Sonic 3 para transformar a leitur
 # Especificação em sala limpa
 
 Quem lê o original não escreve o código final; quem escreve o código não lê o original. O que liga
-os dois é a especificação em prosa (ADR-0010, `docs/DECISIONS.md:220-223` e `:253-261`). Isso reduz
+os dois é a especificação em prosa (ADR-0010, `docs/DECISIONS.md:224-227` e `:257-265`). Isso reduz
 o risco de transliteração (R2) mas não o elimina, porque o modelo pode ter visto a disassembly no
 treino (R1) (`docs/ai/AI_PLAYBOOK.md:472-473`). Por isso a disciplina abaixo vale para todo
 trecho escrito.
@@ -18,7 +18,7 @@ trecho escrito.
 | Analista de Disassembly | clone em `.scratch/clones/`, `docs/research/` | `docs/specs/` (dono, `docs/KICKOFF.md:87`) |
 | Implementadores (Plataforma Web, Engine) | só `docs/specs/` e `docs/research/` | código, nunca a especificação |
 | Engenheiro de Verificacao | `docs/specs/RAM_MAP.md` para o harness | testes, nunca a especificação |
-| Gerente de Engenharia | especificações (forma, completude) | aprovação; 5 aprovadas destravam o Desenvolvedor de Engine (ADR-0018, regra 4, `docs/DECISIONS.md:520-523`) |
+| Gerente de Engenharia | especificações (forma, completude) | aprovação; 5 aprovadas destravam o Desenvolvedor de Engine (ADR-0018, regra 4, `docs/DECISIONS.md:524-527`) |
 
 ## Processo do Analista
 
@@ -35,7 +35,7 @@ trecho escrito.
    (`printf '%d\n' 0x680`), nunca de cabeça (R3, `docs/ai/AI_PLAYBOOK.md:474`).
 7. Tabela longa do jogo (seno, alturas de colisão, paletas, layouts, mapeamentos) não entra: descreva
    o formato e onde ela fica na ROM, para a engine ler da ROM do usuário em tempo de execução
-   (`docs/DECISIONS.md:258-261`).
+   (`docs/DECISIONS.md:262-265`).
 8. Fato de hardware cita `docs/research/` ou fonte primária
    (`docs/team/roles/disassembly-analyst.md:62`).
 9. Bugs do original: descreva o comportamento real, inclusive o bug, e onde a skdisasm o marca com
@@ -88,7 +88,7 @@ ADR-0010, regra 3].
 
 ## Lado de quem implementa
 
-- Trabalhe só com `docs/specs/`. Não abra o clone nem os links da skdisasm (`docs/DECISIONS.md:253-257`).
+- Trabalhe só com `docs/specs/`. Não abra o clone nem os links da skdisasm (`docs/DECISIONS.md:257-261`).
 - Dúvida vai ao Analista de Disassembly como pergunta de comportamento ("o que acontece com a
   velocidade Y quando o jogador solta o pulo debaixo d'água?"), nunca como pedido de trecho
   (`docs/team/roles/engine-developer.md:68`; `docs/KICKOFF.md:74`).

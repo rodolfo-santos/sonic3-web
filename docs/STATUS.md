@@ -13,7 +13,7 @@ o aceite final dos marcos que dependem dela espera a cópia.
 ### Bloqueio principal: falta de ROM
 
 - **O quê:** o Rodolfo indicou a ROM combinada Sonic 3 & Knuckles, mas ainda não tem cópia.
-  O time não baixa ROM (`docs/BRIEF.md:71`, `:85`).
+  O time não baixa ROM (`docs/BRIEF.md:84`, `:98`).
 - **Ação de desbloqueio (do Rodolfo):** obter uma cópia legal da ROM combinada. A Rodada 2
   entrega a ele a pesquisa de como fazer isso no Brasil, só com fontes oficiais e sem nenhum
   site de download de ROM, e em que forma a cópia vem (imagem única de 4 MB ou dois arquivos de
@@ -54,7 +54,7 @@ o aceite final dos marcos que dependem dela espera a cópia.
 |------|---------|-------|
 | Caminho e fork | C, do zero, sem fork | `docs/BRIEF.md:54`, `:56` |
 | Linguagem | TypeScript puro; física em ponto fixo; WebAssembly só se a medição pedir | `docs/BRIEF.md:55` |
-| Disassembly | Clone local para leitura, com sala limpa; regra de clone parcial na ADR-0010 | `docs/BRIEF.md:57`, `:80-85` |
+| Disassembly | Clone local para leitura, com sala limpa; regra de clone parcial na ADR-0010 | `docs/BRIEF.md:57`, `:93-98` |
 | Emulação proibida | Só rodar o driver de som original emulado | `docs/BRIEF.md:58` |
 | Emulador para testes | Sim, com versão, origem e hash aprovados antes de instalar | `docs/BRIEF.md:59` |
 | Paralelismo | Até 6 agentes em paralelo, sem contar o maestro | `docs/BRIEF.md:60` |
@@ -80,7 +80,7 @@ Escala: probabilidade e impacto em baixo, médio ou alto. Classificação da Ger
 | R-13 | Clone completo da disassembly traria arquivos com o tamanho das ROMs e executáveis | médio | alto | Clone parcial sem blobs, só `*.asm` e documentação, num commit fixo (ADR-0010) | Gerente de Engenharia | `Split/s3.bin` e `Split/sk.bin` com 2.097.152 bytes cada e 6 `.exe` na árvore da skdisasm (`gh api repos/sonicretro/skdisasm/git/trees/HEAD?recursive=1`, acesso 2026-10-12) |
 | R-14 | Código feito antes da paridade precisa ser refeito quando a ROM chegar | médio | médio | Piloto de física limitado a 10 a 20 unidades; exemplos do kit só depois da engine | Gerente de Engenharia | `docs/ai/AI_PLAYBOOK.md`, seção 8.3; `docs/ROADMAP.md`, princípio 4 |
 | R-15 | Sintetizador FM sem dono na Rodada 2 atrasa o áudio original | médio | médio | Entra quando abrir vaga no teto de 6 agentes; cadeia de áudio já tem dono | Gerente de Engenharia | Teto em `docs/BRIEF.md:60` |
-| R-01 | Pedido de remoção (takedown) ou problema jurídico, maior por depender da disassembly | médio | alto | REG-01, ROM sempre do usuário, sala limpa e clone parcial (ADR-0010), só local até a fase 4 (D-P5) | Gerente de Engenharia | Takedowns de 2026 em `docs/BRIEF.md:75-79` |
+| R-01 | Pedido de remoção (takedown) ou problema jurídico, maior por depender da disassembly | médio | alto | REG-01, ROM sempre do usuário, sala limpa e clone parcial (ADR-0010), só local até a fase 4 (D-P5) | Gerente de Engenharia | Takedowns de 2026 em `docs/BRIEF.md:88-92` |
 | R-02 | Licença de código de terceiros contamina o projeto | baixo | médio | Código próprio do zero (ADR-0015); regras de estudo sem copiar código; inventário de licenças desde a fase 1 | Gerente de Engenharia | `docs/reuse/CANDIDATES.md`, seção 5 |
 | R-04 | Extensibilidade fica para depois sob pressão de "fazer rodar" | médio | alto | M1.7 e esquemas (B-24) andam já, sem ROM; M2.3 com critério de saída | Gerente de Projeto | Objetivos de mesmo peso (`docs/BRIEF.md:12-13`) |
 | R-05 | Escopo grande no caminho C: ninguém recriou o Sonic 3 em TypeScript; física idêntica, volume de objetos e áudio FM são os pontos difíceis | alto | alto | Primeira entrega pequena (M2.1); verificação quadro a quadro; reavaliação ao fim da fase 2 | Gerente de Engenharia (execução), Gerente de Projeto (escopo) | `docs/CONSOLIDATED.md:16-24` |

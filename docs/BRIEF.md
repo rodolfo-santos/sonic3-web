@@ -66,6 +66,19 @@ A escolha entre B, C e D é do Rodolfo, com base no benchmark e na pesquisa téc
 | D-P6 | Criação de conteúdo | Arquivos de texto com guia; editor visual no futuro |
 | 9 | Arte e música por IA | Decidir depois (até o M2.3) |
 
+### Decisões do Rodolfo para a Rodada 2 (2026-10-12)
+
+| # | Decisão | Escolha |
+|---|---------|---------|
+| R2-1 | Toolchain do Anexo A do KICKOFF | **Aprovada como está** (sem Vite; testes com o executor do Node; Playwright) |
+| R2-2 | Contagem do teto de 6 | Como a Gerente de Engenharia propôs (ADR-0017): ela conta, o maestro não; subagente curto e terminal de outro projeto não contam |
+| R2-3 | Gasto | Sem teto em dólar: os agentes usam a assinatura Claude Team; o controle é o teto de 6 |
+| R2-4 | **Docker** | **Tudo roda em container**: instalação de pacotes, build, testes, linter e Playwright. No Mac ficam só Docker, git e o Chrome. Imagens oficiais (Node e Playwright da Microsoft) aprovadas em princípio, com versão e digest fixados e registrados em ADR; qualquer outra imagem precisa de aprovação |
+| R2-5 | **Harness primeiro** | Nenhum código de engine ou de funcionalidade antes de o harness estar verde: ambiente Docker, um comando único de checagem (tipos, linter, dependências, propriedade intelectual, testes), bloqueios automáticos antes do commit e esqueleto de replay determinístico, cada checagem provada com um erro injetado de propósito |
+| R2-6 | **GitHub** | Repositório privado [rodolfo-santos/sonic3-web](https://github.com/rodolfo-santos/sonic3-web). A Gerente de Engenharia faz push depois de cada commit; nunca force push; nunca tornar público (D-P5) |
+| R2-7 | Onda 1a | Liberada |
+| R2-8 | REA ([morluto/rea](https://github.com/morluto/rea)) | Lido pelo maestro e **não instalado**: não há menção a 68000 no repositório (busca de 2026-10-12); o setup altera a configuração global do Claude Code de todos os projetos; a análise nativa exige Hopper, Ghidra ou IDA. Aproveitamos o método do showcase DX-Ball: teste diferencial por função, executando a rotina original e comparando a saída com a nossa (3.205 casos numa função) |
+
 ## Regras inegociáveis
 
 1. **Propriedade intelectual.** Nunca baixar, commitar, hospedar ou distribuir ROM,

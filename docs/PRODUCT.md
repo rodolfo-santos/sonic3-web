@@ -6,7 +6,7 @@ Decisões de produto D-P1 a D-P6 tomadas pelo Rodolfo em 2026-10-12 (`docs/BRIEF
 ver seção 9.
 
 **Principal bloqueio hoje: o Rodolfo ainda não tem cópia da ROM** (`docs/BRIEF.md:62`).
-O que depende da ROM fica bloqueado e o time não baixa ROM (`docs/BRIEF.md:71`). A seção 9.1
+O que depende da ROM fica bloqueado e o time não baixa ROM (`docs/BRIEF.md:84`). A seção 9.1
 diz quais requisitos podem ser aceitos sem ROM.
 
 Convenção de evidência (ADR-0002): fato com `[fonte](url) (acesso AAAA-MM-DD)` ou
@@ -72,8 +72,8 @@ abaixo precisam passar. Nos marcos anteriores vale o escopo de conteúdo do JOG-
 
 | Id | Prioridade | Requisito | Critério de aceite verificável | Marco | Origem |
 |----|-----------|-----------|--------------------------------|-------|--------|
-| JOG-01 | O | Carregar a ROM do próprio usuário a partir de um arquivo local, sem enviá-la a lugar nenhum | Seleção por botão e por arrastar e soltar. Teste automatizado no Chrome registra todas as requisições de rede durante a carga e 5 minutos de jogo: nenhuma leva bytes da ROM. Conferência manual na aba Rede do DevTools anexada ao relatório | M1.2 | `docs/BRIEF.md:71-74`; ADR-0001 |
-| JOG-02 | O | Validar a versão da ROM e recusar o que não é suportado | Versão suportada: a ROM combinada Sonic 3 & Knuckles (D-P2, `docs/BRIEF.md:62`), na forma que o Rodolfo tiver: imagem combinada única de 4 MB (o Sonic 3 A.I.R. confere `size=0x400000`, `docs/reuse/CANDIDATES.md:228`) ou dois arquivos de cartucho (Sonic & Knuckles e Sonic 3, 2 MB cada, no esquema lock-on). O hash é pré-cadastrado a partir de fonte pública e confirmado com a cópia dele, calculado no computador dele. Teste com arquivos **sintéticos** (vazio, bytes aleatórios do mesmo tamanho, cabeçalho alterado): todos recusados com mensagem clara (em inglês, `docs/BRIEF.md:93-94`), sem travar a página | M1.2 (recusa e fluxo, sem ROM); aceite da ROM real quando houver cópia | ADR-0001; D-P2 |
+| JOG-01 | O | Carregar a ROM do próprio usuário a partir de um arquivo local, sem enviá-la a lugar nenhum | Seleção por botão e por arrastar e soltar. Teste automatizado no Chrome registra todas as requisições de rede durante a carga e 5 minutos de jogo: nenhuma leva bytes da ROM. Conferência manual na aba Rede do DevTools anexada ao relatório | M1.2 | `docs/BRIEF.md:84-87`; ADR-0001 |
+| JOG-02 | O | Validar a versão da ROM e recusar o que não é suportado | Versão suportada: a ROM combinada Sonic 3 & Knuckles (D-P2, `docs/BRIEF.md:62`), na forma que o Rodolfo tiver: imagem combinada única de 4 MB (o Sonic 3 A.I.R. confere `size=0x400000`, `docs/reuse/CANDIDATES.md:228`) ou dois arquivos de cartucho (Sonic & Knuckles e Sonic 3, 2 MB cada, no esquema lock-on). O hash é pré-cadastrado a partir de fonte pública e confirmado com a cópia dele, calculado no computador dele. Teste com arquivos **sintéticos** (vazio, bytes aleatórios do mesmo tamanho, cabeçalho alterado): todos recusados com mensagem clara (em inglês, `docs/BRIEF.md:107-108`), sem travar a página | M1.2 (recusa e fluxo, sem ROM); aceite da ROM real quando houver cópia | ADR-0001; D-P2 |
 | JOG-03 | D | Lembrar a ROM entre sessões, guardada só no navegador, com opção de apagar | Depois de recarregar a página, o jogo abre sem novo upload. "Esquecer ROM" remove o arquivo (aba Application do DevTools sem o dado) | M2.1 | [dedução] |
 | JOG-04 | O | Rodar na taxa de quadros original, sem engasgos | Na máquina de referência (seção 9.2), Chrome estável, replay de 5 minutos: pelo menos 99% dos quadros no prazo (16,7 ms em 60 Hz) e nenhuma sequência de mais de 2 quadros perdidos (limiar proposto). Medido por contador interno e confirmado no painel Performance do DevTools. A taxa nativa é 60 Hz em console NTSC e 50 Hz em PAL: o Mega Drive dispara a interrupção de V-Blank "50 or 60 times per second (depending on the console's region)" ([Copetti](https://classic.copetti.org/writings/consoles/mega-drive-genesis/), acesso 2026-10-12) [terceiros] | M1.5 (medição provisória com cena sintética); revalidar com conteúdo da ROM | `docs/BRIEF.md:8`; D-P3 |
 | JOG-05 | O | Áudio contínuo, sem estalos | Música e efeitos tocam. Replay de 5 minutos com zero falhas de buffer de áudio (contador interno) e sem estalo audível na escuta do Rodolfo | M1.4 (áudio ligado), M2.2 (sem estalos na fase completa) | `docs/BRIEF.md:8` [dedução] |
@@ -140,11 +140,11 @@ recomendado.
 
 | Id | Prioridade | Requisito | Critério de aceite verificável | Marco | Origem |
 |----|-----------|-----------|--------------------------------|-------|--------|
-| REG-01 | O | Nada da Sega no repositório, no build ou na página publicada (ROM, BIOS, sprites, músicas, mapas de fase, código) | Checagem automática antes de cada commit bloqueia, em teste com arquivos sintéticos, cabeçalho de ROM de Mega Drive, imagem ou áudio em pasta de testes e tabela numérica longa; deixa passar código comum (critério do papel `docs/team/roles/ip-compliance-reviewer.md`) | M1.1 | `docs/BRIEF.md:71-74`; ADR-0001 |
-| REG-02 | O | Projeto não comercial, uso de IA declarado no README, licença compatível com as dependências | README com a declaração; inventário de licenças completo; revisão de propriedade intelectual registrada antes de publicar | M4.1 | `docs/BRIEF.md:74` |
-| REG-03 | O | Nada instalado nem executado sem aprovação do Rodolfo | Lista de ferramentas da fase 1 aprovada e registrada antes da primeira instalação | M1.1 | `docs/BRIEF.md:89-92`; ADR-0003 |
+| REG-01 | O | Nada da Sega no repositório, no build ou na página publicada (ROM, BIOS, sprites, músicas, mapas de fase, código) | Checagem automática antes de cada commit bloqueia, em teste com arquivos sintéticos, cabeçalho de ROM de Mega Drive, imagem ou áudio em pasta de testes e tabela numérica longa; deixa passar código comum (critério do papel `docs/team/roles/ip-compliance-reviewer.md`) | M1.1 | `docs/BRIEF.md:84-87`; ADR-0001 |
+| REG-02 | O | Projeto não comercial, uso de IA declarado no README, licença compatível com as dependências | README com a declaração; inventário de licenças completo; revisão de propriedade intelectual registrada antes de publicar | M4.1 | `docs/BRIEF.md:87` |
+| REG-03 | O | Nada instalado nem executado sem aprovação do Rodolfo | Lista de ferramentas da fase 1 aprovada e registrada antes da primeira instalação | M1.1 | `docs/BRIEF.md:103-106`; ADR-0003 |
 | REG-04 | O | Privacidade: ROM e saves ficam só no navegador do usuário; sem rastreamento | Teste automatizado: zero requisições a terceiros durante a carga e 5 minutos de jogo | M1.2 | ADR-0001 [dedução] |
-| REG-05 | O | Idioma: código, nomes de arquivo e mensagens em inglês; documentos em pt-BR | Revisão de cada entrega | sempre | `docs/BRIEF.md:93-94` |
+| REG-05 | O | Idioma: código, nomes de arquivo e mensagens em inglês; documentos em pt-BR | Revisão de cada entrega | sempre | `docs/BRIEF.md:107-108` |
 | REG-06 | O | O produto não é um emulador: o que roda no Chrome é código-fonte próprio do jogo | (1) O inventário de dependências do build publicado não contém core de emulador nem emulação genérica do hardware do Mega Drive. (2) No caminho D, VDP e som também são reescritos como código próprio do jogo; tradução do 68000 com hardware emulado por baixo não passa. (3) Emulador existe só no harness de testes, numa pasta de ferramentas que não entra no build (teste: o build não referencia essa pasta). A Gerente de Engenharia confere na revisão de arquitetura de cada marco | M1.7 e todos os marcos seguintes | `docs/BRIEF.md:20-25`, `docs/BRIEF.md:38`, `docs/BRIEF.md:43-46`; ADR-0013; Adendo 2 do `docs/KICKOFF.md` |
 
 ---
@@ -221,7 +221,7 @@ from" a Steam; o FAQ diz que essa ROM "is not available for purchase any more" e
 ### 9.1 Bloqueio principal: ainda não há ROM
 
 O Rodolfo indicou a ROM combinada, mas ainda não tem cópia (`docs/BRIEF.md:62`), e baixar
-ROM é proibido para o time (`docs/BRIEF.md:71`, `:85`). Enquanto isso, cada requisito fica
+ROM é proibido para o time (`docs/BRIEF.md:84`, `:98`). Enquanto isso, cada requisito fica
 numa de três situações [classificação da Gerente de Projeto; marcos da fase 1 alinhados com a
 Gerente de Engenharia no `docs/ROADMAP.md`]:
 

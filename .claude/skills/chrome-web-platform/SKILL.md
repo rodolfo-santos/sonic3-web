@@ -59,7 +59,7 @@ skill resume o que vale para o caminho C e aponta o trecho; leia o trecho antes 
   entrega W3 pede escala inteira (`docs/KICKOFF.md:223`).
 - WebGL2 como base e WebGPU como melhoria opcional (`web-platform.md:240-241`).
 - O renderizador trabalha com camadas, sprites, paletas e rolagem do nosso motor; emular
-  registradores, VRAM ou DMA do VDP é proibido (ADR-0014, `docs/DECISIONS.md:369-370`). Cores pela
+  registradores, VRAM ou DMA do VDP é proibido (ADR-0014, `docs/DECISIONS.md:373-374`). Cores pela
   rampa medida, não linear (`docs/research/hardware.md:202`).
 
 ### Áudio
@@ -96,7 +96,7 @@ skill resume o que vale para o caminho C e aponta o trecho; leia o trecho antes 
 - `SubtleCrypto.digest` faz SHA-1 e SHA-256, sem MD5 nem CRC32, só em contexto seguro
   (`web-platform.md:460-464`). Hashes e campos de identificação: skill `sonic3-data-formats`.
 - Aceite as duas formas de cópia: dois arquivos de cartucho ou imagem combinada (ADR-0018, regra 7,
-  `docs/DECISIONS.md:528-530`).
+  `docs/DECISIONS.md:532-534`).
 - Critério do W2: testado com arquivos sintéticos, e um teste no Chrome prova que nenhuma
   requisição leva bytes do arquivo nem vai a terceiros (`docs/KICKOFF.md:219-222`). ROM real nunca
   entra em teste versionado.

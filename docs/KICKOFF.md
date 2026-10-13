@@ -4,7 +4,7 @@ Coordenação: Gerente de Engenharia. Preparado em 2026-10-12. Começa quando o 
 este plano. O KICKOFF da Rodada 1 (discovery) está no histórico do git (commit `e223d1b`).
 
 Leia antes de tudo: `docs/BRIEF.md` (decisões do Rodolfo nas linhas 50-67 e exceção da regra 1
-nas linhas 80-86), `docs/DECISIONS.md` (ADR-0009 a ADR-0018), `docs/ROADMAP.md` (fase 1, coluna
+nas linhas 93-99), `docs/DECISIONS.md` (ADR-0009 a ADR-0018), `docs/ROADMAP.md` (fase 1, coluna
 "Sem ROM") e `docs/BACKLOG.md` (v0.3). Todo fato com link ou arquivo e linha, e data de acesso
 (ADR-0002). Documentos em pt-BR; código, nomes de arquivo e mensagens em inglês.
 
@@ -85,8 +85,8 @@ de outro pede ao dono por `maestri ask`. Nomes de pasta de código são provisó
 | `docs/DECISIONS.md`, `docs/CONSOLIDATED.md`, `docs/KICKOFF.md` | Gerente de Engenharia |
 | `docs/PRODUCT.md`, `docs/ROADMAP.md`, `docs/BACKLOG.md`, `docs/STATUS.md` | Gerente de Projeto |
 | `docs/specs/` | Analista de Disassembly |
-| `docs/qa/`, `tools/ip-check/`, `tools/harness/`, `tests/replays/`, `tests/golden/` | Engenheiro de Verificacao |
-| `web/`, `docs/platform/`, `package.json`, `pnpm-lock.yaml`, configuração de TypeScript e do linter | Engenheiro de Plataforma Web |
+| `docs/qa/`, `tools/`, `tests/replays/`, `tests/golden/`, Docker e Compose, comando único de checagem, hooks, `.github/workflows/`, `package.json`, `pnpm-lock.yaml` e configuração de TypeScript, ESLint e dependency-cruiser (ADR-0021) | Engenheiro de Verificacao |
+| `web/`, `docs/platform/` | Engenheiro de Plataforma Web (dependência ou configuração de checagem: pede ao Engenheiro de Verificacao, ADR-0021) |
 | Núcleo do jogo (física, objetos, câmera) | Desenvolvedor de Engine, a partir da onda 3; até lá, só a estrutura vazia criada no esqueleto |
 | `docs/research/` | Pesquisador Tecnico Mega Drive |
 | `docs/team/`, `docs/ai/`, `.claude/skills/` | Especialista em IA (especificações, estrutura do ROSTER, playbook e skills do projeto; fora do time, a Gerente de Engenharia mantém e a chama sob demanda); Gerente de Engenharia (linhas de contratação e dispensa); maestro (skills de terceiros, registradas em `.claude/skills/THIRD_PARTY.md`) |
@@ -312,3 +312,100 @@ Regras da instalação:
    instalação para e o caso volta para a Gerente de Engenharia.
 5. Licenças das dependências indiretas inventariadas depois da instalação (W0) e conferidas na
    REG-02.
+
+## Adendo 1 (2026-10-12): decisões do Rodolfo para a Rodada 2
+
+Fonte: `docs/BRIEF.md:69-80` (R2-1 a R2-8). Onde este adendo conflita com as seções acima, vale
+o adendo. As seções acima não foram renumeradas, porque as skills do projeto citam as linhas delas.
+
+### A1. O que mudou
+
+| Id | Decisão do Rodolfo | Efeito nesta rodada | Registro |
+|----|--------------------|---------------------|----------|
+| R2-1 | Anexo A aprovado | Os pacotes entram, mas dentro do container (A2) | ADR-0020 |
+| R2-2 | Contagem do teto como proposta | Sem mudança no plano de ondas | ADR-0017 |
+| R2-3 | Sem teto em dólar | O controle de custo é o teto de 6 agentes | ADR-0017 |
+| R2-4 | Tudo em container | Ambiente Docker com imagens fixadas por digest; no Mac só Docker, git e Chrome | ADR-0020 |
+| R2-5 | Harness primeiro | Portão "harness verde" antes de qualquer código de engine ou de funcionalidade (A3) | ADR-0021 |
+| R2-6 | GitHub privado | Push depois de cada commit; nunca force push; nunca público | ADR-0022 |
+| R2-7 | Onda 1a liberada | Seção 3, onda 1a | `docs/team/ROSTER.md` |
+| R2-8 | REA não instalado | Teste diferencial por rotina vira avaliação (V6) | ADR-0023 |
+
+### A2. Anexo A ajustado (R2-1 e R2-4)
+
+- Os 7 pacotes da tabela do Anexo A estão aprovados como estão e se instalam dentro do container
+  do Node da ADR-0020, nunca no Mac. Node, npm e pnpm do Mac não são usados no projeto.
+- O Playwright roda no container da imagem oficial do Playwright 1.63.0, com o navegador que vem
+  nela. O Chrome do Mac fica para o aceite manual e para a medição de quadros por segundo (W5).
+- As regras 1 a 5 da instalação continuam valendo.
+
+### A3. Ordem nova: harness primeiro (R2-5)
+
+Até a Gerente de Engenharia abrir o portão na ADR-0021:
+
+- **Pode:** especificações (`docs/specs/`), ADRs, pesquisa, `docs/qa/`, `docs/platform/` e o código,
+  a configuração e os testes do próprio harness.
+- **Não pode:** código de engine ou de funcionalidade (casca web, núcleo, leitores de formato,
+  renderizador, áudio).
+
+Sequência: G2 (ADR-0019) → V0, V8, V1, V2, V4 e V7 → a Gerente de Engenharia confere as provas e
+abre o portão → W1 a W5 e, quando houver vaga e gatilho, E1.
+
+### A4. Tarefas novas ou mudadas
+
+**Engenheiro de Verificacao** (dono do harness e da configuração das checagens, ADR-0021, decisão 2),
+nesta ordem:
+
+- **V0 (novo):** ambiente Docker e Compose com as duas imagens fixadas por digest da ADR-0020; pnpm
+  10.33.0 dentro do container; só os pacotes do Anexo A; dependências instaladas fora da pasta do
+  Mac (volume do container); sobe com um comando, documentado em `docs/qa/VERIFICATION.md`.
+- **V8 (novo):** comando único de checagem: tipos (`tsc`), ESLint, dependency-cruiser,
+  `tools/ip-check/` e `node --test`, terminando com erro se qualquer etapa falhar. Inclui a
+  estrutura vazia de pastas e as regras de dependência da ADR-0019 (o núcleo não importa conteúdo)
+  e a regra do ponto fixo no linter. Cada etapa provada com um erro injetado de propósito, com a
+  saída registrada em `docs/qa/`.
+- **V1** (checagem de propriedade intelectual) entra como etapa do V8.
+- **V2:** hook `pre-commit` do git, versionado no repositório, que roda o comando único; e hooks do
+  Claude Code do item V2 original. A Gerente de Engenharia ativa o hook do git no clone dela.
+- **V4:** esqueleto de replay determinístico (mesmo replay, mesmos hashes; divergência injetada no
+  quadro N aparece no quadro N).
+- **V7 (novo):** CI no GitHub Actions com o mesmo comando único e as mesmas imagens, nos termos da
+  ADR-0021, decisão 3.
+- **V3** acompanha tudo; **V5** ganha duas condições: o BizHawk está fora (ADR-0011), e a lista diz
+  se o emulador roda em container (preferido pela R2-4, com imagem a aprovar) ou só no Mac.
+- **V6 (novo, ADR-0023):** avaliar o teste diferencial por rotina com um núcleo 68000 usado só em
+  teste: candidatos (`docs/ai/AI_PLAYBOOK.md`, seção 5.1, nível 1), licença, como montar o estado
+  de entrada a partir do `RAM_MAP.md`, como respeitar a sala limpa e o custo. Só avaliação, nada
+  instalado.
+
+**Engenheiro de Plataforma Web** (onda 1b): antes do portão, só `docs/platform/ARCHITECTURE.md`
+(desenho da casca e das interfaces, sem código) e contribuição para a ADR-0019. A instalação (W0)
+passa para o V0, e a estrutura e as regras do esqueleto (parte do W1) passam para o V8. Depois do
+portão: W1 vira servidor local e página mínima no Chrome; W2 a W5 seguem como estão, com os testes
+de navegador rodando no container do Playwright.
+
+**Analista de Disassembly:** sem mudança (D1 a D3). Especificações não esperam o portão.
+
+**Desenvolvedor de Engine:** o gatilho ganha a condição "harness verde" (ADR-0018, regra 4).
+
+**Especialista em IA (antes da dispensa):** além de I1 e I2, **I3:** atualizar as skills do projeto
+para a R2-4, a R2-5 e a R2-6 (tudo em container, portão do harness, push depois do commit, donos da
+configuração das checagens) e reconferir as citações delas.
+
+**Gerente de Projeto:** **P4:** refletir no ROADMAP e no BACKLOG o portão do harness (antes do código
+de M1.2 a M1.5), o ambiente Docker, o CI e o push.
+
+**Gerente de Engenharia:** G2 (ADR-0019) primeiro, porque o V8 depende dela; **G7:** push depois de
+cada commit (ADR-0022); **G8:** abrir o portão na ADR-0021 depois de conferir as provas.
+
+### A5. Skills por cargo
+
+Lista completa por cargo na linha "Skills" de cada arquivo de `docs/team/roles/` e em
+`docs/ai/SKILLS.md`, seção 5. Todos usam `sonic3-project-rules` e `verification-before-completion`.
+
+| Cargo | Skills do cargo |
+|-------|-----------------|
+| Analista de Disassembly | `clean-room-spec`, `sonic3-data-formats` (inclui o clone), `megadrive-hardware-reference`, `fixed-point-physics-ts` |
+| Engenheiro de Verificacao | `replay-parity-verification`, `fixed-point-physics-ts`, `sonic3-data-formats` (sem o clone), `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` |
+| Engenheiro de Plataforma Web | `chrome-web-platform`, `sonic3-data-formats` (sem o clone), `megadrive-hardware-reference`, `fixed-point-physics-ts`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` |
+| Desenvolvedor de Engine | `fixed-point-physics-ts`, `replay-parity-verification`, `clean-room-spec` (lado de quem implementa), `sonic3-data-formats` (sem o clone), `megadrive-hardware-reference`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review` |

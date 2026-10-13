@@ -15,7 +15,7 @@ implementa (`docs/KICKOFF.md:20-21`).
 
 - **Quem implementa** (Plataforma Web, Engine, Verificacao) lê `docs/specs/` e `docs/research/`, mas
   **não abre** os links da skdisasm que aparecem nesses documentos nem o clone local (ADR-0010,
-  `docs/DECISIONS.md:253-257`). As descrições em prosa e os números citados nos documentos podem
+  `docs/DECISIONS.md:257-261`). As descrições em prosa e os números citados nos documentos podem
   ser usados.
 - **Quem pode ler o clone:** o Analista de Disassembly e, para pergunta de pesquisa, o Pesquisador
   Tecnico Mega Drive (mesma linha). Veja a seção "Clone local" no fim.
@@ -50,7 +50,7 @@ Cada item repete o documento; a fonte primária está na linha citada.
   checksum de 16 bits fica em $18E; o SHA-1 distingue a região; as três versões regionais do
   Sonic 3 têm hashes diferentes, então extração por endereço fixo precisa ser validada por versão
   (`sonic3-internals.md:262-305`). O carregador aceita imagem combinada de 4 MB ou dois arquivos de
-  cartucho (ADR-0018, regra 7, `docs/DECISIONS.md:528-530`).
+  cartucho (ADR-0018, regra 7, `docs/DECISIONS.md:532-534`).
 - **Hierarquia da fase.** Tile 8x8 de 4 bits por pixel; bloco 16x16 com 4 entradas de tilemap;
   chunk 128x128 com 64 entradas de 2 bytes (índice de bloco de 10 bits, flips, 2 bits de solidez
   para cada um dos dois caminhos); layout com cabeçalho de 8 bytes, ponteiros de linha e 1 byte por
@@ -95,12 +95,12 @@ Cada item repete o documento; a fonte primária está na linha citada.
 
 1. Os dados originais vêm da ROM do usuário, lidos no navegador em tempo de execução. Endereços e
    formatos documentados podem ser usados; tabelas de dados não são copiadas para o repositório
-   (ADR-0010, `docs/DECISIONS.md:258-261`).
+   (ADR-0010, `docs/DECISIONS.md:262-265`).
 2. Identifique a ROM por hash antes de usar qualquer endereço fixo (`sonic3-internals.md:301-305`).
    No navegador, `SubtleCrypto.digest` faz SHA-1 e SHA-256, mas não MD5 nem CRC32
    (`docs/research/web-platform.md:460-464`).
 3. Testes usam dados sintéticos feitos pelo time, nunca extraídos de ROM nem copiados da
-   disassembly (ADR-0018, regra 2, `docs/DECISIONS.md:515-517`).
+   disassembly (ADR-0018, regra 2, `docs/DECISIONS.md:519-521`).
 4. Conteúdo novo do Rodolfo usa formato próprio e aberto, sem os formatos comprimidos de 1994, e
    sem herdar os limites de convenção (`sonic3-internals.md:557-559` e `:661-665`, ambos
    `[dedução]` do pesquisador).
@@ -112,7 +112,7 @@ Cada item repete o documento; a fonte primária está na linha citada.
 - **Situação em 2026-10-12:** `/Users/rodolfo/sonic3-web/.scratch/clones/` existe e está vazio
   (conferido com `ls`). O clone é a tarefa D1 do Analista de Disassembly, registrado em
   `docs/specs/SOURCES.md` (`docs/KICKOFF.md:161-163`).
-- **Como é feito** (ADR-0010, `docs/DECISIONS.md:234-249`): clone sem blobs e checkout esparso só
+- **Como é feito** (ADR-0010, `docs/DECISIONS.md:238-253`): clone sem blobs e checkout esparso só
   de texto (`*.asm`, `*.md`, `*.txt`), no commit fixo `73de97c`. Aceite: nenhum arquivo fora dessas
   extensões e nenhum blob local de 2.097.152 bytes (o tamanho das ROMs).
 - **Antes de ler:** confira o commit com
@@ -126,9 +126,9 @@ Cada item repete o documento; a fonte primária está na linha citada.
   mesmas dos links do GitHub citados nos documentos [dedução: mesmo commit].
 - **Não rode** comando git que leia objetos ausentes (`git log -p`, `git show`, `git diff`,
   checkout de outra pasta): num clone parcial o git busca no remoto o objeto que falta, e isso
-  poderia baixar dados do jogo (`docs/DECISIONS.md:249`;
+  poderia baixar dados do jogo (`docs/DECISIONS.md:253`;
   [git partial clone](https://git-scm.com/docs/partial-clone), acesso 2026-10-12).
 - **Nunca execute** nada do clone (a skdisasm traz executáveis) e nunca copie arquivo do clone para
-  fora de `.scratch/` (`docs/BRIEF.md:80-86`).
+  fora de `.scratch/` (`docs/BRIEF.md:93-99`).
 - Cite sempre `arquivo:linha@73de97c`. O que você aprende vira especificação pela skill
   `clean-room-spec`.

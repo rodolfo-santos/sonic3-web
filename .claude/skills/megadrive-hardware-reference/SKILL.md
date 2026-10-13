@@ -86,7 +86,7 @@ Regra de ouro: reproduzir o que o jogo **faz** com o hardware, não o hardware (
 - **Ignorar, salvo efeito visível** (`hardware.md:422-436`): FIFO e slots do VDP, mudanças no meio
   da linha, CRAM dots, timing exato de HBlank e contador HV, contenção de barramento, tempo de
   instrução e prefetch do 68000.
-- **Limites da ADR-0014** (`docs/DECISIONS.md:364-374`): o renderizador trabalha com estruturas do
+- **Limites da ADR-0014** (`docs/DECISIONS.md:368-378`): o renderizador trabalha com estruturas do
   nosso motor (camadas, sprites, paletas, rolagem) e não emula registradores, VRAM ou DMA do VDP; o
   sintetizador é instrumento tocado por um tocador nosso; biblioteca de terceiros só com licença
   compatível, nunca código de emulador com cláusula não comercial; rodar o driver Z80 original
