@@ -1,6 +1,6 @@
 # Verificação: estratégia, ambiente e checagens
 
-Dono: Engenheiro de Verificacao. Status: **rascunho do V3** (V0, V1 e A6 aprovados no A7 do KICKOFF; V8 entregue para revisão em 2026-10-17), mantido a cada entrega do
+Dono: Engenheiro de Verificacao. Status: **rascunho do V3** (V0, V1 e A6 aprovados no A7 do KICKOFF; V8 aprovado no A8; V2 entregue para revisão em 2026-10-17), mantido a cada entrega do
 harness (V0, V1, V2, V4, V7, V8). Tarefas: `docs/KICKOFF.md`, seção 5 e Adendo 1 (A4 e A6); regras de
 base: ADR-0010, ADR-0018, ADR-0019, ADR-0020 e ADR-0021.
 
@@ -277,7 +277,14 @@ erros são injetados em cópias dentro de containers descartáveis.
 | V0, ambiente e regras de instalação | `sh tools/proofs/v0-environment.sh` | `docs/qa/proofs/2026-10-12-v0-environment.md` |
 | V1, checagem de propriedade intelectual | `sh tools/proofs/v1-ip-check.sh` | `docs/qa/proofs/2026-10-12-v1-ip-check.md` |
 | A6, exemplo da skill `fixed-point-physics-ts` | `sh tools/proofs/skill-fixed-point.sh` | `docs/qa/proofs/2026-10-12-skill-fixed-point.md` |
+| V2, hook do git e hooks do Claude Code | `sh tools/proofs/v2-hooks.sh` | `docs/qa/proofs/2026-10-17-v2-hooks.md` |
 | V8, comando único e regras da ADR-0019 | `sh tools/proofs/v8-check.sh` (casos por regra em `tools/proofs/v8-cases.ts`) | `docs/qa/proofs/2026-10-17-v8-check.md` |
+
+Correção de 2026-10-17 nas provas do V8: as duas provas "script do host numa cópia do repositório"
+rodavam a cópia numa pasta de `/var/folders`, que o Docker Desktop deste Mac não monta. Por isso as
+duas metades falhavam nos dois casos: o resultado ("recusado") estava certo, mas não provava qual
+metade recusou. As cópias agora ficam no `.git/` do clone, e a prova confere que só a metade com o
+erro falha. Registro refeito no mesmo dia.
 
 A prova de idade mínima do V0 escolhe a versão na hora (`tools/proofs/young-version.ts`): a versão fixa
 de 2026-10-12 (`eslint` 10.12.0) passou dos 14 dias em 2026-10-17 e deixou de servir como erro injetado.
@@ -286,8 +293,30 @@ de 2026-10-12 (`eslint` 10.12.0) passou dos 14 dias em 2026-10-17 e deixou de se
 
 - Donos: `tools/`, `tests/replays/`, `tests/golden/`, `docs/qa/`, Docker, Compose, configuração das
   checagens e CI são do Engenheiro de Verificacao (`docs/KICKOFF.md:88`; ADR-0021, decisão 2).
-- Bloqueios automáticos (V2, a fazer): hook `pre-commit` do git que roda o comando único; hooks do
-  Claude Code que impedem quem implementa de editar essas pastas e de ler `.scratch/clones/`.
+- **Hook `pre-commit` do git (V2):** `tools/hooks/pre-commit`, ativado no clone com
+  `git config core.hooksPath tools/hooks` (a Gerente de Engenharia ativa). Exporta o índice
+  (`git checkout-index`) para uma pasta temporária dentro do `.git/` do clone e roda nela o comando
+  único (`tools/check/check.sh`). Por isso checa exatamente o que vai para o commit, não a pasta de
+  trabalho. Recusa o commit se o Docker não estiver de pé, se o comando único falhar ou se o commit
+  tirar o próprio `check.sh`. Quando o commit mexe no harness ou na configuração das checagens, lista
+  os arquivos para a revisão do dono. `git commit --no-verify` pula o hook; quem pega é o CI (V7), que
+  roda o mesmo comando.
+- **Pasta temporária:** fica dentro do `.git/` do clone porque o Docker Desktop deste Mac não monta
+  pastas de `/var/folders`, onde o `mktemp` cria por padrão. Nesse caso o bind vira uma pasta vazia no
+  container, e as duas metades falham pelo motivo errado (achado de 2026-10-17, seção 10).
+- **Hooks do Claude Code (V2):** `tools/hooks/claude/guard.sh`, um hook `PreToolUse` em `sh`, que lê o
+  JSON da chamada com o `plutil` do macOS (sem Node no Mac). Sai com 2 para bloquear, e a mensagem
+  volta para o agente. Trechos prontos de `settings.json` em `tools/hooks/claude/`, para a Gerente de
+  Engenharia aplicar na pasta de papel de cada agente:
+
+  | Perfil | Para quem | Bloqueia |
+  |--------|-----------|----------|
+  | `implementer` (`settings.implementer.json`) | Engenheiro de Plataforma Web e Desenvolvedor de Engine | editar `tests/`, `tools/`, `docs/qa/`, `.github/`, a configuração das checagens (tsconfig, ESLint, dependency-cruiser, Playwright, Compose, `package.json`, `pnpm-*`, `.gitignore`), `.maestri/roles/` e qualquer `.claude/settings*.json`, pela ferramenta de edição ou por comando que escreve (`>`, `sed -i`, `rm`, `mv`, `cp`, `git checkout`...); ler o clone da disassembly (`.scratch/clones`, `skdisasm`) por qualquer ferramenta; `--no-verify` e mudança de `core.hooksPath`; e tudo o que o `rom-only` bloqueia |
+  | `rom-only` (`settings.rom-only.json`) | todos os outros papéis, inclusive o Analista de Disassembly, que lê o clone | qualquer ferramenta que mencione a pasta da ROM (`sonic3-rom`), exceto `shasum`, `sha1sum`, `sha256sum`, `ls` e `stat` sem pipe nem redirecionamento: a ROM só entra em container, montada somente leitura (ADR-0020, regra 4) |
+
+  Ler testes e harness continua permitido; rodar o comando único também. O guard é uma barreira de
+  texto: um comando montado para escapar dela passa. A revisão da Gerente de Engenharia, o hook do git
+  e o CI continuam valendo.
 - Revisão de diff contra trapaça: skill `replay-parity-verification`, seção "Revisão de diff contra
   trapaça".
 - Relatório de divergência em `docs/qa/reports/AAAA-MM-DD-<tema>.md`, com primeiro quadro divergente,
@@ -296,7 +325,9 @@ de 2026-10-12 (`eslint` 10.12.0) passou dos 14 dias em 2026-10-17 e deixou de se
 
 ## 12. Pendências deste documento
 
-- V2 (hooks), V4 (replay, leitor e validador do `docs/specs/RAM_MAP.md`), V7 (CI), V5 (lista do
+- Aplicar os hooks (Gerente de Engenharia): `core.hooksPath` no clone dela, e os trechos de
+  `settings.json` nas pastas de papel.
+- V4 (replay, leitor e validador do `docs/specs/RAM_MAP.md`), V7 (CI), V5 (lista do
   emulador) e V6 (teste diferencial): cada um atualiza a seção correspondente.
 - W1 (Engenheiro de Plataforma Web): serviço com a porta do servidor publicada só em
   `127.0.0.1:8080:8080` e `webServer` no `playwright.config.ts`, com o comando que ele entregar.

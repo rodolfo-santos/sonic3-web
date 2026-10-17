@@ -51,18 +51,25 @@ run_case pass "no container gets the Docker socket (check and browser-check)" \
 
 # Script do host numa cópia do repositório no Mac, fora do repositório, com um erro em cada metade.
 host_copy() {
-  copy=$(mktemp -d)
+  # A cópia fica dentro da pasta .git do clone: o Docker Desktop deste Mac não monta pastas de
+  # /var/folders (onde o mktemp cria por padrão), e o bind viraria uma pasta vazia no container.
+  copy=$(mktemp -d "$(git rev-parse --absolute-git-dir)/proof-copy.XXXXXX")
+  # mktemp cria a pasta com 0700; o container do Playwright roda como outro usuário e precisa ler.
+  chmod 755 "$copy"
   rsync -a --exclude node_modules --exclude .git --exclude .scratch --exclude .maestri --exclude dist ./ "$copy/"
   mkdir -p "$copy/.scratch/clones" "$copy/.maestri"
   echo "$copy"
 }
 copy=$(host_copy)
 printf 'export function f(a: number, b: number): number {\n  return a * b;\n}\n' > "$copy/src/core/physics.ts"
-run_case fail "injected: host script with an error in the node half (src/core/ uses *)" sh "$copy/tools/check/check.sh"
+# Além de falhar, a metade certa precisa falhar e a outra passar.
+run_case pass "injected: host script with an error in the node half (src/core/ uses *): FAIL node-checks, PASS browser-tests" \
+  sh -c "out=\$(sh '$copy/tools/check/check.sh' 2>&1); rc=\$?; printf '%s\n' \"\$out\" | grep -E '^(PASS|FAIL) (node-checks|browser-tests)|^check: (passed|failed)'; [ \$rc -ne 0 ] && printf '%s' \"\$out\" | grep -q '^FAIL node-checks' && printf '%s' \"\$out\" | grep -q '^PASS browser-tests'"
 rm -rf "$copy"
 copy=$(host_copy)
 printf '%s\n' 'import { expect, test } from "@playwright/test";' 'test("injected failure", async ({ page }) => {' '  await page.setContent("<p>a</p>");' '  await expect(page.locator("p")).toHaveText("b", { timeout: 500 });' '});' > "$copy/tests/browser/injected.spec.ts"
-run_case fail "injected: host script with an error in the browser half (failing spec)" sh "$copy/tools/check/check.sh"
+run_case pass "injected: host script with an error in the browser half (failing spec): PASS node-checks, FAIL browser-tests" \
+  sh -c "out=\$(sh '$copy/tools/check/check.sh' 2>&1); rc=\$?; printf '%s\n' \"\$out\" | grep -E '^(PASS|FAIL) (node-checks|browser-tests)|^check: (passed|failed)'; [ \$rc -ne 0 ] && printf '%s' \"\$out\" | grep -q '^PASS node-checks' && printf '%s' \"\$out\" | grep -q '^FAIL browser-tests'"
 rm -rf "$copy"
 
 run_case pass ".gitignore keeps node_modules/, dist/, .scratch/, .maestri/ and ROM files out of git (ADR-0019, rule 8)" \

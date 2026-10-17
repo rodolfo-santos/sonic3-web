@@ -1,0 +1,36 @@
+#!/bin/sh
+# Hook pre-commit do git (V2; ADR-0021, decisão 1c; ADR-0024). Roda o comando único de checagem
+# sobre exatamente o que vai para o commit (o índice), não sobre a pasta de trabalho.
+# Ativar no clone (Gerente de Engenharia): git config core.hooksPath tools/hooks
+# Pular o hook (--no-verify) não escapa do CI (V7), que roda o mesmo comando.
+set -u
+
+repo=$(git rev-parse --show-toplevel) || exit 1
+# A cópia fica dentro da pasta .git do clone: o Docker Desktop deste Mac não monta pastas de
+# /var/folders (onde o mktemp cria por padrão), e o bind viraria uma pasta vazia no container.
+tmp=$(mktemp -d "$(git rev-parse --absolute-git-dir)/check-index.XXXXXX") || exit 1
+# mktemp cria a pasta com 0700; o container do Playwright roda como outro usuário e precisa ler.
+chmod 755 "$tmp"
+trap 'rm -rf "$tmp"' EXIT INT TERM
+
+refuse() {
+  echo "pre-commit: $1; commit refused" >&2
+  exit 1
+}
+
+docker info >/dev/null 2>&1 || refuse "Docker is not running (the checks run in containers, ADR-0020)"
+
+# Exporta o índice: arquivos novos ou alterados entram como estão no stage.
+git -C "$repo" checkout-index --all --prefix="$tmp/" || refuse "could not export the staged files"
+[ -f "$tmp/tools/check/check.sh" ] || refuse "tools/check/check.sh is not in the commit"
+
+# Mudança no harness ou na configuração das checagens pede revisão de quem é dono (ADR-0021, decisão 2).
+changed=$(git -C "$repo" diff --cached --name-only --diff-filter=ACMRD | grep -E '^(tools/|tests/|docs/qa/|\.github/|tsconfig[^/]*\.json$|eslint\.config\.js$|\.dependency-cruiser\.mjs$|playwright\.config\.ts$|compose\.yaml$|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.gitignore$)' || true)
+if [ -n "$changed" ]; then
+  echo "pre-commit: this commit changes the harness or the check configuration (owner: verification engineer):" >&2
+  printf '  %s\n' $changed >&2
+fi
+
+echo "pre-commit: running the single check command on the staged content"
+sh "$tmp/tools/check/check.sh" || refuse "the single check command failed on the staged content"
+echo "pre-commit: checks passed"
