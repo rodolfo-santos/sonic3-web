@@ -60,9 +60,12 @@ chama por posições declaradas em `Lockon S3/LockOn Pointers.asm` (`sonic3k.asm
 
 ## 3. Método de contagem
 
-Scripts em `docs/specs/tools/`, em Perl (o `/usr/bin/perl` 5.34.1 do macOS; nada instalado). Eles só
-leem os arquivos de texto do clone. A lista por rotina que geram contém rótulos da disassembly e por
-isso fica em `/Users/rodolfo/sonic3-web/.scratch/inventory/`, ignorada pelo git.
+Scripts em `docs/specs/tools/`, em Perl. Eles só leem os arquivos de texto do clone e rodam no serviço
+`specs` do `compose.yaml` (Perl 5.40.1 da imagem do projeto, sem rede, clone montado só para leitura),
+conforme a ADR-0020 e a decisão 2 da seção 7. A lista por rotina que geram contém rótulos da
+disassembly e por isso fica em `/Users/rodolfo/sonic3-web/.scratch/specs-work/`, ignorada pelo git.
+A primeira rodada (2026-10-12) foi no Perl 5.34.1 do macOS; a rodada no container deu as mesmas
+saídas e o mesmo arquivo de alvos do S3&K, linha a linha.
 
 ### 3.1 Sub-rotinas por alvo de chamada (`count_call_targets.pl`)
 
@@ -167,24 +170,23 @@ file=s3.asm code_labels=11139
 ### 3.4 Como reproduzir
 
 ```sh
-R=/Users/rodolfo/sonic3-web
-C=$R/.scratch/clones/skdisasm
-O=$R/.scratch/inventory
-T=$R/docs/specs/tools
-mkdir -p "$O"
+# na raiz do repositório (/Users/rodolfo/sonic3-web)
+docker compose run --rm specs sh -c '
+C=.scratch/clones/skdisasm; O=.scratch/specs-work; T=docs/specs/tools
 perl "$T/count_call_targets.pl" "$C" sonic3k.asm eval 0 "$O/sk_eval0.tsv"
 perl "$T/count_call_targets.pl" "$C" sonic3k.asm eval 1 "$O/sk_eval1.tsv"
 perl "$T/count_call_targets.pl" "$C" sonic3k.asm text 0 "$O/sk_text.tsv"
 perl "$T/count_call_targets.pl" "$C" s3.asm eval 0 "$O/s3_eval.tsv"
 perl "$T/count_call_targets.pl" "$C" s3.asm text 0 "$O/s3_text.tsv"
 perl "$T/classify_entry_points.pl" "$C" sonic3k.asm "$O/sk_eval0.tsv" \
-  'refs:Levels/Misc/Object pointers - SK Set 1.asm' 'refs:Levels/Misc/Object pointers - SK Set 2.asm'
-perl "$T/classify_entry_points.pl" "$C" s3.asm "$O/s3_eval.tsv" 'refs:Levels/Misc/Object pointers - S3 Set.asm'
+  "refs:Levels/Misc/Object pointers - SK Set 1.asm" "refs:Levels/Misc/Object pointers - SK Set 2.asm"
+perl "$T/classify_entry_points.pl" "$C" s3.asm "$O/s3_eval.tsv" "refs:Levels/Misc/Object pointers - S3 Set.asm"
 perl "$T/zone_share.pl" "$C" sonic3k.asm "$O/sk_eval0.tsv"
 perl "$T/zone_share.pl" "$C" s3.asm "$O/s3_eval.tsv"
+'
 ```
 
-Só quem pode ler o clone roda estes comandos (ADR-0010, `docs/DECISIONS.md:258-262`).
+Só quem pode ler o clone roda estes comandos (ADR-0010, `docs/DECISIONS.md:259-263`).
 
 ### 3.5 Limitações
 
@@ -237,7 +239,7 @@ A premissa em vigor diz que a Angel Island e o núcleo compartilhado usam de 20%
   estágios especiais, modo competição e som. Separar o que o ato 1 da Angel Island realmente usa
   pede um grafo de chamadas a partir das rotinas da fase e dos objetos que o ato 1 coloca, e a lista
   de objetos de cada ato está em arquivo binário de dados, fora do clone esparso. Isso fica para
-  quando houver a ROM do Rodolfo ou para uma pergunta específica (pergunta 3).
+  quando houver a ROM do Rodolfo (decisão 3 da seção 7).
 - A proporção sem nome (64,2% das sub-rotinas, 73,2% dos pontos de entrada) é menor que os 77,4% de
   rótulos genéricos da pesquisa (`docs/research/sonic3-internals.md:105`), porque aquele número
   inclui rótulos de desvio internos (`docs/research/sonic3-internals.md:114`).
@@ -248,7 +250,7 @@ Atualizar o `docs/CONSOLIDATED.md` é tarefa da Gerente de Engenharia (`docs/KIC
 
 Status possíveis, em ordem. Os três últimos são os do papel
 (`docs/team/roles/disassembly-analyst.md:64`); os anteriores marcam a fila, e "aprovada" é a que
-conta para o gatilho do Desenvolvedor de Engine (ADR-0018, regra 4, `docs/DECISIONS.md:525-528`).
+conta para o gatilho do Desenvolvedor de Engine (ADR-0018, regra 4, `docs/DECISIONS.md:526-529`).
 
 | Status | Significado |
 |--------|-------------|
@@ -261,20 +263,23 @@ conta para o gatilho do Desenvolvedor de Engine (ADR-0018, regra 4, `docs/DECISI
 | verificada | passou no teste de paridade com o original (lockstep, quando houver ROM) |
 
 Toda sub-rotina do inventário que não aparece abaixo está **não iniciada**. A lista completa por
-rotina não está versionada (pergunta 1).
+rotina não é versionada (decisão 1 da seção 7).
 
-### 6.1 Fila do D3 (liberada pela Gerente de Engenharia, na ordem a até e)
+### 6.1 Fila do D3 (liberada pela Gerente de Engenharia em 2026-10-12, na ordem a até e; a e d com prioridade)
 
 As rotinas abaixo são candidatas encontradas por nome; o escopo final de cada item sai da leitura
 no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `73de97c`.
 
 | D3 | Rotina ou documento | `sonic3k.asm` | `s3.asm` | Subsistema | Status | Especificação | Observação |
 |----|---------------------|--------------:|---------:|------------|--------|---------------|------------|
-| a | Cabeçalho da ROM (bloco de dados `Header`) | 70 | 55 | identificação | planejada | `docs/specs/rom/identification.md` | metadado; nenhum byte entra na especificação |
-| a | `Test_Checksum` | 378 | 545 | identificação | planejada | idem | 2 chamadas diretas |
-| a | `Test_LockOn` | 271 | não há | identificação | planejada | idem | detecção do cartucho encaixado (`docs/research/sonic3-internals.md:424`) |
-| a | Posições na ROM encaixada | `Lockon S3/LockOn Pointers.asm:1` | não se aplica | mapa da ROM | planejada | `docs/specs/rom/combined-map.md` | onde ficam os dados do Sonic 3 a partir de $200000 |
-| a | Lista de trechos separados da ROM | `Split/sk.txt`, `Split/s3.txt` | | mapa da ROM | planejada | idem | posições, nunca conteúdo |
+| a | Cabeçalho da ROM (bloco de dados `Header`) | 70 | 55 | identificação | especificada | `docs/specs/rom/identification.md` | metadados de identificação; nenhum byte de código ou dado |
+| a | `EntryPoint` | 115 | 89 | identificação | especificada | idem | partida: ligar ou reset |
+| a | `Test_LockOn` | 271 | não há | identificação | especificada | idem | detecção do cartucho encaixado |
+| a | `Test_Checksum` | 378 | 545 | identificação | especificada | idem | 2 chamadas diretas; conferência desligada no original |
+| a | `SonicAndKnucklesStartup`, `BlueSpheresStartup` | 423, 358 | não há | identificação | especificada | idem | sequência até o primeiro modo |
+| a | `Test_CountryCode` | não há | 243 | identificação | especificada | idem | trava de região, só no Sonic 3 sozinho |
+| a | Posições na ROM encaixada | `Lockon S3/LockOn Pointers.asm:1` | não se aplica | mapa da ROM | especificada | `docs/specs/rom/combined-map.md` | 675 trechos com nome cobrindo 91,8% da metade Sonic 3 |
+| a | Lista de trechos separados da ROM | `Split/sk.txt`, `Split/s3.txt` | | mapa da ROM | especificada | idem | só posições, usadas na conferência |
 | b | `Kos_Decomp` | 2587 | 2721 | compressão | planejada | `docs/specs/compression/kosinski.md` | 41 chamadas |
 | b | `Queue_Kos_Module`, `Process_Kos_Module_Queue` | 2690, 2758 | 2824, 2892 | compressão | planejada | `docs/specs/compression/kosinski-moduled.md` | 123 e 17 chamadas |
 | b | `Queue_Kos`, `Process_Kos_Queue` | 2835, 2872 | 2969, 3006 | compressão | planejada | `docs/specs/compression/kosinski.md` | fila de Kosinski |
@@ -285,7 +290,8 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | c | `LoadSolids` | 9575 | 7347 | fase | planejada | `docs/specs/level/` | colisão |
 | c | `Load_Sprites`, `Load_Rings` | 37433, 18254 | 30867, 15776 | fase | planejada | `docs/specs/level/` | objetos e anéis |
 | c | `LoadPalette`, `Load_PLC` | 5346, 2026 | 4728, 2160 | fase | planejada | `docs/specs/level/` | paletas e listas de carga de arte |
-| d | Mapa de RAM inicial | `sonic3k.constants.asm` | `s3.constants.asm` | RAM | planejada | `docs/specs/RAM_MAP.md` | formato combinado com o Engenheiro de Verificacao |
+| d | Mapa de RAM inicial | `sonic3k.constants.asm` | `s3.constants.asm` | RAM | especificada | `docs/specs/RAM_MAP.md` | formato estrito combinado com o Engenheiro de Verificacao; 7 grupos |
+| e | Parâmetros da física (resposta à Q4) | vários | vários | física do jogador | em especificação | `docs/specs/player/physics-parameters.md` | origem de cada parâmetro; valores entram com cada rotina |
 | e | `Sonic_Move` | 22463 | 20220 | física do jogador | planejada | `docs/specs/player/` | candidata |
 | e | `Sonic_Jump`, `Sonic_JumpHeight` | 23323, 23400 | 21012, 21077 | física do jogador | planejada | `docs/specs/player/` | candidatas |
 | e | `Sonic_ChgJumpDir` | 23123 | 20834 | física do jogador | planejada | `docs/specs/player/` | candidata |
@@ -295,21 +301,17 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 
 Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
 
-## 7. Perguntas em aberto
+## 7. Decisões da Gerente de Engenharia (2026-10-12)
 
-1. **Lista completa por rotina no repositório?** Não versionei a lista das 1.642 sub-rotinas (nem a
-   dos 7.144 pontos de entrada): ela seria uma cópia em massa dos nomes dados pela comunidade num
-   repositório sem licença, e quase todas as linhas diriam "não iniciada". Ela é regenerada pela
-   seção 3.4 e fica em `.scratch/inventory/`. Se a Gerente de Engenharia preferir a lista no
-   repositório, proponho `docs/specs/inventory.md` só com `arquivo:linha@73de97c`, nome descritivo
-   quando houver, número de chamadas e status, sem rótulo genérico.
-2. **Scripts fora do container.** Os scripts de `docs/specs/tools/` rodaram com o Perl do macOS,
-   não no container da ADR-0020; são leitura de texto, como o `grep` e o `awk` da Rodada 1. Se a
-   regra "tudo em container" valer também para eles, rodo de novo no container quando o ambiente do
-   V0 estiver pronto, e a Gerente decide se os scripts ficam em `docs/specs/tools/` ou vão para
-   `tools/` (dono: Engenheiro de Verificacao).
-3. **Fatia da Angel Island.** Quer um grafo de chamadas por zona (a partir das rotinas com sigla AIZ
-   e das rotinas de fase) antes do D3, ou isso espera a ROM, que traz a lista de objetos do ato?
+1. **Lista completa por rotina: não versionar.** Este índice fica com as contagens agregadas e com a
+   fila das rotinas em especificação (`arquivo:linha@73de97c` e nome descritivo). A lista completa
+   fica só em `/Users/rodolfo/sonic3-web/.scratch/specs-work/`, regenerável pela seção 3.4.
+2. **Scripts versionados em `docs/specs/tools/`, sob a ADR-0020.** Quando existir o serviço do
+   Compose para eles (clone montado só para leitura, sem rede), eles só rodam no container; se o
+   Perl não estiver na imagem do Node, são reescritos em `sh` com `awk` ou em TypeScript. Até lá,
+   só leitura pontual com `grep`, `sed`, `awk` ou `wc` no Mac (`docs/specs/SOURCES.md`, seção 3).
+3. **Grafo de chamadas da Angel Island: espera a ROM**, porque a lista de objetos do ato está em
+   dado binário, fora do clone esparso.
 
 ## 8. Fontes
 

@@ -5,7 +5,7 @@
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D1 (`docs/KICKOFF.md:161-162`) |
 | Atualizado em | 2026-10-12 |
-| Regra | ADR-0010, regras de aplicação 1 a 4 (`docs/DECISIONS.md:239-266`) |
+| Regra | ADR-0010, regras de aplicação 1 a 4 (`docs/DECISIONS.md:240-267`) |
 
 Este arquivo registra de onde vem tudo o que as especificações de `docs/specs/` citam. Não contém
 conteúdo do clone: só comandos, identificadores de commit, contagens, tamanhos e nomes de arquivo.
@@ -25,7 +25,7 @@ conteúdo do clone: só comandos, identificadores de commit, contagens, tamanhos
 
 ### 1.1 Comandos executados
 
-Exatamente os da ADR-0010, regra de aplicação 1 (`docs/DECISIONS.md:239-254`), com o caminho
+Exatamente os da ADR-0010, regra de aplicação 1 (`docs/DECISIONS.md:240-255`), com o caminho
 absoluto:
 
 ```sh
@@ -39,7 +39,7 @@ Os três terminaram com código 0. O `checkout` deixou o clone em "HEAD destacad
 
 ### 1.2 Verificações de aceite e saída
 
-Critérios da ADR-0010 (`docs/DECISIONS.md:252-253`): nenhum arquivo fora de `.asm`, `.md` e `.txt`
+Critérios da ADR-0010 (`docs/DECISIONS.md:253-254`): nenhum arquivo fora de `.asm`, `.md` e `.txt`
 fora de `.git/`, e nenhum blob local de 2.097.152 bytes. As verificações extras (itens 6, 9, 11 e
 13) são minhas. `C` abaixo é `/Users/rodolfo/sonic3-web/.scratch/clones/skdisasm`.
 
@@ -138,7 +138,7 @@ present=914
     5315 Sound/Z80 Sound Driver.asm
 ```
 
-As 2.687 entradas batem com a árvore descrita na ADR-0010 (`docs/DECISIONS.md:240-247`); 914
+As 2.687 entradas batem com a árvore descrita na ADR-0010 (`docs/DECISIONS.md:241-248`); 914
 arquivos estão no disco e 1.773 ficaram fora do checkout esparso.
 
 **Resultado:** os dois critérios de aceite da ADR-0010 foram atendidos (itens 4 e 8).
@@ -183,7 +183,36 @@ clone](https://git-scm.com/docs/partial-clone), acesso registrado na skill em 20
 
 Nunca executar nada do clone (a skdisasm traz executáveis) e nunca copiar arquivo dele para fora de
 `.scratch/` (`docs/BRIEF.md:93-99`). Trocar de commit só com motivo registrado aqui
-(`docs/DECISIONS.md:251-252`).
+(`docs/DECISIONS.md:252-253`).
+
+**Trava da URL remota** (aprovada pela Gerente de Engenharia em 2026-10-12, depois da ocorrência da
+seção 1.3). A URL do remoto `origin` aponta para um caminho que não existe, então qualquer busca sob
+demanda falha em vez de baixar. Aplicada em 2026-10-12:
+
+```sh
+git -C /Users/rodolfo/sonic3-web/.scratch/clones/skdisasm remote set-url origin file:///nonexistent/skdisasm-fetch-disabled
+```
+
+Saída de `git -C <clone> remote -v` antes e depois, e a prova de que o remoto ficou inalcançável:
+
+```text
+## antes
+origin	https://github.com/sonicretro/skdisasm.git (fetch) [blob:none]
+origin	https://github.com/sonicretro/skdisasm.git (push)
+## depois
+origin	file:///nonexistent/skdisasm-fetch-disabled (fetch) [blob:none]
+origin	file:///nonexistent/skdisasm-fetch-disabled (push)
+## prova: git -C <clone> ls-remote origin
+fatal: '/nonexistent/skdisasm-fetch-disabled' does not appear to be a git repository
+fatal: Could not read from remote repository.
+git ls-remote origin exit=128
+blobs=913
+```
+
+O clone continua parcial (`remote.origin.promisor` true, filtro `blob:none`) e os comandos da coluna
+"Pode" seguem funcionando. Para trocar de commit um dia: registrar o motivo aqui, restaurar a URL
+original com `git -C <clone> remote set-url origin https://github.com/sonicretro/skdisasm.git`, fazer
+a troca só com comandos da ADR-0010, repetir as verificações da seção 1.2 e reaplicar a trava.
 
 ## 2. Arquivos-fonte e configuração de build citados
 
@@ -216,17 +245,43 @@ Configurações de build relevantes, no commit fixo:
 | Ferramenta | Versão | Uso | Instalação |
 |------------|--------|-----|------------|
 | git | 2.39.5 (Apple Git-154) | clone e verificações | já no Mac |
-| perl | 5.34.1 (`/usr/bin/perl`) | contagem do inventário (`docs/specs/tools/`) e checagem de byte nulo | já no macOS; nada instalado |
+| perl | 5.34.1 (`/usr/bin/perl`) | primeira rodada do inventário e checagem de byte nulo, em 2026-10-12 | já no macOS; nada instalado |
+| perl no serviço `specs` | 5.40.1 (imagem `sonic3-web-dev:local`) | scripts de `docs/specs/tools/` a partir de 2026-10-12 | container da ADR-0020, sem rede, clone só para leitura |
 | grep, awk, sed, find, file, stat, wc | as do macOS | busca, contagem e conferência | já no macOS |
 
 Os scripts de `docs/specs/tools/` só leem arquivos de texto do clone e gravam a lista por rotina em
-`/Users/rodolfo/sonic3-web/.scratch/inventory/` (ignorada pelo git). Rodaram no Mac, fora do
-container da ADR-0020, como os comandos de busca da pesquisa da Rodada 1; ver pergunta 2 do
-`docs/specs/INDEX.md`.
+`/Users/rodolfo/sonic3-web/.scratch/specs-work/` (ignorada pelo git). A primeira rodada foi no Mac em
+2026-10-12, antes de existir o ambiente da ADR-0020; a segunda, no serviço `specs`, deu as mesmas saídas
+e o mesmo arquivo de alvos do S3&K, linha a linha (comandos em `docs/specs/INDEX.md`, seção 3.4).
+
+| Script | O que faz | Usado em |
+|--------|-----------|----------|
+| `count_call_targets.pl`, `classify_entry_points.pl`, `zone_share.pl` | inventário de sub-rotinas | `docs/specs/INDEX.md`, seção 3 |
+| `ram_symbols.pl` | endereço de 24 bits e tamanho de cada símbolo declarado em sequência (RAM, memória de save, trechos da metade Sonic 3) | `docs/specs/rom/`, `RAM_MAP.md` |
+
+Uso do `ram_symbols.pl`, na raiz do repositório (as saídas têm rótulos e ficam em `.scratch/specs-work/`):
+
+```sh
+docker compose run --rm specs sh -c '
+perl docs/specs/tools/ram_symbols.pl .scratch/clones/skdisasm sonic3k.constants.asm .scratch/specs-work/ram_sk.tsv
+perl docs/specs/tools/ram_symbols.pl .scratch/clones/skdisasm sonic3k.constants.asm,s3.constants.asm .scratch/specs-work/ram_s3.tsv
+perl docs/specs/tools/ram_symbols.pl .scratch/clones/skdisasm "sonic3k.constants.asm,Lockon S3/LockOn Pointers.asm@\$200000" .scratch/specs-work/lockon_ptrs.tsv
+'
+```
+
+Conferências do `ram_symbols.pl` (2026-10-12): o bloco de RAM do S&K fecha exatamente no fim da RAM;
+a área preservada começa em $FFFE00 e termina antes de $FFFFF0, como diz o comentário de
+`sonic3k.asm:411@73de97c`; `Player_1` cai em $FFB000 com 74 bytes; a memória de save termina em
+$2003FF, como na pesquisa; os trechos da metade Sonic 3 terminam exatamente em $400000.
+
+Decisão da Gerente de Engenharia (2026-10-12): os scripts ficam versionados em `docs/specs/tools/`,
+mas a ADR-0020 vale para eles: só rodam no serviço `specs` do `compose.yaml`, criado pelo Engenheiro de
+Verificacao (clone montado só para leitura, sem rede, `docs/specs` com escrita, saídas em
+`.scratch/specs-work`). No Mac, só leitura pontual com `grep`, `sed`, `awk` ou `wc`.
 
 ## 4. Documentos do projeto usados
 
 - `docs/research/sonic3-internals.md` (Pesquisador Tecnico Mega Drive): seções "Rotulagem"
   (`:90-118`) e "Lock-on" (`:397-479`).
-- `docs/DECISIONS.md`: ADR-0010 (`:203-273`), ADR-0018 e ADR-0021.
+- `docs/DECISIONS.md`: ADR-0010 (`:204-274`), ADR-0018 e ADR-0021.
 - `docs/KICKOFF.md`: seção 5, Analista de Disassembly (`:157-178`), e Adendo 1.

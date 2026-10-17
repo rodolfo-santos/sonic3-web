@@ -50,6 +50,7 @@ export function steps(root: string): Step[] {
       command: [`${BIN}/depcruise`, '--config', '.dependency-cruiser.mjs', '--output-type', 'err', ...TEST_ROOTS],
     },
     { name: 'ip-check', command: ['node', 'tools/ip-check/cli.ts'] },
+    { name: 'ram-map', command: ['node', 'tools/harness/ram-map.ts'] },
     { name: 'native-binaries', command: ['node', 'tools/deps-check/native-binaries.ts'] },
     { name: 'licenses', command: ['node', 'tools/deps-check/licenses.ts', '--check'] },
     { name: 'tests', command: ['node', '--test', ...findTestFiles(root)] },

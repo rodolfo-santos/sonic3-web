@@ -1,0 +1,14 @@
+# Replay sintético do harness (V4): anda, pula correndo, para, volta e pula. Só botões por quadro;
+# roda contra a simulação de teste synthetic-v1 (tools/harness/synthetic-sim.ts).
+format: sonic3-web-replay/1
+pad: 3button
+start: synthetic:walk
+frames: 300
+---
+30 .
+90 R
+20 RA
+60 R
+40 .
+40 L
+20 LA

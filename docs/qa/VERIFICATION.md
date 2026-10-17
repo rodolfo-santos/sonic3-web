@@ -1,6 +1,6 @@
 # Verificação: estratégia, ambiente e checagens
 
-Dono: Engenheiro de Verificacao. Status: **rascunho do V3** (V0, V1 e A6 aprovados no A7 do KICKOFF; V8 aprovado no A8; V2 entregue para revisão em 2026-10-17), mantido a cada entrega do
+Dono: Engenheiro de Verificacao. Status: **rascunho do V3** (V0, V1 e A6 aprovados no A7 do KICKOFF; V8 aprovado no A8; V2 aprovado; V4 entregue para revisão em 2026-10-17), mantido a cada entrega do
 harness (V0, V1, V2, V4, V7, V8). Tarefas: `docs/KICKOFF.md`, seção 5 e Adendo 1 (A4 e A6); regras de
 base: ADR-0010, ADR-0018, ADR-0019, ADR-0020 e ADR-0021.
 
@@ -178,6 +178,7 @@ Nenhum container recebe o socket do Docker (ADR-0024; provado).
 | `lint` | `eslint` com `eslint.config.js` | regras 2, 3, 4 e 6, e nenhum teste pulado ou exclusivo |
 | `dependencies` | `depcruise` com `.dependency-cruiser.mjs` | regras 1 e 2 e ajuste A4 |
 | `ip-check` | `tools/ip-check/` | propriedade intelectual (seção 3) |
+| `ram-map` | `tools/harness/ram-map.ts` | `docs/specs/RAM_MAP.md` no formato combinado (seção 9) |
 | `native-binaries` e `licenses` | `tools/deps-check/` | regras 4 e 5 do Anexo A (seção 4) |
 | `tests` | `node --test` nos `*.test.ts` de `src/`, `content/`, `web/`, `tools/` e `tests/` | testes unitários e do harness |
 
@@ -227,42 +228,72 @@ vida da metade navegador, `smoke.spec.ts`). As pastas vazias têm `.gitkeep`.
    repositório. Quadros, áudio e dumps ficam em cache fora do repositório
    (`docs/team/roles/verification-engineer.md:96-97`). Emulador: lista do V5, instalação só com ROM.
 
-## 7. Formato de replay (proposta; fecha no V4)
+## 7. Formato de replay (V4)
 
-- Só botões por quadro, sem nada da Sega (`docs/KICKOFF.md:193-194`). Arquivo de texto em
-  `tests/replays/`.
-- Cabeçalho com versão do formato, tipo de controle (3 ou 6 botões, `docs/research/hardware.md:366-369`),
-  ponto de partida (ligar o console, ou cena sintética enquanto não houver ROM) e número de quadros.
-- Corpo em linhas "quantidade de quadros, botões apertados", com letras `U D L R A B C S` (S = Start) e
-  `X Y Z M` no controle de 6 botões, e `.` para nenhum. Número e palavra se alternam, então o arquivo
-  não dispara `numeric-table` [dedução].
-- Alinhamento por quadro de vídeo, não por leitura de entrada (`docs/ai/AI_PLAYBOOK.md`, seção 5.3).
+Só botões por quadro, sem nada da Sega (`docs/KICKOFF.md:193-194`), em texto, em `tests/replays/`.
+Leitor e escritor: `tools/harness/replay.ts`. Exemplo (`tests/replays/synthetic-walk.replay`):
+
+```text
+format: sonic3-web-replay/1
+pad: 3button
+start: synthetic:walk
+frames: 300
+---
+30 .
+90 R
+20 RA
+```
+
+- Cabeçalho `chave: valor` com `format`, `pad` (`3button` ou `6button`, `docs/research/hardware.md:366-369`),
+  `start` (ponto de partida: cena sintética enquanto não houver ROM) e `frames`; depois `---`.
+- Corpo em linhas `<quadros> <botões>`, com as letras na ordem dos bits e `.` para nenhum. A soma das
+  linhas precisa bater com `frames`. Linhas com `#` são comentário. Número e palavra se alternam, então
+  o arquivo não dispara a regra `numeric-table` da checagem de propriedade intelectual.
 - Estado dos botões, o mesmo que a casca entrega ao núcleo: 12 bits, do bit 0 ao 11, Up, Down, Left,
-  Right, A, B, C, Start, X, Y, Z e Mode, com 1 = apertado. Proposta do Engenheiro de Plataforma Web,
-  adotada em 2026-10-12.
+  Right, A, B, C, Start, X, Y, Z e Mode (letras `U D L R A B C S X Y Z M`), com 1 = apertado. Proposta
+  do Engenheiro de Plataforma Web, adotada em 2026-10-12. X, Y, Z e Mode só no controle de 6 botões.
+- Alinhamento por quadro de vídeo, não por leitura de entrada (`docs/ai/AI_PLAYBOOK.md`, seção 5.3):
+  `inputs[n]` é o estado dos botões no quadro `n`, e o harness chama um passo por quadro.
 
 ## 8. Gabaritos (só hashes)
 
 - O repositório guarda só hashes de quadros e de estados, nunca imagem, áudio ou dump
   (`docs/team/roles/verification-engineer.md:32-33`). Arquivos em `tests/golden/`.
-- Hash de estado: SHA-256 do estado serializado em little-endian (ADR-0019, regra 4) [proposta; o
-  algoritmo fecha no V4].
+- Hash de estado: SHA-256 do estado serializado em little-endian (ADR-0019, regra 4), tirado depois de
+  cada quadro (`hash: sha256-le-state`). O harness (`tools/harness/determinism.ts`) chama o passo da
+  simulação direto, um quadro por vez, sem relógio (ADR-0024, D-L2). A simulação entrega o estado já
+  serializado e a lista de campos (nome, posição, largura e sinal), para o relatório de divergência
+  dizer o quadro e o campo.
+- Formato (`tools/harness/golden.ts`): cabeçalho com `format: sonic3-web-golden/1`, `replay`,
+  `simulation`, `hash` e `frames`; depois `---` e uma linha `frame=<n> sha256=<hash>` por quadro. O
+  número do quadro em cada linha impede que o arquivo pareça tabela ou dump para a checagem de
+  propriedade intelectual.
+- Conferir: `node tools/harness/cli.ts verify <replay> <gabarito>` (no container) recalcula e aponta
+  `FIRST DIVERGENCE at frame N`. Gravar: `node tools/harness/cli.ts record <replay> <gabarito>
+  --simulation <nome>`. Simulações conhecidas: `synthetic-v1` (`tools/harness/synthetic-sim.ts`,
+  constantes inventadas, diferentes das do jogo); a engine entra no E2.
 - Só o Engenheiro de Verificacao altera gabarito, com o motivo registrado no commit e neste documento
   (`docs/team/roles/verification-engineer.md:36-38`); tolerância só com aprovação da Gerente de
   Engenharia.
 
 ## 9. Mapa de RAM: formato combinado com o Analista de Disassembly
 
-Proposta enviada ao Analista em 2026-10-12, a partir da seção 2 do modelo da skill `clean-room-spec`.
-A fonte única é a tabela de `docs/specs/RAM_MAP.md`. O harness lê essa tabela direto, com um leitor e
-validador em `tools/harness/` que entra no comando único, sem cópia em JSON.
+Proposta enviada ao Analista em 2026-10-12, a partir da seção 2 do modelo da skill `clean-room-spec`;
+`docs/specs/RAM_MAP.md` entregue por ele em 2026-10-17 nesse formato. A fonte única é a tabela do
+Markdown: o harness lê direto dela (`tools/harness/ram-map.ts`), sem cópia em JSON, e o validador é a
+etapa `ram-map` do comando único. Em 2026-10-17 ele lê 7 grupos e 78 campos, 74 comparados no
+lockstep, sem erro.
 
 - Um título `###` e uma tabela por grupo. Cabeçalho exato:
   `| nome | endereço | bits | sinal | formato | faixa | significado | lockstep | fonte |`.
 - Endereço absoluto com 6 dígitos (`$FFxxxx`); a RAM de trabalho fica em $FF0000-$FFFFFF
   (`docs/research/hardware.md:179`), e o harness converte para deslocamento no bloco de 64 KB.
-  Campo de objeto: `+$xx` dentro do slot, com base, tamanho e número de slots em linhas próprias.
-- `formato`: `int`, `8.8`, `16.16` ou `flags` (subtabela de bits). `faixa`: valores válidos, ou `-`,
+  Campo de objeto: `+$xx` (2 dígitos) dentro do slot; logo abaixo do título do grupo, três linhas
+  exatas `- slot_base: $FFB000`, `- slot_size: $4A` e `- slot_count: 2` (sintaxe do Analista).
+  `workRamOffset` devolve a posição no bloco de 64 KB, por slot.
+- `formato`: `int`, `8.8` (16 bits), `16.16` (32 bits) ou `flags`. Cada campo `flags` tem, depois da
+  tabela do grupo, um título `#### Bits de <nome>` e a tabela `| bit | nome | significado |`; bit que
+  falta na subtabela não tem nome na fonte. `faixa`: valores válidos, ou `-`,
   para o teste diferencial (V6) gerar entradas. `lockstep`: `sim` ou `não: motivo`.
 - Primeiras variáveis pedidas: contador de quadros, modo do jogo, semente do gerador aleatório;
   posição, velocidade, velocidade no chão, ângulo e status do jogador; câmera X e Y.
@@ -278,6 +309,7 @@ erros são injetados em cópias dentro de containers descartáveis.
 | V1, checagem de propriedade intelectual | `sh tools/proofs/v1-ip-check.sh` | `docs/qa/proofs/2026-10-12-v1-ip-check.md` |
 | A6, exemplo da skill `fixed-point-physics-ts` | `sh tools/proofs/skill-fixed-point.sh` | `docs/qa/proofs/2026-10-12-skill-fixed-point.md` |
 | V2, hook do git e hooks do Claude Code | `sh tools/proofs/v2-hooks.sh` | `docs/qa/proofs/2026-10-17-v2-hooks.md` |
+| V4, replay determinístico e leitor do RAM_MAP | `sh tools/proofs/v4-replay.sh` | `docs/qa/proofs/2026-10-17-v4-replay.md` |
 | V8, comando único e regras da ADR-0019 | `sh tools/proofs/v8-check.sh` (casos por regra em `tools/proofs/v8-cases.ts`) | `docs/qa/proofs/2026-10-17-v8-check.md` |
 
 Correção de 2026-10-17 nas provas do V8: as duas provas "script do host numa cópia do repositório"
@@ -327,7 +359,7 @@ de 2026-10-12 (`eslint` 10.12.0) passou dos 14 dias em 2026-10-17 e deixou de se
 
 - Aplicar os hooks (Gerente de Engenharia): `core.hooksPath` no clone dela, e os trechos de
   `settings.json` nas pastas de papel.
-- V4 (replay, leitor e validador do `docs/specs/RAM_MAP.md`), V7 (CI), V5 (lista do
+- V7 (CI), V5 (lista do
   emulador) e V6 (teste diferencial): cada um atualiza a seção correspondente.
 - W1 (Engenheiro de Plataforma Web): serviço com a porta do servidor publicada só em
   `127.0.0.1:8080:8080` e `webServer` no `playwright.config.ts`, com o comando que ele entregar.
