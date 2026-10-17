@@ -456,3 +456,26 @@ de produto só têm o esqueleto vazio. Decisões:
 3. A ROM do Rodolfo chegou (`/Users/rodolfo/sonic3-rom/`, fora do repositório, somente leitura,
    SHA-1 `cfbf98c36c776677290a872547ac47c53d2761d6`). Ela só entra em container montada somente
    leitura e só no serviço que precisar (ADR-0020, regra 4). A ordem continua V2, V4, V7 e depois V5.
+
+### A9. Portão H aberto (Gerente de Engenharia, 2026-10-17)
+
+- **Portão "harness verde" aberto** na ADR-0021: ambiente Docker (V0), comando único (V8), bloqueios
+  antes do commit (V2, hook ativo no clone da Gerente de Engenharia) e replay determinístico (V4),
+  cada um provado com erro injetado (`docs/qa/proofs/`). Conferências independentes da Gerente de
+  Engenharia nos itens A7 e A8 e no V4 (gabarito adulterado no quadro 200, apontado no quadro 200).
+  A partir de agora, W1 a W5 podem ter código, sempre passando pelo comando único.
+- **M1.7 aceito:** pastas da ADR-0019, teste de dependências e linter ativos, cada regra provada.
+- **Gatilho do Desenvolvedor de Engine** (ADR-0018, regra 4): (a) M1.7 aceito, (c) vaga e (d) portão
+  atendidos; (b) 4 de 5 especificações aprovadas (identificação da ROM, mapa da imagem combinada,
+  RAM_MAP e parâmetros de física). A contratação sai quando a especificação de compressão (D3 b) for aprovada.
+- **Respostas ao Analista de Disassembly:** (1) registradores de controle no reset e campos não padronizados do
+  cabeçalho ficam como pergunta aberta, sem bloquear; o Pesquisador volta sob demanda se precisar;
+  (2) reset a quente não está no escopo da fase 1; (3) a conferência de checksum do jogo original
+  não é reproduzida no produto, porque o carregador valida por SHA-1 (JOG-02), e o efeito dela na
+  RAM fica documentado para a paridade; (4) modos de ROM: só o S3&K combinado (D-P2), como imagem
+  única ou como a dupla de cartuchos; cartucho sozinho é recusado.
+- **Respostas ao Engenheiro de Plataforma Web** (`docs/platform/TEST_PLAN.md`, seção 5): (1) L3: só a
+  dupla, cartucho sozinho é recusado; (2) B4: limiar de 1 s aceito como provisório, a rever com o
+  W5; (3) R11: a rampa de cores pode entrar no código, porque é medida do hardware e não dado do
+  jogo, com a fonte citada (`docs/research/hardware.md`); (4) gabaritos do W3: só hashes de cena
+  em `tests/golden/`, combinados com o Engenheiro de Verificacao, que é o dono.

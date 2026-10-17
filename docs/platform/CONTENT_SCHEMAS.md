@@ -4,9 +4,9 @@
 |-------|-------|
 | Dono | Engenheiro de Plataforma Web (`docs/BACKLOG.md:97`) |
 | Tarefa | B-51: documento dos esquemas, sem código (`docs/BACKLOG.md:97`) |
-| Versão | 0.1, rascunho para revisão da Gerente de Engenharia, 2026-10-12 |
+| Versão | 0.3, **decidido**, 2026-10-17. Aprovado pela Gerente de Engenharia no commit `84788a1`; as perguntas Q1 a Q3, Q5 a Q8 e Q10 foram decididas na ADR-0024 (`docs/DECISIONS.md:766-781`); a Q9 foi decidida pelo Rodolfo como D-P7 (`docs/PRODUCT.md:212`); a Q4 foi respondida em `docs/specs/player/physics-parameters.md` |
 | Portão | Documentação não é barrada (ADR-0021, decisão 4, `docs/DECISIONS.md:621`). Esquemas em código, validador e estrutura de pastas são o B-24, depois do portão (`docs/BACKLOG.md:98`) |
-| Regem | D-P6, texto com guia (`docs/BRIEF.md:66`); ADR-0019: `content/` importa só `src/core/api/` e conteúdo original entra por identificador (`docs/DECISIONS.md:683`, `:691-693`, `:717-718`); EXT-03 a EXT-11 (`docs/PRODUCT.md:121-129`) |
+| Regem | D-P6, texto com guia (`docs/BRIEF.md:66`); ADR-0019: `content/` importa só `src/core/api/` e conteúdo original entra por identificador (`docs/DECISIONS.md:683`, `:691-693`, `:718-719`); ADR-0019 versão 2, ajuste A1 (`docs/DECISIONS.md:728-730`); ADR-0024 (`docs/DECISIONS.md:766-781`); EXT-03 a EXT-11 (`docs/PRODUCT.md:121-129`) |
 | Documento irmão | `docs/platform/ARCHITECTURE.md`, seção 6.6 (como a casca carrega o conteúdo) |
 
 Convenções (ADR-0002): fato com arquivo e linha ou link e data de acesso; `[dedução]` marca inferência
@@ -74,9 +74,9 @@ novo fica só na pasta dele, como pede `docs/PRODUCT.md:107-110`].
 - Módulos `.ts` do conteúdo importam só `src/core/api/` (`docs/DECISIONS.md:691-692`) e não usam API do
   navegador (`docs/DECISIONS.md:696-697`).
 - Código de conteúdo roda dentro do passo do quadro, então segue as mesmas regras de determinismo e de
-  nenhuma alocação por quadro do núcleo. Hoje a ADR-0019 aplica essas regras só a `src/core/`
-  (`docs/DECISIONS.md:698-704`); a extensão a `content/` é a proposta A1 de
-  `docs/platform/ARCHITECTURE.md`, seção 14.
+  nenhuma alocação por quadro do núcleo (`docs/DECISIONS.md:698-704`), estendidas a `content/` pela
+  ADR-0019 versão 2, ajuste A1 (`docs/DECISIONS.md:728-730`). O conteúdo usa o ponto fixo pela
+  `src/core/api/`.
 - Estado próprio de uma instância de objeto é declarado no manifesto (seção 6) e guardado pelo núcleo em
   typed arrays alocados na carga da fase; o módulo recebe um índice, não um objeto novo [dedução, para
   cumprir `docs/DECISIONS.md:702-704`].
@@ -90,11 +90,10 @@ novo fica só na pasta dele, como pede `docs/PRODUCT.md:107-110`].
 - JSON não aceita vírgula final (mesma página do MDN) nem comentário [dedução: a gramática não tem
   comentário]. Por isso todo objeto aceita um campo opcional `notes` (texto livre), que o validador
   ignora.
-- **Autocompletar no editor:** o VS Code valida um JSON e sugere campos quando o arquivo está associado a
-  um esquema, pelo atributo `$schema` dentro do arquivo ou pela configuração `json.schemas` com
-  `fileMatch` ([VS Code, JSON](https://code.visualstudio.com/docs/languages/json), acesso 2026-10-12).
-  Proposta para o B-24: escrever os esquemas como arquivos JSON Schema em `src/core/api/schemas/` e
-  associá-los pela configuração do workspace, para não depender de `$schema` em cada arquivo.
+- **Onde ficam os esquemas:** como objetos TypeScript em `src/core/api/schemas/`, com validador
+  próprio e sem pacote de JSON Schema (ADR-0024, Q6, `docs/DECISIONS.md:776-777`). Sem arquivo JSON
+  Schema, o editor não oferece autocompletar para esses arquivos na versão 1; quem guia o autor é o
+  validador e o guia do EXT-06 [dedução].
 
 ### 3.4 Versões
 
@@ -128,12 +127,17 @@ novo fica só na pasta dele, como pede `docs/PRODUCT.md:107-110`].
 | Fator de rolagem e outros fatores | texto decimal múltiplo de 1/256, ex. `"0.25"` | mesma base [dedução] |
 | Ângulo | inteiro de 0 a 255, 256 unidades por volta | `docs/research/sonic3-internals.md:777-778` |
 | Tempo | quadros, a 59,9227 por segundo | `hardware.md:336` |
-| Cor | `"#RRGGBB"` | proposta; o original usa 9 bits por cor (`hardware.md:201`), relaxável numa reimplementação (`extensibility.md:133`, `:311`) |
+| Cor | `"#RRGGBB"` em que cada canal é um dos 8 níveis `00`, `24`, `49`, `6d`, `92`, `b6`, `db`, `ff` (nível 0 a 7 do canal de 3 bits) | espaço de 512 cores do Mega Drive na versão 1 (ADR-0024, Q3, `docs/DECISIONS.md:772-773`); 3 bits por canal (`hardware.md:201`); a notação é detalhe deste esquema [dedução] |
 
 Por que texto decimal: a conversão para ponto fixo fica exata com aritmética inteira dentro de
 `src/core/fixed/`, o único lugar com `*` e `/` (`docs/DECISIONS.md:678`), sem passar por ponto flutuante
 [dedução]. Valor que não é múltiplo de 1/256 é erro, e a mensagem mostra os dois valores válidos mais
 próximos (seção 9).
+
+Por que a notação de cor: o nível k vira `round(255 * k / 7)` em hexadecimal (conta feita por
+ferramenta), uma cor que qualquer editor de imagem escreve e que o validador confere sem ambiguidade. A
+cor mostrada na tela não é essa: o renderizador converte o nível pela rampa medida, não linear
+(`hardware.md:202`), igual para o conteúdo original e o novo [dedução].
 
 ### 3.7 Grades em texto: layouts e arte
 
@@ -142,14 +146,16 @@ o que cada caractere significa.
 
 - Espaços dentro de uma linha são ignorados; servem para agrupar as células de 16 em 16.
 - Todas as linhas de uma grade têm o mesmo número de células.
-- Símbolo da legenda: um caractere visível que não seja dígito nem espaço. O ponto `.` é reservado para
-  vazio (layout) ou transparente (arte).
+- Símbolo da legenda: um caractere visível que não seja espaço, dígito nem letra de `a` a `f` (em
+  minúscula ou maiúscula). O ponto `.` é reservado para vazio (layout) ou transparente (arte).
 - Motivos: o arquivo fica legível e o diff mostra a linha que mudou (D-P6). E a forma não dispara as
-  regras de tabela numérica (64 números seguidos), hex dump e cadeia codificada (256 caracteres seguidos
-  sem espaço com duas classes entre dígito, minúscula e maiúscula) da checagem de propriedade
-  intelectual (`tools/ip-check/rules.ts:38-42`, `:177-256`, arquivo ainda fora do git, em construção pelo
-  Engenheiro de Verificacao) [dedução pela leitura das regras]. Uma linha só de dígitos contaria como
-  número, por isso dígitos ficam fora da legenda.
+  regras de tabela numérica (64 números seguidos), hex dump, linhas só de hexadecimal (16 linhas ou mais
+  com 16 caracteres ou mais) e cadeia codificada (256 caracteres seguidos sem espaço com duas classes
+  entre dígito, minúscula e maiúscula) da checagem de propriedade intelectual
+  (`tools/ip-check/rules.ts:40-48`, `:182-282`, arquivo ainda fora do git, em construção pelo
+  Engenheiro de Verificacao; a regra de hexadecimal vem do item 4 do A7, `docs/KICKOFF.md:439`)
+  [dedução pela leitura das regras]. Sem dígitos nem `a`-`f` na legenda, nenhuma linha de grade é só de
+  hexadecimal ou só de número.
 
 ### 3.8 Registro
 
@@ -165,7 +171,9 @@ não lista pastas por HTTP [dedução].
 - Confere: sintaxe JSON; `schema` e `api`; campos obrigatórios, tipos e faixas; identificador igual ao
   nome da pasta e único; referências `content:` e `core:` existentes; referências `original:` só pela
   forma quando não há ROM e pela existência quando há; grades retangulares e símbolos presentes na
-  legenda; valores múltiplos de 1/256; arquivos citados existentes.
+  legenda; valores múltiplos de 1/256; cores dentro dos 8 níveis por canal; pixels de PNG presentes na
+  paleta; `limits` até o máximo do núcleo; arquivos citados existentes. Se o PNG está na lista de
+  exceções da checagem de propriedade intelectual é assunto daquela checagem, não do validador.
 - Mensagem: `<arquivo>: <caminho do campo>: <motivo>`, em inglês, com o caminho no formato de ponteiro
   JSON (`/objects/3/params/force`). Atende ao critério "aponta arquivo, campo e motivo" do EXT-08
   (`docs/PRODUCT.md:126`) e à REG-05 (`docs/PRODUCT.md:147`). Exemplos na seção 9.
@@ -173,7 +181,8 @@ não lista pastas por HTTP [dedução].
 ## 4. Fase (`level@1`)
 
 A fase segue a hierarquia do original, de tiles 8x8 e blocos 16x16 (`extensibility.md:56-57`), mas o
-layout aponta direto para blocos, sem chunks de 128x128 (pergunta Q1). Colisão por bloco, com dois
+layout aponta direto para blocos, sem chunks de 128x128 (ADR-0024, Q1, `docs/DECISIONS.md:767-768`;
+referência a chunks originais fica para uma versão 2 do esquema). Colisão por bloco, com dois
 caminhos, como no original (`extensibility.md:58`, `:70`).
 
 | Arquivo | Conteúdo | O que muda em relação ao original |
@@ -183,7 +192,7 @@ caminhos, como no original (`extensibility.md:58`, `:70`).
 | `blocks.json` | blocos 16x16 | Sem teto de 768 blocos (`extensibility.md:135`); o teto passa a ser do núcleo [dedução] |
 | `tiles.json` | arte 8x8 | Sem índice de tile de 11 bits (`extensibility.md:130`) |
 | `collision.json` | formas de colisão | Formas próprias da fase, em vez de só as 256 globais (`extensibility.md:71`, `:137`) |
-| `palettes.json` | 4 linhas de 16 cores | Cor de 24 bits (pergunta Q3) |
+| `palettes.json` | 4 linhas de 16 cores | Mesmo espaço de 512 cores e 16 por linha (Q3); a fase tem as próprias paletas |
 | `placements.json` | objetos e anéis | Tipo por nome e parâmetros nomeados, em vez de identificador e subtipo de 1 byte (`extensibility.md:77`, `:227`) |
 | `events.ts` | eventos em código, opcional | Equivale às rotinas de evento por ato do original (`extensibility.md:97`), só quando os dados não bastam |
 
@@ -193,15 +202,15 @@ caminhos, como no original (`extensibility.md:58`, `:70`).
 |-------|:-----------:|------|-------------|
 | `schema` | sim | `"level@1"` | versão do esquema |
 | `api` | sim | texto | versão da API do núcleo |
-| `id`, `name` | sim | texto | identificador e nome exibido |
-| `cellSize` | sim | `16` | tamanho da célula do layout em pixels; só 16 na versão 1 (Q1) |
+| `id`, `name` | sim | texto | identificador (seção 3.5) e nome exibido; `name` aceita qualquer texto UTF-8, na língua que o autor escolher, sem conferir a língua (D-P7, decidida pelo Rodolfo em 2026-10-17, `docs/PRODUCT.md:212`); os exemplos do kit usam inglês |
+| `cellSize` | sim | `16` | tamanho da célula do layout em pixels; só 16 na versão 1 (Q1, decidido) |
 | `files` | sim | objeto | caminhos de `layout`, `blocks`, `tiles`, `collision`, `palettes`, `placements` |
 | `camera` | sim | objeto | limites `minX`, `maxX`, `minY`, `maxY` em pixels; no original ficam numa tabela por ato (`extensibility.md:96`) |
 | `start` | sim | objeto | posição inicial `default` e, opcional, uma por personagem (`content:characters/<id>` ou `original:characters/<nome>`), como o original faz por personagem (`extensibility.md:80`) |
-| `music` | não | referência | `original:music/<nome>`; música nova espera dono do B-40 (Q8) |
+| `music` | não | referência | só `original:music/<nome>` até o sintetizador (B-40) ter dono (ADR-0024, Q8, `docs/DECISIONS.md:780`) |
 | `background` | não | objeto | faixas de parallax: `fromY`, `toY` (linhas da tela), `scrollX`, `scrollY` (fatores) e `autoScrollX` (pixel por quadro); no original isso é código do evento de fundo (`extensibility.md:97`) |
 | `water` | não | objeto | reservado: altura e paletas de água; depende da troca de paleta por linha no renderizador (`hardware.md:412`) |
-| `limits` | não | objeto | capacidades que o núcleo pré-aloca, como objetos dinâmicos simultâneos; sem o campo, vale o padrão do núcleo (Q5) |
+| `limits` | não | objeto | capacidades que o núcleo pré-aloca, como objetos dinâmicos simultâneos; sem o campo, vale o padrão fixo do núcleo; com o campo, cada valor vai até o máximo do núcleo, conferido pelo validador (ADR-0024, Q5, `docs/DECISIONS.md:774-775`; números a confirmar pelo Desenvolvedor de Engine) |
 | `events` | não | caminho | módulo `events.ts` (4.8) |
 
 O fim da fase é um objeto colocado em `placements.json` (por exemplo `core:level-end`), o que cumpre o
@@ -237,13 +246,13 @@ O fim da fase é um objeto colocado em `placements.json` (por exemplo `core:leve
 {
   "schema": "layout@1",
   "legend": {
-    ".": null, "g": "grass-top", "d": "dirt",
+    ".": null, "g": "grass-top", "s": "soil",
     "/": "slope", "&": { "block": "slope", "flipX": true }
   },
   "foreground": [
     "................ ................",
     "......./gg&..... ........gggg....",
-    "gggggggddddggggg gggggggggggggggg"
+    "gggggggssssggggg gggggggggggggggg"
   ],
   "background": [
     "................"
@@ -280,15 +289,25 @@ caminho tem quatro valores, como os 2 bits por caminho do original (`extensibili
 ### 4.4 `tiles.json`
 
 Tile de 8 x 8 pixels; cada pixel é um índice de 0 a 15 na linha de paleta escolhida pelo bloco, com 0
-transparente, como no hardware (`hardware.md:200-201`). Legenda padrão: `.` = 0 e `a` a `o` = 1 a 15; o
-arquivo pode trocar a legenda.
+transparente, como no hardware (`hardware.md:200-201`). Cada tile vem de uma de duas fontes:
+
+- **Texto** (`rows`), bom para exemplos e tiles simples. Legenda padrão: `.` = 0 e as letras `g` a `u` =
+  1 a 15; o arquivo pode trocar a legenda, com as restrições de símbolo da seção 3.7.
+- **Imagem PNG própria** (`image`, `x`, `y`, `paletteLine`): o recorte de 8 x 8 a partir de `x`, `y`.
+  Pixel com alfa 0 vira o índice 0; os demais têm de ter exatamente uma das cores da linha `paletteLine`
+  de `palettes.json` e viram o índice dela; outra cor é erro com a posição do pixel. O PNG só entra no
+  repositório arquivo a arquivo, pela lista de exceções da checagem de propriedade intelectual com
+  sha256, depois de revisão (ADR-0024, Q2, `docs/DECISIONS.md:769-771`; `docs/KICKOFF.md:435-436`).
+  O navegador decodifica o PNG na casca e entrega os pixels ao validador; no Node, quem decodifica é a
+  etapa do comando único que roda o validador (B-24) [dedução].
 
 ```json
 {
   "schema": "tiles@1",
   "tiles": [
-    { "id": "grass-a", "rows": [ "aaaaaaaa", "abababab", "bbbbbbbb", "bcbcbcbc",
-                                 "cccccccc", "cdcdcdcd", "dddddddd", "dddddddd" ] }
+    { "id": "grass-a", "rows": [ "gggggggg", "ghghghgh", "hhhhhhhh", "hihihihi",
+                                 "iiiiiiii", "ijijijij", "jjjjjjjj", "jjjjjjjj" ] },
+    { "id": "rock-a", "image": "tiles.png", "x": 8, "y": 0, "paletteLine": 1 }
   ]
 }
 ```
@@ -298,7 +317,8 @@ arquivo pode trocar a legenda.
 Forma de colisão de 16 x 16: 16 alturas de 0 a 16, uma por coluna, mais o ângulo, como os tiles de
 colisão do original (`extensibility.md:71`). A versão girada para paredes é gerada pelo núcleo a partir
 da mesma forma, como o original guarda as formas giradas à parte (`extensibility.md:71`) [dedução].
-`"angle": "auto"` pede ao validador que calcule o ângulo pelas alturas [dedução; pergunta Q10]. A
+`"angle": "auto"` pede ao validador que calcule o ângulo pelas alturas; aceito no conteúdo novo porque não
+afeta a paridade (ADR-0024, Q10, `docs/DECISIONS.md:781`). A
 convenção de sentido do ângulo é a do núcleo, que sai da especificação de colisão.
 
 ```json
@@ -321,8 +341,8 @@ Quatro linhas de 16 cores; a cor 0 de cada linha é transparente, exceto como co
   "schema": "palettes@1",
   "background": { "line": 0, "index": 0 },
   "lines": [
-    [ "#000000", "#203060", "#4060a0", "#80a0e0", "#e0e0e0", "#a0a0a0", "#606060", "#202020",
-      "#20a040", "#60c060", "#a0e080", "#604020", "#906030", "#c09050", "#e0c080", "#ffffff" ]
+    [ "#000000", "#244992", "#496db6", "#92b6ff", "#dbdbdb", "#929292", "#494949", "#242424",
+      "#249249", "#49b649", "#92db6d", "#6d4924", "#926d24", "#b69249", "#dbb66d", "#ffffff" ]
   ],
   "notes": "Lines 1 to 3 omitted in this example; the file always has four."
 }
@@ -368,17 +388,29 @@ Aqui tudo é dado do personagem, e habilidade nova é módulo (`extensibility.md
 |-------|:-----------:|-------------|
 | `schema`, `api`, `id`, `name` | sim | como na fase |
 | `sprites` | sim | caminho de `sprites.json` (seção 7) |
-| `physics` | sim | grupos `ground`, `air`, `roll`, `slope` e `water`, todos em texto decimal múltiplo de 1/256 (3.6). **Lista provisória:** os campos finais saem da especificação D3 (e) (pergunta Q4) |
+| `physics` | sim | grupos abaixo, todos em texto decimal múltiplo de 1/256 (3.6), na forma da resposta da Q4 (`docs/specs/player/physics-parameters.md:56-65`, aguardando a revisão da Gerente de Engenharia); os valores do Sonic original vêm da D3 (e), não deste documento |
 | `hitbox` | sim | raios horizontal e vertical em pixels, em pé e rolando; o original guarda esses raios no slot do objeto (`extensibility.md:157`) |
 | `animations` | sim | estado do núcleo para animação de `sprites.json`, por exemplo `"stand": "idle"`; a lista de estados é do núcleo |
 | `abilities` | não | lista de referências: `core:<nome>` (habilidade pronta do núcleo) ou `content:characters/<id>#<nome>` (definida no módulo do próprio personagem) |
 | `sounds` | não | efeitos por evento (`jump`, `hurt`...), referências `original:sfx/<nome>` |
 | `module` | não | `abilities.ts`, habilidades em código, com as regras da seção 3.2 |
 
-Campos provisórios de `physics` (forma, não valores): `ground` com `acceleration`, `deceleration`,
-`friction` e `topSpeed`; `air` com `acceleration`, `gravity`, `jumpVelocity` e `jumpReleaseVelocity`;
-`roll` com `friction` e `deceleration`; `slope` com `factor`, `rollUpFactor` e `rollDownFactor`; `water`
-com os mesmos nomes, quando o personagem muda debaixo d'água.
+Campos de `physics`, a partir da Q4:
+
+- **Trio por estado:** `normal` (obrigatório) e, opcionais, `speedShoes`, `water` e `super`, cada um com
+  `topSpeed`, `acceleration` e `deceleration`. No original, esse trio é o único que mora em variáveis e é
+  regravado ao pegar e perder o tênis, ao entrar e sair da água e ao virar e desvirar super
+  (`docs/specs/player/physics-parameters.md:34-36`, `:58-59`).
+- **Pulo** (`jump`): `velocity`, `waterVelocity` e, opcional, `superVelocity`; `releaseCap` e
+  `waterReleaseCap` (limite da subida ao soltar o botão); `riseCap` (teto de subida fora do pulo). No
+  original são constantes por personagem (`physics-parameters.md:46-48`, `:60-61`).
+- **Rolar** (`roll`): `deceleration` e `minSpeed` (`physics-parameters.md:40-41`).
+- **Fora do arquivo:** atrito no chão, velocidade máxima rolando, atrito rolando e aceleração no ar saem
+  do trio por regra fixa (`physics-parameters.md:37-39`, `:43`, `:64-65`); gravidade, gravidade na água,
+  arrasto do ar e fatores de rampa são do mundo, iguais para todos, e ficam no núcleo
+  (`physics-parameters.md:44-45`, `:49-50`, `:62-63`). Deixar um personagem novo mudar essas regras é
+  versão nova do esquema [dedução].
+- Spin dash e queda da parede ainda estão sendo lidos na D3 (e) (`physics-parameters.md:51-52`).
 
 ```json
 {
@@ -388,8 +420,11 @@ com os mesmos nomes, quando o personagem muda debaixo d'água.
   "name": "Test Hero",
   "sprites": "sprites.json",
   "physics": {
-    "ground": { "acceleration": "0.0625", "deceleration": "0.5", "friction": "0.0625", "topSpeed": "5" },
-    "air": { "acceleration": "0.125", "gravity": "0.25", "jumpVelocity": "7.5", "jumpReleaseVelocity": "3" }
+    "normal": { "topSpeed": "5", "acceleration": "0.0625", "deceleration": "0.5" },
+    "speedShoes": { "topSpeed": "10", "acceleration": "0.125", "deceleration": "0.5" },
+    "water": { "topSpeed": "2.5", "acceleration": "0.03125", "deceleration": "0.25" },
+    "jump": { "velocity": "7.5", "waterVelocity": "4", "releaseCap": "3", "waterReleaseCap": "1.5", "riseCap": "15" },
+    "roll": { "deceleration": "0.125", "minSpeed": "0.5" }
   },
   "hitbox": { "standing": { "x": 8, "y": 18 }, "rolling": { "x": 6, "y": 13 } },
   "animations": { "stand": "idle", "walk": "walk", "roll": "spin" },
@@ -399,8 +434,8 @@ com os mesmos nomes, quando o personagem muda debaixo d'água.
 ```
 
 O critério do EXT-04 pede um teste que meça a física diferente, como a altura do pulo
-(`docs/PRODUCT.md:122`): por isso `jumpVelocity` e `gravity` são dados lidos pelo núcleo, nunca
-constantes no código [dedução].
+(`docs/PRODUCT.md:122`): por isso o impulso do pulo (`jump.velocity`) é dado lido pelo núcleo, nunca
+constante no código; com a gravidade igual para todos, a altura do pulo muda só por esse campo [dedução].
 
 ## 6. Mecânica ou objeto (`object@1`)
 
@@ -447,19 +482,20 @@ pode ser a imagem inteira e o DPLC é desnecessário (`extensibility.md:180`, `:
 
 | Campo | Significado |
 |-------|-------------|
-| `palette` | 16 cores `"#RRGGBB"`, a 0 transparente; o original usa uma linha de 16 cores por personagem (`extensibility.md:169`), e o A.I.R. já usa 32 (`extensibility.md:183`) (pergunta Q3) |
-| `legend` | opcional; padrão `.` = 0 e `a` a `o` = 1 a 15 |
-| `frames[]` | `id`, `origin` (ponto de referência `x`, `y` dentro do quadro) e `rows` (grade da seção 3.7) |
+| `palette` | 16 cores no espaço de 512 (3.6), a 0 transparente; uma linha de 16 cores por personagem, como no original (`extensibility.md:169`); mais cores, como as 32 do A.I.R. (`extensibility.md:183`), só numa versão nova do esquema (ADR-0024, Q3) |
+| `legend` | opcional; padrão `.` = 0 e `g` a `u` = 1 a 15 (restrições da seção 3.7) |
+| `frames[]` | `id`, `origin` (ponto de referência `x`, `y` dentro do quadro) e a arte: `rows` (grade da seção 3.7) ou `image` com `x`, `y`, `width`, `height` (PNG próprio, mesmas regras da seção 4.4, contra `palette`) |
 | `animations[]` | `id`, `frames` (lista de `frame` e `duration` em quadros), `end` (`loop`, `stop` ou `{ "goto": "<id>" }`) e `speed` (`fixed` ou `ground-speed`, quando a duração acompanha a velocidade no chão) [dedução: o original interpreta scripts de animação por personagem, `extensibility.md:165`] |
 
 ```json
 {
   "schema": "sprites@1",
-  "palette": [ "#000000", "#202020", "#e04040", "#ffffff", "#f0c090", "#2040c0", "#000000", "#000000",
+  "palette": [ "#000000", "#242424", "#db4949", "#ffffff", "#ffb692", "#2449db", "#000000", "#000000",
                "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000" ],
   "frames": [
     { "id": "idle-1", "origin": { "x": 4, "y": 7 },
-      "rows": [ "..bbbb..", ".bccccb.", ".bcdcdb.", ".beeeeb.", "..bffb..", ".bffffb.", "..b..b..", ".bb..bb." ] }
+      "rows": [ "..hhhh..", ".hiiiih.", ".hijijh.", ".hkkkkh.", "..hllh..", ".hllllh.", "..h..h..", ".hh..hh." ] },
+    { "id": "idle-2", "origin": { "x": 12, "y": 20 }, "image": "hero.png", "x": 0, "y": 0, "width": 24, "height": 32 }
   ],
   "animations": [
     { "id": "idle", "frames": [ { "frame": "idle-1", "duration": 30 } ], "end": "loop", "speed": "fixed" }
@@ -467,7 +503,9 @@ pode ser a imagem inteira e o DPLC é desnecessário (`extensibility.md:180`, `:
 }
 ```
 
-A arte em texto serve bem a sprites pequenos e a exemplos. Para arte maior, ver a pergunta Q2.
+A arte em texto serve a sprites pequenos e a exemplos; arte maior vem em PNG próprio, pela lista de
+exceções (ADR-0024, Q2). Arte gerada por IA continua dependendo da decisão do Rodolfo (item 9,
+`docs/BRIEF.md:67`).
 
 ## 8. Registro (`registry@1`)
 
@@ -495,6 +533,9 @@ content/characters/test-hero/character.json: /physics/ground/acceleration: "0.1"
 content/objects/bouncy-spring/object.json: /api: expects API 2, the engine provides API 1
 content/registry.json: /objects/1: folder content/objects/lift/ has no object.json
 content/levels/test-level/level.json: /music: "original:music/angel-island-1" needs the user's ROM
+content/levels/test-level/palettes.json: /lines/0/1: "#203060" is not a Mega Drive color; each channel must be a level from the color table
+content/characters/test-hero/sprites.json: /frames/1: hero.png pixel (12, 3) has color #ff0000, which is not in the palette
+content/levels/test-level/level.json: /limits/dynamicObjects: 900 is above the engine maximum
 ```
 
 ## 10. Rastreabilidade
@@ -509,23 +550,26 @@ content/levels/test-level/level.json: /music: "original:music/angel-island-1" ne
 | EXT-11, pontos de extensão versionados (`docs/PRODUCT.md:129`) | Campo `api` (3.4) |
 | EXT-13, conteúdo novo sem ROM (futuro, `docs/PRODUCT.md:131`) | Item sem referência `original:` não depende da ROM [dedução] |
 
-## 11. Perguntas em aberto
+## 11. Decisões e perguntas
 
-| Id | Pergunta | Para quem |
-|----|----------|-----------|
-| Q1 | Layout só em células de 16 px na versão 1, ou também chunks de 128 px para reaproveitar chunks originais por referência? | Gerente de Engenharia, com o Desenvolvedor de Engine |
-| Q2 | Arte maior que exemplo: a checagem de propriedade intelectual bloqueia imagem em qualquer pasta (`tools/ip-check/rules.ts:86-125`) e a allowlist está vazia (`tools/ip-check/allowlist.json`). Opções: (a) só arte em texto; (b) PNG em `content/` liberado arquivo a arquivo na allowlist depois de revisão; (c) conversor de PNG para texto em `tools/`, com o PNG fora do repositório. Arte própria em texto não é um jeito de contornar a REG-01: a origem da arte continua revisada, e arte por IA espera a decisão do item 9 (`docs/BRIEF.md:67`) | Gerente de Engenharia e Engenheiro de Verificacao; item 9: Rodolfo |
-| Q3 | Cor livre de 24 bits ou só as 512 cores do Mega Drive? Mais de 16 cores por personagem? | Gerente de Engenharia |
-| Q4 | Quais constantes de física o jogador usa como parâmetros distintos, por personagem e por estado (chão, ar, rolando, água, super)? Pergunta de comportamento, respondida em termos de especificação | Analista de Disassembly; depois o Desenvolvedor de Engine |
-| Q5 | Como o núcleo pré-aloca para conteúdo novo (objetos dinâmicos, anéis): padrão fixo do núcleo ou `limits` declarado pela fase? | Gerente de Engenharia, com o Desenvolvedor de Engine |
-| Q6 | Esquemas como arquivos JSON Schema em `src/core/api/schemas/` (autocompletar no editor) ou como objetos TypeScript? | Gerente de Engenharia (B-24) |
-| Q7 | O modo de limites de sprite do hardware (`docs/platform/ARCHITECTURE.md`, seção 6.2) vem desligado no conteúdo novo? | Gerente de Engenharia |
-| Q8 | Música nova: até o B-40 ter dono, só referência `original:`? | Gerente de Engenharia |
-| Q9 | Nome exibido de fase e personagem em inglês, como as mensagens (REG-05), ou na língua que o Rodolfo escolher? | Gerente de Projeto |
-| Q10 | Ângulo de colisão calculado (`"auto"`) é aceitável para conteúdo novo? | Gerente de Engenharia, com o Desenvolvedor de Engine |
+| Id | Pergunta | Situação |
+|----|----------|----------|
+| Q1 | Layout em células de 16 px ou também chunks de 128 px? | Decidido: só 16 px na versão 1; chunks originais por referência numa versão 2 (ADR-0024, `docs/DECISIONS.md:767-768`) |
+| Q2 | Arte maior que exemplo | Decidido: texto para exemplos; PNG próprio arquivo a arquivo pela lista de exceções com sha256, depois de revisão; arte por IA depende do Rodolfo (`docs/DECISIONS.md:769-771`) |
+| Q3 | 24 bits ou 512 cores; mais de 16 por personagem? | Decidido: 512 cores e 16 por linha (`docs/DECISIONS.md:772-773`). Notação dos 8 níveis por canal (seção 3.6) é detalhe deste esquema, a confirmar pela Gerente de Engenharia |
+| Q4 | Constantes de física do jogador por personagem e por estado | Respondida pelo Analista de Disassembly em `docs/specs/player/physics-parameters.md` (aguardando a revisão da Gerente de Engenharia); campos de `physics` da seção 5 ajustados a ela. Spin dash e queda da parede ainda na D3 (e) |
+| Q5 | Pré-alocação para conteúdo novo | Decidido: padrão fixo do núcleo; `limits` até o máximo do núcleo (`docs/DECISIONS.md:774-775`) |
+| Q6 | Forma dos esquemas | Decidido: objetos TypeScript em `src/core/api/schemas/`, validador próprio (`docs/DECISIONS.md:776-777`) |
+| Q7 | Limites de sprite no conteúdo novo | Decidido: desligados no novo, ligados no original (`docs/DECISIONS.md:778-779`) |
+| Q8 | Música nova | Decidido: só `original:` até o B-40 ter dono (`docs/DECISIONS.md:780`) |
+| Q9 | Língua do nome exibido | Decidida pelo Rodolfo em 2026-10-17 (D-P7, `docs/PRODUCT.md:212`): `name` livre em UTF-8, na língua do autor; id, nomes de arquivo e mensagens em inglês; exemplos do kit em inglês. Continua aberta só a fonte (Q11) |
+| Q10 | Ângulo calculado (`"auto"`) | Decidido: aceito no conteúdo novo (`docs/DECISIONS.md:781`) |
+| Q11 | Acentos no nome exibido | Nova (pedido da Gerente de Projeto): a seleção de fase e de personagem é HTML com a fonte do sistema, que cobre acentos [dedução]. Se um nome for desenhado no canvas com fonte de pixel própria (como um cartão de título), o caractere que a fonte não tiver vira um símbolo de substituição e o validador avisa (aviso, não erro). Para a Gerente de Engenharia confirmar quando houver essa fonte |
 
 ## Histórico
 
 | Data | Versão | Mudança |
 |------|--------|---------|
 | 2026-10-12 | 0.1 | Primeiro rascunho do B-51, antes do portão (Engenheiro de Plataforma Web) |
+| 2026-10-17 | 0.2 | Decidido pela ADR-0024: células de 16 px, PNG pela lista de exceções, 512 cores com notação de 8 níveis, `limits`, esquemas em TypeScript, limites de sprite, música, ângulo `auto`; legenda padrão `g` a `u` e símbolos sem `a`-`f` por causa da regra de linhas só de hexadecimal; Q9 provisória (D-P7) e Q11 nova |
+| 2026-10-17 | 0.3 | Q4 respondida: `physics` do personagem com trio por estado, pulo e rolar, sem derivados nem constantes do mundo; Q9 fechada pela D-P7 (nome livre) |

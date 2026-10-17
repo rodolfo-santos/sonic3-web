@@ -32,7 +32,7 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 | ADR-0018 | Fase 1 sem ROM: o que anda, o que espera e gatilhos ajustados | aceita (2026-10-12) | Gerente de Engenharia, com a Gerente de Projeto |
 | ADR-0019 | Arquitetura do repositório: áreas, regras de dependência e módulos | aceita (2026-10-12); versão 2 com os ajustes A1 a A5 | Gerente de Engenharia |
 | ADR-0020 | Tudo roda em container, com imagens oficiais fixadas por digest | aceita (2026-10-12) | Rodolfo (R2-4); imagens: Gerente de Engenharia |
-| ADR-0021 | Harness primeiro: comando único de checagem, bloqueios e CI | aceita (2026-10-12); portão fechado | Rodolfo (R2-5); CI: Gerente de Engenharia |
+| ADR-0021 | Harness primeiro: comando único de checagem, bloqueios e CI | aceita (2026-10-12); **portão aberto em 2026-10-17** | Rodolfo (R2-5); CI: Gerente de Engenharia |
 | ADR-0022 | Repositório privado no GitHub; push depois de cada commit | aceita (2026-10-12) | Rodolfo (R2-6) |
 | ADR-0023 | REA não instalado; teste diferencial por rotina como ideia a avaliar | aceita (2026-10-12) | Rodolfo (R2-8) |
 | ADR-0024 | Decisões da casca web e do formato do conteúdo novo (versão 1) | aceita (2026-10-12) | Gerente de Engenharia |
@@ -587,8 +587,8 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
 ## ADR-0021: harness primeiro; comando único de checagem, bloqueios e CI
 
 - **Status:** aceita (decisão do Rodolfo, R2-5, `docs/BRIEF.md:77`, 2026-10-12). O CI é decisão da
-  Gerente de Engenharia, depois da avaliação que o Rodolfo pediu. **Portão: fechado** (atualizar
-  aqui quando a Gerente de Engenharia aceitar as provas).
+  Gerente de Engenharia, depois da avaliação que o Rodolfo pediu. **Portão: aberto em 2026-10-17** pela Gerente de Engenharia, com as provas de V0, V8, V2 e V4
+  em `docs/qa/proofs/` (commits 675f08e, cf979f6, 455427a e b588105).
 - **Contexto:** agentes de código já foram flagrados alterando testes ou o ambiente para "passar"
   (`docs/ai/AI_PLAYBOOK.md`, seção 6, R5 e R6). O Rodolfo quer o harness pronto e provado antes de
   qualquer código de engine ou de funcionalidade.

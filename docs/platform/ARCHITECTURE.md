@@ -4,15 +4,15 @@
 |-------|-------|
 | Dono | Engenheiro de Plataforma Web (`docs/KICKOFF.md:89`) |
 | Tarefa | Adendo 1, A4 (`docs/KICKOFF.md:381-385`); B-47 (`docs/BACKLOG.md:78`) |
-| Versão | 0.1, rascunho para revisão da Gerente de Engenharia, 2026-10-12 |
+| Versão | 0.2, **decidido**, 2026-10-17. Aprovado pela Gerente de Engenharia no commit `84788a1`; as propostas D-L1 a D-T1 viraram a ADR-0024 (`docs/DECISIONS.md:744-785`) e os ajustes A1 a A5 viraram a versão 2 da ADR-0019 (`docs/DECISIONS.md:725-742`) |
 | Portão "harness verde" | Fechado (`docs/DECISIONS.md:35`). Este documento não tem código. Todo arquivo de código citado aqui é plano para depois do portão (W1 a W5, `docs/KICKOFF.md:381-385`) |
-| Decisões que regem | ADR-0001, ADR-0010, ADR-0013, ADR-0014, ADR-0016, ADR-0019, ADR-0020, ADR-0021 (`docs/DECISIONS.md`) |
+| Decisões que regem | ADR-0001, ADR-0010, ADR-0013, ADR-0014, ADR-0016, ADR-0019 (versão 2), ADR-0020, ADR-0021, ADR-0024 (`docs/DECISIONS.md`) |
 | Documento irmão | `docs/platform/CONTENT_SCHEMAS.md` (B-51): formatos do conteúdo novo em `content/` |
 
 Convenções (ADR-0002, `docs/DECISIONS.md:65-69`): fato com arquivo e linha ou com
 `[fonte](url) (acesso AAAA-MM-DD)`; inferência minha marcada `[dedução]`; o que não consegui
-confirmar marcado `[não verificado]`. "Proposta" marca uma escolha que depende da Gerente de
-Engenharia. Citações curtas: `web-platform.md` é `docs/research/web-platform.md`, `hardware.md` é
+confirmar marcado `[não verificado]`. "Decidido" aponta a ADR que fixou a escolha; "proposta" marca o
+que ainda depende da Gerente de Engenharia. Citações curtas: `web-platform.md` é `docs/research/web-platform.md`, `hardware.md` é
 `docs/research/hardware.md`, `extensibility.md` é `docs/research/extensibility.md`.
 
 ## 1. Resumo
@@ -22,15 +22,17 @@ Engenharia. Citações curtas: `web-platform.md` é `docs/research/web-platform.
   áudio (`src/audio/`) e o conteúdo novo (`content/`), e é a única área com API do navegador
   (`docs/DECISIONS.md:684`, `:696-697`).
 - O jogo avança por passo fixo de um quadro a 59,9227 Hz, com relógio próprio na casca e
-  apresentação pelo `requestAnimationFrame`, sem interpolação (seção 5). O núcleo nunca lê tempo.
+  apresentação pelo `requestAnimationFrame`, sem interpolação (seção 5; ADR-0024, D-L1 e D-L2). O
+  núcleo nunca lê tempo.
 - Tudo roda na thread principal, menos o áudio, que roda num AudioWorklet sem `SharedArrayBuffer`
-  (seção 4). Mover núcleo e renderizador para um worker fica como saída medida.
+  (seção 4; ADR-0024, D-T1). Mover núcleo e renderizador para um worker fica como saída medida.
 - Os contratos entre áreas são buffers preparados na inicialização (typed arrays), para cumprir a
   regra de nenhuma alocação no laço do quadro (`docs/DECISIONS.md:702-704`) (seção 6).
 - Testes de navegador rodam no container do Playwright, sem rede, com o nosso servidor subindo dentro
-  do mesmo container; o Chrome do Mac fica para o aceite manual e a medição de quadros por segundo
-  (seção 11).
-- Cinco propostas de ajuste da ADR-0019 estão na seção 14.
+  do mesmo container, e fazem parte do comando único, que é um script do host que roda os dois
+  containers (ADR-0024, `docs/DECISIONS.md:762-765`); o Chrome do Mac fica para o aceite manual e a
+  medição de quadros por segundo (seção 11).
+- Os cinco ajustes da ADR-0019 propostos na seção 14 foram aceitos como versão 2 da ADR.
 
 ## 2. Restrições que moldam a casca
 
@@ -104,7 +106,7 @@ Fatos de partida:
   cerca de 13 s em 60 Hz e dá cadência irregular em 144 Hz (`web-platform.md:267-275`).
 - Aba oculta pausa o rAF e estrangula timers (`web-platform.md:286-294`).
 
-Desenho (proposta, ainda sem código):
+Desenho (decidido na ADR-0024, `docs/DECISIONS.md:753-756`; código depois do portão):
 
 1. A cada callback do rAF, a casca mede o tempo desde o callback anterior e soma num acumulador.
 2. Enquanto o acumulador tiver pelo menos um quadro (16,688 ms), a casca lê o estado dos botões e
@@ -118,7 +120,7 @@ Desenho (proposta, ainda sem código):
 5. `visibilitychange` para `hidden` pausa o laço e suspende o `AudioContext`; na volta, o acumulador
    recomeça do zero (`web-platform.md:294`).
 
-Propostas que pedem decisão da Gerente de Engenharia:
+Decisões (ADR-0024, `docs/DECISIONS.md:753-756`; o texto abaixo é o da proposta aceita):
 
 - **D-L1, passo fixo sem interpolação.** Responde à pergunta aberta 5 (`web-platform.md:738-740`) a
   favor da fidelidade quadro a quadro, a alternativa (1) de `web-platform.md:280-282`. O custo é a
@@ -162,13 +164,14 @@ pesquisa de hardware (`hardware.md:411-415`):
 | Sprites | Lista ordenada com posição, quadro de arte, linha de paleta, espelhamentos e prioridade | Ordem das camadas e prioridade entre sprites | `hardware.md:212`, `:216` |
 | Paletas | 4 linhas de 16 cores e uma lista de trocas por linha | A água troca a paleta no meio da tela | `hardware.md:201`, `:412` |
 | Cor de fundo e sombra/realce | Índice da cor de fundo; modo de sombra e realce (depois) | Regras de combinação | `hardware.md:212`, `:413` |
-| Modo de limites | Liga ou desliga os limites de sprite por linha e por quadro | O original perde sprites com excesso; conteúdo novo pode não querer | `hardware.md:218`, `:415`; `extensibility.md:181` |
+| Modo de limites | Liga ou desliga os limites de sprite por linha e por quadro: ligado no conteúdo original, desligado por padrão no conteúdo novo (ADR-0024, Q7, `docs/DECISIONS.md:778-779`) | O original perde sprites com excesso; a paridade pede o mesmo comportamento | `hardware.md:218`, `:415`; `extensibility.md:181` |
 
-Saída do renderizador: framebuffer 320 x 224 em `Uint32Array` (`docs/DECISIONS.md:681`). Cores do
-original: 9 bits convertidos para RGB pela rampa medida, não linear (`hardware.md:202`, `:414`); a
-conversão roda quando a paleta muda, não por pixel [dedução]. Onde a cena é declarada: em `src/core/`,
-porque o renderizador só pode importar `src/core/` (`docs/DECISIONS.md:689-691`); ver a proposta A2 da
-seção 14.
+Saída do renderizador: framebuffer 320 x 224 em `Uint32Array` (`docs/DECISIONS.md:681`). Cores: o
+original e o conteúdo novo usam o mesmo espaço de 512 cores (ADR-0024, Q3, `docs/DECISIONS.md:772-773`),
+convertido para RGB pela rampa medida, não linear (`hardware.md:202`, `:414`); a conversão roda quando a
+paleta muda, não por pixel [dedução]. Onde a cena é declarada: em `src/core/frame/`, porque o
+renderizador só pode importar `src/core/` (`docs/DECISIONS.md:689-691`); dono e permissão no W3 e no W4
+na ADR-0019 versão 2, ajuste A2 (`docs/DECISIONS.md:731-734`).
 
 ### 6.3 Leitores do conteúdo original (`src/original/`)
 
@@ -223,8 +226,11 @@ seção 14.
   `Backspace` = Mode. O Rodolfo confirma no aceite.
 - Controle (JOG-18, desejável, `docs/PRODUCT.md:92`) depois, por polling a cada quadro
   (`web-platform.md:409-411`).
-- A ordem dos bits do estado precisa ser a mesma do formato de replay do Engenheiro de Verificacao
-  ("só botões por quadro", `docs/KICKOFF.md:192-194`); pendência na seção 15.
+- Ordem dos bits do estado, a mesma do formato de replay (`docs/KICKOFF.md:192-194`): 12 bits, do bit
+  0 ao 11, Up, Down, Left, Right, A, B, C, Start, X, Y, Z, Mode, com 1 = apertado. Proposta minha,
+  adotada pelo Engenheiro de Verificacao em 2026-10-12 por `maestri`, que a registra em
+  `docs/qa/VERIFICATION.md` e no formato de replay do V4. No hardware o bit vale 0 quando o botão está
+  apertado (`hardware.md:368`); a inversão fica na leitura da entrada, não no núcleo [dedução].
 
 ### 6.6 Conteúdo novo (`web/content/`)
 
@@ -298,7 +304,7 @@ em `docs/platform/CONTENT_SCHEMAS.md`.
 - Tipo de conteúdo: `.js` com `text/javascript`; sem isso o navegador recusa o módulo
   ([MDN, JavaScript modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules),
   acesso 2026-10-12).
-- Cabeçalhos (proposta D-S1):
+- Cabeçalhos (D-S1, decidido na ADR-0024, `docs/DECISIONS.md:757`):
   `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self';
   connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   mais `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e `Cache-Control: no-store`.
@@ -307,7 +313,7 @@ em `docs/platform/CONTENT_SCHEMAS.md`.
   ([MDN, connect-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src),
   acesso 2026-10-12). Sem `'wasm-unsafe-eval'`, porque não há WebAssembly (`web-platform.md:611-614`).
   Qual diretiva a CSP aplica ao módulo do AudioWorklet [não verificado]; o W4 confere no DevTools.
-- Isolamento (proposta D-S2): enviar `Cross-Origin-Opener-Policy: same-origin` e
+- Isolamento (D-S2, decidido na ADR-0024, `docs/DECISIONS.md:758-760`): enviar `Cross-Origin-Opener-Policy: same-origin` e
   `Cross-Origin-Embedder-Policy: require-corp` desde o W1. Com tudo na mesma origem, não deve quebrar
   nada [dedução]; protege contra ataques do tipo Spectre e deixa aberta a opção de `SharedArrayBuffer`
   para o áudio (`web-platform.md:134-138`, `:618-619`). Também melhora a resolução do `performance.now()`
@@ -326,9 +332,14 @@ em `docs/platform/CONTENT_SCHEMAS.md`.
 | Tipo | Onde roda | Arquivos | Dono | O que prova |
 |------|-----------|----------|------|-------------|
 | Unitário | container do Node, `node --test` | `*.test.ts` ao lado do código (`docs/DECISIONS.md:713-715`) | quem implementa | Renderizador (cena sintética para hash do framebuffer), descompressores (vetores da D3 b), identificação (cabeçalhos sintéticos), mapa de teclas, relógio (sequência de tempos para número de passos), servidor (405, caminho fora da raiz, cabeçalhos) |
-| Navegador | container do Playwright (`compose.yaml:39-61`) | `web/**/*.spec.ts` (proposta A5) | Engenheiro de Plataforma Web | Página abre (W1), carregador e privacidade (W2), pixels do canvas (W3), teclado e áudio offline (W4) |
+| Navegador | container do Playwright (`compose.yaml:39-61`) | `web/**/*.spec.ts` (ADR-0019 versão 2, A5, `docs/DECISIONS.md:741-742`) | Engenheiro de Plataforma Web | Página abre (W1), carregador e privacidade (W2), pixels do canvas (W3), teclado e áudio offline (W4) |
 | Aceite | container do Node ou do Playwright | `tests/` (`docs/DECISIONS.md:686`) | Engenheiro de Verificacao | Critérios dos marcos e replays |
 | Manual e quadros por segundo | Chrome do Mac | roteiro e relatório em `docs/platform/` | Engenheiro de Plataforma Web, com o Rodolfo | JOG-01 (parte manual), JOG-04, JOG-06, JOG-08, JOG-11 |
+
+Os testes unitários e os de navegador fazem parte do comando único: um script do host que roda as
+checagens no container do Node e os `*.spec.ts` no container do Playwright, e só passa se os dois
+passarem; o hook de commit e o CI chamam o mesmo script (ADR-0024, `docs/DECISIONS.md:762-765`). Plano
+detalhado dos testes do W2 e do W3 em `docs/platform/TEST_PLAN.md`.
 
 ### 11.2 Como roda o teste de navegador no container do Playwright
 
@@ -373,8 +384,10 @@ em `docs/platform/CONTENT_SCHEMAS.md`.
    a pausa em aba oculta e a ausência de rajada na volta [dedução].
 10. O Playwright procura por padrão `**/*.@(spec|test).?(c|m)[jt]s?(x)`
     ([Playwright, TestConfig](https://playwright.dev/docs/api/class-testconfig), acesso 2026-10-12),
-    então a configuração precisa limitar a `*.spec.ts` para não pegar os testes do `node --test`
-    (proposta A5).
+    então a configuração limita a `*.spec.ts` para não pegar os testes do `node --test` (A5). Já está
+    assim em `playwright.config.ts:8`, com service workers bloqueados (`:16`), arquivo do Engenheiro de
+    Verificacao ainda fora do git. O `webServer` entra quando o W1 entregar `web/server/` e eu passar o
+    comando ao Engenheiro de Verificacao (resposta dele por `maestri`, 2026-10-12).
 
 ### 11.3 Aceite manual no Chrome do Mac
 
@@ -383,10 +396,10 @@ em `docs/platform/CONTENT_SCHEMAS.md`.
    interfaces ([Docker, services](https://docs.docker.com/reference/compose-file/services/#ports),
    acesso 2026-10-12). `docker compose run` não cria as portas do serviço sem `--service-ports` ou
    `--publish` ([Docker, compose run](https://docs.docker.com/reference/cli/docker/compose/run/),
-   acesso 2026-10-12). Hoje nenhum serviço publica porta (`compose.yaml:12-37`): pedido ao Engenheiro de
-   Verificacao antes do W1 (seção 15). Dentro do container, o servidor escuta em todas as interfaces
-   do container, porque a porta publicada chega pela interface de rede dele e não pelo loopback
-   [dedução].
+   acesso 2026-10-12). Hoje nenhum serviço publica porta (`compose.yaml:12-37`). O Engenheiro de
+   Verificacao aceitou criar no W1 um serviço com `127.0.0.1:8080:8080` (resposta por `maestri`,
+   2026-10-12). Dentro do container, o servidor escuta em todas as interfaces do container, porque a
+   porta publicada chega pela interface de rede dele e não pelo loopback [dedução].
 2. O Rodolfo abre `http://localhost:<porta>` no Chrome do Mac.
 3. A ROM, quando existir, é escolhida no próprio Chrome e lida por File API: não entra no container nem
    passa pelo servidor (`web-platform.md:447-449`). A regra 4 da ADR-0020 (ROM montada só para leitura
@@ -445,11 +458,13 @@ ficam ao lado do código.
 | `src/render/` | renderizador da cena para o framebuffer |
 | `src/original/` | identificação, descompressores e leitores de formato (sem os adaptadores) |
 
-## 14. Propostas de ajuste à ADR-0019
+## 14. Ajustes à ADR-0019 (aceitos na versão 2)
 
 A ADR admite ajuste proposto pelo Engenheiro de Plataforma Web antes do portão
-(`docs/DECISIONS.md:662-663`). Todas mexem na configuração das checagens, que é do Engenheiro de
-Verificacao (ADR-0021, decisão 2, `docs/DECISIONS.md:609-611`).
+(`docs/DECISIONS.md:662-663`). Os cinco abaixo foram aceitos como versão 2 da ADR-0019
+(`docs/DECISIONS.md:725-742`) e o Engenheiro de Verificacao os implementa no V8, porque mexem na
+configuração das checagens (ADR-0021, decisão 2, `docs/DECISIONS.md:609-611`). O texto abaixo é o da
+proposta; a redação que vale é a da ADR.
 
 - **A1. Regras 4 e 5 também em `content/`.** Mecânicas, eventos de fase e habilidades do conteúdo novo
   rodam dentro do passo do quadro. Hoje a regra do ponto fixo vale só em `src/core/`
@@ -479,37 +494,43 @@ Verificacao (ADR-0021, decisão 2, `docs/DECISIONS.md:609-611`).
   Playwright no container do navegador, com a configuração do Playwright limitada a `*.spec.ts`
   (seção 11.2, item 10). Completa a regra 7 (`docs/DECISIONS.md:713-715`).
 
-## 15. Decisões propostas, pendências e perguntas
+## 15. Decisões, pendências e perguntas
 
-| Id | Proposta | Quem decide |
-|----|----------|-------------|
-| D-L1 | Passo fixo de 59,9227 Hz sem interpolação | Gerente de Engenharia |
-| D-L2 | Relógio só na casca; harness chama o passo direto | Gerente de Engenharia |
-| D-L3 | Sem controle dinâmico de taxa do áudio na fase 1 | Gerente de Engenharia |
-| D-S1 | CSP da seção 10 | Gerente de Engenharia |
-| D-S2 | COOP e COEP desde o W1 | Gerente de Engenharia |
-| D-T1 | Thread principal na fase 1; worker só se o W5 medir | Gerente de Engenharia |
+| Id | Escolha | Situação |
+|----|---------|----------|
+| D-L1 | Passo fixo de 59,9227 Hz sem interpolação | decidido, ADR-0024 (`docs/DECISIONS.md:753-754`) |
+| D-L2 | Relógio só na casca; harness chama o passo direto | decidido, ADR-0024 (`docs/DECISIONS.md:755`) |
+| D-L3 | Sem controle dinâmico de taxa do áudio na fase 1 | decidido, ADR-0024 (`docs/DECISIONS.md:756`) |
+| D-S1 | CSP da seção 10 | decidido, ADR-0024 (`docs/DECISIONS.md:757`) |
+| D-S2 | COOP e COEP desde o W1 | decidido, ADR-0024 (`docs/DECISIONS.md:758-760`) |
+| D-T1 | Thread principal na fase 1; worker só se o W5 medir | decidido, ADR-0024 (`docs/DECISIONS.md:761`) |
+| Comando único | Script do host que roda as checagens no container do Node e os `*.spec.ts` no do Playwright; hook e CI chamam o mesmo script; nenhum container recebe o socket do Docker | decidido, ADR-0024 (`docs/DECISIONS.md:762-765`) |
 
-Pendências com colegas (pedidos a fazer, nada editado por mim):
+Pendências com colegas (nada editado por mim):
 
-1. **Engenheiro de Verificacao:** (a) porta publicada só em `127.0.0.1` para o servidor no container do
-   Node, para o aceite manual e o W5 (seção 11.3); (b) configuração do Playwright com `webServer` e
-   `*.spec.ts`, e o comando que roda os testes de navegador (seção 11.2); (c) as propostas A1 a A5;
-   (d) ordem dos bits do estado dos botões igual à do formato de replay (seção 6.5).
-2. **Analista de Disassembly:** especificações D3 (a) e D3 (b) para o W2 e o W3, e a lista de hashes
-   com a T3.
+1. **Engenheiro de Verificacao** (pedidos e respostas por `maestri`, 2026-10-12): (a) porta só em
+   `127.0.0.1:8080` aceita, criada no W1; (b) `*.spec.ts` e service workers bloqueados já no
+   `playwright.config.ts`, e o `webServer` entra quando eu passar o comando do W1; (d) ordem dos bits
+   adotada (seção 6.5). Os ajustes A1 a A5 ele recebe da Gerente de Engenharia.
+2. **Analista de Disassembly:** D3 (a) pronta para a revisão de quem implementa
+   (`docs/specs/rom/identification.md` e `combined-map.md`); D3 (b) ainda não começou. Plano dos testes
+   em `docs/platform/TEST_PLAN.md`.
 
 Perguntas em aberto:
 
-1. O comando único (V8) inclui os testes de navegador, que dependem do segundo container? Se não, como o
-   CI (V7) os roda?
-2. Qual diretiva da CSP o Chrome aplica ao módulo do AudioWorklet? Conferir no W4.
-3. Como contar falha de áudio de forma confiável (seção 9)? Conferir no W4.
-4. A definição de "quadro perdido" da seção 11.4 serve para o JOG-04?
-5. O monitor do Mac de referência roda a quantos Hz? Registrar no W5 (afeta D-L1).
+1. Qual diretiva da CSP o Chrome aplica ao módulo do AudioWorklet? Conferir no W4.
+2. Como contar falha de áudio de forma confiável (seção 9)? Conferir no W4.
+3. A definição de "quadro perdido" da seção 11.4 serve para o JOG-04?
+4. O monitor do Mac de referência roda a quantos Hz? Registrar no W5 (afeta D-L1).
+5. Nome do conteúdo novo com acentos (D-P7, pendente do Rodolfo, `docs/PRODUCT.md:212`): a seleção de
+   fase e de personagem é HTML, desenhada com a fonte do sistema, que cobre acentos [dedução]. Texto
+   desenhado dentro do canvas com fonte de pixel própria (por exemplo, cartão de título) só cobre os
+   caracteres que a fonte tiver; até haver essa fonte, o caractere que faltar vira um símbolo de
+   substituição e o validador avisa. Detalhe em `docs/platform/CONTENT_SCHEMAS.md`, seção 11.
 
 ## Histórico
 
 | Data | Versão | Mudança |
 |------|--------|---------|
 | 2026-10-12 | 0.1 | Primeiro rascunho, antes do portão (Engenheiro de Plataforma Web) |
+| 2026-10-17 | 0.2 | Decidido: tudo aponta a ADR-0024 e a ADR-0019 versão 2; comando único com os dois containers; limites de sprite por tipo de conteúdo (Q7); 512 cores (Q3); ordem dos bits adotada pelo Engenheiro de Verificacao; porta 8080 no loopback aceita |
