@@ -14,8 +14,8 @@ ENV COREPACK_HOME=/opt/corepack \
 RUN corepack enable pnpm \
  && corepack install --global "$PNPM_SPEC" \
  && chmod -R a+rX /opt/corepack \
- && mkdir -p /workspace/node_modules /pnpm-store \
- && chown node:node /workspace /workspace/node_modules /pnpm-store
+ && mkdir -p /workspace/node_modules /workspace/dist /pnpm-store \
+ && chown node:node /workspace /workspace/node_modules /workspace/dist /pnpm-store
 
 # Depois do build o corepack não baixa mais nada: outra versão do pnpm falha em vez de baixar.
 ENV COREPACK_ENABLE_NETWORK=0

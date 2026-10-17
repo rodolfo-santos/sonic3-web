@@ -27,6 +27,9 @@ services:
         source: node_modules
         target: /workspace/node_modules
       - type: volume
+        source: dist
+        target: /workspace/dist
+      - type: volume
         source: pnpm_store
         target: /pnpm-store
       # .scratch (clone da disassembly, downloads não confiáveis) e .maestri ficam invisíveis no
@@ -56,6 +59,9 @@ services:
         source: node_modules
         target: /workspace/node_modules
       - type: volume
+        source: dist
+        target: /workspace/dist
+      - type: volume
         source: pnpm_store
         target: /pnpm-store
       - type: tmpfs
@@ -81,6 +87,10 @@ services:
       - type: volume
         source: node_modules
         target: /workspace/node_modules
+        read_only: true
+      - type: volume
+        source: dist
+        target: /workspace/dist
         read_only: true
       - type: tmpfs
         target: /workspace/.scratch
@@ -146,6 +156,10 @@ services:
         source: node_modules
         target: /workspace/node_modules
         read_only: true
+      - type: volume
+        source: dist
+        target: /workspace/dist
+        read_only: true
       - type: tmpfs
         target: /workspace/.scratch
       - type: tmpfs
@@ -154,3 +168,4 @@ services:
 volumes:
   node_modules:
   pnpm_store:
+  dist:
