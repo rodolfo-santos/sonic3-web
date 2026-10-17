@@ -1,6 +1,6 @@
 # Roadmap
 
-Dono: Gerente de Projeto. Versão 0.6, 2026-10-12. Revisão das dependências técnicas:
+Dono: Gerente de Projeto. Versão 0.7, 2026-10-17. Revisão das dependências técnicas:
 Gerente de Engenharia.
 
 Base: fases propostas pela Gerente de Engenharia em 2026-10-12, ajustadas ao `docs/PRODUCT.md`
@@ -10,13 +10,12 @@ Rodada 2 (`docs/BRIEF.md:69-80`). O produto não é um emulador (`docs/BRIEF.md:
 `JOG`, `EXT` e `REG` são requisitos do `docs/PRODUCT.md`; os ids `ADR` estão em
 `docs/DECISIONS.md`; as tarefas `V`, `W`, `D`, `T`, `E`, `G` e `P` estão no `docs/KICKOFF.md`.
 
-> **Bloqueio principal: o Rodolfo ainda não tem cópia da ROM** (`docs/BRIEF.md:62`), e o time
-> não baixa ROM (`docs/BRIEF.md:84`, `:97-98`). Cada marco da fase 1 tem um **aceite provisório**
-> (sem ROM, com dados sintéticos feitos pelo time) e um **aceite final** (com a ROM).
->
-> **Ação de desbloqueio (do Rodolfo):** obter uma cópia legal da ROM combinada. A Rodada 2
-> entrega a ele a pesquisa de como fazer isso no Brasil, só por vias legais e fontes oficiais,
-> sem nenhum site de download de ROM (`docs/BRIEF.md:98-99`; tarefa T1).
+> **ROM disponível desde 2026-10-17.** O Rodolfo forneceu a cópia combinada (imagem única de 4 MiB,
+> SHA-1 igual ao público). A procedência é decisão e responsabilidade dele (`docs/PRODUCT.md`,
+> seção 9.1). Cada marco da fase 1 mantém um **aceite provisório** (dados sintéticos) e um
+> **aceite final** (com a ROM). O aceite final agora depende do portão H e do emulador de testes,
+> que ainda precisa da aprovação do Rodolfo (ADR-0011). O time continua sem baixar ROM
+> (`docs/BRIEF.md:84`).
 >
 > **Portão do harness (ADR-0021):** nenhum código de engine ou de funcionalidade (casca web,
 > núcleo, leitores de formato, renderizador, áudio) entra antes de o harness estar verde
@@ -161,6 +160,8 @@ Datas calculadas com `date -j -v+Nd` a partir de 2026-10-12.
 | Saída da fase 1 | Depois do aceite final; sem data até haver estimativa do emulador | Depende da data da ROM; sem data |
 | M2.1 (Angel Island ato 1) e seguintes | Sem data: depende do Desenvolvedor de Engine (onda 3) e do aceite final da fase 1 | Sem data |
 
+**Cenário em vigor: 1.** A ROM chegou em 2026-10-17, antes de 2026-10-26 (`docs/PRODUCT.md`, seção 9.1). Agora o aceite final depende do portão e do emulador de testes, e não da data da ROM.
+
 **Leitura dos cenários** [dedução da Gerente de Projeto]:
 - No cenário 1, o Engenheiro de Verificacao fica livre depois do portão para instalar o emulador
   e preparar a comparação com o original, enquanto a casca é construída. A fase 1 pode fechar
@@ -204,7 +205,8 @@ fora do escopo até esta fase (`docs/BRIEF.md:65`, `:78`).
 
 | Decisão | Destrava | Situação em 2026-10-12 |
 |---------|----------|------------------------|
-| **Cópia legal da ROM combinada (Rodolfo)** | Aceite final de M1.2 a M1.6; instalação do emulador de testes; M2.1, M2.2 e fase 3 | **pendente: principal bloqueio**; a Rodada 2 entrega a pesquisa de como obter (T1) |
+| Cópia da ROM combinada (Rodolfo) | Aceite final de M1.2 a M1.6; instalação do emulador de testes; M2.1, M2.2 e fase 3 | **resolvida em 2026-10-17** (`docs/PRODUCT.md`, seção 9.1) |
+| **Lista do emulador de testes (V5) aprovada pelo Rodolfo** | Instalação do emulador; aceite final de M1.1 e M1.6 e, por consequência, de M1.2 a M1.5 | **pendente: V5 ainda não entregue** |
 | **Portão H (ADR-0021)** | Código de M1.2 a M1.5 (W1 a W5), piloto de física (E1) e, depois, o Desenvolvedor de Engine | aceita; **portão fechado** (`docs/DECISIONS.md:35`) |
 | ADR-0020 tudo em container, imagens oficiais fixadas por digest | M1.1 e todo o código da fase | aceita (`docs/DECISIONS.md:34`; `docs/BRIEF.md:76`) |
 | ADR-0022 GitHub privado, push depois de cada commit | Cópia do repositório fora do Mac; CI | aceita (`docs/DECISIONS.md:36`; `docs/BRIEF.md:78`) |
@@ -232,3 +234,4 @@ fora do escopo até esta fase (`docs/BRIEF.md:65`, `:78`).
 | 2026-10-12 | 0.4 | Dependências de decisão: ADRs do pacote marcadas como aceitas; ADR-0017 (teto de 6 agentes) e ADR-0018 (fase 1 sem ROM) incluídas; ADR de arquitetura vira ADR-0019 (pedido da Gerente de Engenharia) |
 | 2026-10-12 | 0.5 | Decisões da Rodada 2 (`docs/BRIEF.md:69-80`), tarefas P1 e P4: portão H antes do código de M1.2 a M1.5; tudo em container; CI; push para o GitHub privado; ondas do time (1a executada); aceite provisório e final por marco; citações do BRIEF conferidas depois do deslocamento feito pela Gerente de Engenharia |
 | 2026-10-12 | 0.6 | Tarefa P2: datas estimadas da fase 1 em dois cenários (ROM até 2026-10-26 ou depois), a partir das estimativas da Gerente de Engenharia; tudo a recalibrar no piloto |
+| 2026-10-17 | 0.7 | ROM disponível: bloqueio encerrado no cabeçalho e nas dependências; lista do emulador (V5) passa a ser o que falta para os aceites finais; cenário 1 de datas em vigor |

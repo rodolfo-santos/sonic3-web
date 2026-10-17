@@ -1,13 +1,13 @@
 # Produto: Sonic 3 no navegador
 
-Dono: Gerente de Projeto. Versão 0.7, 2026-10-12.
+Dono: Gerente de Projeto. Versão 0.8, 2026-10-17.
 Revisores: Gerente de Engenharia (usou a v0.2 como régua no `docs/CONSOLIDATED.md`) e Rodolfo.
 Decisões de produto D-P1 a D-P6 tomadas pelo Rodolfo em 2026-10-12 (`docs/BRIEF.md:61-66`);
 ver seção 9.
 
-**Principal bloqueio hoje: o Rodolfo ainda não tem cópia da ROM** (`docs/BRIEF.md:62`).
-O que depende da ROM fica bloqueado e o time não baixa ROM (`docs/BRIEF.md:84`). A seção 9.1
-diz quais requisitos podem ser aceitos sem ROM.
+**ROM disponível desde 2026-10-17** (seção 9.1). O bloqueio da falta de ROM caiu. Os aceites finais
+que dependiam dela agora esperam o portão do harness (ADR-0021) e o emulador de testes, que ainda
+precisa de aprovação do Rodolfo (ADR-0011). O time continua sem baixar ROM (`docs/BRIEF.md:84`).
 
 Convenção de evidência (ADR-0002): fato com `[fonte](url) (acesso AAAA-MM-DD)` ou
 arquivo e linha; inferência minha marcada `[dedução]`; fonte de terceiros marcada
@@ -73,7 +73,7 @@ abaixo precisam passar. Nos marcos anteriores vale o escopo de conteúdo do JOG-
 | Id | Prioridade | Requisito | Critério de aceite verificável | Marco | Origem |
 |----|-----------|-----------|--------------------------------|-------|--------|
 | JOG-01 | O | Carregar a ROM do próprio usuário a partir de um arquivo local, sem enviá-la a lugar nenhum | Seleção por botão e por arrastar e soltar. Teste automatizado no Chrome registra todas as requisições de rede durante a carga e 5 minutos de jogo: nenhuma leva bytes da ROM. Conferência manual na aba Rede do DevTools anexada ao relatório | M1.2 | `docs/BRIEF.md:84-87`; ADR-0001 |
-| JOG-02 | O | Validar a versão da ROM e recusar o que não é suportado | Versão suportada: a ROM combinada Sonic 3 & Knuckles (D-P2, `docs/BRIEF.md:62`), nas duas formas em que a cópia legal chega: imagem única de 4 MiB (Steam e leitor Sanni) e dois arquivos de cartucho de 2 MiB, que viram a mesma imagem juntando S&K e Sonic 3 nessa ordem; suportar primeiro a imagem única (`docs/research/rom-acquisition.md:154-166`). O hash é pré-cadastrado a partir de fonte pública e confirmado com a cópia dele, calculado no computador dele. Teste com arquivos **sintéticos** (vazio, bytes aleatórios do mesmo tamanho, cabeçalho alterado): todos recusados com mensagem clara (em inglês, `docs/BRIEF.md:107-108`), sem travar a página | M1.2 (recusa e fluxo, sem ROM); aceite da ROM real quando houver cópia | ADR-0001; D-P2 |
+| JOG-02 | O | Validar a versão da ROM e recusar o que não é suportado | Versão suportada: a ROM combinada Sonic 3 & Knuckles (D-P2, `docs/BRIEF.md:62`), nas duas formas em que a cópia legal chega: imagem única de 4 MiB (Steam e leitor Sanni) e dois arquivos de cartucho de 2 MiB, que viram a mesma imagem juntando S&K e Sonic 3 nessa ordem; suportar primeiro a imagem única (`docs/research/rom-acquisition.md:154-166`). Hash suportado: SHA-1 `cfbf98c36c776677290a872547ac47c53d2761d6` da imagem única, igual ao público (`docs/research/rom-acquisition.md:277`) e confirmado na cópia do Rodolfo em 2026-10-17 (seção 9.1). Teste com arquivos **sintéticos** (vazio, bytes aleatórios do mesmo tamanho, cabeçalho alterado): todos recusados com mensagem clara (em inglês, `docs/BRIEF.md:107-108`), sem travar a página | M1.2 (recusa e fluxo, sem ROM); aceite da ROM real quando houver cópia | ADR-0001; D-P2 |
 | JOG-03 | D | Lembrar a ROM entre sessões, guardada só no navegador, com opção de apagar | Depois de recarregar a página, o jogo abre sem novo upload. "Esquecer ROM" remove o arquivo (aba Application do DevTools sem o dado) | M2.1 | [dedução] |
 | JOG-04 | O | Rodar na taxa de quadros original, sem engasgos | Na máquina de referência (seção 9.2), Chrome estável, replay de 5 minutos: pelo menos 99% dos quadros no prazo (16,7 ms em 60 Hz) e nenhuma sequência de mais de 2 quadros perdidos (limiar proposto). Medido por contador interno e confirmado no painel Performance do DevTools. A taxa nativa é 60 Hz em console NTSC e 50 Hz em PAL: o Mega Drive dispara a interrupção de V-Blank "50 or 60 times per second (depending on the console's region)" ([Copetti](https://classic.copetti.org/writings/consoles/mega-drive-genesis/), acesso 2026-10-12) [terceiros] | M1.5 (medição provisória com cena sintética); revalidar com conteúdo da ROM | `docs/BRIEF.md:8`; D-P3 |
 | JOG-05 | O | Áudio contínuo, sem estalos | Música e efeitos tocam. Replay de 5 minutos com zero falhas de buffer de áudio (contador interno) e sem estalo audível na escuta do Rodolfo | M1.4 (áudio ligado), M2.2 (sem estalos na fase completa) | `docs/BRIEF.md:8` [dedução] |
@@ -203,14 +203,14 @@ foram ao Rodolfo estão no histórico deste arquivo (v0.4) e na seção 6 do `do
 | Id | Pergunta | Decisão | O que muda no produto |
 |----|----------|---------|-----------------------|
 | D-P1 | Qual jogo é o alvo? | Sonic 3 primeiro; combinação com Sonic & Knuckles como marco opcional | JOG-10 até M3.1 cobre só as zonas do Sonic 3; zonas do S&K no JOG-17 (M3.3, opcional) |
-| D-P2 | Qual ROM vamos suportar? | A ROM combinada Sonic 3 & Knuckles; o Rodolfo **ainda não tem cópia**; o time não baixa ROM | JOG-02 aceita só a combinada; hash fixado quando houver cópia. Sem ROM, o que depende dela fica bloqueado (seção 9.1) |
+| D-P2 | Qual ROM vamos suportar? | A ROM combinada Sonic 3 & Knuckles; o Rodolfo **ainda não tem cópia**; o time não baixa ROM | JOG-02 aceita só a combinada. **Cópia fornecida pelo Rodolfo em 2026-10-17** (seção 9.1) |
 | D-P3 | Ambiente de referência | Este Mac (macOS) com Chrome, jogando por teclado | JOG-04 e JOG-11 medidos no Mac da seção 9.2; JOG-06 vira só teclado; controle passa a desejável (JOG-18) |
 | D-P4 | Primeira entrega jogável | Angel Island ato 1, som desejável (M2.1); zona completa com som no M2.2 | JOG-10 e JOG-05 conforme recomendado |
 | D-P5 | Publicação | Só local até a fase 4 | Nada publicado antes do M4.1 (REG-01, REG-02) |
 | D-P6 | Criação de conteúdo | Arquivos de texto com guia; editor visual no futuro | EXT-03 a EXT-08 em arquivos de texto; EXT-12 segue como futuro |
 | Item 9 | Arte e música geradas por IA no conteúdo novo | Decidir até o M2.3 (`docs/BRIEF.md:67`) | Até lá, os exemplos de conteúdo novo usam arte provisória simples, sem nada da Sega [dedução] |
-| D-P7 | Nome exibido de fase e personagem do conteúdo novo: em inglês, como as mensagens (REG-05), ou na língua que o Rodolfo escolher? (Q9 de `docs/platform/CONTENT_SCHEMAS.md:524`) | **Pendente do Rodolfo.** Recomendação da Gerente de Projeto: o campo `name` é texto livre, na língua que o autor escolher; identificadores, nomes de arquivo e mensagens da interface seguem em inglês (REG-05); os exemplos do kit usam nome em inglês | O nome exibido é conteúdo escrito pelo autor, não mensagem do programa [dedução]; a regra 4 do BRIEF (`docs/BRIEF.md:107-108`) não diz qual dos dois ele é, por isso a decisão é do Rodolfo. Se a fonte usada para desenhar o nome não tiver acentos, a casca precisa avisar ou trocar a fonte (a confirmar com o Engenheiro de Plataforma Web) |
-| D-P8 | Os chefes do M3.1 seguem o jogo combinado (S3&K) ou o Sonic 3 sozinho? (pergunta 5 de `docs/research/rom-acquisition.md:233-236`) | **Decidido pela Gerente de Projeto em 2026-10-12, reversível pelo Rodolfo:** seguem o S3&K, que é a referência de paridade | Com a ROM combinada, a referência gravada é o S3&K (`docs/research/rom-acquisition.md:216-220`); o chefe final da Launch Base que só existe para Sonic e Tails no Sonic 3 sozinho fica fora do M3.1 e pode virar marco opcional junto com o M3.3 [dedução] |
+| D-P7 | Nome exibido de fase e personagem do conteúdo novo: em inglês, como as mensagens (REG-05), ou na língua que o Rodolfo escolher? (Q9 de `docs/platform/CONTENT_SCHEMAS.md:524`) | **Decidido pelo Rodolfo em 2026-10-17: livre.** O campo `name` é texto livre (UTF-8), na língua que o autor escolher; identificadores, nomes de arquivo e mensagens da interface seguem em inglês (REG-05); os exemplos do kit usam nome em inglês. Fonte: maestro, via `maestri ask`, 2026-10-17 | O nome exibido é conteúdo escrito pelo autor, não mensagem do programa [dedução]; a regra 4 do BRIEF (`docs/BRIEF.md:107-108`) não diz qual dos dois ele é, por isso a decisão é do Rodolfo. Se a fonte usada para desenhar o nome não tiver acentos, a casca precisa avisar ou trocar a fonte (a confirmar com o Engenheiro de Plataforma Web) |
+| D-P8 | Os chefes do M3.1 seguem o jogo combinado (S3&K) ou o Sonic 3 sozinho? (pergunta 5 de `docs/research/rom-acquisition.md:233-236`) | **Decidido pela Gerente de Projeto em 2026-10-12, reversível pelo Rodolfo (repassado a ele em 2026-10-17, ainda sem comentário):** seguem o S3&K, que é a referência de paridade | Com a ROM combinada, a referência gravada é o S3&K (`docs/research/rom-acquisition.md:216-220`); o chefe final da Launch Base que só existe para Sonic e Tails no Sonic 3 sozinho fica fora do M3.1 e pode virar marco opcional junto com o M3.3 [dedução] |
 
 **Contexto da D-P2.** A única recriação completa que já roda no Chrome, o Sonic 3 A.I.R.,
 espera uma ROM combinada de tamanho e checksum fixos: `"RomCheck": "size=0x400000,
@@ -220,32 +220,32 @@ acesso 2026-10-12). O site do projeto pede "a compatible Sonic 3 & Knuckles ROM,
 from" a Steam; o FAQ diz que essa ROM "is not available for purchase any more" e aponta
 "legal alternatives" ([sonic3air.org](https://sonic3air.org/), acesso 2026-10-12).
 
-### 9.1 Bloqueio principal: ainda não há ROM
+### 9.1 ROM: disponível desde 2026-10-17
 
-O Rodolfo indicou a ROM combinada, mas ainda não tem cópia (`docs/BRIEF.md:62`), e baixar
-ROM é proibido para o time (`docs/BRIEF.md:84`, `:97-98`). Enquanto isso, cada requisito fica
-numa de três situações [classificação da Gerente de Projeto; marcos da fase 1 alinhados com a
-Gerente de Engenharia no `docs/ROADMAP.md`]:
+**Situação.** O Rodolfo forneceu uma cópia da ROM combinada que estava na pasta Downloads dele. Ela
+não veio da Steam. **A procedência é decisão e responsabilidade do Rodolfo** (maestro, via `maestri
+ask`, 2026-10-17). O time não baixou nada (`docs/BRIEF.md:84`, `:97-98`).
 
-| Situação | Requisitos | Como avança sem ROM |
-|----------|-----------|---------------------|
-| **Aceite completo sem ROM** | JOG-11, JOG-13, EXT-01, EXT-02, EXT-06, EXT-08, EXT-10, EXT-11, REG-01 a REG-06 | Código, testes e guias com conteúdo próprio do time |
-| **Parcial:** constrói e testa com dados sintéticos feitos pelo time; o aceite final espera a ROM | JOG-01, JOG-02, JOG-03, JOG-04, JOG-05, JOG-06, JOG-08, JOG-09, JOG-18, EXT-03, EXT-04, EXT-05, EXT-07 | Arquivos sintéticos para carga e recusa; leitores de formato da ROM testados com vetores sintéticos escritos na especificação; cena sintética para 60 fps e teclado; cadeia de áudio com sinal sintético; harness, determinismo e mapa de RAM sem ROM. Os exemplos de fase, personagem e objeto (EXT-03 a EXT-05) esperam a engine; antes dela, só os esquemas, o validador e a estrutura de pastas (ajuste da Gerente de Engenharia, 2026-10-12) |
-| **Bloqueado** até haver ROM | JOG-07, JOG-10, JOG-12, JOG-14, JOG-15, EXT-09 | Nada a fazer além da especificação: dependem do conteúdo original (fases, Sonic, música, save) |
+| Item | Valor |
+|------|-------|
+| Local, fora do repositório e somente leitura | `/Users/rodolfo/sonic3-rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md` |
+| Tamanho | 4.194.304 bytes (imagem única) |
+| SHA-1 do arquivo inteiro | `cfbf98c36c776677290a872547ac47c53d2761d6` |
+| Conferência contra os hashes públicos (`docs/research/rom-acquisition.md:271-275`) | CRC32 do arquivo inteiro `63522553`; SHA-1 da metade S&K `88d6499d874dcb5721ff58d76fe1b9af811192e3`; SHA-1 da metade Sonic 3 (EUA) `75e9c4705259d84112b3e697a6c00a0813d47d71`: todos iguais |
 
-Requisitos futuros (F) ficam fora desta conta.
+Conferência feita pelo maestro em 2026-10-17. A Gerente de Projeto conferiu que os valores informados
+são os da tabela pública da pesquisa e não abriu a ROM.
 
-**Ação de desbloqueio (do Rodolfo):** obter uma cópia legal da ROM combinada. A pesquisa da
-Rodada 2 está em `docs/research/rom-acquisition.md` (seção 1.4, linhas 139-152). Caminho recomendado:
-1. conferir se a biblioteca da Steam dele tem "Sonic 3 & Knuckles" ou "SEGA Mega Drive & Genesis
-   Classics": a versão da Steam saiu de venda, mas quem comprou antes continua baixando;
-2. se não tiver, comprar os dois cartuchos usados e um leitor de cartucho. Comprar e ligar o
-   aparelho é decisão dele, e instalar programa ou firmware no Mac segue a regra 3;
-3. nunca site de download de ROM nem extração de coletânea em console modificado.
+**Regra.** A ROM nunca entra no repositório, nem em imagem ou volume versionado. No container, ela só
+é montada em modo somente leitura a partir desse caminho (ADR-0020, item 4, `docs/DECISIONS.md:577`).
 
-O time não baixa ROM. A disassembly só é lida por clone parcial,
-sem os arquivos binários, porque a árvore dela traz arquivos com o tamanho das ROMs (ADR-0010;
-`docs/ROADMAP.md`, fase 1).
+**O que muda.** Os requisitos que antes esperavam a ROM (aceite final de JOG-01 a JOG-10, JOG-12,
+JOG-14, JOG-15, EXT-07 e EXT-09) agora dependem de duas coisas:
+- **portão H aberto** (ADR-0021), antes de qualquer código de funcionalidade;
+- **emulador de testes aprovado pelo Rodolfo e instalado** (ADR-0011; lista V5, ainda não
+  entregue), para a comparação com o original.
+
+Os aceites provisórios com dados sintéticos continuam valendo como etapa intermediária.
 
 ### 9.2 Ambiente de referência (D-P3)
 
@@ -301,3 +301,4 @@ Lido neste Mac em 2026-10-12 (`sysctl hw.model`, `sysctl machdep.cpu.brand_strin
 | 2026-10-12 | 0.5 | Decisões do Rodolfo (D-P1 a D-P6, caminho C em TypeScript) incorporadas; falta de ROM registrada como bloqueio principal (seção 9.1); ambiente de referência (seção 9.2); JOG-06 só teclado e JOG-18 (controle, desejável); JOG-02 (duas formas de cópia), JOG-04, JOG-07, JOG-10, JOG-11, JOG-13 e JOG-17 ajustados; ajustes da Gerente de Engenharia na seção 9.1 e na seção 10; citações do BRIEF atualizadas para a numeração nova |
 | 2026-10-12 | 0.6 | JOG-11: testes automáticos no container do Playwright e aceite no Chrome do Mac (ADR-0020; Adendo 1, A2 do `docs/KICKOFF.md`); citação do BRIEF sobre baixar ROM corrigida para `:97-98` |
 | 2026-10-12 | 0.7 | Pesquisa da ROM (T1 a T3) incorporada: duas formas de cópia com a imagem única primeiro (JOG-02), referência de paridade no S3&K (JOG-10), caminho de desbloqueio (9.1), perguntas da seção 10 respondidas; D-P7 (língua do nome exibido, pendente do Rodolfo) e D-P8 (chefes do M3.1 seguem o S3&K, decidido pela Gerente de Projeto) |
+| 2026-10-17 | 0.8 | ROM disponível (seção 9.1: local, hashes conferidos, procedência sob responsabilidade do Rodolfo); bloqueio da ROM encerrado; JOG-02 com o hash suportado; D-P7 decidida pelo Rodolfo: nome livre |

@@ -1,6 +1,6 @@
 # Backlog
 
-Dono: Gerente de Projeto. Versão 0.9, 2026-10-17.
+Dono: Gerente de Projeto. Versão 0.10, 2026-10-17.
 
 Cada item tem cargo responsável, critério de aceite e dependências. Requisitos (`JOG`, `EXT`,
 `REG`) estão no `docs/PRODUCT.md`; marcos (`M`) e o portão H no `docs/ROADMAP.md`; decisões
@@ -10,9 +10,9 @@ Cada item tem cargo responsável, critério de aceite e dependências. Requisito
 
 **Prioridade:** P0 = bloqueia o próximo marco; P1 = necessário na fase; P2 = pode esperar.
 **Sem ROM:** sim = fecha sem ROM; parcial = aceite provisório com dados sintéticos, aceite final
-com a ROM; não = bloqueado até a cópia existir (`docs/PRODUCT.md`, seção 9.1; ADR-0018).
+com a ROM (a ROM existe desde 2026-10-17, B-00 feito; dependências "final: B-00" ficam atendidas); não = bloqueado até a cópia existir (`docs/PRODUCT.md`, seção 9.1; ADR-0018).
 **Portão H (ADR-0021):** nenhum código de engine ou de funcionalidade antes de o harness estar
-verde (`docs/BRIEF.md:77`). Situação em 2026-10-12: fechado (`docs/DECISIONS.md:35`).
+verde (`docs/BRIEF.md:77`). Situação em 2026-10-17: fechado (`docs/DECISIONS.md:35`, `:590`).
 **Ambiente:** tudo roda em container (ADR-0020); push para o GitHub privado depois de cada
 commit, feito pela Gerente de Engenharia (ADR-0022).
 Cargos marcados "(proposto)" ainda não foram contratados (`docs/team/ROSTER.md`); a contratação é
@@ -20,11 +20,13 @@ da Gerente de Engenharia, com até 6 agentes em paralelo (ADR-0017).
 **Referências para quem implementar:** o que estudar por requisito (sem copiar código) está na
 tabela da seção 5 do `docs/reuse/CANDIDATES.md`.
 
-## Bloqueio principal: ROM
+## ROM (bloqueio encerrado em 2026-10-17)
+
+Os aceites finais que dependiam da ROM agora dependem do portão H (B-45) e do emulador de testes, que ainda precisa da aprovação do Rodolfo (B-10, parte 2) (`docs/PRODUCT.md`, seção 9.1).
 
 | Id | Prio | Item | Responsável | Critério de aceite | Depende de | Status em 2026-10-12 |
 |----|------|------|-------------|--------------------|-----------|----------------------|
-| B-00 | P0 | **Ação de desbloqueio:** ter uma cópia legal da ROM combinada Sonic 3 & Knuckles no Mac de referência | Rodolfo | A cópia está fora do repositório, numa das duas formas (imagem única de 4 MB ou dois arquivos de cartucho); o hash foi calculado localmente e só o hash foi registrado (ADR-0001) | B-34 entregue ao Rodolfo | **bloqueado: o Rodolfo ainda não tem cópia** (`docs/BRIEF.md:62`); o time não baixa ROM (`docs/BRIEF.md:84`, `:97-98`) |
+| B-00 | P0 | Ter uma cópia da ROM combinada Sonic 3 & Knuckles no Mac de referência | Rodolfo | A cópia está fora do repositório, numa das duas formas; o hash foi calculado localmente e só o hash foi registrado (ADR-0001) | B-34 | **feito em 2026-10-17:** imagem única de 4.194.304 bytes em `/Users/rodolfo/sonic3-rom/`, somente leitura; SHA-1 `cfbf98c36c776677290a872547ac47c53d2761d6`, igual ao público; conferida pelo maestro; veio da pasta Downloads do Rodolfo, e a procedência é decisão e responsabilidade dele (`docs/PRODUCT.md`, seção 9.1) |
 | B-34 | P0 | T1: como obter no Brasil uma cópia legal da ROM combinada e em que forma ela vem | Pesquisador Tecnico Mega Drive | Critério do T1 (`docs/KICKOFF.md`, seção 5): só vias legais e fontes oficiais, nenhum site de download de ROM (`docs/BRIEF.md:98-99`); base legal de cópia de salvaguarda marcada como "não é parecer jurídico"; resultado em `docs/research/rom-acquisition.md`, entregue ao Rodolfo | nenhuma | **feito** (`84f55f7`, `docs/research/rom-acquisition.md`); levar ao Rodolfo (P3) |
 | B-35 | P1 | T2: como as zonas do Sonic 3 se comportam no jogo combinado (referência de paridade) | Pesquisador Tecnico Mega Drive | Pergunta da seção 10 do `docs/PRODUCT.md` respondida com fonte; impacto no JOG-09 e no JOG-10 registrado | nenhuma | **feito**: referência é o S3&K (`docs/research/rom-acquisition.md:216-220`) |
 | B-41 | P1 | T3: identificação da imagem combinada por metadado público (tamanho, checksum do cabeçalho, hash) | Pesquisador Tecnico Mega Drive | Dados para o pré-cadastro de hashes do carregador (B-16), com fonte | nenhuma | **feito** (`docs/research/rom-acquisition.md`, seção 3) |
@@ -68,7 +70,7 @@ Engenharia abre o portão.
 | B-20 | P0 | V4 e V3: esqueleto de replay determinístico e `docs/qa/VERIFICATION.md` | Engenheiro de Verificacao | Mesmo replay, mesmos hashes por quadro; divergência injetada no quadro N aparece no quadro N; estratégia em dois tempos documentada | parcial | B-43 | M1.6, portão (d) | V3 entregue (`docs/qa/VERIFICATION.md`); V4 não iniciado |
 | B-46 | P0 | V7: CI no GitHub Actions com o mesmo comando único e as mesmas imagens | Engenheiro de Verificacao | Termos da ADR-0021, decisão 3: só a parte sem ROM, permissão só de leitura, sem segredos, ações fixadas por SHA, tempo máximo por job | sim | B-43 | portão | não iniciado |
 | B-45 | P0 | G8: conferir as provas e abrir o portão H na ADR-0021 | Gerente de Engenharia | Provas de (a) a (d) e do CI registradas em `docs/qa/`; ADR-0021 atualizada para "portão aberto" | sim | B-42, B-43, B-11, B-44, B-20, B-46 | portão | não iniciado; portão fechado (`docs/DECISIONS.md:590`) |
-| B-10 | P0 | Lista de ferramentas: parte 1 (toolchain do Anexo A) e parte 2 (V5, emulador de testes com versão, origem, hash, licença e se roda em container ou só no Mac) | Gerente de Engenharia (G1, G5); Engenheiro de Verificacao (V5) | Parte 1 aprovada (`docs/BRIEF.md:73`); parte 2 aprovada pelo Rodolfo; **instalação do emulador só com ROM** (ADR-0011) | sim | B-00 para instalar | M1.1 | parte 1 aprovada (`docs/BRIEF.md:73`); parte 2 (V5) não entregue |
+| B-10 | P0 | Lista de ferramentas: parte 1 (toolchain do Anexo A) e parte 2 (V5, emulador de testes com versão, origem, hash, licença e se roda em container ou só no Mac) | Gerente de Engenharia (G1, G5); Engenheiro de Verificacao (V5) | Parte 1 aprovada (`docs/BRIEF.md:73`); parte 2 aprovada pelo Rodolfo; instalação do emulador depois da aprovação do Rodolfo; a ROM já existe (ADR-0011). **Agora é o que falta, junto com o portão, para os aceites finais** | sim | B-00 para instalar | M1.1 | parte 1 aprovada (`docs/BRIEF.md:73`); parte 2 (V5) não entregue |
 
 ## Fase 1: sem esperar o portão
 
@@ -127,3 +129,4 @@ Engenharia abre o portão.
 | 2026-10-12 | 0.7 | B-51 com dono: Engenheiro de Plataforma Web (onda 1b), definido pela Gerente de Engenharia; B-51 e B-24 citam as pastas `content/` e `src/core/api/` da ADR-0019 |
 | 2026-10-12 | 0.8 | B-51 entregue como rascunho; B-24 parte da ADR-0024; citação da regra de dependências corrigida para `docs/DECISIONS.md:689-691` |
 | 2026-10-17 | 0.9 | Coluna de status nas tabelas da fase 1 e do kit; feitos: B-13, B-15, B-34, B-35, B-41, B-42, B-11, B-47, B-50; onda 2 feita; B-43 e B-37 (D3 a) em andamento |
+| 2026-10-17 | 0.10 | B-00 feito (ROM fornecida pelo Rodolfo, hashes conferidos); aceites finais passam a depender do portão H (B-45) e do emulador de testes (B-10, parte 2) |
