@@ -34,7 +34,7 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
   2026-10-17).
 - A cópia é a imagem única de 4.194.304 bytes em `/Users/rodolfo/sonic3-rom/`, fora do repositório
   e somente leitura. O SHA-1 do arquivo inteiro é `cfbf98c36c776677290a872547ac47c53d2761d6`; ele e
-  os hashes das duas metades conferem com os públicos (`docs/research/rom-acquisition.md:271-275`).
+  os hashes das duas metades conferem com os públicos (`docs/research/rom-acquisition.md:272-276`).
   A conferência foi feita pelo maestro.
 - **Regra:** a ROM nunca entra no repositório, nem em imagem ou volume versionado; no container, só
   é montada somente leitura (ADR-0020, item 4, `docs/DECISIONS.md:577`).
