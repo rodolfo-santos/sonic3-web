@@ -43,3 +43,35 @@ p {
   color: #b2e7cb;
   font-weight: 600;
 }
+
+.dropzone {
+  padding: 1rem;
+  border: 1px dashed #94c6ff;
+  border-radius: 0.5rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+input[type="file"] {
+  width: 100%;
+  font: inherit;
+}
+
+button {
+  padding: 0.7rem 1rem;
+  border: 1px solid #94c6ff;
+  border-radius: 0.4rem;
+  font: inherit;
+  color: inherit;
+  background: #243d59;
+  cursor: pointer;
+}
+
+button:focus-visible, input:focus-visible {
+  outline: 2px solid #b2e7cb;
+  outline-offset: 4px;
+}

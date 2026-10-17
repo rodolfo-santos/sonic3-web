@@ -4,9 +4,9 @@
 |-------|-------|
 | Dono | Engenheiro de Plataforma Web (`docs/KICKOFF.md:89`) |
 | Tarefas | W2 / B-16 e W3 / B-17 (`docs/KICKOFF.md:219-225`; `docs/BACKLOG.md:86-87`) |
-| Versão | 0.1, rascunho para revisão da Gerente de Engenharia, 2026-10-17 |
-| Portão | Fechado (`docs/DECISIONS.md:35`): este plano é documento; os testes são escritos junto com o código, depois do portão |
-| Entradas | `docs/specs/rom/identification.md` e `docs/specs/rom/combined-map.md` (D3 a, ainda fora do git); D3 (b), compressão, ainda não começou; `docs/platform/ARCHITECTURE.md` (seções 6.2, 6.3, 7, 8 e 11) |
+| Versão | 0.3, W1 e W2 implementados e verificados na metade Node, 2026-10-17 |
+| Portão | Aberto, KICKOFF A9 e ADR-0021 (`33d9b97`); W1 revisado em `207562c` |
+| Entradas | `docs/specs/rom/identification.md` e `docs/specs/rom/combined-map.md` (D3 a); D3 (b), compressão, em especificação; `docs/platform/ARCHITECTURE.md` (seções 6.2, 6.3, 7, 8 e 11) |
 | Aceite que este plano cobre | M1.2 e M1.3 provisórios, sem ROM (`docs/ROADMAP.md:103-104`): JOG-01, JOG-02, REG-04 e JOG-08 (`docs/PRODUCT.md:75-76`, `:82`, `:146`) |
 
 Convenções (ADR-0002): fato com arquivo e linha ou link e data; `[dedução]` marca inferência minha.
@@ -109,8 +109,13 @@ privacidade.
 | B4 | Página não trava | depois do B1 com 4 MiB, a página responde a um `evaluate` simples em menos de 1 s (limiar proposto) | responde [dedução, critério "sem travar a página" de `docs/PRODUCT.md:76`] |
 | B5 | Privacidade | registro de toda requisição com `page.on('request')` e `context.route`, service workers bloqueados (`playwright.config.ts:16`), durante a carga e 60 s depois | só `GET` para `127.0.0.1:<porta>`, sem corpo; nenhuma URL ou cabeçalho com o hash ou bytes do arquivo (JOG-01, REG-04) |
 | B6 | Isolamento e CSP | cabeçalhos da página | CSP, COOP e COEP da ADR-0024 (D-S1 e D-S2, `docs/DECISIONS.md:757-760`) |
+| B7 | Cancelamento, substituição e `pagehide` | em `tests/browser/rom.spec.ts` (Engenheiro de Verificacao): cancelar leitura em curso, substituir seleção pendente e disparar `pagehide`/`pageshow` | cancelamento e substituição ignoram leitura antiga; `pagehide` libera sessão, oculta botões e redefine o estado para `Choose your own ROM to continue.` (`web/main.ts:83-87`) |
 
 O container do navegador não tem rede (`compose.yaml:45-46`), o que é a segunda camada do B5.
+Em 2026-10-17, os 8 testes unitários de `src/original/rom.test.ts` (L1-L17) e todas as etapas Node de
+`docker compose run --rm check` (65 de 65 testes, tipos, build, linter, dependências e `ip-check`)
+passaram no container, após o registro do vermelho de `pagehide`/`pageshow` e a correção em
+`web/main.ts:83-87`.
 
 ### 2.4 Manual no Chrome do Mac (aceite final, com ROM)
 
@@ -197,16 +202,16 @@ que o 4 fica anotado para a D3 (b); a releitura dos dois arquivos fica para a re
 
 ## 5. Pendências e perguntas
 
-1. **L3 depende da pergunta aberta do `combined-map.md:185-187`** (só a dupla, ou também um cartucho
-   sozinho). Até a decisão, um cartucho só é recusado, como pede a D-P2.
-2. **B4:** o limiar de 1 s para "não travar" é proposta minha; a Gerente de Engenharia confirma.
-3. **R11:** confirmar com a Gerente de Engenharia que a tabela da rampa pode entrar no código, com a
-   fonte citada.
-4. **Gabaritos do W3:** combinar com o Engenheiro de Verificacao como os hashes das cenas compostas
-   entram em `tests/golden/`.
+1. **L3 resolvido no KICKOFF A9:** só combinado ou dupla; cartucho sozinho é recusado.
+2. **B4 resolvido no A9:** 1 s aceito provisoriamente, a rever com o W5.
+3. **R11 resolvido no A9:** a rampa de hardware pode entrar no código, com a fonte citada.
+4. **Gabaritos W3, A9:** só hashes de cenas, combinados e escritos pelo Engenheiro de Verificacao em
+   `tests/golden/`.
 
 ## Histórico
 
 | Data | Versão | Mudança |
 |------|--------|---------|
 | 2026-10-17 | 0.1 | Primeiro rascunho, antes do portão (Engenheiro de Plataforma Web) |
+| 2026-10-17 | 0.2 | Portão aberto; cobertura W1 registrada, W2 implementado com vetores sintéticos e decisões do A9 refletidas |
+| 2026-10-17 | 0.3 | Correção `pagehide` em `web/main.ts` após vermelho em `tests/browser/rom.spec.ts`; unitários W2 (8/8) e checagens Node (65/65) verdes no container |

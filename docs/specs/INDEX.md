@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D2 (`docs/KICKOFF.md:163-165`) |
-| Atualizado em | 2026-10-12 |
+| Atualizado em | 2026-10-17 |
 | Fonte | clone parcial da skdisasm no commit `73de97c`, conferido em `docs/specs/SOURCES.md` |
 | Responde | pergunta 4 de `docs/research/sonic3-internals.md:242` ("qual a fração real de rotinas sem nome?") |
 
@@ -272,26 +272,27 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 
 | D3 | Rotina ou documento | `sonic3k.asm` | `s3.asm` | Subsistema | Status | Especificação | Observação |
 |----|---------------------|--------------:|---------:|------------|--------|---------------|------------|
-| a | Cabeçalho da ROM (bloco de dados `Header`) | 70 | 55 | identificação | especificada | `docs/specs/rom/identification.md` | metadados de identificação; nenhum byte de código ou dado |
-| a | `EntryPoint` | 115 | 89 | identificação | especificada | idem | partida: ligar ou reset |
-| a | `Test_LockOn` | 271 | não há | identificação | especificada | idem | detecção do cartucho encaixado |
-| a | `Test_Checksum` | 378 | 545 | identificação | especificada | idem | 2 chamadas diretas; conferência desligada no original |
-| a | `SonicAndKnucklesStartup`, `BlueSpheresStartup` | 423, 358 | não há | identificação | especificada | idem | sequência até o primeiro modo |
-| a | `Test_CountryCode` | não há | 243 | identificação | especificada | idem | trava de região, só no Sonic 3 sozinho |
-| a | Posições na ROM encaixada | `Lockon S3/LockOn Pointers.asm:1` | não se aplica | mapa da ROM | especificada | `docs/specs/rom/combined-map.md` | 675 trechos com nome cobrindo 91,8% da metade Sonic 3 |
-| a | Lista de trechos separados da ROM | `Split/sk.txt`, `Split/s3.txt` | | mapa da ROM | especificada | idem | só posições, usadas na conferência |
-| b | `Kos_Decomp` | 2587 | 2721 | compressão | planejada | `docs/specs/compression/kosinski.md` | 41 chamadas |
-| b | `Queue_Kos_Module`, `Process_Kos_Module_Queue` | 2690, 2758 | 2824, 2892 | compressão | planejada | `docs/specs/compression/kosinski-moduled.md` | 123 e 17 chamadas |
-| b | `Queue_Kos`, `Process_Kos_Queue` | 2835, 2872 | 2969, 3006 | compressão | planejada | `docs/specs/compression/kosinski.md` | fila de Kosinski |
-| b | `Nem_Decomp`, `Nem_Decomp_To_RAM` | 1805, 1819 | 1939, 1953 | compressão | planejada | `docs/specs/compression/nemesis.md` | 29 e 1 chamadas |
-| b | `Eni_Decomp` | 2321 | 2455 | compressão | planejada | `docs/specs/compression/enigma.md` | 29 chamadas |
+| a | Cabeçalho da ROM (bloco de dados `Header`) | 70 | 55 | identificação | aprovada | `docs/specs/rom/identification.md` | metadados de identificação; nenhum byte de código ou dado |
+| a | `EntryPoint` | 115 | 89 | identificação | aprovada | idem | partida: ligar ou reset |
+| a | `Test_LockOn` | 271 | não há | identificação | aprovada | idem | detecção do cartucho encaixado |
+| a | `Test_Checksum` | 378 | 545 | identificação | aprovada | idem | 2 chamadas diretas; conferência desligada no original |
+| a | `SonicAndKnucklesStartup`, `BlueSpheresStartup` | 423, 358 | não há | identificação | aprovada | idem | sequência até o primeiro modo |
+| a | `Test_CountryCode` | não há | 243 | identificação | aprovada | idem | trava de região, só no Sonic 3 sozinho |
+| a | Posições na ROM encaixada | `Lockon S3/LockOn Pointers.asm:1` | não se aplica | mapa da ROM | aprovada | `docs/specs/rom/combined-map.md` | 675 trechos com nome cobrindo 91,8% da metade Sonic 3 |
+| a | Lista de trechos separados da ROM | `Split/sk.txt`, `Split/s3.txt` | | mapa da ROM | aprovada | idem | só posições, usadas na conferência |
+| b | Contrato comum de compressão e matriz W3 | não se aplica | não se aplica | compressão | aprovada | `docs/specs/compression/README.md` | contrato puro de leitura, limites, erros e vetores sintéticos |
+| b | `Kos_Decomp` | 2587 | 2721 | compressão | aprovada | `docs/specs/compression/kosinski.md` | 41 chamadas; vetores K0-K8 e KE0-KE8 |
+| b | `Queue_Kos_Module`, `Process_Kos_Module_Queue_Init`, `Process_Kos_Module_Queue` | 2690, 2716, 2758 | 2824, 2850, 2892 | compressão | aprovada | `docs/specs/compression/kosinski-moduled.md` | 123 e 17 chamadas; perfil S3&K, vetores M0-M8 e ME0-ME8 |
+| b | `Queue_Kos`, `Process_Kos_Queue` | 2835, 2872 | 2969, 3006 | compressão | aprovada | `docs/specs/compression/kosinski.md` | fila de Kosinski; mesmo formato do leitor puro |
+| b | `Nem_Decomp`, `Nem_Decomp_To_RAM`, `Nem_Decomp_Main`, `Nem_Build_Code_Table` | 1805, 1819, 1828, 1964 | 1939, 1953, 1962, 2098 | compressão | aprovada | `docs/specs/compression/nemesis.md` | 29 e 1 chamadas; vetores N0-N8 e NE0-NE15 |
+| b | `Eni_Decomp` | 2321 | 2455 | compressão | planejada | `docs/specs/compression/enigma.md` | 29 chamadas; fora de D3 (b) da Angel Island (telas e menus) |
 | c | `LoadLevelLoadBlock`, `LoadLevelLoadBlock2` | 9737, 38709 | 7500, 31964 | fase | planejada | `docs/specs/level/` | carga de arte, blocos e chunks |
 | c | `Load_Level`, `Get_LevelSizeStart` | 38782, 38103 | 32037, 31402 | fase | planejada | `docs/specs/level/` | layout e limites |
 | c | `LoadSolids` | 9575 | 7347 | fase | planejada | `docs/specs/level/` | colisão |
 | c | `Load_Sprites`, `Load_Rings` | 37433, 18254 | 30867, 15776 | fase | planejada | `docs/specs/level/` | objetos e anéis |
 | c | `LoadPalette`, `Load_PLC` | 5346, 2026 | 4728, 2160 | fase | planejada | `docs/specs/level/` | paletas e listas de carga de arte |
-| d | Mapa de RAM inicial | `sonic3k.constants.asm` | `s3.constants.asm` | RAM | especificada | `docs/specs/RAM_MAP.md` | formato estrito combinado com o Engenheiro de Verificacao; 7 grupos |
-| e | Parâmetros da física (resposta à Q4) | vários | vários | física do jogador | em especificação | `docs/specs/player/physics-parameters.md` | origem de cada parâmetro; valores entram com cada rotina |
+| d | Mapa de RAM inicial | `sonic3k.constants.asm` | `s3.constants.asm` | RAM | aprovada | `docs/specs/RAM_MAP.md` | formato estrito combinado com o Engenheiro de Verificacao; 7 grupos |
+| e | Parâmetros da física (resposta à Q4) | vários | vários | física do jogador | aprovada | `docs/specs/player/physics-parameters.md` | origem de cada parâmetro; valores entram com cada rotina |
 | e | `Sonic_Move` | 22463 | 20220 | física do jogador | planejada | `docs/specs/player/` | candidata |
 | e | `Sonic_Jump`, `Sonic_JumpHeight` | 23323, 23400 | 21012, 21077 | física do jogador | planejada | `docs/specs/player/` | candidatas |
 | e | `Sonic_ChgJumpDir` | 23123 | 20834 | física do jogador | planejada | `docs/specs/player/` | candidata |

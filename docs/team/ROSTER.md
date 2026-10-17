@@ -1,6 +1,6 @@
 # Time
 
-Atualizado em 2026-10-12. Dono deste arquivo: Especialista em IA.
+Atualizado em 2026-10-17 pela Gerente de Engenharia. Tabela inicial: histórico dos terminais Maestri; equipes das retomadas Codex e Antigravity/Gemini 4 ao fim do arquivo.
 
 | Nome | Papel (role no Maestri) | Responsável por | Conectado a | Status |
 |----------|-------------------------|-----------------|-------------|--------|
@@ -115,3 +115,41 @@ mantém as skills do projeto enquanto isso (`docs/KICKOFF.md`, seção 4).
 | Criador de conteúdo novo (fases, personagens, músicas) | É do Rodolfo; arte e música geradas por IA dependem de decisão dele (playbook seção 10) | Rodolfo, com IA só como assistente |
 | Referência de API para criadores | Gerada do código por ferramenta; escrita por modelo arrisca API inventada (playbook R3 e R4) | Gerador de documentação da linguagem escolhida |
 | Editor de fases no caminho B com mods suficientes | A ferramenta de mods da engine portada resolve | Sistema de mods da engine (playbook seção 9.1) |
+
+## Equipe da retomada no Codex (2026-10-17)
+
+O Rodolfo autorizou continuar o projeto e criar agentes adicionais para engenharia reversa e
+implementação, diante do esgotamento da cota dos agentes Claude. Esta sessão usa agentes Codex
+coordenados por mensagens da equipe; não está conectada aos terminais do Maestri. A tabela seguinte
+registra os papéis desta sessão, separadamente do histórico dos terminais abaixo.
+
+| Papel | Trabalho atual | Separação de responsabilidades |
+|-------|----------------|--------------------------------|
+| Orquestrador / Gerente de Engenharia | Revisar, decidir contratos, integrar entregas, commit e push | Confere evidências e preserva as decisões do Rodolfo |
+| Analista de Disassembly | D3 (b), especificações de compressão; depois formatos de fase | Único agente desta equipe que lê o clone; entrega somente especificações |
+| Engenheiro de Plataforma Web | W2, carregador local da ROM; W1 publicado em `207562c` | Implementa a partir das especificações; não lê disassembly |
+| Engenheiro de Verificacao | Testes independentes de W2, CI e provas | Dono do harness, configurações e gabaritos; não lê disassembly |
+
+A Gerente de Projeto reconciliou STATUS, BACKLOG e ROADMAP na entrega W1 e volta sob demanda.
+A contratação de Engine continua esperando a quinta especificação aprovada (KICKOFF, A9).
+O teto aprovado de seis agentes além do maestro permanece; a equipe desta sessão trabalha com
+três agentes especializados ativos e o orquestrador. Passagens de trabalho ficam em
+`.maestri/handoff/`, para permitir continuidade entre sessões.
+
+## Equipe ativa no Antigravity (Gemini 4) no canvas do Maestri (2026-10-17)
+
+Após a etapa no Codex e com o CI verde em `a28279a` (execução `39039594711`), a operação retornou ao
+canvas do Maestri rodando em Gemini 4 Argon (Antigravity). Os terminais antigos sem sufixo `#2`
+(`Analista de Disassembly`, `Engenheiro de Verificacao` e `Engenheiro de Plataforma Web`) ficaram sem
+cota do Claude Code e são ignorados. Os 5 agentes ativos do projeto respeitam o teto de 6 (ADR-0017),
+sem contar o maestro (`Antigravity #2`), mantendo 1 vaga reservada ao `Desenvolvedor de Engine`:
+
+| Nome no Maestri | Papel (role no Maestri) | Trabalho atual | Status |
+|-----------------|-------------------------|----------------|--------|
+| `Antigravity #2` | Maestro | Orquestração no canvas, ponte com o Rodolfo | ativo (fora do teto de 6, ADR-0017) |
+| `Gerente de Engenharia` | S3 Gerente de Engenharia | Revisão técnica de W2 e D3 (b), aceite, ADRs, commit e push | ativo (1/6) |
+| `Gerente de Projeto` | S3 Gerente de Projeto | Atualização de `STATUS.md` e `BACKLOG.md` pós-CI verde (`a28279a`) e fechamento de W2/D3 (b) | ativo (2/6) |
+| `Analista de Disassembly #2` | S3 Analista de Disassembly | Verificação final de D3 (b) (`docs/specs/compression/`) no container `specs` e atualização de `INDEX.md` e `SOURCES.md` | ativo (3/6) |
+| `Engenheiro de Verificacao #2` | S3 Engenheiro de Verificacao | Registro da prova vermelho-verde (`pagehide`) e execução da suíte completa de W2 no container | ativo (4/6) |
+| `Engenheiro de Plataforma Web #2` | S3 Engenheiro de Plataforma Web | Correção do reset de status em `pagehide` (`web/main.ts`) e fechamento de W2 | ativo (5/6) |
+

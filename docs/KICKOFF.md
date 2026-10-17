@@ -503,3 +503,35 @@ passagem em `.maestri/handoff/` e as decisões registradas continuam orientando 
   e (c), compressão e formatos de fase, continuam necessários para W3; a aprovação da quinta
   especificação continua sendo o gatilho pendente da Engine. V5 ainda prepara a escolha do
   emulador de testes para aprovação do Rodolfo, conforme a ADR-0011.
+
+### A11. Retomada no Antigravity (Gemini 4) no canvas do Maestri (2026-10-17)
+
+Com o workflow de CI corrigido e verde no GitHub Actions (commit `a28279a`, execução
+`39039594711`), a coordenação voltou a operar conectada ao canvas do Maestri em Gemini 4 Argon
+(Antigravity).
+
+- **Time ativo no Maestri (5 de 6 no teto da ADR-0017, fora o maestro):** `Antigravity #2` é o
+  Maestro; respondem no time `Gerente de Engenharia`, `Gerente de Projeto`,
+  `Analista de Disassembly #2`, `Engenheiro de Verificacao #2` e
+  `Engenheiro de Plataforma Web #2` (`docs/team/ROSTER.md`). Os terminais anteriores sem `#2`
+  esgotaram a cota do Claude Code e permanecem inativos/ignorados. Uma vaga segue reservada ao
+  `Desenvolvedor de Engine`.
+- **Fechamento e aceite de W2 e D3 (b) concluídos:**
+  1. `Analista de Disassembly #2` validou os 67 casos de vetores sintéticos de
+     `docs/specs/compression/*.md` (`check_compression_vectors.pl` no container `specs`), passou
+     `check-spec.sh` (0 erros) e `ip-check` (0 bloqueios) e atualizou `docs/specs/INDEX.md` e
+     `docs/specs/SOURCES.md`. A `Gerente de Engenharia` **aprovou D3 (b)** (`README.md`,
+     `kosinski.md`, `kosinski-moduled.md`, `nemesis.md`), completando **5 de 5 especificações
+     aprovadas** do gatilho do `Desenvolvedor de Engine` (ADR-0018, regra 4: (a) M1.7 aceito,
+     (b) 5/5 especificações aprovadas, (c) vaga no teto de 6 e (d) portão H aberto).
+  2. `Engenheiro de Verificacao #2` e `Engenheiro de Plataforma Web #2` registraram o vermelho do
+     teste de `pagehide` em `tests/browser/rom.spec.ts`, aplicaram a correção da mensagem de status
+     em `web/main.ts:83-87`, rodaram `sh tools/check/check.sh` completo (65/65 Node + 12/12
+     Chromium incluindo 60 s reais de privacidade) e registraram `docs/qa/proofs/2026-10-17-w2-rom.md`
+     e `docs/platform/W2.md`. A `Gerente de Engenharia` concedeu o **aceite provisório de M1.2 (W2 / B-16)**.
+  3. `Gerente de Projeto` reconciliou `docs/STATUS.md` e `docs/BACKLOG.md` com o CI verde (`a28279a`,
+     run `39039594711`), o aceite provisório de M1.2 e a aprovação de D3 (b).
+- **Próximos passos:** contratação do `Desenvolvedor de Engine` (onda 3, gatilho integralmente
+  atendido), início dos descompressores e renderizador de W3 (a partir de D3 b aprovada), D3 (c)
+  (formatos de fase da Angel Island) e V5 (lista do emulador de testes para aprovação do Rodolfo).
+

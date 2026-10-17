@@ -5,7 +5,7 @@
 | Dono | Engenheiro de Plataforma Web (`docs/KICKOFF.md:89`) |
 | Tarefa | Adendo 1, A4 (`docs/KICKOFF.md:381-385`); B-47 (`docs/BACKLOG.md:78`) |
 | Versão | 0.3, **decidido**, 2026-10-17. Aprovado pela Gerente de Engenharia no commit `84788a1`; as propostas D-L1 a D-T1 viraram a ADR-0024 (`docs/DECISIONS.md:744-785`) e os ajustes A1 a A5 viraram a versão 2 da ADR-0019 (`docs/DECISIONS.md:725-742`) |
-| Portão "harness verde" | Aberto em 2026-10-17 (ADR-0021; `docs/KICKOFF.md:460-478`, A9; commit `33d9b97`). W1 implementado em `web/`; W2 a W5 continuam como plano |
+| Portão "harness verde" | Aberto em 2026-10-17 (ADR-0021; `docs/KICKOFF.md:460-478`, A9; commit `33d9b97`). W1 e W2 implementados; W3 a W5 continuam como plano |
 | Decisões que regem | ADR-0001, ADR-0010, ADR-0013, ADR-0014, ADR-0016, ADR-0019 (versão 2), ADR-0020, ADR-0021, ADR-0024 (`docs/DECISIONS.md`) |
 | Documento irmão | `docs/platform/CONTENT_SCHEMAS.md` (B-51): formatos do conteúdo novo em `content/` |
 
@@ -256,15 +256,17 @@ em `docs/platform/CONTENT_SCHEMAS.md`.
 1. **Entrada:** botão com `<input type="file" multiple>` e arrastar e soltar, que dão o mesmo `File`;
    nada vai a servidor se o código não enviar (`web-platform.md:447-450`). File System Access
    (`showOpenFilePicker`) é opcional, para reabrir sem novo upload (`web-platform.md:451-459`).
-2. **Leitura:** `Blob.arrayBuffer()` (`web-platform.md:450`), direto para memória.
+2. **Leitura no W2:** FileReader direto para memória, com abort da leitura ao cancelar ou substituir
+   a seleção (`web/rom/load.ts`). O hash nativo pode terminar depois do cancelamento; seu resultado
+   é descartado antes de atualizar a sessão.
 3. **Forma da cópia:** imagem combinada única de 4 MB ou dois arquivos de cartucho de 2 MB cada
-   (JOG-02, `docs/PRODUCT.md:76`; ADR-0018, regra 7, `docs/DECISIONS.md:534-536`). O par pode vir de uma
-   vez ou um arquivo de cada vez, em qualquer ordem; cada arquivo é reconhecido pelo próprio hash
-   [dedução]. Como juntar o par segue a especificação D3 (a) (`docs/KICKOFF.md:166-168`).
+   (JOG-02, `docs/PRODUCT.md:76`; ADR-0018, regra 7, `docs/DECISIONS.md:534-536`). No W2 o par é selecionado junto, em qualquer ordem; a série ordena as metades
+   e o hash valida cada uma (`src/original/rom.ts`). Acumular cartuchos de seleções separadas fica fora
+   desta entrega. Como juntar o par segue a especificação D3 (a) (`docs/KICKOFF.md:166-168`).
 4. **Validação:** tamanho, hash contra a lista pré-cadastrada e cabeçalho; arquivo vazio, aleatório ou
    com cabeçalho alterado é recusado com mensagem clara em inglês, sem travar a página
    (`docs/PRODUCT.md:76`).
-5. **Privacidade:** os bytes ficam só em memória (e no OPFS se o usuário pedir para lembrar); nenhuma
+5. **Privacidade no W2:** os bytes ficam só em memória; lembrar a ROM em OPFS é plano futuro. Nenhuma
    URL é montada com dado da ROM e nenhum `fetch` envia dado extraído (`web-platform.md:703-705`);
    nenhum log imprime bytes do arquivo.
 6. **Repositório:** só a lista de hashes entra no repositório (B-00, `docs/BACKLOG.md:27`).
@@ -537,10 +539,18 @@ Perguntas em aberto:
 
 Servidor em `web/server/main.ts` e `web/server/server.ts`, página em `web/public/`, módulo de
 inicialização em `web/main.ts`. O passo a passo Docker, URL `http://127.0.0.1:8080/`, rotas permitidas,
-limitações e comandos de verificação estão em [W1.md](W1.md). A página ainda não carrega ROM nem roda
-jogo. W2 a W5 permanecem fora desta entrega.
+limitações e comandos de verificação estão em [W1.md](W1.md). No W1 a página não carregava ROM nem rodava
+jogo. W2 foi acrescentado depois, conforme a seção 18; W3 a W5 permanecem como plano.
 
 A seção 11.3 descreve o plano geral do produto; no W1 o serviço `web` já publica a porta apenas no
 loopback do Mac (`compose.yaml`, serviço `web`) e não oferece entrada de arquivo.
 O `webServer` do Playwright já inicia `node web/server/main.ts`, com `reuseExistingServer: false`,
 e o comando único gera o JavaScript antes do navegador (`playwright.config.ts`, `tools/check/run.ts`).
+
+## 18. W2: leitura e identificação local (2026-10-17)
+
+A página agora oferece escolha e arrastar de arquivos, valida tamanho antes da leitura e compara os
+hashes documentados de cada metade. Contratos puros em `src/original/rom.ts`; FileReader e SubtleCrypto
+em `web/rom/load.ts`; sessão privada e cancelamento em `web/main.ts`. A imagem aceita permanece só na
+memória da aba. Não existe endpoint de envio ou persistência da ROM. O guia [W2.md](W2.md) registra
+formas aceitas, normalização, concorrência, testes sintéticos e limite do aceite manual.

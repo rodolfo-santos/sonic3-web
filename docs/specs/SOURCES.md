@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D1 (`docs/KICKOFF.md:161-162`) |
-| Atualizado em | 2026-10-12 |
+| Atualizado em | 2026-10-17 |
 | Regra | ADR-0010, regras de aplicação 1 a 4 (`docs/DECISIONS.md:240-267`) |
 
 Este arquivo registra de onde vem tudo o que as especificações de `docs/specs/` citam. Não contém
@@ -274,6 +274,12 @@ a área preservada começa em $FFFE00 e termina antes de $FFFFF0, como diz o com
 `sonic3k.asm:411@73de97c`; `Player_1` cai em $FFB000 com 74 bytes; a memória de save termina em
 $2003FF, como na pesquisa; os trechos da metade Sonic 3 terminam exatamente em $400000.
 
+Conferência dos vetores sintéticos de compressão (2026-10-17): o verificador descartável
+`.scratch/specs-work/check_compression_vectors.pl` (fora do git, sem leitura de ROM ou do clone) foi
+executado no serviço `specs` (`docker compose run --rm specs perl .scratch/specs-work/check_compression_vectors.pl`)
+e validou os 67 casos de `docs/specs/compression/` (vetores completos K0–K8, F, M0a–M8 e N0–N8, todos
+os prefixos próprios em bytes e os casos de erro KE, ME e NE).
+
 Decisão da Gerente de Engenharia (2026-10-12): os scripts ficam versionados em `docs/specs/tools/`,
 mas a ADR-0020 vale para eles: só rodam no serviço `specs` do `compose.yaml`, criado pelo Engenheiro de
 Verificacao (clone montado só para leitura, sem rede, `docs/specs` com escrita, saídas em
@@ -282,6 +288,8 @@ Verificacao (clone montado só para leitura, sem rede, `docs/specs` com escrita,
 ## 4. Documentos do projeto usados
 
 - `docs/research/sonic3-internals.md` (Pesquisador Tecnico Mega Drive): seções "Rotulagem"
-  (`:90-118`) e "Lock-on" (`:397-479`).
-- `docs/DECISIONS.md`: ADR-0010 (`:204-274`), ADR-0018 e ADR-0021.
+  (`:90-118`), "Lock-on" (`:397-479`) e "Formatos de compressão" (`:480-538`).
+- `docs/research/hardware.md` (Pesquisador Tecnico Mega Drive): formato de tile 8x8 de 4 bpp (`:200`).
+- `docs/platform/TEST_PLAN.md` (Engenheiro de Plataforma Web): seção 4, item 4 (matriz W3 de compressão).
+- `docs/DECISIONS.md`: ADR-0010 (`:204-274`), ADR-0014, ADR-0018, ADR-0020, ADR-0021 e ADR-0024.
 - `docs/KICKOFF.md`: seção 5, Analista de Disassembly (`:157-178`), e Adendo 1.
