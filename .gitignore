@@ -1,2 +1,14 @@
 .maestri/
 .scratch/
+# ADR-0019, regra 8: dependências ficam no volume do container; dist/ é gerado pelo tsc.
+node_modules/
+dist/
+# ADR-0019, regra 8: nenhum caminho de ROM, imagem de cartucho ou save no repositório.
+*.bin
+*.smd
+*.gen
+*.32x
+*.rom
+*.srm
+# Cache do Python gerado ao rodar tools/team/ (não é código do projeto).
+__pycache__/

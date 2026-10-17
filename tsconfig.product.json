@@ -1,0 +1,10 @@
+{
+  "//": "Reforço da regra 3 (ADR-0019, ajuste A3): src/ e content/ sem os tipos do navegador nem do Node. Só checagem; o build é o tsconfig.browser.json.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2024"],
+    "types": []
+  },
+  "include": ["src/**/*.ts", "content/**/*.ts"],
+  "exclude": ["**/*.test.ts", "**/*.spec.ts"]
+}

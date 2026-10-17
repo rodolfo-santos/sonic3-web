@@ -1,6 +1,6 @@
 # Verificação: estratégia, ambiente e checagens
 
-Dono: Engenheiro de Verificacao. Status: **rascunho do V3** (2026-10-12), mantido a cada entrega do
+Dono: Engenheiro de Verificacao. Status: **rascunho do V3** (V0, V1 e A6 aprovados no A7 do KICKOFF; V8 entregue para revisão em 2026-10-17), mantido a cada entrega do
 harness (V0, V1, V2, V4, V7, V8). Tarefas: `docs/KICKOFF.md`, seção 5 e Adendo 1 (A4 e A6); regras de
 base: ADR-0010, ADR-0018, ADR-0019, ADR-0020 e ADR-0021.
 
@@ -23,13 +23,15 @@ repositório (`/Users/rodolfo/sonic3-web`):
 | Comando | O que faz |
 |---------|-----------|
 | `docker compose run --rm dev` | **Sobe o ambiente com um comando**: monta a imagem se preciso, instala as dependências do lockfile no volume do container e roda o relatório (`tools/docker/doctor.sh`): versões do Node e do pnpm, dependências diretas, binários nas dependências e inventário de licenças. Sai com erro se algo não bate |
-| `docker compose run --rm dev <comando>` | Roda qualquer comando no container, por exemplo `pnpm run test:tools` ou `pnpm run ip-check` |
+| `sh tools/check/check.sh` | **Comando único de checagem** (V8, seção 5): metade Node no serviço `check` e testes de navegador no `browser-check`, os dois sem rede |
+| `docker compose run --rm dev <comando>` | Roda qualquer comando no container, por exemplo `pnpm run check:node`, `pnpm run test:tools` ou `pnpm run ip-check` |
 | `docker compose run --rm browser` | Confere o container do Playwright: o Chromium da imagem abre uma página local |
 | `docker compose run --rm specs perl docs/specs/tools/<script>.pl ...` | Scripts do Analista de Disassembly (seção 2.3) |
 
-Antes de qualquer comando, o ponto de entrada do serviço `dev` (`tools/docker/entrypoint.sh`) roda
-`pnpm install --frozen-lockfile`: se o `package.json` não bater com o `pnpm-lock.yaml`, o comando
-nem começa.
+Antes de qualquer comando, o ponto de entrada dos serviços `dev` e `check` (`tools/docker/entrypoint.sh`)
+roda `pnpm install --frozen-lockfile` (no `check`, com `--offline`): se o `package.json` não bater com
+o `pnpm-lock.yaml`, o comando nem começa. O `check` só confere o volume: as dependências precisam ter
+sido instaladas antes pelo `dev`.
 
 ### 2.2 Imagens e serviços
 
@@ -37,25 +39,26 @@ Imagens fixadas por tag e digest (ADR-0020), sempre na forma `imagem:tag@sha256:
 
 | Uso | Imagem | Onde está fixada |
 |-----|--------|------------------|
-| `dev` e `specs` | `node:24.20.0-trixie-slim@sha256:50c3b2f6...5ae0` | `tools/docker/Dockerfile`, linha `FROM` |
+| `dev`, `check` e `specs` | `node:24.20.0-trixie-slim@sha256:50c3b2f6...5ae0` | `tools/docker/Dockerfile`, linha `FROM` |
 | `browser` | `mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30...4a27` | `compose.yaml`, serviço `browser` |
 
 Conferido no container em 2026-10-12: Node v24.20.0 nas duas imagens, corepack 0.35.0 e npm 11.19.0
-na do Node, Chromium 153.0.8010.12 na do Playwright, arquitetura aarch64 (prova V0, seção 9).
+na do Node, Chromium 153.0.8010.12 na do Playwright, arquitetura aarch64 (prova V0, seção 10).
 
 | Serviço | Rede | Montagens | Usuário | Para quê |
 |---------|------|-----------|---------|----------|
-| `dev` | sim (só para instalar pacotes) | repositório com escrita; `node_modules` e loja do pnpm em volumes; `.scratch/` e `.maestri/` cobertas por `tmpfs` vazio | `node` | Instalação, testes, checagens, futuro comando único |
+| `dev` | sim (só para instalar pacotes) | repositório com escrita; `node_modules` e loja do pnpm em volumes; `.scratch/` e `.maestri/` cobertas por `tmpfs` vazio | `node` | Instalação e comandos avulsos |
+| `check` | **nenhuma** | as mesmas do `dev` | `node` | Metade Node do comando único (seção 5) |
+| `browser-check` | **nenhuma** | as mesmas do `browser` | `pwuser` | Metade navegador do comando único: `*.spec.ts` no Playwright |
 | `browser` | **nenhuma** (`network_mode: none`) | repositório com escrita; `node_modules` do `dev` só leitura; `.scratch/` e `.maestri/` cobertas por `tmpfs` vazio | `pwuser` | Testes no navegador (REG-04) |
 | `specs` | **nenhuma** | só `docs/specs/` (escrita), `.scratch/clones/` (**só leitura**) e `.scratch/specs-work/` (escrita, fora do git); sistema de arquivos da imagem só leitura | `node` | Scripts do Analista de Disassembly |
 
-Em todos: `cap_drop: [ALL]`, `no-new-privileges` e processo `init`. O serviço de checagem do V8 nasce
-com as mesmas montagens do `dev` e sem rede [plano].
+Em todos: `cap_drop: [ALL]`, `no-new-privileges` e processo `init`.
 
 ### 2.3 Sala limpa e downloads dentro do container
 
 - `.scratch/` (clone da disassembly e downloads não confiáveis) e `.maestri/` ficam invisíveis em
-  `dev` e `browser`: cada uma recebe por cima uma montagem `tmpfs` vazia, que vive só na memória e
+  `dev`, `check` e `browser`: cada uma recebe por cima uma montagem `tmpfs` vazia, que vive só na memória e
   some quando o container sai, então nada gravado ali persiste [dedução: semântica de `tmpfs` do
   Docker]. Atende à ADR-0010 (quem implementa não lê o clone) e à ADR-0003 (nada baixado é
   executado). Prova: o Mac tem entradas em `.scratch/` e os dois containers enxergam 0.
@@ -68,7 +71,7 @@ com as mesmas montagens do `dev` e sem rede [plano].
 
 ### 2.4 Regras de instalação (Anexo A do `docs/KICKOFF.md`, regras 1 a 5)
 
-| Regra | Como está implementada | Prova (seção 9, V0) |
+| Regra | Como está implementada | Prova (seção 10, V0) |
 |-------|------------------------|---------------------|
 | pnpm 10.33.0, versão e hash fixados | corepack da imagem instala `pnpm@10.33.0+sha512.<hash>` no build; o mesmo valor está em `packageManager` do `package.json`; `packageManagerStrictVersion: true`; depois do build, `COREPACK_ENABLE_NETWORK=0` e cache só leitura | sha512 alterado: build falha; outra versão pedida: corepack recusa, com cache só leitura e com cache gravável ("Network access disabled by the environment") |
 | 1. Sem scripts de instalação de dependências | `strictDepBuilds: true` e `onlyBuiltDependencies: []` em `pnpm-workspace.yaml` | pacote sintético com `postinstall`: instalação falha com `ERR_PNPM_IGNORED_BUILDS` e o script não roda |
@@ -115,11 +118,12 @@ Anexo A precisa antes da aprovação do Rodolfo (ADR-0003). Passos: `docker comp
 | `rom-header` | arquivo binário com "SEGA" no campo de sistema em $100-$10F, ou com "SEGA MEGA DRIVE" ou "SEGA GENESIS" em qualquer posição (pega imagem com prefixo de 512 bytes) | - | o cabeçalho começa em $100 e o TMSS exige "SEGA" ali (`docs/research/hardware.md:375` e `:381`) |
 | `media-file` | imagem, áudio ou vídeo, pela extensão ou pelos bytes mágicos (PNG, JPEG, GIF, BMP, WAV, WebP, AIFF, OGG, FLAC, MP3, MIDI, VGM, MP4), **em qualquer pasta** | - | REG-01 pede ao menos as pastas de teste; ampliei para o repositório todo porque quadros, sprites e sons tirados da ROM são o derivado mais provável de vazar. Imagem própria entra pela lista de exceções |
 | `archive-file` | zip, gzip, 7z, rar, xz, zstd, bzip2, tar e `.bk2` | - | compactado esconde o conteúdo de todas as regras; um BK2 é um zip (`docs/ai/AI_PLAYBOOK.md`, seção 5.3) |
-| `game-data-file` | extensões `.bin`, `.kos`, `.kosm`, `.nem`, `.eni`, `.unc`, `.sep`, `.smd`, `.gen`, `.32x`, `.rom`, `.srm`, `.state` | - | extensões dos dados da skdisasm (ADR-0010, `docs/DECISIONS.md:244-245`) e extensões usuais de imagem de ROM e de save [dedução] |
+| `game-data-file` | extensões `.bin`, `.kos`, `.kosm`, `.nem`, `.eni`, `.unc`, `.sep`, `.smd`, `.gen`, `.32x`, `.rom`, `.srm`, `.state` | - | extensões dos dados da skdisasm (ADR-0010, `docs/DECISIONS.md:245-246`) e extensões usuais de imagem de ROM e de save [dedução] |
 | `large-binary` | arquivo binário maior que o limite | 32 KiB | binário é tudo que tem byte NUL nos primeiros 8000 bytes, a mesma heurística do git ([xdiff-interface.c](https://github.com/git/git/blob/6de20f6092dcf9bdb1c8efe03db4b70c82b423dd/xdiff-interface.c#L196-L202), acesso 2026-10-12) |
 | `numeric-table` | sequência de literais numéricos (decimal, `0x`, `$`, `%`, entre aspas ou não) separados só por pontuação, espaço, quebra de linha ou diretiva de dados (`dc.b`, `.byte`...) | 64 | tabela de dados do jogo é proibida no repositório (`docs/KICKOFF.md:243`) |
 | `hex-dump` | linhas no formato de xxd ou `hexdump -C` | 8 linhas | dump é derivado da ROM (`docs/team/roles/verification-engineer.md:96-97`) |
 | `encoded-blob` | sequência em base64 ou hexadecimal sem espaço, com ao menos duas classes de caractere | 256 caracteres | binário embutido em texto; o maior hash do lockfile (`sha512-` + 88) fica abaixo |
+| `hex-lines` | linhas só de hexadecimal sem prefixo (com aspas e vírgula opcionais), com 16 ou mais dígitos cada | 16 linhas | tiles ou blocos redesenhados em texto (A7 do `docs/KICKOFF.md`, item 4); gabarito com número do quadro na linha não dispara |
 | `asm-68k` | extensão `.asm`, `.68k`, `.s68` ou `.x68`; ou linhas com cara de 68000 (mnemônico com operandos que citam registrador, imediato ou endereço; `rts` e afins; `dc.b`; rótulo automático como `loc_1A2B:`) | 4 linhas | nada de trecho de disassembly (ADR-0010, regra 4 de aplicação) |
 
 ### 3.3 Lista de exceções
@@ -133,29 +137,88 @@ escrito à mão na especificação, com mais de 64 bytes.
 ### 3.4 O que a checagem não pega (limitações conhecidas)
 
 - Tabela com palavra entre os números (comentário por linha, por exemplo) quebra a sequência.
-- Dados redesenhados em formato próprio de texto, como tiles escritos em linhas só de hexadecimal sem
-  prefixo e com menos de 256 caracteres. Proposta para o V8: regra para "muitas linhas só de
-  hexadecimal" [pendência].
+- Dados redesenhados em formato próprio de texto que misture palavra e número em cada linha. Linhas só
+  de hexadecimal caem em `hex-lines` (V8).
 - Paráfrase de código em prosa: é tarefa da revisão de sala limpa (skill `clean-room-spec`) e da
   Gerente de Engenharia, não de expressão regular.
 - Imagem de ROM intercalada (formato de copiadora) sem extensão conhecida: não tem o texto do
   cabeçalho contínuo, mas passa de 32 KiB e cai em `large-binary` [dedução: ROMs de 2 e 4 MB,
-  `docs/DECISIONS.md:240-241`].
+  `docs/DECISIONS.md:241-242`].
 
 ## 4. Checagens de dependências (V0)
 
 - `node tools/deps-check/native-binaries.ts [pasta] [--allowlist arquivo]`: regra 4 do Anexo A (seção 2.4).
 - `node tools/deps-check/licenses.ts --write | --check`: inventário de `docs/qa/LICENSES.md` (item A6 do
   `docs/KICKOFF.md`). `--check` falha se a tabela não bate com o que está instalado ou se aparece
-  licença fora da lista aceita. As duas checagens rodam no `doctor` e entram no comando único (V8).
+  licença fora da lista aceita. As duas checagens rodam no `doctor` e no comando único (seção 5).
 
-## 5. Estratégia em dois tempos
+## 5. Comando único de checagem (V8)
+
+Atende à ADR-0021 (decisão 1b), à ADR-0019 (versão 2) e à ADR-0024. Provas na seção 10.
+
+### 5.1 Como roda
+
+`sh tools/check/check.sh`, no host, de qualquer pasta. O hook de commit (V2) e o CI (V7) chamam o mesmo
+script (ADR-0024). Ele passa só se as duas metades passarem:
+
+1. `docker compose run --rm dev true` garante as dependências do lockfile no volume (único passo com rede).
+2. **Metade Node:** `docker compose run --rm check`, sem rede, roda `tools/check/run.ts`. Todas as etapas
+   rodam mesmo quando uma falha, e o resumo diz `PASS` ou `FAIL` por etapa. Para rodar só algumas:
+   `node tools/check/run.ts --only lint,tests` no container.
+3. **Metade navegador:** `docker compose run --rm browser-check`, sem rede, roda o Playwright com os
+   `*.spec.ts` (`playwright.config.ts`).
+
+Nenhum container recebe o socket do Docker (ADR-0024; provado).
+
+| Etapa | Ferramenta e configuração | O que garante |
+|-------|---------------------------|---------------|
+| `types-node` | `tsc -p tsconfig.json` | ferramentas, testes, servidor local, `*.test.ts` e `*.spec.ts`, com tipos do Node |
+| `types-product` | `tsc -p tsconfig.product.json` | `src/` e `content/` sem tipos do navegador nem do Node (A3) |
+| `types-browser` | `tsc -p tsconfig.browser.json --noEmit` | o que vai para `dist/` compila com a lib do navegador |
+| `lint` | `eslint` com `eslint.config.js` | regras 2, 3, 4 e 6, e nenhum teste pulado ou exclusivo |
+| `dependencies` | `depcruise` com `.dependency-cruiser.mjs` | regras 1 e 2 e ajuste A4 |
+| `ip-check` | `tools/ip-check/` | propriedade intelectual (seção 3) |
+| `native-binaries` e `licenses` | `tools/deps-check/` | regras 4 e 5 do Anexo A (seção 4) |
+| `tests` | `node --test` nos `*.test.ts` de `src/`, `content/`, `web/`, `tools/` e `tests/` | testes unitários e do harness |
+
+Opções comuns do TypeScript em `tsconfig.base.json`: `strict`, `noUncheckedIndexedAccess`,
+`exactOptionalPropertyTypes`, `erasableSyntaxOnly`, `verbatimModuleSyntax` e
+`rewriteRelativeImportExtensions`. O build para o navegador é `pnpm run build:web` (grava em `dist/`).
+
+### 5.2 Regras da ADR-0019 e onde estão
+
+| Regra | Mecanismo |
+|-------|-----------|
+| 1. Dependências entre áreas | `.dependency-cruiser.mjs`: `product-not-to-web-tools-tests`, `core-only-core`, `fixed-imports-nothing`, `leaf-areas-only-core`, `content-only-core-api`, `web-not-to-tools-tests`, `tools-not-to-web-tests`, `tests-not-to-web`, `not-to-unresolvable` |
+| 2. Sem pacote no produto, com o ajuste A4 | `product-only-relative-imports`; `unit-tests-only-node-builtins` (`*.test.ts` só importam `node:*`); `specs-only-playwright` (`*.spec.ts` só importam `@playwright/test`); no linter, globais do Node (`process`, `Buffer`...) barrados em `src/` e `content/` |
+| 3. API do navegador só em `web/`, com o ajuste A3 | `no-restricted-globals` com a lista explícita da A3 em `src/` e `content/`; reforço do `types-product`, sem a lib do navegador |
+| 4. Ponto fixo e determinismo, com o ajuste A1 | `no-restricted-syntax` em `src/core/` (fora de `src/core/fixed/`) e em `content/`: `*`, `/`, `%`, `**` e as atribuições compostas, literal com casa decimal ou expoente, `Math.floor`, `Math.round`, `Math.ceil`, `Math.random`, `Math` com acesso computado ou desestruturado, e `Date` |
+| 5. Sem alocação no laço | sem checagem automática; a revisão cobra (texto da própria ADR) |
+| 6. Módulos | `tsconfig.base.json`; no linter, import relativo precisa terminar em `.ts` (o `tsc` aceita `./x.js` apontando para `x.ts`, mas o Node que roda o TypeScript direto falharia) |
+| 7. Testes, com o ajuste A5 | `*.test.ts` no `node --test` (descoberta em `run.ts`); `*.spec.ts` no Playwright (`testMatch`) |
+| 8. Fora do git | `.gitignore`: `node_modules/`, `dist/`, `.scratch/`, `.maestri/`, extensões de ROM e save, `__pycache__/` |
+| A2. Contratos do quadro | pasta `src/core/frame/` |
+
+Também barrado, como defesa contra teste que esconde falha (skill `replay-parity-verification`):
+`test.only`, `.skip`, `.todo` e `.fixme` no linter, e `forbidOnly` no Playwright.
+
+Escolhas minhas onde a ADR não diz [dedução]: `content/` pode importar o próprio `content/`;
+`src/core/fixed/` pode importar a própria pasta; `console` fica permitido nos testes ao lado do código;
+`src/core/api/index.ts` existe vazio porque o `tsc` recusa um projeto sem nenhum arquivo (erro TS18003).
+
+### 5.3 Estrutura de pastas criada
+
+`src/core/fixed/`, `src/core/api/`, `src/core/frame/`, `src/original/`, `src/render/`, `src/audio/`,
+`content/`, `web/`, `web/server/`, `tests/replays/`, `tests/golden/` e `tests/browser/` (com a prova de
+vida da metade navegador, `smoke.spec.ts`). As pastas vazias têm `.gitkeep`.
+
+## 6. Estratégia em dois tempos
 
 1. **Sem ROM (agora, ADR-0018):** testes unitários de quem implementa, ao lado do código
    (ADR-0019, regra 7); determinismo da nossa engine: mesmo replay, mesmos hashes de estado por quadro,
    e uma divergência injetada no quadro N aparece no quadro N (V4). Dados de teste sintéticos, feitos
    pelo time (ADR-0018, regra 2). O exemplo de ponto fixo e determinismo da skill
-   `fixed-point-physics-ts` já roda no container (seção 9).
+   `fixed-point-physics-ts` já roda no container (seção 10).
 2. **Com ROM:** comparação quadro a quadro contra o emulador de referência, que é só ferramenta de teste
    (ADR-0011), nos níveis de `docs/ai/AI_PLAYBOOK.md:360-370`: RAM por quadro (lockstep, critério
    principal de cada rotina), hash de quadro de vídeo, eventos de áudio, replay longo e o Rodolfo
@@ -164,7 +227,7 @@ escrito à mão na especificação, com mais de 64 bytes.
    repositório. Quadros, áudio e dumps ficam em cache fora do repositório
    (`docs/team/roles/verification-engineer.md:96-97`). Emulador: lista do V5, instalação só com ROM.
 
-## 6. Formato de replay (proposta; fecha no V4)
+## 7. Formato de replay (proposta; fecha no V4)
 
 - Só botões por quadro, sem nada da Sega (`docs/KICKOFF.md:193-194`). Arquivo de texto em
   `tests/replays/`.
@@ -174,8 +237,11 @@ escrito à mão na especificação, com mais de 64 bytes.
   `X Y Z M` no controle de 6 botões, e `.` para nenhum. Número e palavra se alternam, então o arquivo
   não dispara `numeric-table` [dedução].
 - Alinhamento por quadro de vídeo, não por leitura de entrada (`docs/ai/AI_PLAYBOOK.md`, seção 5.3).
+- Estado dos botões, o mesmo que a casca entrega ao núcleo: 12 bits, do bit 0 ao 11, Up, Down, Left,
+  Right, A, B, C, Start, X, Y, Z e Mode, com 1 = apertado. Proposta do Engenheiro de Plataforma Web,
+  adotada em 2026-10-12.
 
-## 7. Gabaritos (só hashes)
+## 8. Gabaritos (só hashes)
 
 - O repositório guarda só hashes de quadros e de estados, nunca imagem, áudio ou dump
   (`docs/team/roles/verification-engineer.md:32-33`). Arquivos em `tests/golden/`.
@@ -185,7 +251,7 @@ escrito à mão na especificação, com mais de 64 bytes.
   (`docs/team/roles/verification-engineer.md:36-38`); tolerância só com aprovação da Gerente de
   Engenharia.
 
-## 8. Mapa de RAM: formato combinado com o Analista de Disassembly
+## 9. Mapa de RAM: formato combinado com o Analista de Disassembly
 
 Proposta enviada ao Analista em 2026-10-12, a partir da seção 2 do modelo da skill `clean-room-spec`.
 A fonte única é a tabela de `docs/specs/RAM_MAP.md`. O harness lê essa tabela direto, com um leitor e
@@ -201,7 +267,7 @@ validador em `tools/harness/` que entra no comando único, sem cópia em JSON.
 - Primeiras variáveis pedidas: contador de quadros, modo do jogo, semente do gerador aleatório;
   posição, velocidade, velocidade no chão, ângulo e status do jogador; câmera X e Y.
 
-## 9. Provas registradas
+## 10. Provas registradas
 
 Cada prova é um script versionado que roda no Mac (só chama o Docker) e não altera o repositório: os
 erros são injetados em cópias dentro de containers descartáveis.
@@ -211,8 +277,12 @@ erros são injetados em cópias dentro de containers descartáveis.
 | V0, ambiente e regras de instalação | `sh tools/proofs/v0-environment.sh` | `docs/qa/proofs/2026-10-12-v0-environment.md` |
 | V1, checagem de propriedade intelectual | `sh tools/proofs/v1-ip-check.sh` | `docs/qa/proofs/2026-10-12-v1-ip-check.md` |
 | A6, exemplo da skill `fixed-point-physics-ts` | `sh tools/proofs/skill-fixed-point.sh` | `docs/qa/proofs/2026-10-12-skill-fixed-point.md` |
+| V8, comando único e regras da ADR-0019 | `sh tools/proofs/v8-check.sh` (casos por regra em `tools/proofs/v8-cases.ts`) | `docs/qa/proofs/2026-10-17-v8-check.md` |
 
-## 10. Defesa do oráculo e relatório de divergência
+A prova de idade mínima do V0 escolhe a versão na hora (`tools/proofs/young-version.ts`): a versão fixa
+de 2026-10-12 (`eslint` 10.12.0) passou dos 14 dias em 2026-10-17 e deixou de servir como erro injetado.
+
+## 11. Defesa do oráculo e relatório de divergência
 
 - Donos: `tools/`, `tests/replays/`, `tests/golden/`, `docs/qa/`, Docker, Compose, configuração das
   checagens e CI são do Engenheiro de Verificacao (`docs/KICKOFF.md:88`; ADR-0021, decisão 2).
@@ -224,9 +294,9 @@ erros são injetados em cópias dentro de containers descartáveis.
   variáveis do `RAM_MAP.md` com valor esperado e obtido, replay e commit, passo a passo para reproduzir
   e hipótese marcada como `[dedução]` (`docs/team/roles/verification-engineer.md:64` e `:77`).
 
-## 11. Pendências deste documento
+## 12. Pendências deste documento
 
-- V8 (comando único, estrutura de pastas e regras da ADR-0019), V2 (hooks), V4 (replay), V7 (CI), V5
-  (lista do emulador) e V6 (teste diferencial): cada um atualiza a seção correspondente.
-- `.gitignore`: falta `node_modules/` e `dist/` (ADR-0019, regra 8). Hoje o Compose cria em
-  `node_modules/` só uma pasta vazia, que o git não versiona; a linha entra no V8.
+- V2 (hooks), V4 (replay, leitor e validador do `docs/specs/RAM_MAP.md`), V7 (CI), V5 (lista do
+  emulador) e V6 (teste diferencial): cada um atualiza a seção correspondente.
+- W1 (Engenheiro de Plataforma Web): serviço com a porta do servidor publicada só em
+  `127.0.0.1:8080:8080` e `webServer` no `playwright.config.ts`, com o comando que ele entregar.

@@ -1,0 +1,25 @@
+{
+  "//": "Lado Node: ferramentas, testes, servidor local, todos os *.test.ts (node --test) e *.spec.ts (Playwright) (ADR-0019, regras 6 e 7, ajuste A5). A lib dom fica aqui porque os tipos do Playwright a exigem e os *.spec.ts rodam código na página.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "es2024",
+      "dom"
+    ],
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "tools/**/*.ts",
+    "tests/**/*.ts",
+    "web/server/**/*.ts",
+    "src/**/*.test.ts",
+    "content/**/*.test.ts",
+    "web/**/*.test.ts",
+    "src/**/*.spec.ts",
+    "content/**/*.spec.ts",
+    "web/**/*.spec.ts",
+    "playwright.config.ts"
+  ]
+}

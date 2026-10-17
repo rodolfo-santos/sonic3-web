@@ -10,6 +10,7 @@ export type RuleId =
   | 'large-binary'
   | 'numeric-table'
   | 'hex-dump'
+  | 'hex-lines'
   | 'encoded-blob'
   | 'asm-68k';
 
@@ -30,6 +31,8 @@ export interface Limits {
   readonly largeBinaryBytes: number;
   readonly numericRun: number;
   readonly hexDumpLines: number;
+  readonly hexLines: number;
+  readonly hexLineChars: number;
   readonly encodedBlobChars: number;
   readonly asmLines: number;
 }
@@ -38,6 +41,8 @@ export const DEFAULT_LIMITS: Limits = {
   largeBinaryBytes: 32 * 1024,
   numericRun: 64,
   hexDumpLines: 8,
+  hexLines: 16,
+  hexLineChars: 16,
   encodedBlobChars: 256,
   asmLines: 4,
 };
@@ -179,7 +184,7 @@ function checkLargeBinary(file: FileInput, binary: boolean, limits: Limits): Fin
 // diretiva de dados (dc.b, .byte...). Palavra comum interrompe a sequência.
 const NUMBER = /^[+-]?(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\$[0-9a-fA-F]+|%[01]+|[0-9][0-9_]*(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)n?$/;
 const DATA_DIRECTIVE = /^\.?(?:dc\.[bwl]|dcb\.[bwl]|db|dw|dd|byte|word|long|short|defb|defw)$/i;
-const TOKEN_SEPARATORS = /[\s,;:\[\]{}()|=]+/;
+const TOKEN_SEPARATORS = /[\s,;:[\]{}()|=]+/;
 
 function stripComments(line: string): string {
   return line.replace(/\/\*.*?\*\//g, ' ').replace(/\/\/.*$/, ' ');
@@ -228,6 +233,26 @@ function checkHexDump(file: FileInput, lines: readonly string[], limits: Limits)
   });
   if (count >= limits.hexDumpLines) {
     return [{ rule: 'hex-dump', path: file.path, line: first, message: `${count} lines formatted as a hex dump` }];
+  }
+  return [];
+}
+
+// --- hex-lines ----------------------------------------------------------------------------
+// Linhas que são só hexadecimal sem prefixo (com aspas e vírgula opcionais), como tiles ou
+// blocos redesenhados em texto (A7 do KICKOFF, item 4). Gabarito com hash por quadro tem número
+// de quadro na mesma linha e não dispara.
+function checkHexLines(file: FileInput, lines: readonly string[], limits: Limits): Finding[] {
+  const hexLine = new RegExp(`^\\s*["'\`]?[0-9a-fA-F]{${limits.hexLineChars},}["'\`]?,?\\s*$`);
+  let count = 0;
+  let first = 0;
+  lines.forEach((line, index) => {
+    if (hexLine.test(line)) {
+      if (count === 0) first = index + 1;
+      count += 1;
+    }
+  });
+  if (count >= limits.hexLines) {
+    return [{ rule: 'hex-lines', path: file.path, line: first, message: `${count} lines made only of hex digits` }];
   }
   return [];
 }
@@ -320,6 +345,7 @@ export function checkFile(file: FileInput, limits: Limits = DEFAULT_LIMITS): Fin
     findings.push(
       ...checkNumericTable(file, lines, limits),
       ...checkHexDump(file, lines, limits),
+      ...checkHexLines(file, lines, limits),
       ...checkEncodedBlob(file, lines, limits),
       ...checkAsm(file, lines, limits),
     );

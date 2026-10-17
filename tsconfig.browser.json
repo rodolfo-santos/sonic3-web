@@ -1,0 +1,23 @@
+{
+  "//": "Lado navegador: o que o tsc transforma em JavaScript para dist/ (ADR-0019, regra 6). Sem tipos do Node. A checagem usa --noEmit; o build (pnpm run build:web) grava em dist/.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "es2024",
+      "dom"
+    ],
+    "types": [],
+    "rootDir": ".",
+    "outDir": "dist"
+  },
+  "include": [
+    "src/**/*.ts",
+    "content/**/*.ts",
+    "web/**/*.ts"
+  ],
+  "exclude": [
+    "web/server/**",
+    "**/*.test.ts",
+    "**/*.spec.ts"
+  ]
+}

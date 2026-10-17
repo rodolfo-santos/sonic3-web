@@ -439,3 +439,20 @@ Conferido no container pela Gerente de Engenharia: `pnpm run ip-check` (100 arqu
 4. **Regra para linhas só de hexadecimal sem prefixo** e **`.gitignore` com `node_modules/` e
    `dist/`**: entram no V8.
 5. Liberado o **V8**, a partir da ADR-0019; depois V2, V4 e V7, nessa ordem.
+
+### A8. Revisão do V8 (Gerente de Engenharia, 2026-10-17)
+
+Conferido pela Gerente de Engenharia: `sh tools/check/check.sh` passa no repositório
+("check: passed"), e dois erros injetados por ela num arquivo temporário (um `*` em `src/core/` e
+um import de `web/` a partir de `src/core/`) derrubaram o comando pelos motivos certos (regra 4 do
+linter; regras `product-not-to-web-tools-tests` e `core-only-core` do dependency-cruiser). As pastas
+de produto só têm o esqueleto vazio. Decisões:
+
+1. Confirmadas as escolhas do Engenheiro de Verificacao onde a ADR-0019 não diz nada (`docs/qa/VERIFICATION.md`, 5.2):
+   `content/` pode importar `content/`; `src/core/fixed/` pode importar a própria pasta; `console`
+   permitido nos testes ao lado do código.
+2. `tools/team/` é do maestro (vigia de troca de CLI, `tools/team/agent-failover.py`); o resto de
+   `tools/` continua com o Engenheiro de Verificacao.
+3. A ROM do Rodolfo chegou (`/Users/rodolfo/sonic3-rom/`, fora do repositório, somente leitura,
+   SHA-1 `cfbf98c36c776677290a872547ac47c53d2761d6`). Ela só entra em container montada somente
+   leitura e só no serviço que precisar (ADR-0020, regra 4). A ordem continua V2, V4, V7 e depois V5.

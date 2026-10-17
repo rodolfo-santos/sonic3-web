@@ -36,6 +36,34 @@ services:
       - type: tmpfs
         target: /workspace/.maestri
 
+  # Comando único de checagem (V8; ADR-0021, decisão 1b): mesmas montagens do dev, sem rede.
+  # As dependências precisam ter sido instaladas antes pelo dev (a instalação aqui é --offline).
+  check:
+    <<: *hardening
+    build:
+      context: tools/docker
+    image: sonic3-web-dev:local
+    pull_policy: build
+    network_mode: none
+    environment:
+      npm_config_store_dir: /pnpm-store
+      SONIC3_OFFLINE_INSTALL: "1"
+    volumes:
+      - type: bind
+        source: .
+        target: /workspace
+      - type: volume
+        source: node_modules
+        target: /workspace/node_modules
+      - type: volume
+        source: pnpm_store
+        target: /pnpm-store
+      - type: tmpfs
+        target: /workspace/.scratch
+      - type: tmpfs
+        target: /workspace/.maestri
+    command: ["node", "tools/check/run.ts"]
+
   browser:
     <<: *hardening
     image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
@@ -59,6 +87,13 @@ services:
       - type: tmpfs
         target: /workspace/.maestri
     command: ["node", "tools/docker/browser-smoke.ts"]
+
+  # Metade de navegador do comando único (ADR-0024): *.spec.ts no container do Playwright, sem rede.
+  browser-check:
+    extends:
+      service: browser
+    profiles: [check]
+    command: ["node", "node_modules/@playwright/test/cli.js", "test", "--config", "playwright.config.ts"]
 
   # Serviço do Analista de Disassembly para os scripts de docs/specs/tools/ (Perl da própria imagem).
   # Monta só o necessário: clone somente leitura, docs/specs com escrita e uma pasta de trabalho fora

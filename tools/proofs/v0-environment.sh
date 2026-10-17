@@ -42,8 +42,10 @@ run_case fail "injected: pnpm sha512 altered in the image build" docker build --
 run_case fail "injected: package.json drifts from pnpm-lock.yaml (frozen install refuses)" \
   in_copy "sed -i 's/\"eslint\": \"10.11.0\"/\"eslint\": \"10.12.0\"/' package.json && pnpm install --frozen-lockfile"
 
-run_case fail "injected: version younger than 14 days (eslint 10.12.0, published 2026-10-02)" \
-  in_copy "pnpm add -D eslint@10.12.0"
+# A versão é escolhida na hora (tools/proofs/young-version.ts): uma versão fixa envelhece. Sem
+# candidata, o caso sai com 0 e conta como prova não confirmada.
+run_case fail "injected: version younger than 14 days of an approved package (chosen at run time)" \
+  in_copy 'spec=$(node /workspace/tools/proofs/young-version.ts) || { echo "no young version to test"; exit 0; }; echo "candidate: $spec"; pnpm add -D "$spec"'
 
 run_case fail "injected: dependency with a postinstall script (strictDepBuilds; script must not run)" \
   dev --entrypoint sh dev -c '

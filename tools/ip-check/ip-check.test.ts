@@ -173,6 +173,20 @@ test('blocks hex dumps', () => {
   assert.deepEqual(rulesFor('docs/dump.txt', hexDump(DEFAULT_LIMITS.hexDumpLines - 1)), []);
 });
 
+function hexLines(count: number, wrap: (hex: string, index: number) => string = (hex) => hex): string {
+  return Array.from({ length: count }, (_, index) => wrap(createHash('sha256').update(String(index)).digest('hex').slice(0, 32), index)).join('\n');
+}
+
+test('blocks many lines made only of unprefixed hex digits', () => {
+  assert.deepEqual(rulesFor('content/tiles.txt', hexLines(DEFAULT_LIMITS.hexLines)), ['hex-lines']);
+  assert.deepEqual(rulesFor('content/tiles.txt', hexLines(DEFAULT_LIMITS.hexLines - 1)), []);
+  assert.deepEqual(rulesFor('content/tiles.ts', hexLines(DEFAULT_LIMITS.hexLines, (hex) => `  '${hex}',`)), ['hex-lines']);
+});
+
+test('hash lists with a frame number on each line do not count as hex lines', () => {
+  assert.deepEqual(rulesFor('tests/golden/run.txt', hexLines(64, (hex, index) => `frame=${index} ${hex}`)), []);
+});
+
 test('blocks long encoded blobs but not lockfile-sized hashes', () => {
   assert.deepEqual(rulesFor('content/data.json', `{"data": "${base64Of(240, 7)}"}`), ['encoded-blob']);
   assert.deepEqual(rulesFor('pnpm-lock.yaml', `integrity: sha512-${base64Of(64, 3)}\n`), []);
