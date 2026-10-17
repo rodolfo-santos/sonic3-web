@@ -4,8 +4,8 @@
 |-------|-------|
 | Dono | Engenheiro de Plataforma Web (`docs/KICKOFF.md:89`) |
 | Tarefa | Adendo 1, A4 (`docs/KICKOFF.md:381-385`); B-47 (`docs/BACKLOG.md:78`) |
-| Versão | 0.2, **decidido**, 2026-10-17. Aprovado pela Gerente de Engenharia no commit `84788a1`; as propostas D-L1 a D-T1 viraram a ADR-0024 (`docs/DECISIONS.md:744-785`) e os ajustes A1 a A5 viraram a versão 2 da ADR-0019 (`docs/DECISIONS.md:725-742`) |
-| Portão "harness verde" | Fechado (`docs/DECISIONS.md:35`). Este documento não tem código. Todo arquivo de código citado aqui é plano para depois do portão (W1 a W5, `docs/KICKOFF.md:381-385`) |
+| Versão | 0.3, **decidido**, 2026-10-17. Aprovado pela Gerente de Engenharia no commit `84788a1`; as propostas D-L1 a D-T1 viraram a ADR-0024 (`docs/DECISIONS.md:744-785`) e os ajustes A1 a A5 viraram a versão 2 da ADR-0019 (`docs/DECISIONS.md:725-742`) |
+| Portão "harness verde" | Aberto em 2026-10-17 (ADR-0021; `docs/KICKOFF.md:460-478`, A9; commit `33d9b97`). W1 implementado em `web/`; W2 a W5 continuam como plano |
 | Decisões que regem | ADR-0001, ADR-0010, ADR-0013, ADR-0014, ADR-0016, ADR-0019 (versão 2), ADR-0020, ADR-0021, ADR-0024 (`docs/DECISIONS.md`) |
 | Documento irmão | `docs/platform/CONTENT_SCHEMAS.md` (B-51): formatos do conteúdo novo em `content/` |
 
@@ -299,7 +299,7 @@ em `docs/platform/CONTENT_SCHEMAS.md`.
 
 - `node:http` embutido, sem pacote (`docs/KICKOFF.md:288-290`). Só `GET` e `HEAD`; qualquer outro
   método responde 405. Não existe rota de envio (`web-platform.md:615-617`).
-- Raízes servidas (proposta): `web/public/` (HTML e CSS), `dist/` (JavaScript gerado pelo `tsc`,
+- Raízes servidas no W1: `web/public/` (HTML e CSS), `dist/` (JavaScript gerado pelo `tsc`,
   `docs/DECISIONS.md:708-712`) e `content/` (JSON). Caminho fora dessas raízes é recusado [dedução].
 - Tipo de conteúdo: `.js` com `text/javascript`; sem isso o navegador recusa o módulo
   ([MDN, JavaScript modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules),
@@ -339,7 +339,7 @@ em `docs/platform/CONTENT_SCHEMAS.md`.
 Os testes unitários e os de navegador fazem parte do comando único: um script do host que roda as
 checagens no container do Node e os `*.spec.ts` no container do Playwright, e só passa se os dois
 passarem; o hook de commit e o CI chamam o mesmo script (ADR-0024, `docs/DECISIONS.md:762-765`). Plano
-detalhado dos testes do W2 e do W3 em `docs/platform/TEST_PLAN.md`.
+detalhado dos testes do W1, W2 e W3 em `docs/platform/TEST_PLAN.md`.
 
 ### 11.2 Como roda o teste de navegador no container do Playwright
 
@@ -385,9 +385,8 @@ detalhado dos testes do W2 e do W3 em `docs/platform/TEST_PLAN.md`.
 10. O Playwright procura por padrão `**/*.@(spec|test).?(c|m)[jt]s?(x)`
     ([Playwright, TestConfig](https://playwright.dev/docs/api/class-testconfig), acesso 2026-10-12),
     então a configuração limita a `*.spec.ts` para não pegar os testes do `node --test` (A5). Já está
-    assim em `playwright.config.ts:8`, com service workers bloqueados (`:16`), arquivo do Engenheiro de
-    Verificacao ainda fora do git. O `webServer` entra quando o W1 entregar `web/server/` e eu passar o
-    comando ao Engenheiro de Verificacao (resposta dele por `maestri`, 2026-10-12).
+    assim em `playwright.config.ts`, com service workers bloqueados e `webServer` configurado no W1
+    para `node web/server/main.ts` em `127.0.0.1:8080`, pelo Engenheiro de Verificacao.
 
 ### 11.3 Aceite manual no Chrome do Mac
 
@@ -396,11 +395,9 @@ detalhado dos testes do W2 e do W3 em `docs/platform/TEST_PLAN.md`.
    interfaces ([Docker, services](https://docs.docker.com/reference/compose-file/services/#ports),
    acesso 2026-10-12). `docker compose run` não cria as portas do serviço sem `--service-ports` ou
    `--publish` ([Docker, compose run](https://docs.docker.com/reference/cli/docker/compose/run/),
-   acesso 2026-10-12). Hoje nenhum serviço publica porta (`compose.yaml:12-37`). O Engenheiro de
-   Verificacao aceitou criar no W1 um serviço com `127.0.0.1:8080:8080` (resposta por `maestri`,
-   2026-10-12). Dentro do container, o servidor escuta em todas as interfaces do container, porque a
+   acesso 2026-10-12). O serviço `web` publica `127.0.0.1:8080:8080` no W1 (`compose.yaml`, serviço `web`). Dentro do container, o servidor escuta em todas as interfaces do container, porque a
    porta publicada chega pela interface de rede dele e não pelo loopback [dedução].
-2. O Rodolfo abre `http://localhost:<porta>` no Chrome do Mac.
+2. O Rodolfo abre `http://127.0.0.1:8080/` no Chrome do Mac.
 3. A ROM, quando existir, é escolhida no próprio Chrome e lida por File API: não entra no container nem
    passa pelo servidor (`web-platform.md:447-449`). A regra 4 da ADR-0020 (ROM montada só para leitura
    no container, `docs/DECISIONS.md:577-579`) vale para o harness e o emulador, não para o produto
@@ -534,3 +531,16 @@ Perguntas em aberto:
 |------|--------|---------|
 | 2026-10-12 | 0.1 | Primeiro rascunho, antes do portão (Engenheiro de Plataforma Web) |
 | 2026-10-17 | 0.2 | Decidido: tudo aponta a ADR-0024 e a ADR-0019 versão 2; comando único com os dois containers; limites de sprite por tipo de conteúdo (Q7); 512 cores (Q3); ordem dos bits adotada pelo Engenheiro de Verificacao; porta 8080 no loopback aceita |
+| 2026-10-17 | 0.3 | Portão H aberto; servidor e página W1, comandos locais e limites documentados em W1.md |
+
+## 17. W1 implementado (2026-10-17)
+
+Servidor em `web/server/main.ts` e `web/server/server.ts`, página em `web/public/`, módulo de
+inicialização em `web/main.ts`. O passo a passo Docker, URL `http://127.0.0.1:8080/`, rotas permitidas,
+limitações e comandos de verificação estão em [W1.md](W1.md). A página ainda não carrega ROM nem roda
+jogo. W2 a W5 permanecem fora desta entrega.
+
+A seção 11.3 descreve o plano geral do produto; no W1 o serviço `web` já publica a porta apenas no
+loopback do Mac (`compose.yaml`, serviço `web`) e não oferece entrada de arquivo.
+O `webServer` do Playwright já inicia `node web/server/main.ts`, com `reuseExistingServer: false`,
+e o comando único gera o JavaScript antes do navegador (`playwright.config.ts`, `tools/check/run.ts`).

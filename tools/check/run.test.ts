@@ -8,7 +8,7 @@ import { findTestFiles, selectSteps, steps } from './run.ts';
 test('the single command has every step required by ADR-0021 and ADR-0019', () => {
   assert.deepEqual(
     steps('.').map((step) => step.name),
-    ['types-node', 'types-product', 'types-browser', 'lint', 'dependencies', 'ip-check', 'ram-map', 'native-binaries', 'licenses', 'tests'],
+    ['types-node', 'types-product', 'types-browser', 'build-browser', 'lint', 'dependencies', 'ip-check', 'ram-map', 'ci-policy', 'native-binaries', 'licenses', 'tests'],
   );
 });
 

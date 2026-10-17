@@ -479,3 +479,27 @@ de produto só têm o esqueleto vazio. Decisões:
   W5; (3) R11: a rampa de cores pode entrar no código, porque é medida do hardware e não dado do
   jogo, com a fonte citada (`docs/research/hardware.md`); (4) gabaritos do W3: só hashes de cena
   em `tests/golden/`, combinados com o Engenheiro de Verificacao, que é o dono.
+
+### A10. Retomada da orquestração pelo Codex (2026-10-17)
+
+O Rodolfo pediu ao Codex continuar o projeto do ponto de passagem do Claude. Esta sessão está fora
+ dos terminais do Maestri; a retomada usa uma equipe temporária de Plataforma Web, Verificacao e
+Gerente de Projeto, coordenada pelo orquestrador no papel de Gerente de Engenharia. Os arquivos de
+passagem em `.maestri/handoff/` e as decisões registradas continuam orientando o trabalho.
+
+- **V7 revisado:** o workflow do GitHub Actions e a política de CI entram nesta entrega. A revisão
+  corrigiu a validação dos filtros de push e o vínculo de `persist-credentials: false` à etapa de
+  checkout. A tag oficial de `actions/checkout` foi conferida por metadados do GitHub e corresponde
+  ao SHA fixado. Provas locais e limitações em `docs/qa/proofs/2026-10-17-v7-ci.md`.
+- **W1 implementado:** servidor local, página mínima e módulo JavaScript compilado, com os testes
+  do Node e do Chromium integrados ao comando único. O acesso pelo Mac foi conferido por HTTP;
+  o aceite visual manual no Chrome continua separado. Instruções em `README.md` e
+  `docs/platform/W1.md`; prova em `docs/qa/proofs/2026-10-17-w1-web.md`.
+- **Rede do servidor local:** neste Docker, a rede `internal: true` impediu a publicação da porta.
+  O serviço `web` usa a bridge padrão, publicando somente `127.0.0.1:8080`; os containers de
+  verificação e navegador continuam sem rede. A bridge do servidor permite saída de rede;
+  o servidor atende somente arquivos publicados por GET/HEAD e a página mantém a CSP decidida.
+- **Continuidade:** W2 (carregador local da ROM) é o próximo trabalho da Plataforma Web. D3 (b)
+  e (c), compressão e formatos de fase, continuam necessários para W3; a aprovação da quinta
+  especificação continua sendo o gatilho pendente da Engine. V5 ainda prepara a escolha do
+  emulador de testes para aprovação do Rodolfo, conforme a ADR-0011.

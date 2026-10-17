@@ -126,6 +126,31 @@ services:
         bind:
           create_host_path: true
 
+  # Aceite manual no Chrome do Mac; bridge padrão, publicação só no loopback do host.
+  web:
+    <<: *hardening
+    image: sonic3-web-dev:local
+    profiles: [web]
+    user: node
+    working_dir: /workspace
+    read_only: true
+    entrypoint: ["node"]
+    command: ["web/server/main.ts", "--host=0.0.0.0"]
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - type: bind
+        source: .
+        target: /workspace
+        read_only: true
+      - type: volume
+        source: node_modules
+        target: /workspace/node_modules
+        read_only: true
+      - type: tmpfs
+        target: /workspace/.scratch
+      - type: tmpfs
+        target: /workspace/.maestri
+
 volumes:
   node_modules:
   pnpm_store:

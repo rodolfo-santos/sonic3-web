@@ -1,6 +1,6 @@
 # Roadmap
 
-Dono: Gerente de Projeto. Versão 0.7, 2026-10-17. Revisão das dependências técnicas:
+Dono: Gerente de Projeto. Versão 0.9, 2026-10-17. Revisão das dependências técnicas:
 Gerente de Engenharia.
 
 Base: fases propostas pela Gerente de Engenharia em 2026-10-12, ajustadas ao `docs/PRODUCT.md`
@@ -13,14 +13,15 @@ Rodada 2 (`docs/BRIEF.md:69-80`). O produto não é um emulador (`docs/BRIEF.md:
 > **ROM disponível desde 2026-10-17.** O Rodolfo forneceu a cópia combinada (imagem única de 4 MiB,
 > SHA-1 igual ao público). A procedência é decisão e responsabilidade dele (`docs/PRODUCT.md`,
 > seção 9.1). Cada marco da fase 1 mantém um **aceite provisório** (dados sintéticos) e um
-> **aceite final** (com a ROM). O aceite final agora depende do portão H e do emulador de testes,
-> que ainda precisa da aprovação do Rodolfo (ADR-0011). O time continua sem baixar ROM
+> **aceite final** (com a ROM). O portão H já está aberto. O aceite final depende das implementações
+> e do emulador de testes, que ainda precisa da aprovação do Rodolfo (ADR-0011). O time continua sem baixar ROM
 > (`docs/BRIEF.md:84`).
 >
 > **Portão do harness (ADR-0021):** nenhum código de engine ou de funcionalidade (casca web,
 > núcleo, leitores de formato, renderizador, áudio) entra antes de o harness estar verde
 > (`docs/BRIEF.md:77`). Por isso o código de M1.2 a M1.5 só começa depois do portão.
-> Situação em 2026-10-12: **fechado** (`docs/DECISIONS.md:35`).
+> Situação: **aberto em 2026-10-17** pela Gerente de Engenharia, com as provas de V0, V8, V2 e V4
+> (`docs/DECISIONS.md:35`, `:590-591`; commit `33d9b97`; `docs/KICKOFF.md`, A9).
 
 ## Princípios do roadmap
 
@@ -51,12 +52,12 @@ Rodada 2 (`docs/BRIEF.md:69-80`). O produto não é um emulador (`docs/BRIEF.md:
 
 ## Visão geral
 
-| Fase | Nome | Sai quando | Objetivo | Situação em 2026-10-12 |
+| Fase | Nome | Sai quando | Objetivo | Situação em 2026-10-17 |
 |------|------|-----------|----------|------------------------|
 | 0 | Discovery | Rodolfo escolhe o caminho e responde as decisões de produto | Decidir com evidência | concluída |
-| 1 | Prova de conceito do caminho C | Harness verde; casca no Chrome com ROM, imagem, entrada, áudio, 60 fps; harness mínimo; esqueleto de extensibilidade | Provar que o caminho funciona no Chrome e que o repositório nasce separado em núcleo e conteúdo | em andamento: onda 1a executada; portão fechado |
-| 2 | Fatia vertical | Angel Island completa com paridade verificada e kit de extensão com os três tipos | Primeira prova dos dois objetivos juntos | M2.1 e M2.2 bloqueados sem ROM; do M2.3 só os esquemas podem ser adiantados |
-| 3 | Jogo completo | Sonic 3 inteiro com paridade, kit de extensão mantido verde | O1 completo; O2 mantido | depende da ROM |
+| 1 | Prova de conceito do caminho C | Harness verde; casca no Chrome com ROM, imagem, entrada, áudio, 60 fps; harness mínimo; esqueleto de extensibilidade | Provar que o caminho funciona no Chrome e que o repositório nasce separado em núcleo e conteúdo | em andamento: ondas 1a, 1b e 2 executadas; portão aberto em 2026-10-17; M1.7 aceito |
+| 2 | Fatia vertical | Angel Island completa com paridade verificada e kit de extensão com os três tipos | Primeira prova dos dois objetivos juntos | ROM disponível; M2.1 e M2.2 dependem da fase 1, da engine e da paridade ainda pendentes; do M2.3 pode avançar a parte que não depende da engine |
+| 3 | Jogo completo | Sonic 3 inteiro com paridade, kit de extensão mantido verde | O1 completo; O2 mantido | depende da fase 2 e da paridade; ROM já disponível |
 | 4 | Publicação (D-P5: só local até aqui) | Revisão de propriedade intelectual, licença, README e hospedagem | Compartilhar sem risco | futura |
 
 ## Fase 0: Discovery (concluída)
@@ -73,9 +74,9 @@ Rodada 2 (`docs/BRIEF.md:69-80`). O produto não é um emulador (`docs/BRIEF.md:
 | Onda | Movimento | Situação em 2026-10-12 |
 |------|-----------|------------------------|
 | 1a | Entram Analista de Disassembly e Engenheiro de Verificacao; saem Analista de Repositorios Open Source e Pesquisador de Benchmark | **executada** (commit `93feb0f`; `docs/team/ROSTER.md:10`, `:12`) |
-| 1b | Entra Engenheiro de Plataforma Web; sai Especialista em IA (depois de I1 a I3) | aguardando entregas da Especialista em IA |
-| 2 | Sai Pesquisador Tecnico Mega Drive (depois de T1 a T3); vaga reservada ao Desenvolvedor de Engine | futura |
-| 3 | Entra Desenvolvedor de Engine, no gatilho da ADR-0018 (regra 4) mais "harness verde" | futura |
+| 1b | Entra Engenheiro de Plataforma Web; sai Especialista em IA (depois de I1 a I3) | **executada** (commit `09b11f2`) |
+| 2 | Sai Pesquisador Tecnico Mega Drive (depois de T1 a T3); vaga reservada ao Desenvolvedor de Engine | **executada** (commit `29222c1`) |
+| 3 | Entra Desenvolvedor de Engine, no gatilho da ADR-0018 (regra 4) mais "harness verde" | gatilho em 2026-10-17: M1.7 aceito, vaga e portão atendidos; 4 de 5 especificações aprovadas; falta a de compressão, D3 (b) (`docs/KICKOFF.md`, A9) |
 
 ### Sequência
 
@@ -95,10 +96,10 @@ Gerente de Engenharia em 2026-10-12 (ADR-0018).
 
 | Marco | Critério de saída | Requisitos | Portão | Sem ROM | Aceite provisório (sem ROM) | Aceite final (com ROM) | Depende de |
 |-------|-------------------|-----------|--------|---------|-----------------------------|------------------------|------------|
-| M1.1 Ferramentas e ambiente | Toolchain do Anexo A (aprovada, `docs/BRIEF.md:73`) instalada só dentro do container, com imagens fixadas por digest (ADR-0020); checagem de propriedade intelectual dentro do comando único; hook `pre-commit`; lista do emulador de testes aprovada | REG-01, REG-03 | antes (faz parte do portão) | sim | Ambiente Docker sobe com um comando (V0); checagem de propriedade intelectual com arquivos sintéticos (V1); hooks (V2); cada um provado com erro injetado e saída em `docs/qa/`; lista do emulador com versão, origem e hash (V5) | Instalação do emulador de testes, que só faz sentido com ROM (ADR-0011) | ADR-0020, ADR-0021, ADR-0011; Engenheiro de Verificacao (contratado na onda 1a) |
-| M1.7 Esqueleto de extensibilidade | ADR-0019 aceita; estrutura de pastas com núcleo, plataforma web, leitura do conteúdo original e conteúdo novo; teste de dependências bloqueia o núcleo de importar conteúdo; linter com a regra do ponto fixo; nenhum emulador no build; página mínima no Chrome | EXT-01, EXT-02 (linter), REG-06 | estrutura e regras antes (V8); página mínima depois (W1) | sim | Igual ao final: estrutura e regras no comando único, cada regra provada com erro injetado; servidor local e página mínima depois do portão | Igual ao provisório | ADR-0019 (G2, antes do V8); ADR-0014; ADR-0016 |
+| M1.1 Ferramentas e ambiente | Toolchain do Anexo A (aprovada, `docs/BRIEF.md:73`) instalada só dentro do container, com imagens fixadas por digest (ADR-0020); checagem de propriedade intelectual dentro do comando único; hook `pre-commit`; lista do emulador de testes aprovada | REG-01, REG-03 | antes (faz parte do portão) | sim | **Em 2026-10-17: V0, V1, V2 e V8 provados; falta a lista do emulador (V5).** Ambiente Docker sobe com um comando (V0); checagem de propriedade intelectual com arquivos sintéticos (V1); hooks (V2); cada um provado com erro injetado e saída em `docs/qa/`; lista do emulador com versão, origem e hash (V5) | Instalação do emulador de testes, que só faz sentido com ROM (ADR-0011) | ADR-0020, ADR-0021, ADR-0011; Engenheiro de Verificacao (contratado na onda 1a) |
+| M1.7 Esqueleto de extensibilidade | ADR-0019 aceita; estrutura de pastas com núcleo, plataforma web, leitura do conteúdo original e conteúdo novo; teste de dependências bloqueia o núcleo de importar conteúdo; linter com a regra do ponto fixo; nenhum emulador no build; página mínima no Chrome | EXT-01, EXT-02 (linter), REG-06 | estrutura e regras antes (V8); página mínima depois (W1) | sim | **Aceito em 2026-10-17** pela Gerente de Engenharia: pastas da ADR-0019, teste de dependências e linter ativos, cada regra provada (`docs/KICKOFF.md`, A9). O servidor local e a página mínima (W1) passam a contar no M1.2 | Igual ao provisório | ADR-0019 (G2, antes do V8); ADR-0014; ADR-0016 |
 | M1.6 Harness mínimo | Replay de entradas e comparação de quadros contra o emulador de referência, em um trecho curto; mudança injetada de propósito é detectada | JOG-09 (base), EXT-07 (base) | esqueleto de replay antes (faz parte do portão) | parcial | Esqueleto de replay determinístico: mesmo replay, mesmos hashes; divergência injetada no quadro N aparece no quadro N (V4); estratégia em `docs/qa/VERIFICATION.md` (V3); mapa de RAM inicial (D3 d) | Comparação com o original, com o emulador rodando a ROM do Rodolfo | V4, D3 (d); emulador instalado (M1.1 final); B-00 |
-| **Portão H: harness verde** | (a) ambiente Docker; (b) comando único de checagem (tipos, linter, dependências, propriedade intelectual, testes) que falha se qualquer etapa falhar; (c) hook `pre-commit` e hooks do Claude Code; (d) esqueleto de replay determinístico; cada item provado com erro injetado; CI no GitHub Actions com o mesmo comando (V7) | REG-01, EXT-07 (parte sem ROM) | é o portão | sim | Gerente de Engenharia confere as provas em `docs/qa/` e abre o portão na ADR-0021 (G8) | Não se aplica | M1.1; estrutura e regras do M1.7; esqueleto do M1.6; V7 |
+| **Portão H: harness verde** | (a) ambiente Docker; (b) comando único de checagem (tipos, linter, dependências, propriedade intelectual, testes) que falha se qualquer etapa falhar; (c) hook `pre-commit` e hooks do Claude Code; (d) esqueleto de replay determinístico; cada item provado com erro injetado. O CI (V7) roda o mesmo comando e foi entregue depois do portão | REG-01, EXT-07 (parte sem ROM) | é o portão | sim | **Aberto em 2026-10-17** com as provas de V0, V8, V2 e V4 (`docs/qa/proofs/`; `docs/DECISIONS.md:590-591`) | Não se aplica | M1.1 (parte do V0 a V2); estrutura e regras do M1.7; esqueleto do M1.6 |
 | M1.2 ROM carregada e validada | ROM do usuário carregada de arquivo local, validada por hash, sem sair do navegador | JOG-01, JOG-02, REG-04 | depois | parcial | Carregador (W2) com arquivos sintéticos: aceita as duas formas de cópia (imagem única de 4 MB ou dois arquivos de cartucho), recusa arquivo vazio, aleatório ou com cabeçalho alterado; teste no navegador do container do Playwright prova que nenhuma requisição leva bytes do arquivo; hashes pré-cadastrados de fonte pública (T3, D3 a) | Aceitar a cópia real do Rodolfo e confirmar o hash, calculado no computador dele | Portão H; Engenheiro de Plataforma Web (onda 1b); T3; D3 (a); B-00 |
 | M1.3 Primeira imagem | Uma tela de fase desenhada a partir dos dados da ROM, na resolução original | JOG-08 | depois | parcial | Renderizador (W3) com planos, sprites e paletas sintéticos em 320 x 224 com escala inteira; descompressores escritos a partir da especificação D3 (b) e testados com os vetores escritos à mão nela | Desenhar uma tela da Angel Island a partir da ROM do Rodolfo | M1.2; D3 (b) e (c); ADR-0010; B-00 |
 | M1.4 Entrada e áudio | Teclado move o personagem; música e efeitos tocam | JOG-05, JOG-06 | depois | parcial | Teclado com cena sintética; cadeia de áudio (AudioWorklet, latência medida, sem estalo com sinal sintético) (W4). Sintetizador FM próprio sem dono na Rodada 2 (B-40) | Música e efeitos originais tocando, sem estalo | M1.3; D-P3 (teclado, `docs/BRIEF.md:63`); ADR-0014 (`docs/BRIEF.md:58`); B-00 |
@@ -153,14 +154,14 @@ Datas calculadas com `date -j -v+Nd` a partir de 2026-10-12.
 
 | Marco | Cenário 1: ROM chega até 2026-10-26 (2 semanas) | Cenário 2: ROM chega depois de 2026-10-26 |
 |-------|-------------------------------------------------|-------------------------------------------|
-| Portão H aberto (inclui M1.1 provisório, estrutura do M1.7 e esqueleto do M1.6) | 2026-10-16 a 2026-10-22 | 2026-10-16 a 2026-10-22 |
-| Casca sintética pronta: M1.2 a M1.5 com aceite provisório e M1.7 completo | 2026-10-26 a 2026-11-16 | 2026-10-26 a 2026-11-16 |
+| Portão H aberto (inclui estrutura do M1.7 e esqueleto do M1.6) | **aberto em 2026-10-17** (estimativa era 2026-10-16 a 2026-10-22) | não se aplica (cenário 1 em vigor) |
+| Casca sintética pronta: M1.2 a M1.5 com aceite provisório | 2026-10-27 a 2026-11-11 (estimativa provisória já registrada a partir da abertura do portão; 10 a 25 agente-dias a partir de 2026-10-18, a recalibrar com a implementação) | não se aplica |
 | Emulador de testes instalado (depois da aprovação do V5) | Logo depois da chegada da ROM, em paralelo com a casca; sem estimativa | A partir da data em que a ROM chegar; sem estimativa |
-| Aceite final de M1.2 a M1.6 | Começa quando houver ROM, emulador e a parte sintética de cada marco; termina depois de 2026-10-26 a 2026-11-16, sem estimativa para o trecho final | Começa na data em que a ROM chegar; até lá a fase 1 fica em "aceite provisório"; sem estimativa |
+| Aceite final de M1.2 a M1.6 | Começa quando houver emulador e a parte sintética de cada marco; ROM já disponível. A faixa provisória da casca é a da linha anterior correspondente; trecho de aceite final sem estimativa | Começa na data em que a ROM chegar; até lá a fase 1 fica em "aceite provisório"; sem estimativa |
 | Saída da fase 1 | Depois do aceite final; sem data até haver estimativa do emulador | Depende da data da ROM; sem data |
 | M2.1 (Angel Island ato 1) e seguintes | Sem data: depende do Desenvolvedor de Engine (onda 3) e do aceite final da fase 1 | Sem data |
 
-**Cenário em vigor: 1.** A ROM chegou em 2026-10-17, antes de 2026-10-26 (`docs/PRODUCT.md`, seção 9.1). Agora o aceite final depende do portão e do emulador de testes, e não da data da ROM.
+**Cenário em vigor: 1.** A ROM chegou em 2026-10-17, antes de 2026-10-26 (`docs/PRODUCT.md`, seção 9.1). Agora o portão está aberto e a ROM está disponível; o aceite final depende das implementações e do emulador de testes.
 
 **Leitura dos cenários** [dedução da Gerente de Projeto]:
 - No cenário 1, o Engenheiro de Verificacao fica livre depois do portão para instalar o emulador
@@ -207,7 +208,7 @@ fora do escopo até esta fase (`docs/BRIEF.md:65`, `:78`).
 |---------|----------|------------------------|
 | Cópia da ROM combinada (Rodolfo) | Aceite final de M1.2 a M1.6; instalação do emulador de testes; M2.1, M2.2 e fase 3 | **resolvida em 2026-10-17** (`docs/PRODUCT.md`, seção 9.1) |
 | **Lista do emulador de testes (V5) aprovada pelo Rodolfo** | Instalação do emulador; aceite final de M1.1 e M1.6 e, por consequência, de M1.2 a M1.5 | **pendente: V5 ainda não entregue** |
-| **Portão H (ADR-0021)** | Código de M1.2 a M1.5 (W1 a W5), piloto de física (E1) e, depois, o Desenvolvedor de Engine | aceita; **portão fechado** (`docs/DECISIONS.md:35`) |
+| Portão H (ADR-0021) | Código de M1.2 a M1.5 (W1 a W5), piloto de física (E1) e, depois, o Desenvolvedor de Engine | **aberto em 2026-10-17** (`docs/DECISIONS.md:35`, `:590-591`) |
 | ADR-0020 tudo em container, imagens oficiais fixadas por digest | M1.1 e todo o código da fase | aceita (`docs/DECISIONS.md:34`; `docs/BRIEF.md:76`) |
 | ADR-0022 GitHub privado, push depois de cada commit | Cópia do repositório fora do Mac; CI | aceita (`docs/DECISIONS.md:36`; `docs/BRIEF.md:78`) |
 | ADR-0023 REA não instalado; teste diferencial por rotina a avaliar | V6 (só avaliação) | aceita (`docs/DECISIONS.md:37`; `docs/BRIEF.md:80`) |
@@ -235,3 +236,5 @@ fora do escopo até esta fase (`docs/BRIEF.md:65`, `:78`).
 | 2026-10-12 | 0.5 | Decisões da Rodada 2 (`docs/BRIEF.md:69-80`), tarefas P1 e P4: portão H antes do código de M1.2 a M1.5; tudo em container; CI; push para o GitHub privado; ondas do time (1a executada); aceite provisório e final por marco; citações do BRIEF conferidas depois do deslocamento feito pela Gerente de Engenharia |
 | 2026-10-12 | 0.6 | Tarefa P2: datas estimadas da fase 1 em dois cenários (ROM até 2026-10-26 ou depois), a partir das estimativas da Gerente de Engenharia; tudo a recalibrar no piloto |
 | 2026-10-17 | 0.7 | ROM disponível: bloqueio encerrado no cabeçalho e nas dependências; lista do emulador (V5) passa a ser o que falta para os aceites finais; cenário 1 de datas em vigor |
+| 2026-10-17 | 0.8 | Portão H aberto (`33d9b97`); M1.7 aceito; ondas 1b e 2 executadas; gatilho do Desenvolvedor de Engine em 4 de 5 especificações; CI (V7) depois do portão; datas da casca recalculadas: 2026-10-27 a 2026-11-11 |
+| 2026-10-17 | 0.9 | Retomada: visão geral deixa de apontar ROM ausente; fases seguintes aguardam os marcos e a paridade pendentes; faixa da casca mantida como provisória, com referência única para evitar a janela antiga no aceite final; sem nova estimativa |

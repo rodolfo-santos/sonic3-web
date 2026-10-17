@@ -11,21 +11,25 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
 - **Time:** ondas 1a, 1b e 2 executadas (commits `93feb0f`, `09b11f2`, `29222c1`). Ativos:
   Gerente de Engenharia, Gerente de Projeto, Analista de Disassembly, Engenheiro de Plataforma Web
   e Engenheiro de Verificacao (`docs/team/ROSTER.md:7-12`).
-- **Entregue e commitado até 2026-10-12** (último commit `84788a1`, `git log`):
-  - ADR-0019, arquitetura (`5cb6054`);
-  - V0, ambiente Docker, e V1, checagem de propriedade intelectual, provados e revisados
-    (`675f08e`; `docs/qa/proofs/`; `docs/KICKOFF.md`, A7);
-  - D1, clone parcial, e D2, inventário de rotinas (`25636f8`);
-  - pesquisa da ROM T1 a T3 (`84f55f7`, `docs/research/rom-acquisition.md`);
-  - desenho da casca e rascunho dos esquemas de conteúdo, com a ADR-0024 (`84788a1`).
-- **Em andamento, ainda não commitado em 2026-10-17** (`git status`): V8, comando único (por
-  exemplo, `.dependency-cruiser.mjs`), e D3 (a), especificações de identificação e mapa da ROM
-  combinada (`docs/specs/rom/`).
-- **Portão H: fechado** (`docs/DECISIONS.md:590`). A estimativa era abrir entre 2026-10-16 e
-  2026-10-22 (`docs/ROADMAP.md`, "Datas estimadas da fase 1"); ainda está dentro da faixa, mas
-  faltam V8, V2, V4 e V7.
-- **ROM disponível desde 2026-10-17:** o bloqueio caiu. Os aceites finais agora dependem do portão H e
-  do emulador de testes, que ainda precisa da aprovação do Rodolfo (`docs/PRODUCT.md`, seção 9.1).
+- **Base commitada conferida em 2026-10-17:** `33d9b97` abre o portão H e aceita M1.7
+  (`docs/KICKOFF.md:460-470`). V0 e V1 em `675f08e`, V8 em `cf979f6`, V2 em `455427a`,
+  V4 e especificações de identificação, mapa combinado e RAM inicial em `b588105`.
+- **Portão H: aberto em 2026-10-17** pela Gerente de Engenharia, com as provas de V0, V8, V2
+  e V4 (`docs/DECISIONS.md:590-591`). W1 a W5 estão autorizados pelo A9, passando pelo comando único.
+- **V7 aprovado localmente:** configuração do CI e política do workflow, com 11/11 provas
+  confirmadas pela Verificacao em 2026-10-17 (`docs/qa/proofs/2026-10-17-v7-ci.md:3`).
+  A execução real no GitHub Actions será conferida após commit/push da Gerente de Engenharia.
+- **W1 implementado e verificado automaticamente:** 57/57 testes Node e 5/5 Chromium no
+  container (`docs/qa/proofs/2026-10-17-w1-web.md:19`). A Gerente de Engenharia confirmou
+  HTTP 200 e cabeçalhos CSP, COOP e COEP em `http://127.0.0.1:8080` no Mac em 2026-10-17.
+  A porta fica restrita ao loopback; somente o serviço web usa bridge padrão. As checagens e o
+  navegador de testes continuam sem rede (`compose.yaml`). **Aceite visual manual no Chrome do
+  Mac ainda pendente. W2, carregamento da ROM, não foi iniciado; M1.2 ainda sem aceite.**
+- **Gatilho de Engine:** M1.7, vaga e portão atendidos; 4 de 5 especificações aprovadas. Falta
+  aprovar a de compressão D3 (b), conforme A9 (`docs/KICKOFF.md:467-470`).
+- **ROM disponível desde 2026-10-17:** o bloqueio caiu. Para os aceites finais faltam as
+  implementações e o emulador de testes, que ainda precisa da aprovação do Rodolfo
+  (`docs/PRODUCT.md`, seção 9.1).
 
 ### ROM: disponível desde 2026-10-17 (bloqueio encerrado)
 
@@ -38,23 +42,24 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
   A conferência foi feita pelo maestro.
 - **Regra:** a ROM nunca entra no repositório, nem em imagem ou volume versionado; no container, só
   é montada somente leitura (ADR-0020, item 4, `docs/DECISIONS.md:577`).
-- **O que falta para os aceites finais:** o portão H (ADR-0021) e o emulador de testes, cuja lista
-  (V5) ainda não foi entregue nem aprovada pelo Rodolfo (ADR-0011).
+- **O que falta para os aceites finais:** as implementações e o emulador de testes, cuja lista
+  (V5) ainda não foi entregue nem aprovada pelo Rodolfo (ADR-0011). O portão H já está aberto.
 
 ### Marcos da fase 1: aceite provisório e final
 
 | Marco | Portão | Aceite provisório (sem ROM) | Situação em 2026-10-17 | Aceite final (com ROM) | Situação |
 |-------|--------|-----------------------------|------------------------|------------------------|----------|
-| M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | em andamento: V0 e V1 feitos; V2 e V5 não iniciados | Emulador de testes instalado | depende do portão e do emulador (V5) |
-| M1.7 Esqueleto de extensibilidade | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome | em andamento: ADR-0019 feita; V8 em andamento; W1 depois do portão | Igual ao provisório | em andamento |
-| M1.6 Harness mínimo | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial | em andamento: V3 (`docs/qa/VERIFICATION.md`) entregue; V4 e D3 (d) não iniciados | Comparação com o original no emulador | depende do portão e do emulador (V5) |
-| **Portão H** | é o portão | Provas de (a) a (d) e CI conferidas pela Gerente de Engenharia | **fechado**: (a) feito; (b) em andamento; (c), (d) e CI pendentes | Não se aplica | |
-| M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia (imagem de 4 MiB primeiro), nada na rede | não iniciado (W2); insumos prontos: T3 e D3 (a) em andamento | Cópia real aceita e hash confirmado | depende do portão e do emulador (V5) |
-| M1.3 Primeira imagem | depois | Renderizador e descompressores com dados e vetores sintéticos | não iniciado (W3; depende de D3 b e c) | Tela da Angel Island a partir da ROM | depende do portão e do emulador (V5) |
-| M1.4 Entrada e áudio | depois | Teclado e cadeia de áudio com sinal sintético; sintetizador FM sem dono | não iniciado (W4; B-40 sem dono) | Música e efeitos originais | depende do portão e do emulador (V5) |
-| M1.5 60 fps | depois | Medição com cena sintética no Chrome do Mac | não iniciado (W5) | Revalidação com conteúdo original | depende do portão e do emulador (V5) |
+| M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | em andamento: V0, V1, V2 e V8 feitos; V5 não entregue | Emulador de testes instalado | depende da implementação e do emulador (V5) |
+| M1.7 Esqueleto de extensibilidade | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome | **aceito pela Gerente de Engenharia no A9** (`33d9b97`); W1 implementado e verificado automaticamente; aceite visual manual no Chrome do Mac pendente | Igual ao provisório | **aceito no A9** |
+| M1.6 Harness mínimo | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial | V3 documentado; V4 e D3 (d) commitados (`b588105`); comparação com o original pendente | Comparação com o original no emulador | depende da implementação e do emulador (V5) |
+| **Portão H** | é o portão | Provas de (a) a (d) conferidas pela Gerente de Engenharia | **aberto em 2026-10-17** (`33d9b97`); V7 aprovado localmente; execução remota pendente | Não se aplica | |
+| M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia (imagem de 4 MiB primeiro), nada na rede | W1 implementado e verificado automaticamente e por HTTP no Mac; W2 não iniciado; insumos T3 e D3 (a) prontos | Cópia real aceita e hash confirmado | depende da implementação e do emulador (V5) |
+| M1.3 Primeira imagem | depois | Renderizador e descompressores com dados e vetores sintéticos | não iniciado (W3; depende de D3 b e c) | Tela da Angel Island a partir da ROM | depende da implementação e do emulador (V5) |
+| M1.4 Entrada e áudio | depois | Teclado e cadeia de áudio com sinal sintético; sintetizador FM sem dono | não iniciado (W4; B-40 sem dono) | Música e efeitos originais | depende da implementação e do emulador (V5) |
+| M1.5 60 fps | depois | Medição com cena sintética no Chrome do Mac | não iniciado (W5) | Revalidação com conteúdo original | depende da implementação e do emulador (V5) |
 
-Fonte da tabela: `docs/ROADMAP.md` v0.6, fase 1; `git log` e `git status` em 2026-10-17.
+Fonte da tabela: `docs/KICKOFF.md:460-480` (A9), `docs/DECISIONS.md:590-608`, `git log` e
+`git status` conferidos em 2026-10-17. Estados de W1 e V7 registrados pela equipe nesta retomada.
 
 ### Ambiente e entrega
 
@@ -64,22 +69,27 @@ Fonte da tabela: `docs/ROADMAP.md` v0.6, fase 1; `git log` e `git status` em 202
   Chrome do Mac é usado no aceite manual e na medição de quadros por segundo (`docs/KICKOFF.md`,
   Adendo 1, A2).
 - **CI:** GitHub Actions com o mesmo comando único, só na parte que não precisa de ROM (ADR-0021,
-  decisão 3). Ainda não configurado (V7, B-46).
+  decisão 3). Configuração V7 aprovada localmente (B-46); a prova local não equivale a
+  execução no GitHub Actions (`docs/qa/proofs/2026-10-17-v7-ci.md:3`).
 - **Push:** a Gerente de Engenharia faz push para o repositório privado
   `rodolfo-santos/sonic3-web` depois de cada commit; nunca force push, nunca público
   (`docs/BRIEF.md:78`; ADR-0022). Remoto `origin` conferido com `git remote -v` em 2026-10-12.
 
 ### Próximos passos (Rodada 2)
 
-1. **Portão:** terminar V8 e então V2, V4 e V7 (Engenheiro de Verificacao), nessa ordem
-   (`docs/KICKOFF.md`, A7, item 5). Depois a Gerente de Engenharia abre o portão (G8).
-2. **Sem esperar o portão:** D3 (b) a (e) (Analista de Disassembly); V5, lista do emulador.
-3. **Depois do portão:** W1 a W5. Com vaga e gatilho, o Desenvolvedor de Engine (onda 3) e E1.
-4. **Rodolfo:** aprovar a lista do emulador de testes quando o V5 sair; comentar a D-P8, se quiser.
-   ROM (B-00) e D-P7 resolvidas em 2026-10-17.
-5. **Datas estimadas** (`docs/ROADMAP.md`, "Datas estimadas da fase 1"), a recalibrar no piloto:
-   portão entre 2026-10-16 e 2026-10-22; casca sintética entre 2026-10-26 e 2026-11-16; aceite
-   final sem data.
+1. **Entrega atual:** W1 verificado automaticamente e acessível por HTTP no Mac; falta o aceite
+   visual manual no Chrome do Mac. A Gerente de Engenharia prepara commit/push com hook obrigatório;
+   a execução real de V7 no GitHub Actions será conferida depois do push.
+2. **Caminho da casca:** W1, W2 (carregamento local), W3 (primeira imagem), W4 (teclado e áudio
+   sintético) e W5 (medição). W3 depende das especificações de compressão e formatos de fase,
+   D3 (b) e (c), ainda pendentes (`docs/BACKLOG.md`, B-17).
+3. **Engine:** aprovar compressão D3 (b) para completar o gatilho; contratação e início do piloto
+   cabem à Gerente de Engenharia, conforme A9. Parâmetros de física aprovados não substituem as
+   cinco rotinas de D3 (e).
+4. **Aceites finais:** entregar V5, submeter a lista ao Rodolfo e só instalar o emulador após
+   aprovação. A ROM e o portão já estão disponíveis.
+5. **Datas:** não há novo prazo aprovado nesta retomada. As faixas do `docs/ROADMAP.md` são
+   estimativas anteriores, a recalibrar com evidência do piloto e da implementação.
 
 ## Decisões do Rodolfo (2026-10-12)
 
@@ -91,7 +101,7 @@ Fonte da tabela: `docs/ROADMAP.md` v0.6, fase 1; `git log` e `git status` em 202
 | Emulação proibida | Só rodar o driver de som original emulado | `docs/BRIEF.md:58` |
 | Emulador para testes | Sim, com versão, origem e hash aprovados antes de instalar | `docs/BRIEF.md:59` |
 | Paralelismo e gasto | Até 6 agentes em paralelo, sem contar o maestro; assinatura Claude Team, sem teto em dólar | `docs/BRIEF.md:60`, `:74-75` |
-| D-P1 a D-P6 | Sonic 3 primeiro; ROM combinada (sem cópia ainda); Mac com Chrome e teclado; Angel Island ato 1 no M2.1; só local até a fase 4; arquivos de texto com guia | `docs/BRIEF.md:61-66` |
+| D-P1 a D-P6 | Sonic 3 primeiro; ROM combinada (cópia fornecida em 2026-10-17); Mac com Chrome e teclado; Angel Island ato 1 no M2.1; só local até a fase 4; arquivos de texto com guia | `docs/BRIEF.md:61-66` |
 | Toolchain (R2-1) | Anexo A do `docs/KICKOFF.md` aprovado como está | `docs/BRIEF.md:73` |
 | Docker (R2-4) | Tudo em container; imagens oficiais | `docs/BRIEF.md:76` |
 | Harness primeiro (R2-5) | Nenhum código de engine ou funcionalidade antes do harness verde | `docs/BRIEF.md:77` |
@@ -103,7 +113,7 @@ Fonte da tabela: `docs/ROADMAP.md` v0.6, fase 1; `git log` e `git status` em 202
 
 | Pendência | Quando | Onde |
 |-----------|--------|------|
-| **Aprovar a lista do emulador de testes** (versão, origem, hash, se roda em container) | quando o Engenheiro de Verificacao entregar V5 (G5); é o que falta, junto com o portão, para os aceites finais | B-10, parte 2 |
+| **Aprovar a lista do emulador de testes** (versão, origem, hash, se roda em container) | quando o Engenheiro de Verificacao entregar V5 (G5); necessária para o emulador e os aceites finais; portão já aberto | B-10, parte 2 |
 | Arte e música geradas por IA no conteúdo novo | até o M2.3 (`docs/BRIEF.md:67`) | B-39 |
 | D-P8 (informar): chefes do M3.1 seguem o jogo combinado; decidido pela Gerente de Projeto, reversível | M3.1 | `docs/PRODUCT.md:213` |
 
@@ -117,7 +127,6 @@ Escala: probabilidade e impacto em baixo, médio ou alto. Classificação da Ger
 
 | Id | Risco | Prob. | Impacto | Mitigação | Dono | Evidência |
 |----|-------|-------|---------|-----------|------|-----------|
-| R-16 | Portão fechado segura todo o código da casca: se o harness atrasar, M1.2 a M1.5 atrasam juntos | médio | médio | Itens do portão como P0 (B-42 a B-46); especificações, pesquisa e desenho da casca andam em paralelo | Gerente de Engenharia | `docs/BRIEF.md:77`; ADR-0021 |
 | R-17 | Conteúdo da Sega chegar ao GitHub, agora que o repositório tem cópia fora do Mac | baixo | alto | Checagem de propriedade intelectual no comando único, hook `pre-commit`, CI como segunda checagem; repositório nunca público | Gerente de Engenharia (commit e push); Engenheiro de Verificacao (checagens) | ADR-0022, consequências; ADR-0021, decisão 3 |
 | R-18 | Aceite automático roda no navegador do container do Playwright, não no Chrome do Mac exigido pelo JOG-11 | médio | baixo | Aceite manual e medição de fps no Chrome do Mac; JOG-11 ajustado no `docs/PRODUCT.md` | Gerente de Projeto | `docs/KICKOFF.md`, Adendo 1, A2 |
 | R-19 | Minutos de CI do plano da conta acabarem | baixo | baixo | Execuções curtas; CI em push na `main` e sob demanda. O plano da conta do Rodolfo não foi conferido | Gerente de Engenharia | ADR-0021, decisão 3 (2.000 minutos por mês no GitHub Free para repositório privado, [GitHub Docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions), acesso 2026-10-12, citado pela Gerente de Engenharia) |
@@ -136,7 +145,8 @@ Escala: probabilidade e impacto em baixo, médio ou alto. Classificação da Ger
 
 Riscos encerrados: R-03 (caminho D virar emulador: D não foi escolhido), R-08 (custo com API:
 substituído pelo teto de 6 agentes, `docs/BRIEF.md:75`), R-10 (gargalo de decisão) e, em 2026-10-17,
-R-11, R-12 e R-20 (a ROM chegou como imagem única, com hash conferido).
+R-11, R-12 e R-20 (a ROM chegou como imagem única, com hash conferido) e R-16 (portão aberto
+no commit `33d9b97`, `docs/DECISIONS.md:590-591`).
 
 ## Histórico de rodadas
 
@@ -146,3 +156,4 @@ R-11, R-12 e R-20 (a ROM chegou como imagem única, com hash conferido).
 | 2026-10-12 | 2 (início) | Decisões R2: container, harness primeiro com portão, GitHub privado com push, REA fora; onda 1a executada; portão fechado; ROM ainda ausente |
 | 2026-10-17 | 2 (meio) | Ondas 1b e 2 executadas; V0, V1, ADR-0019, D1, D2, pesquisa da ROM, desenho da casca e esquemas entregues; portão ainda fechado; ROM ausente; D-P7 pendente do Rodolfo |
 | 2026-10-17 | 2 (meio) | ROM fornecida pelo Rodolfo e conferida; bloqueio encerrado; aceites finais dependem do portão H e do emulador de testes; D-P7 decidida: nome livre |
+| 2026-10-17 | 2 (retomada) | Reconciliação com `33d9b97`: portão H aberto e M1.7 aceito; V8, V2 e V4 feitos; V7 aprovado localmente; W1 implementado e verificado automaticamente e por HTTP no Mac, com aceite visual manual pendente; W2 não iniciado; emulador e especificações de compressão/fase pendentes |

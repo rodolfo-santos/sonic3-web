@@ -1,17 +1,19 @@
-// Testes de navegador (*.spec.ts, ADR-0019 ajuste A5), rodados no container do Playwright pelo
-// comando único (ADR-0024). Dono: Engenheiro de Verificacao. O servidor local (webServer) entra
-// quando o W1 existir, a pedido do Engenheiro de Plataforma Web.
+// Testes de navegador no container aprovado, com o servidor real da plataforma na mesma origem.
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.ts',
   testIgnore: ['**/node_modules/**', '**/dist/**', '**/.scratch/**', '**/.maestri/**'],
-  // test.only no repositório faz a execução falhar, em vez de pular o resto em silêncio.
   forbidOnly: true,
   retries: 0,
   reporter: 'list',
-  // Resultados fora do repositório: o container apaga /tmp ao sair.
   outputDir: '/tmp/playwright-results',
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], serviceWorkers: 'block' } }],
+  webServer: {
+    command: 'node web/server/main.ts',
+    url: 'http://127.0.0.1:8080/',
+    reuseExistingServer: false,
+    timeout: 15_000,
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:8080', serviceWorkers: 'block' } }],
 });

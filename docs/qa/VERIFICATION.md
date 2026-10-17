@@ -1,6 +1,6 @@
 # Verificação: estratégia, ambiente e checagens
 
-Dono: Engenheiro de Verificacao. Status: **rascunho do V3** (V0, V1 e A6 aprovados no A7 do KICKOFF; V8 aprovado no A8; V2 aprovado; V4 entregue para revisão em 2026-10-17), mantido a cada entrega do
+Dono: Engenheiro de Verificacao. Status: **rascunho do V3** (V0, V1 e A6 aprovados no A7 do KICKOFF; V8 aprovado no A8; V2 aprovado; V4 aprovado e V7 revisado localmente em 2026-10-17), mantido a cada entrega do
 harness (V0, V1, V2, V4, V7, V8). Tarefas: `docs/KICKOFF.md`, seção 5 e Adendo 1 (A4 e A6); regras de
 base: ADR-0010, ADR-0018, ADR-0019, ADR-0020 e ADR-0021.
 
@@ -175,9 +175,11 @@ Nenhum container recebe o socket do Docker (ADR-0024; provado).
 | `types-node` | `tsc -p tsconfig.json` | ferramentas, testes, servidor local, `*.test.ts` e `*.spec.ts`, com tipos do Node |
 | `types-product` | `tsc -p tsconfig.product.json` | `src/` e `content/` sem tipos do navegador nem do Node (A3) |
 | `types-browser` | `tsc -p tsconfig.browser.json --noEmit` | o que vai para `dist/` compila com a lib do navegador |
+| `build-browser` | `tsc -p tsconfig.browser.json --noEmit false` | gera o JavaScript real em `dist/` antes dos testes Chromium W1 |
 | `lint` | `eslint` com `eslint.config.js` | regras 2, 3, 4 e 6, e nenhum teste pulado ou exclusivo |
 | `dependencies` | `depcruise` com `.dependency-cruiser.mjs` | regras 1 e 2 e ajuste A4 |
 | `ip-check` | `tools/ip-check/` | propriedade intelectual (seção 3) |
+| `ci-policy` | `tools/ci/workflow-policy.ts` | workflows do GitHub Actions dentro da ADR-0021, decisão 3 (seção 5.4) |
 | `ram-map` | `tools/harness/ram-map.ts` | `docs/specs/RAM_MAP.md` no formato combinado (seção 9) |
 | `native-binaries` e `licenses` | `tools/deps-check/` | regras 4 e 5 do Anexo A (seção 4) |
 | `tests` | `node --test` nos `*.test.ts` de `src/`, `content/`, `web/`, `tools/` e `tests/` | testes unitários e do harness |
@@ -212,6 +214,29 @@ Escolhas minhas onde a ADR não diz [dedução]: `content/` pode importar o pró
 `src/core/fixed/`, `src/core/api/`, `src/core/frame/`, `src/original/`, `src/render/`, `src/audio/`,
 `content/`, `web/`, `web/server/`, `tests/replays/`, `tests/golden/` e `tests/browser/` (com a prova de
 vida da metade navegador, `smoke.spec.ts`). As pastas vazias têm `.gitkeep`.
+
+### 5.4 CI no GitHub Actions (V7)
+
+`.github/workflows/check.yml` roda o mesmo comando único (`sh tools/check/check.sh`), nas mesmas imagens
+fixadas por digest, só na parte que não precisa de ROM (ADR-0021, decisão 3):
+
+- gatilhos: push na `main` e sob demanda (`workflow_dispatch`);
+- `permissions: contents: read`, sem segredos;
+- `actions/checkout` fixada pelo commit `3d3c42e5aac5ba805825da76410c181273ba90b1`, que é a tag v7.0.1,
+  publicada em 2026-07-20 ([release](https://github.com/actions/checkout/releases/tag/v7.0.1), acesso
+  2026-10-17), com `persist-credentials: false`;
+- `timeout-minutes: 30`, runner `ubuntu-24.04`, e uma execução por ramo (`concurrency`).
+
+O runner tem Docker 28.0.4 e Compose 2.38.2 (imagem 20261012.334.1, segundo o
+[Ubuntu2404-Readme](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md),
+acesso 2026-10-17). Por isso o `check.sh` não usa mais a opção `--quiet-build` do Compose, cuja
+existência nessa versão não conferi. O runner é linux/amd64; as imagens fixadas são índices
+multiplataforma (ADR-0020).
+
+A política do workflow é conferida no comando único (etapa `ci-policy`): ação sem SHA de commit,
+permissão de escrita, segredo, gatilho fora dos dois permitidos, push fora da `main`, job sem
+`timeout-minutes`, checkout guardando credencial ou workflow que não roda o comando único são barrados.
+A primeira execução real acontece no push da Gerente de Engenharia.
 
 ## 6. Estratégia em dois tempos
 
@@ -310,6 +335,7 @@ erros são injetados em cópias dentro de containers descartáveis.
 | A6, exemplo da skill `fixed-point-physics-ts` | `sh tools/proofs/skill-fixed-point.sh` | `docs/qa/proofs/2026-10-12-skill-fixed-point.md` |
 | V2, hook do git e hooks do Claude Code | `sh tools/proofs/v2-hooks.sh` | `docs/qa/proofs/2026-10-17-v2-hooks.md` |
 | V4, replay determinístico e leitor do RAM_MAP | `sh tools/proofs/v4-replay.sh` | `docs/qa/proofs/2026-10-17-v4-replay.md` |
+| V7, CI e política do workflow | `sh tools/proofs/v7-ci.sh` | `docs/qa/proofs/2026-10-17-v7-ci.md` |
 | V8, comando único e regras da ADR-0019 | `sh tools/proofs/v8-check.sh` (casos por regra em `tools/proofs/v8-cases.ts`) | `docs/qa/proofs/2026-10-17-v8-check.md` |
 
 Correção de 2026-10-17 nas provas do V8: as duas provas "script do host numa cópia do repositório"
@@ -355,11 +381,35 @@ de 2026-10-12 (`eslint` 10.12.0) passou dos 14 dias em 2026-10-17 e deixou de se
   variáveis do `RAM_MAP.md` com valor esperado e obtido, replay e commit, passo a passo para reproduzir
   e hipótese marcada como `[dedução]` (`docs/team/roles/verification-engineer.md:64` e `:77`).
 
-## 12. Pendências deste documento
+## 12. Estado e pendências deste documento
 
-- Aplicar os hooks (Gerente de Engenharia): `core.hooksPath` no clone dela, e os trechos de
-  `settings.json` nas pastas de papel.
-- V7 (CI), V5 (lista do
-  emulador) e V6 (teste diferencial): cada um atualiza a seção correspondente.
-- W1 (Engenheiro de Plataforma Web): serviço com a porta do servidor publicada só em
-  `127.0.0.1:8080:8080` e `webServer` no `playwright.config.ts`, com o comando que ele entregar.
+- Hook de commit aplicado: `core.hooksPath=tools/hooks`, conferido pela Gerente de Engenharia na
+  retomada de 2026-10-17. Hooks Claude foram aplicados aos papéis conforme o handoff anterior da
+  Gerente; esta sessão Codex não executa hooks Claude. A restrição de edição por dono continua válida.
+- V7: política e provas locais entregues; anexar a primeira execução real do GitHub Actions após o push.
+- V5 (lista do emulador) e V6 (teste diferencial): atualizar as seções correspondentes na entrega.
+- W1 implementado e verificado no Chromium em container, incluindo servidor real e build. Serviço
+  loopback e `webServer` entregues; conferência da porta no host e comando completo final ficam com
+  a Gerente de Engenharia. Evidência em `docs/qa/proofs/2026-10-17-w1-web.md`.
+
+## 13. Casca local W1 na retomada Codex (2026-10-17)
+
+O comando único também gera `dist/` na etapa `build-browser` (`tools/check/run.ts`). O Playwright
+inicia `node web/server/main.ts` em `http://127.0.0.1:8080/`, exige um processo novo e testa a página,
+o módulo compilado, CSS, tipos de conteúdo, GET/HEAD/405, caminhos privados recusados e os cabeçalhos
+CSP, COOP e COEP (`tests/browser/platform.spec.ts`; `playwright.config.ts`). O container de navegador
+continua sem rede. Nenhum teste W1 usa a ROM.
+
+Para aceite manual no Chrome do Mac, depois de `sh tools/check/check.sh`:
+
+```sh
+docker compose --profile web up -d web
+# abrir http://127.0.0.1:8080/ no Chrome
+docker compose --profile web stop web
+```
+
+O serviço `web` usa a imagem local já derivada do digest aprovado, usuário `node`, sistema de
+arquivos e repositório somente leitura, diretórios de sala limpa mascarados e rede bridge
+padrão do Docker; publica somente `127.0.0.1:8080` (`compose.yaml`). O build não roda nesse serviço.
+A configuração da rede e a ligação de porta são verificadas no Docker antes da entrega; o aceite
+visual no Chrome do Mac continua sendo uma validação distinta do Chromium em container.

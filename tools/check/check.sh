@@ -10,17 +10,17 @@ set -u
 cd "$(dirname "$0")/../.." || exit 2
 
 # Garante as dependências do lockfile no volume (o serviço dev é o único com rede, para instalar).
-if ! docker compose run --rm --quiet-build dev true; then
+if ! docker compose run --rm dev true; then
   echo "check: dependency install failed (docker compose run --rm dev)" >&2
   exit 1
 fi
 
 echo "=== check: node half (docker compose run --rm check)"
-docker compose run --rm --quiet-build check
+docker compose run --rm check
 node_rc=$?
 
 echo "=== check: browser half (docker compose run --rm browser-check)"
-docker compose run --rm --quiet-build browser-check
+docker compose run --rm browser-check
 browser_rc=$?
 
 echo "=== check: overall"

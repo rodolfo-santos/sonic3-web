@@ -44,6 +44,7 @@ export function steps(root: string): Step[] {
     { name: 'types-node', command: [`${BIN}/tsc`, '-p', 'tsconfig.json'] },
     { name: 'types-product', command: [`${BIN}/tsc`, '-p', 'tsconfig.product.json'] },
     { name: 'types-browser', command: [`${BIN}/tsc`, '-p', 'tsconfig.browser.json', '--noEmit'] },
+    { name: 'build-browser', command: [`${BIN}/tsc`, '-p', 'tsconfig.browser.json', '--noEmit', 'false'] },
     { name: 'lint', command: [`${BIN}/eslint`, '--max-warnings', '0', '.'] },
     {
       name: 'dependencies',
@@ -51,6 +52,7 @@ export function steps(root: string): Step[] {
     },
     { name: 'ip-check', command: ['node', 'tools/ip-check/cli.ts'] },
     { name: 'ram-map', command: ['node', 'tools/harness/ram-map.ts'] },
+    { name: 'ci-policy', command: ['node', 'tools/ci/workflow-policy.ts'] },
     { name: 'native-binaries', command: ['node', 'tools/deps-check/native-binaries.ts'] },
     { name: 'licenses', command: ['node', 'tools/deps-check/licenses.ts', '--check'] },
     { name: 'tests', command: ['node', '--test', ...findTestFiles(root)] },

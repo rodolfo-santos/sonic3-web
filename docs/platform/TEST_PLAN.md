@@ -36,6 +36,18 @@ Convenções (ADR-0002): fato com arquivo e linha ou link e data; `[dedução]` 
 7. **Mensagens em inglês** e sem bytes do arquivo; podem citar tamanho e forma (REG-05,
    `docs/PRODUCT.md:147`; `docs/platform/ARCHITECTURE.md`, seção 7).
 
+### 1.1 W1: servidor e página mínima
+
+O teste Node `web/server/server.test.ts` usa HTTP real e arquivos sintéticos em pasta temporária:
+GET e HEAD, tipos HTML/CSS/JavaScript/JSON, recusa de escrita com 405, arquivos privados, caminhos
+malformados e de subida, links simbólicos e nome Host externo. As respostas não expõem caminhos do disco.
+O teste independente `tests/browser/platform.spec.ts`, do Engenheiro de Verificacao, verifica o boot
+do módulo compilado, título e estado visível, ausência de erros ou requisições externas, isolamento
+e cabeçalhos da ADR-0024, MIME, HEAD, 405 e recusa de arquivos privados. Não há ROM nesses testes.
+
+O comando único gera `dist/` antes do Chromium; o `webServer` usa `node web/server/main.ts` no mesmo
+container sem rede (`tools/check/run.ts`, `playwright.config.ts`). Uso local em `docs/platform/W1.md`.
+
 ## 2. W2: carregador da ROM
 
 ### 2.1 O que o carregador faz (resumo para os testes)

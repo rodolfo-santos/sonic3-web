@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { createLocalServer } from './server.ts';
+
+test('static server serves only published files and rejects traversal, symlinks and writes', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'sonic3-web-server-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const directory of ['web/public', 'dist/web', 'content', 'docs']) {
+    await mkdir(join(root, directory), { recursive: true });
+  }
+  await writeFile(join(root, 'web/public/index.html'), '<!doctype html><title>Local page</title>');
+  await writeFile(join(root, 'web/public/styles.css'), 'body { color: white; }');
+  await writeFile(join(root, 'dist/web/main.js'), 'export const ready = true;');
+  await writeFile(join(root, 'dist/web/main.js.map'), 'private source map');
+  await writeFile(join(root, 'dist/web/private.test.js'), 'private test');
+  await writeFile(join(root, 'content/registry.json'), '{"version":1}');
+  await writeFile(join(root, 'content/private.ts'), 'private source');
+  await writeFile(join(root, 'docs/private.html'), 'private document');
+  await symlink(join(root, 'docs/private.html'), join(root, 'web/public/leak.html'));
+  await symlink(join(root, 'docs'), join(root, 'web/public/leak'));
+  const server = createLocalServer(root);
+  t.after(() => new Promise<void>((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve());
+    server.closeAllConnections();
+  }));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  const port = address.port;
+  async function get(path: string, method = 'GET', host = '127.0.0.1') {
+    return new Promise<{ status: number; body: string; headers: import('node:http').IncomingHttpHeaders }>((resolve, reject) => {
+      const outgoing = request({ hostname: '127.0.0.1', port, method, path, headers: { host: `${host}:${port}` } }, (response) => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk: string) => { body += chunk; });
+        response.on('end', () => resolve({ status: response.statusCode ?? 0, body, headers: response.headers }));
+      });
+      outgoing.on('error', reject);
+      outgoing.end();
+    });
+  }
+
+  const page = await get('/');
+  assert.equal(page.status, 200);
+  assert.match(page.body, /<title>Local page<\/title>/);
+  assert.equal(page.headers['content-type'], 'text/html; charset=utf-8');
+  assert.equal(page.headers['cache-control'], 'no-store');
+  assert.equal(page.headers['cross-origin-opener-policy'], 'same-origin');
+  assert.equal(page.headers['cross-origin-embedder-policy'], 'require-corp');
+  assert.equal(page.headers['x-content-type-options'], 'nosniff');
+  assert.equal(page.headers['referrer-policy'], 'no-referrer');
+  const head = await get('/', 'HEAD');
+  assert.equal(head.status, 200);
+  assert.equal(head.body, '');
+  assert.equal(head.headers['content-length'], page.headers['content-length']);
+  assert.equal((await get('/styles.css')).headers['content-type'], 'text/css; charset=utf-8');
+  assert.equal((await get('/dist/web/main.js')).headers['content-type'], 'text/javascript; charset=utf-8');
+  assert.equal((await get('/content/registry.json')).status, 200);
+
+  for (const path of [
+    '/docs/private.html', '/web/server/main.ts', '/content/private.ts', '/dist/web/main.js.map',
+    '/dist/web/private.test.js', '/.git/config', '/.scratch/rom.bin', '/content/',
+    '/../docs/private.html', '/%2e%2e/docs/private.html', '/%2e%2e%2fdocs/private.html',
+    '/dist/../docs/private.html', '/dist/%2e%2e/docs/private.html', '/%252e%252e/docs/private.html',
+    '/%5c..%5cdocs/private.html', '/%00.html', '/%ZZ.html', '//docs/private.html',
+    '/leak.html', '/leak/private.html',
+  ]) {
+    const response = await get(path);
+    assert.equal(response.status, 404, path);
+    assert(!response.body.includes('private'), path);
+    assert(!response.body.includes(root), path);
+  }
+  const post = await get('/', 'POST');
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.allow, 'GET, HEAD');
+  assert.equal(post.headers['cache-control'], 'no-store');
+  assert.equal((await get('/', 'GET', 'attacker.example')).status, 403);
+});
