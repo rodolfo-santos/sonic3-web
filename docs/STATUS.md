@@ -2,47 +2,56 @@
 
 Dono: Gerente de Projeto. Atualizado a cada onda (tarefa P1, `docs/KICKOFF.md`, seção 5).
 
-## Situação em 2026-10-12 (Rodada 2, fase 1, depois da onda 1a)
+## Situação em 2026-10-17 (Rodada 2, fase 1, depois da onda 2)
 
-**Resumo:** caminho C em TypeScript (`docs/BRIEF.md:50-67`). O Rodolfo decidiu a Rodada 2
-(`docs/BRIEF.md:69-80`):
-- toolchain aprovada;
-- **tudo em container** (ADR-0020);
-- **harness primeiro, com portão** (ADR-0021);
-- GitHub privado com push depois de cada commit (ADR-0022);
-- REA fora (ADR-0023).
+**Resumo:** caminho C em TypeScript (`docs/BRIEF.md:50-67`), com as decisões da Rodada 2
+(`docs/BRIEF.md:69-80`): tudo em container (ADR-0020), harness primeiro com portão (ADR-0021),
+GitHub privado com push (ADR-0022), REA fora (ADR-0023).
 
-A **onda 1a foi executada**: entraram o Analista de Disassembly e o Engenheiro de Verificacao, e
-saíram o Analista de Repositorios Open Source e o Pesquisador de Benchmark (commit `93feb0f`). O
-**portão H está fechado** (`docs/DECISIONS.md:35`): nenhum código de engine ou de funcionalidade
-até o harness ficar verde. **O principal bloqueio continua a falta de ROM** (`docs/BRIEF.md:62`).
+- **Time:** ondas 1a, 1b e 2 executadas (commits `93feb0f`, `09b11f2`, `29222c1`). Ativos:
+  Gerente de Engenharia, Gerente de Projeto, Analista de Disassembly, Engenheiro de Plataforma Web
+  e Engenheiro de Verificacao (`docs/team/ROSTER.md:7-12`).
+- **Entregue e commitado até 2026-10-12** (último commit `84788a1`, `git log`):
+  - ADR-0019, arquitetura (`5cb6054`);
+  - V0, ambiente Docker, e V1, checagem de propriedade intelectual, provados e revisados
+    (`675f08e`; `docs/qa/proofs/`; `docs/KICKOFF.md`, A7);
+  - D1, clone parcial, e D2, inventário de rotinas (`25636f8`);
+  - pesquisa da ROM T1 a T3 (`84f55f7`, `docs/research/rom-acquisition.md`);
+  - desenho da casca e rascunho dos esquemas de conteúdo, com a ADR-0024 (`84788a1`).
+- **Em andamento, ainda não commitado em 2026-10-17** (`git status`): V8, comando único (por
+  exemplo, `.dependency-cruiser.mjs`), e D3 (a), especificações de identificação e mapa da ROM
+  combinada (`docs/specs/rom/`).
+- **Portão H: fechado** (`docs/DECISIONS.md:590`). A estimativa era abrir entre 2026-10-16 e
+  2026-10-22 (`docs/ROADMAP.md`, "Datas estimadas da fase 1"); ainda está dentro da faixa, mas
+  faltam V8, V2, V4 e V7.
+- **O principal bloqueio continua a falta de ROM** (`docs/BRIEF.md:62`).
 
 ### Bloqueio principal: falta de ROM
 
 - **O quê:** o Rodolfo indicou a ROM combinada Sonic 3 & Knuckles, mas ainda não tem cópia. O
   time não baixa ROM (`docs/BRIEF.md:84`, `:97-98`).
-- **Ação de desbloqueio (do Rodolfo):** obter uma cópia legal da ROM combinada. A Rodada 2
-  entrega a ele a pesquisa de como fazer isso no Brasil, só por vias legais e fontes oficiais,
-  sem nenhum site de download de ROM (`docs/BRIEF.md:98-99`; T1, B-34). A Gerente de Projeto
-  acompanha a ação com ele a partir da pesquisa (P3).
+- **Ação de desbloqueio (do Rodolfo), conforme a pesquisa** (`docs/research/rom-acquisition.md:139-152`):
+  1. conferir se a biblioteca da Steam dele tem "Sonic 3 & Knuckles" ou "SEGA Mega Drive &
+     Genesis Classics". Saíram de venda, mas quem comprou antes continua baixando;
+  2. se não tiver, comprar os dois cartuchos usados e um leitor. A compra é decisão dele, e
+     instalar programa ou firmware no Mac segue a regra 3;
+  3. nunca site de download de ROM.
+- **Acompanhamento (P3):** a Gerente de Projeto leva a pergunta da Steam ao Rodolfo, pelo maestro.
 
 ### Marcos da fase 1: aceite provisório e final
 
-Nada foi entregue ainda: em 2026-10-12 não existem `docs/specs/`, `docs/qa/`, `docs/platform/`,
-`tools/`, `tests/` nem configuração de CI no repositório (`ls` na raiz do projeto).
-
-| Marco | Portão | Aceite provisório (sem ROM) | Situação | Aceite final (com ROM) | Situação |
-|-------|--------|-----------------------------|----------|------------------------|----------|
-| M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | não iniciado (V0, V1, V2, V5) | Emulador de testes instalado | bloqueado: ROM |
-| M1.7 Esqueleto de extensibilidade | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome | não iniciado (G2, V8; W1 depois do portão) | Igual ao provisório | não iniciado |
-| M1.6 Harness mínimo | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial | não iniciado (V3, V4, D3 d) | Comparação com o original no emulador | bloqueado: ROM |
-| **Portão H** | é o portão | Provas de (a) a (d) e CI conferidas pela Gerente de Engenharia | **fechado** | Não se aplica | |
-| M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia, nada na rede | não iniciado (W2; depende de T3 e D3 a) | Cópia real aceita e hash confirmado | bloqueado: ROM |
+| Marco | Portão | Aceite provisório (sem ROM) | Situação em 2026-10-17 | Aceite final (com ROM) | Situação |
+|-------|--------|-----------------------------|------------------------|------------------------|----------|
+| M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | em andamento: V0 e V1 feitos; V2 e V5 não iniciados | Emulador de testes instalado | bloqueado: ROM |
+| M1.7 Esqueleto de extensibilidade | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome | em andamento: ADR-0019 feita; V8 em andamento; W1 depois do portão | Igual ao provisório | em andamento |
+| M1.6 Harness mínimo | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial | em andamento: V3 (`docs/qa/VERIFICATION.md`) entregue; V4 e D3 (d) não iniciados | Comparação com o original no emulador | bloqueado: ROM |
+| **Portão H** | é o portão | Provas de (a) a (d) e CI conferidas pela Gerente de Engenharia | **fechado**: (a) feito; (b) em andamento; (c), (d) e CI pendentes | Não se aplica | |
+| M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia (imagem de 4 MiB primeiro), nada na rede | não iniciado (W2); insumos prontos: T3 e D3 (a) em andamento | Cópia real aceita e hash confirmado | bloqueado: ROM |
 | M1.3 Primeira imagem | depois | Renderizador e descompressores com dados e vetores sintéticos | não iniciado (W3; depende de D3 b e c) | Tela da Angel Island a partir da ROM | bloqueado: ROM |
 | M1.4 Entrada e áudio | depois | Teclado e cadeia de áudio com sinal sintético; sintetizador FM sem dono | não iniciado (W4; B-40 sem dono) | Música e efeitos originais | bloqueado: ROM |
 | M1.5 60 fps | depois | Medição com cena sintética no Chrome do Mac | não iniciado (W5) | Revalidação com conteúdo original | bloqueado: ROM |
 
-Fonte da tabela: `docs/ROADMAP.md` v0.5, fase 1; `docs/KICKOFF.md`, Adendo 1, A3 e A4.
+Fonte da tabela: `docs/ROADMAP.md` v0.6, fase 1; `git log` e `git status` em 2026-10-17.
 
 ### Ambiente e entrega
 
@@ -59,21 +68,14 @@ Fonte da tabela: `docs/ROADMAP.md` v0.5, fase 1; `docs/KICKOFF.md`, Adendo 1, A3
 
 ### Próximos passos (Rodada 2)
 
-1. **Antes do portão:** ADR-0019 (G2), e então V0, V8, V1, V2, V4 e V7 (Engenheiro de
-   Verificacao). Depois a Gerente de Engenharia confere as provas e abre o portão (G8).
-2. **Sem esperar o portão:**
-   - especificações D1 a D3 (Analista de Disassembly);
-   - pesquisa T1 a T3 (Pesquisador Tecnico Mega Drive);
-   - atualização de papéis e skills I1 a I3 (Especialista em IA).
-3. **Onda 1b**, quando I1 a I3 estiverem entregues: entra o Engenheiro de Plataforma Web, que
-   começa pelo desenho da casca em `docs/platform/ARCHITECTURE.md`.
-4. **Depois do portão:** W1 a W5. Com vaga e gatilho, o Desenvolvedor de Engine (onda 3) e o
-   piloto de física (E1).
-5. **Datas estimadas** (P2, `docs/ROADMAP.md`, seção "Datas estimadas da fase 1"), a recalibrar no
-   piloto:
-   - portão aberto entre 2026-10-16 e 2026-10-22;
-   - casca sintética pronta entre 2026-10-26 e 2026-11-16, nos dois cenários de ROM;
-   - aceite final de M1.2 a M1.6 sem data, porque depende da ROM e da escolha do emulador.
+1. **Portão:** terminar V8 e então V2, V4 e V7 (Engenheiro de Verificacao), nessa ordem
+   (`docs/KICKOFF.md`, A7, item 5). Depois a Gerente de Engenharia abre o portão (G8).
+2. **Sem esperar o portão:** D3 (b) a (e) (Analista de Disassembly); V5, lista do emulador.
+3. **Depois do portão:** W1 a W5. Com vaga e gatilho, o Desenvolvedor de Engine (onda 3) e E1.
+4. **Rodolfo:** pergunta da Steam (B-00) e D-P7, levadas pela Gerente de Projeto.
+5. **Datas estimadas** (`docs/ROADMAP.md`, "Datas estimadas da fase 1"), a recalibrar no piloto:
+   portão entre 2026-10-16 e 2026-10-22; casca sintética entre 2026-10-26 e 2026-11-16; aceite
+   final sem data.
 
 ## Decisões do Rodolfo (2026-10-12)
 
@@ -97,9 +99,11 @@ Fonte da tabela: `docs/ROADMAP.md` v0.5, fase 1; `docs/KICKOFF.md`, Adendo 1, A3
 
 | Pendência | Quando | Onde |
 |-----------|--------|------|
-| **Obter uma cópia legal da ROM combinada** | assim que possível; destrava o aceite final de M1.1, M1.2 a M1.6, e M2.1 e M2.2 | B-00 |
+| **Obter uma cópia legal da ROM combinada**: primeiro conferir a biblioteca da Steam (`docs/research/rom-acquisition.md:139-152`) | assim que possível; destrava o aceite final de M1.1, M1.2 a M1.6, e M2.1 e M2.2 | B-00 |
 | Aprovar a lista do emulador de testes (versão, origem, hash, se roda em container) | quando o Engenheiro de Verificacao entregar V5 (G5) | B-10, parte 2 |
 | Arte e música geradas por IA no conteúdo novo | até o M2.3 (`docs/BRIEF.md:67`) | B-39 |
+| D-P7: nome exibido de fase e personagem do conteúdo novo, livre ou só em inglês (Q9) | antes do validador (B-24); não trava: padrão provisório é texto livre | `docs/PRODUCT.md:212` |
+| D-P8 (informar): chefes do M3.1 seguem o jogo combinado; decidido pela Gerente de Projeto, reversível | M3.1 | `docs/PRODUCT.md:213` |
 
 Resolvidas nesta atualização: aprovação da toolchain (`docs/BRIEF.md:73`) e teto de gasto com API,
 substituído pelo teto de 6 agentes (`docs/BRIEF.md:60`, `:75`).
@@ -126,7 +130,9 @@ Escala: probabilidade e impacto em baixo, médio ou alto. Classificação da Ger
 | R-06 | Agentes de IA "passam" nos testes alterando os testes ou o ambiente | médio | alto | Engenheiro de Verificacao dono do harness e da configuração das checagens; hooks impedem quem implementa de editar (ADR-0021, decisão 2) | Gerente de Engenharia | `docs/team/roles/verification-engineer.md:168`; `docs/ai/AI_PLAYBOOK.md`, seção 6 |
 | R-07 | Testes de paridade precisam da ROM local, então não rodam no CI | alto | médio | CI só com a parte sem ROM (EXT-07); paridade roda no Mac quando houver ROM | Gerente de Engenharia | ADR-0001; ADR-0021, decisão 3 |
 | R-09 | Documentos desalinhados depois de mudanças (o BRIEF foi renumerado três vezes em 2026-10-12) | médio | baixo | Cada dono reconfere citações de linha ao mudar um documento citado | Gerente de Projeto | Citações do BRIEF deslocadas pela Gerente de Engenharia e conferidas pela Gerente de Projeto em 2026-10-12 |
-| R-11 | A forma da cópia que o Rodolfo conseguir (imagem única ou dois arquivos) não bater com a que o carregador espera | médio | médio | Carregador aceita as duas formas; pesquisa T1 e T3 | Gerente de Projeto | [oxygenproject.json:8-9](https://github.com/Eukaryot/sonic3air/blob/de0fd6a7c07b399c9a612cb7cb8d61b54cb339d1/Oxygen/sonic3air/oxygenproject.json#L8-L9) e [sonic3air.org](https://sonic3air.org/) (acesso 2026-10-12) |
+| R-11 | A forma da cópia que o Rodolfo conseguir (imagem única ou dois arquivos) não bater com a que o carregador espera | baixo | médio | Pesquisa feita: as duas formas viram a mesma imagem; carregador aceita as duas, imagem de 4 MiB primeiro (`docs/research/rom-acquisition.md:154-166`) | Gerente de Projeto | [oxygenproject.json:8-9](https://github.com/Eukaryot/sonic3air/blob/de0fd6a7c07b399c9a612cb7cb8d61b54cb339d1/Oxygen/sonic3air/oxygenproject.json#L8-L9) e [sonic3air.org](https://sonic3air.org/) (acesso 2026-10-12) |
+| R-20 | O Rodolfo não ter a compra na Steam, e o caminho por cartuchos usados e leitor levar semanas (compra, entrega, possível instalação de programa no Mac) | médio | alto | Perguntar primeiro sobre a Steam; aceites provisórios seguem sem ROM; leitor que exija instalação passa pela regra 3 | Rodolfo (ação); Gerente de Projeto (P3) | Steam fora de venda e alternativa por cartucho (`docs/research/rom-acquisition.md:26-41`, `:139-152`) |
+| R-21 | Troca automática de modelo (Claude para Codex e Gemini) apaga o histórico de conversa dos agentes no meio da rodada | alto | médio | Cada agente mantém o arquivo de passagem de trabalho em `.maestri/handoff/` ao fim de cada passo; documentos do repositório são a fonte de verdade | Cada agente; maestro | Mensagem do maestro em 2026-10-17: Claude com 97% do limite semanal, reinício em 2026-10-18 às 17h59; vigia `tools/team/agent-failover.py` |
 
 Riscos encerrados: R-03 (caminho D virar emulador: D não foi escolhido), R-08 (custo com API:
 substituído pelo teto de 6 agentes, `docs/BRIEF.md:75`) e R-10 (gargalo de decisão).
@@ -137,3 +143,4 @@ substituído pelo teto de 6 agentes, `docs/BRIEF.md:75`) e R-10 (gargalo de deci
 |------|--------|--------|
 | 2026-10-12 | 1 | Discovery concluído e commitado; caminho A descartado; Rodolfo escolheu C, do zero, em TypeScript; falta de ROM é o bloqueio principal |
 | 2026-10-12 | 2 (início) | Decisões R2: container, harness primeiro com portão, GitHub privado com push, REA fora; onda 1a executada; portão fechado; ROM ainda ausente |
+| 2026-10-17 | 2 (meio) | Ondas 1b e 2 executadas; V0, V1, ADR-0019, D1, D2, pesquisa da ROM, desenho da casca e esquemas entregues; portão ainda fechado; ROM ausente; D-P7 pendente do Rodolfo |
