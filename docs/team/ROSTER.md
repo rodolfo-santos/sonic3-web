@@ -11,6 +11,7 @@ Atualizado em 2026-10-17 pela Gerente de Engenharia. Tabela inicial: histórico 
 | Engenheiro de Plataforma Web | S3 Engenheiro de Plataforma Web | Casca no Chrome: carregador da ROM, renderizador mínimo, áudio, entrada, saves; até o portão do harness, só documentação (ADR-0021) | Gerente de Engenharia, Gerente de Projeto, Engenheiro de Verificacao, Analista de Disassembly | ativo desde 2026-10-12 (onda 1b); nesta linha estava o Especialista em IA, dispensado em 2026-10-12 (volta sob demanda) |
 | Engenheiro de Verificacao | S3 Engenheiro de Verificacao | Dono do harness: ambiente Docker, comando único de checagem, hooks, CI, replays e gabaritos (ADR-0021) | Gerente de Engenharia, Analista de Disassembly, Engenheiro de Plataforma Web | ativo desde 2026-10-12 (onda 1a); nesta linha estava o Pesquisador de Benchmark, dispensado em 2026-10-12 |
 | Pesquisador Tecnico Mega Drive | S3 Pesquisador Tecnico Mega Drive | Hardware do Mega Drive, internals do Sonic 3, plataforma web | nenhum (dispensado) | dispensado pela Gerente de Engenharia em 2026-10-12 (onda 2), depois de entregar T1 a T3; volta sob demanda |
+| Desenvolvedor de Engine | S3 Desenvolvedor de Engine | Núcleo do jogo em TypeScript puro (ponto fixo, física, colisão, objetos, câmera, pontos de extensão), sem ler disassembly (ADR-0010, ADR-0016, ADR-0019) | Gerente de Engenharia, Analista de Disassembly, Engenheiro de Verificacao, Engenheiro de Plataforma Web | ativo desde 2026-10-17 (onda 3, após gatilho 5/5 atendido em `2e4ab08`) |
 
 ## Como o time cresce
 
@@ -59,7 +60,7 @@ recruta é a Gerente de Engenharia (ADR-0005), dentro do teto de 6 (ADR-0017). O
 | 2 | `web-platform-engineer` | Engenheiro de Plataforma Web | Qualquer (B, C, D) | Permanente | caminho decidido (ADR-0009): atendido | contratado pela Gerente de Engenharia em 2026-10-12 (onda 1b) |
 | 3 | `ip-compliance-reviewer` | Revisor de Propriedade Intelectual | Qualquer (risco maior em C e D) | Sob demanda (script + subagente) | vira permanente com C ou D e mais de 5 entregas de código por semana, ou antes de publicar | proposto |
 | 4 | `disassembly-analyst` | Analista de Disassembly | C (essencial), D (apoio) | Permanente enquanto houver rotinas a especificar | C ou D decidido e acesso à disassembly decidido (ADR-0010) | contratado pela Gerente de Engenharia em 2026-10-12 (onda 1a) |
-| 5 | `engine-developer` | Desenvolvedor de Engine | C (essencial); B (se mudar a engine) | Permanente; mais de uma instância só dentro do teto | esqueleto (M1.7) aceito, 5 especificações aprovadas, vaga no teto e harness verde (ADR-0018, regra 4; ADR-0021) | proposto; vaga reservada à onda 3 |
+| 5 | `engine-developer` | Desenvolvedor de Engine | C (essencial); B (se mudar a engine) | Permanente; mais de uma instância só dentro do teto | esqueleto (M1.7) aceito, 5 especificações aprovadas, vaga no teto e harness verde (ADR-0018, regra 4; ADR-0021) | contratado na onda 3 em 2026-10-17 (`2e4ab08`) |
 | 6 | `recompilation-engineer` | Engenheiro de Recompilacao | Só D | Permanente durante tradutor e refatoração | D decidido e decidido onde o C traduzido e refatorado vive (ADR-0012) | não se aplica (caminho C, ADR-0009) |
 | 7 | `vdp-graphics-specialist` | Especialista em Graficos VDP | C, D (renderer próprio obrigatório); B só se exigirem reescrever o vídeo | Temporário | C ou D decidido e estado de vídeo da primeira fase disponível | proposto |
 | 8 | `fm-audio-specialist` | Especialista em Audio FM | C, D (áudio próprio); B só se exigirem trocar a emulação de som da engine | Temporário | C ou D decidido, primeira fase em lockstep sem som e resposta sobre biblioteca de síntese | proposto |
@@ -89,9 +90,9 @@ caminho C dispensando o pessoal de discovery) estão no histórico do git, neste
 |------------------|-----|-------|:-----:|
 | Início | | | 6 |
 | 1a (feita em 2026-10-12) | Analista de Repositorios Open Source; Pesquisador de Benchmark | Analista de Disassembly; Engenheiro de Verificacao | 6 |
-| 1b, quando o Especialista em IA entregar I1 a I3 | Especialista em IA | Engenheiro de Plataforma Web | 6 |
-| 2, quando o Pesquisador Tecnico Mega Drive entregar T1 a T3 | Pesquisador Tecnico Mega Drive | (vaga reservada ao Desenvolvedor de Engine) | 5 |
-| 3, no gatilho do Desenvolvedor de Engine (ADR-0018, regra 4; harness verde, ADR-0021) | | Desenvolvedor de Engine | 6 |
+| 1b (feita em 2026-10-17) | Especialista em IA | Engenheiro de Plataforma Web | 6 |
+| 2 (feita em 2026-10-17) | Pesquisador Tecnico Mega Drive | (vaga reservada ao Desenvolvedor de Engine) | 5 |
+| 3 (feita em 2026-10-17, `2e4ab08`) | | Desenvolvedor de Engine | 6 |
 
 Fonte das ondas: `docs/KICKOFF.md`, seção 3, e Adendo 1 (A4: I3 entra antes da dispensa do
 Especialista em IA). O sintetizador FM (B-40) fica sem dono nesta rodada: para ele entrar, alguém sai ou o
@@ -136,20 +137,23 @@ O teto aprovado de seis agentes além do maestro permanece; a equipe desta sess�
 três agentes especializados ativos e o orquestrador. Passagens de trabalho ficam em
 `.maestri/handoff/`, para permitir continuidade entre sessões.
 
-## Equipe ativa no Antigravity (Gemini 4) no canvas do Maestri (2026-10-17)
+## Equipe ativa no Antigravity (Gemini 4) no canvas do Maestri — Onda 3 (2026-10-17)
 
-Após a etapa no Codex e com o CI verde em `a28279a` (execução `39039594711`), a operação retornou ao
-canvas do Maestri rodando em Gemini 4 Argon (Antigravity). Os terminais antigos sem sufixo `#2`
-(`Analista de Disassembly`, `Engenheiro de Verificacao` e `Engenheiro de Plataforma Web`) ficaram sem
-cota do Claude Code e são ignorados. Os 5 agentes ativos do projeto respeitam o teto de 6 (ADR-0017),
-sem contar o maestro (`Antigravity #2`), mantendo 1 vaga reservada ao `Desenvolvedor de Engine`:
+Após a etapa no Codex e com os commits `a28279a` (run `39039594711`) e `2e4ab08` (W2 e D3 b, run
+`39047595712`) verdes no GitHub Actions, a operação no canvas do Maestri em Gemini 4 Argon
+(Antigravity) entrou na **Onda 3**. Os terminais antigos sem sufixo `#2` (`Analista de Disassembly`,
+`Engenheiro de Verificacao` e `Engenheiro de Plataforma Web`) ficaram sem cota do Claude Code e são
+ignorados. Com o gatilho da ADR-0018 (regra 4) integralmente cumprido em `2e4ab08`, o
+`Desenvolvedor de Engine` foi recrutado e ativado, completando **6 de 6 agentes ativos** no teto da
+ADR-0017 (sem contar o maestro `Antigravity #2`):
 
 | Nome no Maestri | Papel (role no Maestri) | Trabalho atual | Status |
 |-----------------|-------------------------|----------------|--------|
 | `Antigravity #2` | Maestro | Orquestração no canvas, ponte com o Rodolfo | ativo (fora do teto de 6, ADR-0017) |
-| `Gerente de Engenharia` | S3 Gerente de Engenharia | Revisão técnica de W2 e D3 (b), aceite, ADRs, commit e push | ativo (1/6) |
-| `Gerente de Projeto` | S3 Gerente de Projeto | Atualização de `STATUS.md` e `BACKLOG.md` pós-CI verde (`a28279a`) e fechamento de W2/D3 (b) | ativo (2/6) |
-| `Analista de Disassembly #2` | S3 Analista de Disassembly | Verificação final de D3 (b) (`docs/specs/compression/`) no container `specs` e atualização de `INDEX.md` e `SOURCES.md` | ativo (3/6) |
-| `Engenheiro de Verificacao #2` | S3 Engenheiro de Verificacao | Registro da prova vermelho-verde (`pagehide`) e execução da suíte completa de W2 no container | ativo (4/6) |
-| `Engenheiro de Plataforma Web #2` | S3 Engenheiro de Plataforma Web | Correção do reset de status em `pagehide` (`web/main.ts`) e fechamento de W2 | ativo (5/6) |
+| `Gerente de Engenharia` | S3 Gerente de Engenharia | Revisão técnica de V5/V6, D3 (e)/D3 (c), E1/E2 e W3; aceite, ADRs, commit e push | ativo (1/6) |
+| `Gerente de Projeto` | S3 Gerente de Projeto | Manutenção de `STATUS.md`, `BACKLOG.md` e `ROADMAP.md` na Onda 3 | ativo (2/6) |
+| `Analista de Disassembly #2` | S3 Analista de Disassembly | Especificações D3 (e) (5 primeiras rotinas de física do jogador) e D3 (c) (formatos de fase da Angel Island) | ativo (3/6) |
+| `Engenheiro de Verificacao #2` | S3 Engenheiro de Verificacao | Lista do emulador de testes (V5) e avaliação do teste diferencial por rotina (V6) | ativo (4/6) |
+| `Engenheiro de Plataforma Web #2` | S3 Engenheiro de Plataforma Web | W3: descompressores (a partir de D3 b aprovada) e renderizador mínimo em 320x224 | ativo (5/6) |
+| `Desenvolvedor de Engine` | S3 Desenvolvedor de Engine | E1 e E2: piloto de física do jogador em ponto fixo ligado ao harness de determinismo (V4) | ativo (6/6, contratado na Onda 3) |
 

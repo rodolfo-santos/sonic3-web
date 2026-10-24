@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D1 (`docs/KICKOFF.md:161-162`) |
-| Atualizado em | 2026-10-17 |
+| Atualizado em | 2026-10-19 |
 | Regra | ADR-0010, regras de aplicação 1 a 4 (`docs/DECISIONS.md:240-267`) |
 
 Este arquivo registra de onde vem tudo o que as especificações de `docs/specs/` citam. Não contém
@@ -222,6 +222,8 @@ a troca só com comandos da ADR-0010, repetir as verificações da seção 1.2 e
 | `s3.asm` | 119.732 | código e dados do Sonic 3 sozinho | saída 1.2 |
 | `sonic3k.constants.asm` | 1.696 | endereços de RAM, campos de objeto, SRAM | saída 1.2; `docs/research/sonic3-internals.md:117` |
 | `s3.constants.asm` | 103 | constantes próprias do Sonic 3 sozinho | `wc -l` em 2026-10-12 |
+| `sonic3k.macros.asm` | 468 | definições de macros de dados e blocos de fase | `wc -l` em 2026-10-19 |
+| `Levels/Misc/Palette pointers.asm` | 74 | tabela de ponteiros de paleta PalPoint e macro palptr | `wc -l` em 2026-10-19 |
 | `Lockon S3/LockOn Pointers.asm` | 690 | posições dentro da ROM do Sonic 3 encaixada, usadas pelo S&K | `wc -l` em 2026-10-12 |
 | `Split/s3.txt`, `Split/sk.txt` | 541, 851 | lista de trechos da ROM separados em arquivos de dados (posição inicial e final de cada um) | `wc -l` em 2026-10-12 |
 

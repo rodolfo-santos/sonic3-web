@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D2 (`docs/KICKOFF.md:163-165`) |
-| Atualizado em | 2026-10-17 |
+| Atualizado em | 2026-10-24 |
 | Fonte | clone parcial da skdisasm no commit `73de97c`, conferido em `docs/specs/SOURCES.md` |
 | Responde | pergunta 4 de `docs/research/sonic3-internals.md:242` ("qual a fração real de rotinas sem nome?") |
 
@@ -286,19 +286,19 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | b | `Queue_Kos`, `Process_Kos_Queue` | 2835, 2872 | 2969, 3006 | compressão | aprovada | `docs/specs/compression/kosinski.md` | fila de Kosinski; mesmo formato do leitor puro |
 | b | `Nem_Decomp`, `Nem_Decomp_To_RAM`, `Nem_Decomp_Main`, `Nem_Build_Code_Table` | 1805, 1819, 1828, 1964 | 1939, 1953, 1962, 2098 | compressão | aprovada | `docs/specs/compression/nemesis.md` | 29 e 1 chamadas; vetores N0-N8 e NE0-NE15 |
 | b | `Eni_Decomp` | 2321 | 2455 | compressão | planejada | `docs/specs/compression/enigma.md` | 29 chamadas; fora de D3 (b) da Angel Island (telas e menus) |
-| c | `LoadLevelLoadBlock`, `LoadLevelLoadBlock2` | 9737, 38709 | 7500, 31964 | fase | planejada | `docs/specs/level/` | carga de arte, blocos e chunks |
-| c | `Load_Level`, `Get_LevelSizeStart` | 38782, 38103 | 32037, 31402 | fase | planejada | `docs/specs/level/` | layout e limites |
-| c | `LoadSolids` | 9575 | 7347 | fase | planejada | `docs/specs/level/` | colisão |
-| c | `Load_Sprites`, `Load_Rings` | 37433, 18254 | 30867, 15776 | fase | planejada | `docs/specs/level/` | objetos e anéis |
-| c | `LoadPalette`, `Load_PLC` | 5346, 2026 | 4728, 2160 | fase | planejada | `docs/specs/level/` | paletas e listas de carga de arte |
+| c | `LoadLevelLoadBlock`, `LoadLevelLoadBlock2` | 9737, 38709 | 7500, 31964 | fase | aprovada | `docs/specs/level/load-block.md` | carga de arte, blocos e chunks |
+| c | `Load_Level`, `Get_LevelSizeStart` | 38782, 38103 | 32037, 31402 | fase | aprovada | `docs/specs/level/layout.md` | layout e limites |
+| c | `LoadSolids` | 9575 | 7347 | fase | aprovada | `docs/specs/level/collision.md` | colisão |
+| c | `Load_Sprites`, `Load_Rings` | 37433, 18254 | 30867, 15776 | fase | aprovada | `docs/specs/level/objects.md` | objetos e anéis |
+| c | `LoadPalette`, `Load_PLC` | 5346, 2026 | 4728, 2160 | fase | aprovada | `docs/specs/level/palettes-plc.md` | paletas e listas de carga de arte |
 | d | Mapa de RAM inicial | `sonic3k.constants.asm` | `s3.constants.asm` | RAM | aprovada | `docs/specs/RAM_MAP.md` | formato estrito combinado com o Engenheiro de Verificacao; 7 grupos |
-| e | Parâmetros da física (resposta à Q4) | vários | vários | física do jogador | aprovada | `docs/specs/player/physics-parameters.md` | origem de cada parâmetro; valores entram com cada rotina |
-| e | `Sonic_Move` | 22463 | 20220 | física do jogador | planejada | `docs/specs/player/` | candidata |
-| e | `Sonic_Jump`, `Sonic_JumpHeight` | 23323, 23400 | 21012, 21077 | física do jogador | planejada | `docs/specs/player/` | candidatas |
-| e | `Sonic_ChgJumpDir` | 23123 | 20834 | física do jogador | planejada | `docs/specs/player/` | candidata |
-| e | `Player_SlopeResist` | 23861 | 21433 | física do jogador | planejada | `docs/specs/player/` | candidata |
-| e | `MoveSprite`, `MoveSprite2` | 36072, 36093 | 29564, 29585 | movimento de objeto | planejada | `docs/specs/player/` | candidatas; 104 e 433 chamadas |
-| e | `Sonic_MdNormal`, `Sonic_MdAir` | 22328, 22385 | 20122, 20150 | física do jogador | planejada | `docs/specs/player/` | 0 chamadas diretas; despachadas por tabela de modos |
+| e | Parâmetros da física (resposta à Q4) | vários | vários | física do jogador | aprovada | `docs/specs/player/physics-parameters.md` | origem de cada parâmetro e valores exatos com citações |
+| e | `Sonic_Move` | 22463 | 20220 | física do jogador | aprovada | `docs/specs/player/sonic-move.md` | aceleração, desaceleração, atrito, projeção e rolagem |
+| e | `Sonic_Jump`, `Sonic_JumpHeight` | 23323, 23400 | 21012, 21077 | física do jogador | aprovada | `docs/specs/player/jump.md` | impulso normal ao solo, corte de altura e teto |
+| e | `Sonic_ChgJumpDir` | 23123 | 20834 | física do jogador | aprovada | `docs/specs/player/jump.md` | controle no ar, recentralização de câmera e arrasto |
+| e | `Player_SlopeResist` | 23861 | 21433 | física do jogador | aprovada | `docs/specs/player/slope-resist.md` | rampas andando, rolando e descolamento |
+| e | `MoveSprite`, `MoveSprite2` | 36072, 36093 | 29564, 29585 | movimento de objeto | aprovada | `docs/specs/player/move-sprite.md` | integração 8.8 para 16.16 e gravidade invertida |
+| e | `Sonic_MdNormal`, `Sonic_MdAir` | 22328, 22385 | 20122, 20150 | física do jogador | aprovada | `docs/specs/player/modes.md` | despacho de modos de controle por quadro |
 
 Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
 

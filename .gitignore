@@ -1,5 +1,6 @@
 .maestri/
 .scratch/
+.agents/
 # ADR-0019, regra 8: dependências ficam no volume do container; dist/ é gerado pelo tsc.
 node_modules/
 dist/

@@ -504,19 +504,13 @@ passagem em `.maestri/handoff/` e as decisões registradas continuam orientando 
   especificação continua sendo o gatilho pendente da Engine. V5 ainda prepara a escolha do
   emulador de testes para aprovação do Rodolfo, conforme a ADR-0011.
 
-### A11. Retomada no Antigravity (Gemini 4) no canvas do Maestri (2026-10-17)
+### A11. Retomada no Antigravity (Gemini 4) no canvas do Maestri e Onda 3 (2026-10-17)
 
 Com o workflow de CI corrigido e verde no GitHub Actions (commit `a28279a`, execução
 `39039594711`), a coordenação voltou a operar conectada ao canvas do Maestri em Gemini 4 Argon
 (Antigravity).
 
-- **Time ativo no Maestri (5 de 6 no teto da ADR-0017, fora o maestro):** `Antigravity #2` é o
-  Maestro; respondem no time `Gerente de Engenharia`, `Gerente de Projeto`,
-  `Analista de Disassembly #2`, `Engenheiro de Verificacao #2` e
-  `Engenheiro de Plataforma Web #2` (`docs/team/ROSTER.md`). Os terminais anteriores sem `#2`
-  esgotaram a cota do Claude Code e permanecem inativos/ignorados. Uma vaga segue reservada ao
-  `Desenvolvedor de Engine`.
-- **Fechamento e aceite de W2 e D3 (b) concluídos:**
+- **Fechamento e publicação de W2 e D3 (b) (`2e4ab08`, CI verde na execução `39047595712`):**
   1. `Analista de Disassembly #2` validou os 67 casos de vetores sintéticos de
      `docs/specs/compression/*.md` (`check_compression_vectors.pl` no container `specs`), passou
      `check-spec.sh` (0 erros) e `ip-check` (0 bloqueios) e atualizou `docs/specs/INDEX.md` e
@@ -529,9 +523,19 @@ Com o workflow de CI corrigido e verde no GitHub Actions (commit `a28279a`, exec
      em `web/main.ts:83-87`, rodaram `sh tools/check/check.sh` completo (65/65 Node + 12/12
      Chromium incluindo 60 s reais de privacidade) e registraram `docs/qa/proofs/2026-10-17-w2-rom.md`
      e `docs/platform/W2.md`. A `Gerente de Engenharia` concedeu o **aceite provisório de M1.2 (W2 / B-16)**.
-  3. `Gerente de Projeto` reconciliou `docs/STATUS.md` e `docs/BACKLOG.md` com o CI verde (`a28279a`,
-     run `39039594711`), o aceite provisório de M1.2 e a aprovação de D3 (b).
-- **Próximos passos:** contratação do `Desenvolvedor de Engine` (onda 3, gatilho integralmente
-  atendido), início dos descompressores e renderizador de W3 (a partir de D3 b aprovada), D3 (c)
-  (formatos de fase da Angel Island) e V5 (lista do emulador de testes para aprovação do Rodolfo).
+  3. `Gerente de Projeto` reconciliou `docs/STATUS.md`, `docs/BACKLOG.md` e `docs/ROADMAP.md`; a
+     `Gerente de Engenharia` publicou o commit `2e4ab08` em `origin/main` após o hook `pre-commit`
+     e confirmou a execução remota verde no GitHub Actions (`39047595712`).
+- **Onda 3 executada (6 de 6 agentes ativos no teto da ADR-0017, fora o maestro `Antigravity #2`):**
+  o `Desenvolvedor de Engine` foi recrutado e ativado no canvas do Maestri em Gemini 4
+  (`docs/team/ROSTER.md`, `docs/team/roles/engine-developer.md`), juntando-se a
+  `Gerente de Engenharia`, `Gerente de Projeto`, `Analista de Disassembly #2`,
+  `Engenheiro de Verificacao #2` e `Engenheiro de Plataforma Web #2` (terminais antigos sem `#2`
+  permanecem inativos/ignorados por cota esgotada do Claude Code).
+- **Conclusão e aceite técnico da Onda 3 (2026-10-24):**
+  1. `Analista de Disassembly #2`: entregou as especificações de física do jogador D3 (e) (`docs/specs/player/`: `modes.md`, `sonic-move.md`, `jump.md`, `slope-resist.md`, `move-sprite.md`, `physics-parameters.md`) e de formatos de fase da Angel Island D3 (c) (`docs/specs/level/`: `layout.md`, `collision.md`, `load-block.md`, `objects.md`, `palettes-plc.md`, `README.md`). Todas as 12 especificações foram revisadas e formalmente aprovadas pela `Gerente de Engenharia` em `docs/specs/INDEX.md:289-301`.
+  2. `Engenheiro de Verificacao #2`: entregou a lista de emuladores para teste V5 (`docs/qa/EMULATOR_LIST.md`, recomendando BlastEm 1.0.0 em container como oráculo principal e Genesis Plus GX como secundário, submetidos para aprovação do Rodolfo) e a avaliação técnica de teste diferencial por rotina V6 (`docs/qa/DIFFERENTIAL_TESTING_EVAL.md`, avaliando Musashi, Moira e clown68000).
+  3. `Desenvolvedor de Engine`: entregou o piloto de física E1 e E2 em TypeScript puro com ponto fixo estrito (ADR-0019) em `src/core/fixed/`, `src/core/player/` e `src/core/state/`, integrado com o harness determinístico V4 com testes unitários e de replay.
+  4. `Engenheiro de Plataforma Web #2`: entregou os descompressores de W3 (`src/original/kosinski.ts`, `src/original/kosinski-moduled.ts`, `src/original/nemesis.ts`, `src/original/compression.ts`) e o leitor de entrada (`src/core/frame/input.ts`), com vetores de teste cobrindo casos nominais e corrompidos.
+  5. `Gerente de Engenharia`: auditou conformidade de IP, sala limpa e critérios de aceite, conferiu 12/12 passos do harness (127 testes unitários Node + 12 testes Playwright/Chromium), realizou o aceite técnico de Onda 3 e executou o commit e push para `origin/main`.
 

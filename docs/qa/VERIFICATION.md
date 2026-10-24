@@ -251,7 +251,13 @@ A primeira execução real acontece no push da Gerente de Engenharia.
    jogando. A ROM entra no container só como arquivo montado em modo somente leitura, a partir de um
    caminho fora do repositório (ADR-0020, regra 4); o caminho vem de configuração local, nunca do
    repositório. Quadros, áudio e dumps ficam em cache fora do repositório
-   (`docs/team/roles/verification-engineer.md:96-97`). Emulador: lista do V5, instalação só com ROM.
+   (`docs/team/roles/verification-engineer.md:96-97`). Emulador: lista do V5 para aprovação em
+   `docs/qa/EMULATOR_LIST.md` (BlastEm 1.0.0 principal e Genesis Plus GX segundo oráculo, em container);
+   instalação só com ROM e após aprovação do Rodolfo.
+3. **Teste diferencial por rotina (avaliação, V6 / ADR-0023):** avaliação técnica concluída em
+   `docs/qa/DIFFERENTIAL_TESTING_EVAL.md`: análise de núcleos (Musashi, Moira, clown68000), montagem de
+   estado via `docs/specs/RAM_MAP.md`, preservação estrita de sala limpa e viabilidade como ferramenta
+   cirúrgica sob demanda. Nada instalado.
 
 ## 7. Formato de replay (V4)
 
@@ -387,10 +393,10 @@ de 2026-10-12 (`eslint` 10.12.0) passou dos 14 dias em 2026-10-17 e deixou de se
   retomada de 2026-10-17. Hooks Claude foram aplicados aos papéis conforme o handoff anterior da
   Gerente; esta sessão Codex não executa hooks Claude. A restrição de edição por dono continua válida.
 - V7: política e provas locais entregues; anexar a primeira execução real do GitHub Actions após o push.
-- V5 (lista do emulador) e V6 (teste diferencial): atualizar as seções correspondentes na entrega.
-- W1 implementado e verificado no Chromium em container, incluindo servidor real e build. Serviço
-  loopback e `webServer` entregues; conferência da porta no host e comando completo final ficam com
-  a Gerente de Engenharia. Evidência em `docs/qa/proofs/2026-10-17-w1-web.md`.
+- V5 (lista do emulador) e V6 (teste diferencial): concluídos e entregues em `docs/qa/EMULATOR_LIST.md`
+  e `docs/qa/DIFFERENTIAL_TESTING_EVAL.md` em 2026-10-19.
+- W2 (carregador da ROM e privacidade): implementado e aprovado com prova em
+  `docs/qa/proofs/2026-10-17-w2-rom.md` e publicado no commit `2e4ab08`.
 
 ## 13. Casca local W1 na retomada Codex (2026-10-17)
 

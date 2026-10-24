@@ -1,0 +1,140 @@
+# Paletas de cores e carregador de padrões: `LoadPalette`, `Load_PLC`, `PalPoint`, `Offs_PLC`
+
+| Campo | Valor |
+|-------|-------|
+| Tarefa | D3 (c) (`docs/KICKOFF.md:170`, `docs/specs/INDEX.md:293`) |
+| Status | aprovada pela Gerente de Engenharia em 2026-10-24 |
+| Autor e data | Analista de Disassembly, 2026-10-19 |
+| Subsistema | fase (paletas de cores e carregamento de arte via Nemesis) |
+| Variáveis | nomes do `docs/specs/RAM_MAP.md` |
+
+## Propósito
+
+Especificar o sistema de carregamento de cores e de arte comprimida sob demanda:
+1. `LoadPalette` e variantes: carrega tabelas de cores da ROM para a memória de paletas (CRAM)
+   utilizando a tabela descritora `PalPoint`, com suporte a buffers de interpolação para fade e
+   separação entre paletas terrestres e subaquáticas.
+2. `Load_PLC` e variantes: consulta a tabela de listas de padrões `Offs_PLC` e enfileira requisições
+   de descompactação Nemesis na fila `Nem_decomp_queue` para transferência assíncrona para a VRAM.
+
+## Fontes da disassembly
+
+- `sonic3k.asm:5346-5416@73de97c` — `LoadPalette`, `LoadPalette_Immediate`, `LoadPalette2`, `LoadPalette2_Immediate`.
+- `sonic3k.asm:2026-2132@73de97c` — `Load_PLC`, `Load_PLC_Raw`, `Load_PLC_2`, `Clear_Nem_Queue`.
+- `sonic3k.asm:199596-199680@73de97c` — tabela `Offs_PLC` no S3&K.
+- `Levels/Misc/Palette pointers.asm:1-74@73de97c` — tabela `PalPoint` e macro `palptr`.
+- `s3.asm:4728-4798@73de97c` — rotinas de paleta no Sonic 3 sozinho.
+- `s3.asm:2160-2249@73de97c` — rotinas de PLC no Sonic 3 sozinho.
+- `s3.asm:115753-115837@73de97c` — tabela `Offs_PLC` no Sonic 3 sozinho.
+- Data de acesso: 2026-10-19.
+
+## Entradas
+
+- Identificador numérico da paleta (`Palette_ID`, 8 bits sem sinal): índice na tabela `PalPoint`.
+- Identificador numérico do PLC (`PLC_ID`, 8 bits sem sinal): índice na tabela `Offs_PLC`.
+- Tabela `PalPoint` (`Levels/Misc/Palette pointers.asm:9-74@73de97c`).
+- Tabela `Offs_PLC` (`sonic3k.asm:199596@73de97c`).
+
+## Saídas e efeitos
+
+- Buffers de paleta em RAM:
+  - `Target_palette` (`$FFFC80`, 128 bytes): buffer alvo de terra, usado para transições de escurecimento ou clareamento (`Pal_FadeToBlack`, `Pal_FadeFromWhite`).
+  - `Normal_palette` (`$FFFC00`, 128 bytes): buffer ativo de terra, transferido diretamente para a CRAM pelo VDP a cada quadro vertical.
+  - `Target_water_palette` (`$FFF000`, 128 bytes): buffer alvo subaquático.
+  - `Water_palette` (`$FFF080`, 128 bytes): buffer ativo subaquático para linhas de varredura sob a água.
+- Fila de descompactação Nemesis (`Nem_decomp_queue`, `$FFF680`): preenchida com as entradas de 6 bytes de cada fatia gráfica a ser descompactada em VRAM.
+
+## Estrutura das tabelas descritoras
+
+### 1. Tabela de ponteiros de paleta (`PalPoint`, 8 bytes por entrada)
+
+Cada entrada na tabela `PalPoint` descreve uma paleta individual ou conjunto de linhas:
+
+| Deslocamento | Tamanho | Descrição |
+|--------------|---------|-----------|
+| `+$00` | 32 bits | Ponteiro na ROM para os dados brutos de cores em formato BGR do Mega Drive. |
+| `+$04` | 16 bits | Endereço relativo de destino no buffer de RAM (ex.: `Normal_palette_line_2` = `$FC20`, `Normal_palette` = `$FC00`). |
+| `+$06` | 16 bits | Contador de laço em dwords: número de dwords (4 bytes) da transferência menos 1 (`(tamanho_bytes >> 2) - 1`). |
+
+Estrutura das linhas de paleta no Mega Drive (total de 4 linhas x 16 cores = 64 cores de 16 bits = 128 bytes):
+- Linha 0 (cores 0..15, `$00`..`$1F`): paleta do personagem jogável (Sonic, Tails, Knuckles).
+- Linha 1 (cores 16..31, `$20`..`$3F`): cores do primeiro plano da fase.
+- Linha 2 (cores 32..47, `$40`..`$5F`): cores secundárias do cenário e vegetação.
+- Linha 3 (cores 48..63, `$60`..`$7F`): cores do plano de fundo e inimigos.
+
+### 2. Tabela de deslocamento de listas de padrões (`Offs_PLC`)
+
+- Tabela de palavras de 16 bits indexada por `PLC_ID`:
+  - Cada entrada contém o deslocamento relativo a `Offs_PLC` até a lista na ROM: `offset = Offs_PLC[PLC_ID * 2]`.
+- Cada lista de padrões na ROM possui a seguinte estrutura:
+  - Palavra 0 (`+$00`): número de itens da lista menos 1 (`item_count - 1`). Se for negativo (`$FFFF`), a lista é vazia.
+  - Entradas subsequentes (6 bytes por item):
+    - Dword 0 (`+$00`): ponteiro na ROM para o bloco comprimido com Nemesis (`fromROMaddr`).
+    - Word 4 (`+$04`): endereço de destino em VRAM em bytes (`toVRAMtile << 5`).
+
+## Constantes da Angel Island
+
+- Paletas de Angel Island em `PalPoint`:
+  - `PalID_AIZIntro` (`$0A`): aponta para `Pal_AIZIntro`, destino `Normal_palette_line_2` (`$FC20`), tamanho `$60` bytes (linhas 1, 2 e 3 = 48 cores).
+  - `PalID_AIZFire` (`$0B`): aponta para `Pal_AIZFire`, destino `Normal_palette_line_2`, tamanho `$60` bytes.
+  - `PalID_AIZ` (`$2A`): aponta para `Pal_AIZ`, destino `Normal_palette_line_2`, tamanho `$60` bytes.
+  - `PalID_AIZ_Water` (`$2B`): aponta para `Pal_AIZ_Water`, destino `Normal_palette`, tamanho `$80` bytes (todas as 4 linhas subaquáticas).
+  - `PalID_AIZ2_Water` (`$2C`): aponta para `Pal_AIZ2_Water`, destino `Normal_palette`, tamanho `$80` bytes.
+  - `PalID_AIZBoss` (`$30`): aponta para `Pal_AIZBoss`, destino `Normal_palette_line_2`, tamanho `$60` bytes.
+- Listas de carga Nemesis em `Offs_PLC`:
+  - `PLCID_0A` (`$0A`): lista `PLC_0A` (gráficos da introdução de AIZ).
+  - `PLCID_0B` (`$0B`): lista `PLC_0B` (gráficos gerais do Ato 1).
+  - `PLCID_0C` (`$0C`): lista `PLC_0C_0D` (gráficos gerais do Ato 2).
+
+## Algoritmo
+
+### 1. Carregamento de paletas (`LoadPalette` e variantes)
+
+1. **`LoadPalette` (carrega para o buffer de transição / fade; `sonic3k.asm:5346-5359@73de97c`):**
+   - Calcular o deslocamento na tabela `PalPoint`: `offset = Palette_ID << 3` (multiplicação por 8).
+   - Ler os dados da entrada:
+     - `ROM_ptr = PalPoint[offset]` (32 bits).
+     - `RAM_addr = PalPoint[offset + 4]` (16 bits).
+     - `loop_count = PalPoint[offset + 6]` (16 bits).
+   - Somar a diferença `Target_palette - Normal_palette` (`+$0080`) a `RAM_addr` para redirecionar o destino para o buffer alvo.
+   - Copiar em laço `loop_count + 1` dwords (4 bytes cada) de `ROM_ptr` para `RAM_addr`.
+2. **`LoadPalette_Immediate` (carrega direto para o buffer ativo de vídeo; `sonic3k.asm:5365-5378@73de97c`):**
+   - Executa a mesma leitura, porém grava diretamente em `RAM_addr` (isto é, em `Normal_palette`), surtindo efeito imediato na tela sem esperar interpolação de fade.
+3. **`LoadPalette2` (carrega paleta subaquática para o buffer ativo; `sonic3k.asm:5383-5396@73de97c`):**
+   - Redireciona o destino subtraindo `Normal_palette - Water_palette` (`-$0B80`), gravando no buffer ativo subaquático `Water_palette`.
+4. **`LoadPalette2_Immediate` (carrega paleta subaquática para o buffer alvo; `sonic3k.asm:5402-5415@73de97c`):**
+   - Redireciona o destino subtraindo `Normal_palette - Target_water_palette`, gravando em `Target_water_palette`.
+
+### 2. Carregamento de listas de padrões (`Load_PLC` e variantes)
+
+1. **`Load_PLC` (`sonic3k.asm:2026-2053@73de97c`):**
+   - Obter o deslocamento na tabela: `offset = Offs_PLC[PLC_ID * 2]`.
+   - Localizar a lista de padrões na ROM: `list_ptr = Offs_PLC + offset`.
+   - Localizar o primeiro slot livre na fila `Nem_decomp_queue` (cada slot ocupa 6 bytes; um slot está livre se o ponteiro ROM for zero).
+   - Ler a quantidade de itens: `count = list_ptr[0]`. Se `count < 0`, retornar.
+   - Para cada um dos `count + 1` itens da lista:
+     - Copiar o ponteiro ROM de 32 bits para o slot na fila.
+     - Copiar o endereço de destino em VRAM de 16 bits para o slot na fila.
+     - Avançar para o próximo slot.
+2. **`Load_PLC_2` (`sonic3k.asm:2095-2114@73de97c`):**
+   - Chama previamente `Clear_Nem_Queue` para apagar todas as requisições anteriores da fila, e em seguida enfileira a nova lista a partir do início da fila.
+
+## Casos de borda
+
+- **Divisão horizontal de água via H-Int:** na Angel Island, o rasterizador do Mega Drive processa a linha d'água via interrupção horizontal (H-Int), aplicando a paleta terrestre `Normal_palette` nas linhas superiores e comutando a CRAM para `Water_palette` durante o traçado das linhas submersas (`sonic3k.asm:9823-9831@73de97c`).
+- **Lista de PLC vazia:** se a palavra inicial da lista na ROM for `$FFFF` (`-1`), `Load_PLC` aborta imediatamente sem modificar a fila Nemesis nem alocar slots.
+
+## Vetores de teste
+
+| ID | Cenário | Entradas | Saídas esperadas | O que verifica |
+|----|---------|----------|------------------|----------------|
+| PAL-1 | Carga de paleta para fade AIZ 1 | `Palette_ID = $0A` (`PalID_AIZIntro`) | 48 cores copiadas para `Target_palette_line_2` (`$FFFD20`); `Normal_palette` inalterada | Carregamento para buffer alvo de fade. |
+| PAL-2 | Carga de paleta imediata AIZ 2 | `LoadPalette_Immediate` com `Palette_ID = $0B` (`PalID_AIZFire`) | 48 cores copiadas diretamente para `Normal_palette_line_2` (`$FFFC20`) | Aplicação imediata de cor na tela sem fade. |
+| PAL-3 | Carga de paleta subaquática | `LoadPalette2` com `Palette_ID = $2B` (`PalID_AIZ_Water`) | 64 cores copiadas para `Water_palette` (`$FFF080`) | Redirecionamento correto para buffer subaquático ativo. |
+| PLC-1 | Enfileiramento de PLC AIZ 1 | `PLC_ID = $0B` (`PLCID_0B`), fila Nemesis inicialmente vazia | Slots preenchidos em `Nem_decomp_queue` com os ponteiros ROM e endereços VRAM dos padrões de AIZ 1 | Alocação correta de slots de descompactação Nemesis. |
+| PLC-2 | Substituição de fila via `Load_PLC_2` | `Load_PLC_2` com `PLC_ID = $0C` | `Nem_decomp_queue` completamente zerada antes da inserção da nova lista | Limpeza prévia de requisições pendentes. |
+
+## Replay de verificação
+
+Pendente da ROM do usuário (W4). Exercitado ao iniciar a Angel Island (transição de fade-in da paleta
+verdejante) e ao entrar na água no Ato 1 (comutação de paleta por H-Int).

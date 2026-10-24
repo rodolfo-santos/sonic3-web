@@ -1,6 +1,6 @@
-# Papel proposto: Desenvolvedor(a) de engine (`engine-developer`)
+# Papel contratado: Desenvolvedor(a) de engine (`engine-developer`)
 
-Status: **proposto**, com vaga reservada para a onda 3 da Rodada 2, no gatilho abaixo (`docs/KICKOFF.md`, seção 3). Proposto na Rodada 1; atualizado em 2026-10-12 com as ADR-0009 a ADR-0023 (tarefa I1).
+Status: **contratado** na onda 3 em 2026-10-17 (`docs/team/ROSTER.md`), após gatilho da ADR-0018 (regra 4) integralmente atendido no commit `2e4ab08`. Proposto na Rodada 1; atualizado em 2026-10-12 com as ADR-0009 a ADR-0023 (tarefa I1).
 Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia.
 
 | Campo | Valor |
@@ -10,7 +10,7 @@ Autor: Especialista em IA. Decide e recruta: Gerente de Engenharia.
 | Caminhos | C, o caminho escolhido (ADR-0009) |
 | Formato | Agente permanente; mais de uma instância só se couber no teto de 6 agentes (ADR-0017), por decisão da Gerente de Engenharia; instância ociosa é dispensada |
 | Preset sugerido | Claude Code ou Codex CLI, com os hooks da tarefa V2: não edita gabaritos, replays, harness nem configuração das checagens, e não lê `.scratch/clones/` (playbook seção 4) |
-| Gatilho de contratação | Todas as condições: (a) esqueleto do repositório (M1.7) aceito; (b) pelo menos 5 especificações aprovadas pela Gerente de Engenharia; (c) vaga no teto (ADR-0017); (d) portão "harness verde" aberto (ADR-0018, regra 4, com a condição (d) da ADR-0021). A paridade com o original é cobrada quando a ROM chegar, antes de qualquer unidade nova além do piloto |
+| Gatilho de contratação | Atendido em 2026-10-17 (`2e4ab08`): (a) esqueleto do repositório (M1.7) aceito; (b) 5 especificações aprovadas pela Gerente de Engenharia; (c) vaga no teto (ADR-0017); (d) portão "harness verde" aberto (ADR-0018, regra 4, com a condição (d) da ADR-0021). Contratado na onda 3. A paridade com o original é cobrada quando a ROM chegar, antes de qualquer unidade nova além do piloto |
 | Skills | `fixed-point-physics-ts`, `replay-parity-verification`, `clean-room-spec` (lado de quem implementa), `sonic3-data-formats` (sem o clone), `megadrive-hardware-reference`; de terceiros: `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `receiving-code-review`. Comuns a todos: `sonic3-project-rules`, `verification-before-completion`, `maestri`, `maestri-chat`. Detalhes em `docs/ai/SKILLS.md`, seção 5. |
 
 ## Missão
