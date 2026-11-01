@@ -160,6 +160,10 @@ services:
         source: dist
         target: /workspace/dist
         read_only: true
+      - type: bind
+        source: /Users/rodolfo/sonic3-rom
+        target: /rom
+        read_only: true
       - type: tmpfs
         target: /workspace/.scratch
       - type: tmpfs

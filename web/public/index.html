@@ -12,7 +12,17 @@
       <p class="eyebrow">Local preview</p>
       <h1>Sonic 3 Web</h1>
       <p class="status" data-testid="platform-status">Starting local platform...</p>
-      <p>Select your own Sonic 3 &amp; Knuckles ROM: one combined 4 MiB file, or both 2 MiB cartridge files in either order.</p>
+      <div class="screen-container">
+        <canvas id="screen" data-testid="screen-canvas" width="320" height="224" aria-label="Game Screen" tabindex="0"></canvas>
+      </div>
+      <div class="start-container">
+        <button id="start-game" class="btn-start" type="button" hidden>▶ COMEÇAR JOGO</button>
+      </div>
+      <div id="controls-hint" class="controls-hint" hidden>
+        <p class="controls-title">Controles (Teclado):</p>
+        <p><strong>[←] [→]</strong> Mover &nbsp;|&nbsp; <strong>[↓]</strong> Abaixar/Bolinha &nbsp;|&nbsp; <strong>[Espaço / Z / X / C]</strong> Pular</p>
+      </div>
+      <p id="rom-select-info">Select your own Sonic 3 &amp; Knuckles ROM: one combined 4 MiB file, or both 2 MiB cartridge files in either order.</p>
       <div class="dropzone" data-testid="rom-dropzone">
         <label for="rom-files">Choose ROM files</label>
         <input id="rom-files" type="file" multiple aria-describedby="rom-help">
@@ -23,7 +33,7 @@
         <button id="cancel-loading" type="button" hidden>Cancel loading</button>
         <button id="clear-rom" type="button" hidden>Clear ROM</button>
       </div>
-      <p>Your files stay in this tab. They are never uploaded or saved. Refreshing the page clears them.</p>
+      <p id="rom-tab-note">Your files stay in this tab. They are never uploaded or saved. Refreshing the page clears them.</p>
       <p>Gameplay is not available yet. No game code, art or audio is included.</p>
       <noscript>Enable JavaScript to verify your ROM locally.</noscript>
     </main>

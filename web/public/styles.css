@@ -22,6 +22,24 @@ main {
   background: #182536;
 }
 
+.screen-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 1.5rem 0;
+}
+
+#screen {
+  display: block;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  border-radius: 0.375rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  background-color: #000;
+}
+
 h1 {
   margin: 0.5rem 0 1.5rem;
   font-size: clamp(2rem, 7vw, 3rem);
@@ -74,4 +92,56 @@ button {
 button:focus-visible, input:focus-visible {
   outline: 2px solid #b2e7cb;
   outline-offset: 4px;
+}
+
+.start-container {
+  display: flex;
+  justify-content: center;
+  margin: 1.5rem 0;
+}
+
+.btn-start {
+  width: 100%;
+  padding: 1.1rem 1.5rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  background: linear-gradient(180deg, #1f75fe 0%, #0047ab 100%);
+  border: 2px solid #64b5f6;
+  border-radius: 0.6rem;
+  box-shadow: 0 6px 20px rgba(0, 71, 171, 0.45);
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: transform 0.1s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.btn-start:hover {
+  background: linear-gradient(180deg, #388bfd 0%, #0d5cce 100%);
+  box-shadow: 0 8px 25px rgba(0, 71, 171, 0.65);
+  transform: translateY(-2px);
+}
+
+.btn-start:active {
+  transform: translateY(1px);
+}
+
+.controls-hint {
+  background: #141f2e;
+  border: 1px solid #2b4260;
+  border-left: 4px solid #1f75fe;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  font-size: 0.95rem;
+}
+
+.controls-title {
+  font-weight: 700;
+  color: #94c6ff;
+  margin: 0 0 0.4rem;
+}
+
+.controls-hint p {
+  margin: 0.2rem 0;
 }

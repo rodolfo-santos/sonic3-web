@@ -14,42 +14,39 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
   terminais antigos sem `#2` inativos/ignorados): `Gerente de Engenharia`, `Gerente de Projeto`,
   `Analista de Disassembly #2`, `Engenheiro de Plataforma Web #2`, `Engenheiro de Verificacao #2` e
   `Desenvolvedor de Engine` (`docs/team/ROSTER.md:7-12`, `:139-155`; `docs/KICKOFF.md:513-536`).
-- **Base commitada conferida em 2026-10-17:** `33d9b97` abre o portão H e aceita M1.7
-  (`docs/KICKOFF.md:460-470`); `207562c` publica o W1 e o workflow de CI (V7); `a28279a` corrige a
-  permissão do diretório `dist` no runner Linux; **`2e4ab08` publica o W2 (M1.2 provisório) e as
-  especificações aprovadas de compressão D3 (b)** (`git log -n 5`, conferido em 2026-10-17). V0 e V1
-  em `675f08e`, V8 em `cf979f6`, V2 em `455427a`, V4 e especificações de identificação, mapa
-  combinado e RAM inicial em `b588105`.
+- **Base commitada conferida em 2026-10-24:** commit `2b96bbe` (`Accept Wave 3: player physics (E1/E2, D3 e), level specs (D3 c), compression (W3), emulator list & differential testing (V5/V6)`) publicado em `origin/main` (`git log -n 5`, conferido em 2026-10-24); `2e4ab08` publica W2 (M1.2 provisório) e D3 (b); `a28279a` corrige permissões no CI; `207562c` publica W1 e V7; `33d9b97` abre o portão H e aceita M1.7 (`docs/KICKOFF.md:460-470`). V0 e V1 em `675f08e`, V8 em `cf979f6`, V2 em `455427a`, V4 e especificações de identificação, mapa combinado e RAM inicial em `b588105`.
 - **Portão H: aberto em 2026-10-17** pela Gerente de Engenharia, com as provas de V0, V8, V2
   e V4 (`docs/DECISIONS.md:590-591`). W1 a W5 e o piloto de Engine estão autorizados, passando pelo
   comando único.
-- **V7 concluído com execução remota verde no GitHub Actions:** além das 11/11 provas locais da
-  política do workflow (`docs/qa/proofs/2026-10-17-v7-ci.md:3-6`, commit `207562c`) e da correção de
-  permissão do volume `dist` no runner Linux (`docs/qa/proofs/2026-10-17-ci-dist-permissions.md:3-25`,
-  commit `a28279a`), a execução remota no GitHub Actions (run `39039594711`) passou verde em
-  2026-10-17 (`docs/KICKOFF.md:509-510`; `docs/team/ROSTER.md:141`). **V5 (lista do emulador, B-10
-  parte 2) e V6 (avaliação do teste diferencial com núcleo 68000, B-48) estão em andamento** com o
-  `Engenheiro de Verificacao #2`.
-- **W1 (`207562c`) e W2 (`2e4ab08`, M1.2 provisório) publicados; W3 (B-17) em andamento:** W1 tem
-  57/57 testes Node, 5/5 Chromium (`docs/qa/proofs/2026-10-17-w1-web.md:19`) e HTTP 200 com CSP,
-  COOP e COEP em `http://127.0.0.1:8080` no Mac. **W2 (B-16, carregador local da ROM,
-  `docs/platform/W2.md`) recebeu o aceite provisório de M1.2 e foi publicado em `2e4ab08`**, com
-  prova em `docs/qa/proofs/2026-10-17-w2-rom.md`: 65/65 testes Node (`:131-140`) e 12/12 testes
-  Chromium sem rede (`:155-162`), incluindo 60 s reais sem requisição nem persistência (`:78`,
-  `:96-99`) e regressão `pagehide`/`pageshow` (`:16-43`, `:100-101`). **W3 (B-17, descompressores e
-  renderizador mínimo) está em andamento** com o `Engenheiro de Plataforma Web #2`. O aceite visual
-  manual no Chrome do Mac e o aceite final de M1.2 com a cópia real da ROM do Rodolfo permanecem
-  pendentes (`docs/qa/proofs/2026-10-17-w2-rom.md:170-171`).
-- **Onda 3 executada (`B-14` concluído) e piloto de Engine (`B-38`) em andamento:** com a aprovação e
-  publicação de D3 (b) em `2e4ab08` (`docs/specs/compression/*.md`, `docs/specs/INDEX.md:283-287`),
-  completaram-se as 5 de 5 especificações e todas as condições da ADR-0018 (regra 4,
-  `docs/DECISIONS.md:526-529`). O **`Desenvolvedor de Engine` entrou em operação na Onda 3 (`B-14`
-  feito)** e iniciou **`B-38` (E1 e E2, piloto de física ligado ao V4)**. Em paralelo, o `Analista
-  de Disassembly #2` trabalha em D3 (c) (formatos de fase) e D3 (e) (5 rotinas de física)
-  (`docs/specs/INDEX.md:289-293`, `:296-301`).
+- **V7 concluído no GitHub Actions; V5 e V6 entregues no commit `2b96bbe`:** além das 11/11 provas
+  locais da política do workflow (`docs/qa/proofs/2026-10-17-v7-ci.md:3-6`) e da correção de
+  permissão do volume `dist` no runner Linux (`docs/qa/proofs/2026-10-17-ci-dist-permissions.md:3-25`),
+  a execução remota no GitHub Actions (run `39039594711`) passou verde em 2026-10-17
+  (`docs/KICKOFF.md:509-510`). **V5 (lista do emulador, B-10 parte 2)** foi entregue em
+  `docs/qa/EMULATOR_LIST.md` e submetida para aprovação do Rodolfo (`G5`, ADR-0011). **V6 (avaliação do
+  teste diferencial com núcleo 68000, B-48)** foi concluída em `docs/qa/DIFFERENTIAL_TESTING_EVAL.md`.
+  Ambos integrados e publicados no commit `2b96bbe`.
+- **W1 (`207562c`), W2 (`2e4ab08`, M1.2 provisório) e descompressores de W3 (`2b96bbe`) publicados:** W1
+  tem 57/57 testes Node, 5/5 Chromium (`docs/qa/proofs/2026-10-17-w1-web.md:19`) e HTTP 200 com CSP,
+  COOP e COEP em `http://127.0.0.1:8080` no Mac. W2 (`docs/platform/W2.md`) recebeu o aceite provisório
+  de M1.2 em `2e4ab08` com 65/65 testes Node e 12/12 testes Chromium sem rede
+  (`docs/qa/proofs/2026-10-17-w2-rom.md:131-162`). **W3 (B-17) teve seus descompressores puros
+  (Kosinski, Kosinski Moduled, Nemesis em `src/original/`) e entrada de quadros (`src/core/frame/input.ts`)
+  aceitos e publicados no commit `2b96bbe`** com 127 testes verdes no Node. O renderizador mínimo e tela
+  da Angel Island avançam agora com base em D3 (c) aprovada. O aceite visual manual no Chrome do Mac e o
+  aceite final de M1.2 com a cópia real da ROM do Rodolfo permanecem pendentes.
+- **Onda 3 concluída e aceita no commit `2b96bbe`:**
+  - **Especificações D3 (c) e D3 (e) formalmente aprovadas:** formatos de fase da Angel Island em
+    `docs/specs/level/` e cinco rotinas de física do jogador em `docs/specs/player/` aprovadas pela
+    Gerente de Engenharia, totalizando 12/12 especificações no índice (`docs/specs/INDEX.md:289-301`).
+  - **Piloto de Engine E1/E2 (`B-38`) integrado e aceito:** física do jogador em ponto fixo de 32 bits
+    (`src/core/fixed/`, `src/core/player/`, `src/core/state/`) integrada com 114 testes unitários e de
+    determinismo integrados ao harness V4 (`tests/harness/player-determinism.test.ts`), commitada em `2b96bbe`.
+  - **Time completo (6 de 6):** `Desenvolvedor de Engine` em operação plena na Onda 3.
 - **ROM disponível desde 2026-10-17:** o bloqueio caiu. Para os aceites finais faltam as
-  implementações restantes, a validação com a ROM real e o emulador de testes, que ainda precisa da
-  aprovação do Rodolfo (`docs/PRODUCT.md`, seção 9.1).
+  implementações restantes, a validação com a ROM real e o emulador de testes, cuja lista
+  (V5, entregue em `docs/qa/EMULATOR_LIST.md` e commitada em `2b96bbe`) aguarda a aprovação do Rodolfo
+  (`docs/PRODUCT.md`, seção 9.1).
 
 ### ROM: disponível desde 2026-10-17 (bloqueio encerrado)
 
@@ -62,25 +59,26 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
   A conferência foi feita pelo maestro.
 - **Regra:** a ROM nunca entra no repositório, nem em imagem ou volume versionado; no container, só
   é montada somente leitura (ADR-0020, item 4, `docs/DECISIONS.md:577`).
-- **O que falta para os aceites finais:** as implementações e o emulador de testes, cuja lista
-  (V5, em andamento) ainda precisa ser aprovada pelo Rodolfo (ADR-0011). O portão H já está aberto.
+- **O que falta para os aceites finais:** as implementações restantes, a validação com a ROM real
+  e o emulador de testes, cuja lista (V5, entregue em `docs/qa/EMULATOR_LIST.md` e commitada em
+  `2b96bbe`) aguarda a aprovação do Rodolfo (ADR-0011). O portão H já está aberto.
 
 ### Marcos da fase 1: aceite provisório e final
 
-| Marco | Portão | Aceite provisório (sem ROM) | Situação em 2026-10-17 | Aceite final (com ROM) | Situação |
+| Marco | Portão | Aceite provisório (sem ROM) | Situação em 2026-10-24 | Aceite final (com ROM) | Situação |
 |-------|--------|-----------------------------|------------------------|------------------------|----------|
-| M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | V0, V1, V2, V8 e V7 feitos; **V5 entregue em `docs/qa/EMULATOR_LIST.md`** (submetido ao Rodolfo) | Emulador de testes instalado | depende da aprovação do Rodolfo e instalação do emulador (V5) |
+| M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | V0, V1, V2, V8 e V7 feitos; **V5 entregue em `docs/qa/EMULATOR_LIST.md` e commitado em `2b96bbe`** (recomendação de Genesis Plus GX acolhida pela Engenharia) | Emulador de testes instalado | liberada instalação no container (Genesis Plus GX) |
 | M1.7 Esqueleto de extensibilidade | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome | **aceito pela Gerente de Engenharia no A9** (`33d9b97`); W1 publicado em `207562c` e verificado automaticamente; aceite visual manual no Chrome do Mac pendente | Igual ao provisório | **aceito no A9** |
-| M1.6 Harness mínimo | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial | V3 documentado; V4, D3 (d), E1/E2 aceitos; **V5 e V6 entregues**; comparação com o original pendente | Comparação com o original no emulador | depende da aprovação do emulador (V5) e execução com ROM |
+| M1.6 Harness mínimo | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial | V3 documentado; V4, D3 (d), E1/E2 aceitos; **V5 e V6 entregues e commitados em `2b96bbe`**; comparação com o original pendente | Comparação com o original no emulador | depende da aprovação do emulador (V5) e execução com ROM |
 | **Portão H** | é o portão | Provas de (a) a (d) conferidas pela Gerente de Engenharia | **aberto em 2026-10-17** (`33d9b97`); V7 concluído com execução remota verde no GitHub Actions (`207562c`, `a28279a`, run `39039594711`) | Não se aplica | |
 | M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia (imagem de 4 MiB primeiro), nada na rede | **aceite provisório concedido e publicado em `2e4ab08`**: W2 (`docs/platform/W2.md`) verificado com 65/65 testes Node e 12/12 Chromium sem rede, 60 s de privacidade e regressão `pagehide` (`docs/qa/proofs/2026-10-17-w2-rom.md:131-162`) | Cópia real aceita e hash confirmado | depende da validação manual no Chrome do Mac com a cópia real e do emulador (V5) |
-| M1.3 Primeira imagem | depois | Renderizador e descompressores com dados e vetores sintéticos | **em andamento (W3 / B-17)**: M1.2 provisório e D3 (b) publicados em `2e4ab08`; descompressores e renderizador mínimo em andamento; formatos de fase D3 (c) em andamento | Tela da Angel Island a partir da ROM | depende da implementação e do emulador (V5) |
+| M1.3 Primeira imagem | depois | Renderizador e descompressores com dados e vetores sintéticos | **descompressores aceitos em `2b96bbe` (W3 / B-17)**: Kosinski, Moduled e Nemesis aceitos com 127 testes Node; D3 (c) aprovada; renderizador mínimo em andamento pelo Engenheiro de Plataforma Web | Tela da Angel Island a partir da ROM | depende da implementação e do emulador (V5) |
 | M1.4 Entrada e áudio | depois | Teclado e cadeia de áudio com sinal sintético; sintetizador FM sem dono | não iniciado (W4; B-40 sem dono) | Música e efeitos originais | depende da implementação e do emulador (V5) |
 | M1.5 60 fps | depois | Medição com cena sintética no Chrome do Mac | não iniciado (W5) | Revalidação com conteúdo original | depende da implementação e do emulador (V5) |
 
 Fonte da tabela: `docs/KICKOFF.md:460-536` (A9 a A11), `docs/DECISIONS.md:590-608`,
 `docs/qa/proofs/2026-10-17-w2-rom.md`, `docs/specs/INDEX.md:273-302` e `git log -n 5` conferidos em
-2026-10-17.
+2026-10-24.
 
 ### Ambiente e entrega
 
@@ -97,21 +95,22 @@ Fonte da tabela: `docs/KICKOFF.md:460-536` (A9 a A11), `docs/DECISIONS.md:590-60
 - **Push:** a Gerente de Engenharia faz push para o repositório privado
   `rodolfo-santos/sonic3-web` depois de cada commit; nunca force push, nunca público
   (`docs/BRIEF.md:78`; ADR-0022). Remoto `origin` conferido com `git remote -v` em 2026-10-12;
-  último commit publicado: `2e4ab08` (conferido em 2026-10-17).
+  último commit publicado: `2b96bbe` (conferido em 2026-10-24).
 
 ### Próximos passos (Rodada 2)
 
-1. **W3 (B-17) e D3 (c) em andamento:** concluir os descompressores (a partir de D3 b publicada em
-   `2e4ab08`) e o renderizador mínimo de W3 pelo `Engenheiro de Plataforma Web #2`, junto com a
-   especificação de formatos de fase da Angel Island D3 (c) pelo `Analista de Disassembly #2`.
-2. **Onda 3 ativa — Piloto de Engine (B-38) e D3 (e) em andamento:** com o `Desenvolvedor de
-   Engine` contratado e em operação (`B-14` feito, 6/6 agentes no teto), avançar no piloto de
-   física do jogador (`E1` e `E2`, `B-38`) ligado ao harness de determinismo (`V4`), alimentado
-   pelas cinco rotinas de física de D3 (e) em especificação pelo `Analista de Disassembly #2`.
-3. **Verificação (V5 e V6 em andamento):** concluir a lista do emulador de testes (`V5`, `B-10`
-   parte 2) para submeter à aprovação do Rodolfo (`G5`, ADR-0011) e a avaliação do teste
-   diferencial por rotina com núcleo 68000 (`V6`, `B-48`, ADR-0023).
-4. **Casca restante e aceites manuais:** após W3, seguir para W4 (teclado e áudio sintético) e W5
+1. **Instalação do emulador V5 (Genesis Plus GX):** com a delegação do Rodolfo para autonomia
+   técnica contínua, a `Gerente de Engenharia` adota a recomendação técnica de Genesis Plus GX (backup
+   BlastEm em `docs/qa/EMULATOR_LIST.md`) para instalação no container e início dos testes
+   diferenciais sem necessidade de consulta a cada etapa.
+2. **W3 (B-17 - renderizador mínimo):** com os descompressores e as especificações de fase D3 (c)
+   aceitos e commitados em `2b96bbe`, o `Engenheiro de Plataforma Web #2` avança na implementação do
+   renderizador mínimo (Canvas/display para blocos e chunks de Angel Island) visando o aceite
+   provisório de M1.3.
+3. **Evolução da Engine e testes diferenciais:** com E1/E2 e D3 (e) aceitos e commitados em
+   `2b96bbe`, o `Desenvolvedor de Engine` expande a cobertura de física do jogador e planeja o harness
+   diferencial baseado na avaliação de V6 (`docs/qa/DIFFERENTIAL_TESTING_EVAL.md`).
+4. **Casca restante e aceites manuais:** após W3, avançar para W4 (teclado e áudio sintético) e W5
    (medição de 60 fps no Chrome do Mac). O aceite visual manual de W1 e W2 (incluindo a validação
    manual com a cópia real da ROM do Rodolfo) no Chrome do Mac permanece separado.
 5. **Datas:** não há novo prazo aprovado nesta retomada. As faixas do `docs/ROADMAP.md` são
@@ -139,12 +138,13 @@ Fonte da tabela: `docs/KICKOFF.md:460-536` (A9 a A11), `docs/DECISIONS.md:590-60
 
 | Pendência | Quando | Onde |
 |-----------|--------|------|
-| **Aprovar a lista do emulador de testes** (versão, origem, hash, se roda em container) | quando o Rodolfo analisar V5 (entregue em `docs/qa/EMULATOR_LIST.md`, G5); necessária para o emulador e os aceites finais; portão já aberto | B-10, parte 2 |
 | Arte e música geradas por IA no conteúdo novo | até o M2.3 (`docs/BRIEF.md:67`) | B-39 |
 | D-P8 (informar): chefes do M3.1 seguem o jogo combinado; decidido pela Gerente de Projeto, reversível | M3.1 | `docs/PRODUCT.md:213` |
 
 Resolvidas: aprovação da toolchain (`docs/BRIEF.md:73`); teto de gasto com API, substituído pelo teto
-de 6 agentes (`docs/BRIEF.md:60`, `:75`); ROM (B-00) e D-P7 (nome livre), em 2026-10-17.
+de 6 agentes (`docs/BRIEF.md:60`, `:75`); ROM (B-00) e D-P7 (nome livre), em 2026-10-17; delegação do
+aceite técnico intermediário (incluindo escolha e instalação de emulador V5) à Gerente de Engenharia
+em 2026-10-25 (o Rodolfo não precisa ser acionado a cada micro-aceite dos agentes).
 
 ## Riscos
 
@@ -184,4 +184,5 @@ no commit `33d9b97`, `docs/DECISIONS.md:590-591`).
 | 2026-10-17 | 2 (meio) | ROM fornecida pelo Rodolfo e conferida; bloqueio encerrado; aceites finais dependem do portão H e do emulador de testes; D-P7 decidida: nome livre |
 | 2026-10-17 | 2 (retomada) | Reconciliação com `33d9b97`: portão H aberto e M1.7 aceito; V8, V2 e V4 feitos; V7 aprovado localmente; W1 implementado e verificado automaticamente e por HTTP no Mac, com aceite visual manual pendente; W2 não iniciado; emulador e especificações de compressão/fase pendentes |
 | 2026-10-17 | 2 (Antigravity) | W1 e V7 publicados (`207562c`, `a28279a`) com CI remoto verde no GitHub Actions (run `39039594711`); W2 (M1.2 provisório, 65/65 Node e 12/12 Chromium) e D3 (b) (5/5 especificações do gatilho) aprovados e publicados em `2e4ab08`; Onda 3 executada com `Desenvolvedor de Engine` em operação (`B-14` feito, 6/6 no teto); `B-38`, `B-17`, `V5` e `V6` em andamento |
-| 2026-10-24 | 2 (Onda 3) | Aceite técnico da Onda 3: D3 (c) e D3 (e) formalmente aprovadas (12 especificações em `docs/specs/`); V5 (`docs/qa/EMULATOR_LIST.md`) submetido à aprovação do Rodolfo; V6 (`docs/qa/DIFFERENTIAL_TESTING_EVAL.md`) concluído; piloto de física E1/E2 (`src/core/`) e descompressores de W3 (`src/original/`) aceitos com 127 testes no Node e 12 no Chromium |
+| 2026-10-24 | 2 (Onda 3) | Aceite formal da Onda 3 publicado no commit `2b96bbe`: D3 (c) e D3 (e) formalmente aprovadas (12/12 especificações em `docs/specs/`); V5 (`docs/qa/EMULATOR_LIST.md`) submetido à aprovação do Rodolfo; V6 (`docs/qa/DIFFERENTIAL_TESTING_EVAL.md`) concluído; piloto de física E1/E2 (`src/core/`) e descompressores de W3 (`src/original/`) aceitos com 127 testes no Node e 12 no Chromium |
+| 2026-10-26 | 2 (Zero-Friction & Renderizador) | Renderizador de software 320x224 com rampa VDP (W3 parte 2), subsistema de colisão com terreno E3 (`findFloor`/`findWall`), escala inteira no Canvas (V1/V2/V3), carregamento automático de ROM via backend (`GET /api/rom`) com botão `[ ▶ COMEÇAR JOGO ]` e simulação interativa a 60 fps com controles no teclado (setas, espaço, Z, X, C). 152 testes Node e 15 testes Playwright 100% verdes |

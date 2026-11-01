@@ -50,6 +50,20 @@ function hex(bytes: ArrayBuffer): string {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+export async function verifyRomBytes(bytes: Uint8Array, signal?: AbortSignal): Promise<Uint8Array> {
+  validateSelectionSizes([bytes.byteLength]);
+  signal?.throwIfAborted();
+  const image = assembleRom([bytes]);
+  const parts = normalizedHashParts(image);
+  const [knuckles, sonic3] = await Promise.all([
+    crypto.subtle.digest('SHA-1', parts.knuckles),
+    crypto.subtle.digest('SHA-1', parts.sonic3),
+  ]);
+  signal?.throwIfAborted();
+  validateRomHashes({ knuckles: hex(knuckles), sonic3: hex(sonic3) });
+  return image;
+}
+
 export async function loadRom(files: readonly File[], signal: AbortSignal): Promise<Uint8Array> {
   // File size is checked before FileReader allocates memory, including huge or empty files.
   validateSelectionSizes(files.map((file) => file.size));

@@ -1,4 +1,4 @@
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
@@ -28,6 +28,47 @@ function reply(response: ServerResponse, method: string, status: number, body: s
     ...(status === 405 ? { Allow: 'GET, HEAD' } : {}),
   });
   response.end(method === 'HEAD' ? undefined : body);
+}
+
+async function findLocalRomFile(): Promise<string | undefined> {
+  const envPath = process.env.SONIC3_ROM_PATH;
+  if (envPath) {
+    try {
+      const s = await stat(envPath);
+      if (s.isFile()) return envPath;
+    } catch {
+      // Path from environment variable is not accessible
+    }
+  }
+  const searchCandidates = [
+    '/rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md',
+    '/rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).bin',
+    '/Users/rodolfo/sonic3-rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md',
+    '/Users/rodolfo/sonic3-rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).bin',
+  ];
+  for (const candidate of searchCandidates) {
+    try {
+      const s = await stat(candidate);
+      if (s.isFile() && s.size === 4 * 1024 * 1024) return candidate;
+    } catch {
+      // Candidate not present or not accessible
+    }
+  }
+  for (const dir of ['/rom', '/Users/rodolfo/sonic3-rom']) {
+    try {
+      const entries = await readdir(dir);
+      for (const entry of entries) {
+        if (entry.endsWith('.md') || entry.endsWith('.bin') || entry.endsWith('.gen')) {
+          const fullPath = resolve(dir, entry);
+          const s = await stat(fullPath);
+          if (s.isFile() && s.size === 4 * 1024 * 1024) return fullPath;
+        }
+      }
+    } catch {
+      // Directory not present or not readable
+    }
+  }
+  return undefined;
 }
 
 function publishedPath(url: string, repositoryRoot: string): string | undefined {
@@ -75,6 +116,30 @@ async function serve(request: IncomingMessage, response: ServerResponse, reposit
   if (method !== 'GET' && method !== 'HEAD') {
     reply(response, method, 405, 'Method not allowed.\n');
     return;
+  }
+  const rawPath = request.url?.split('?')[0] ?? '';
+  if (rawPath === '/api/rom') {
+    const romFile = await findLocalRomFile();
+    if (romFile === undefined) {
+      response.writeHead(204, {
+        'Cache-Control': 'no-store',
+      });
+      response.end();
+      return;
+    }
+    try {
+      const bytes = await readFile(romFile);
+      response.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': bytes.byteLength,
+        'Cache-Control': 'private, max-age=3600',
+      });
+      response.end(method === 'HEAD' ? undefined : bytes);
+      return;
+    } catch {
+      reply(response, method, 500, 'Unable to read local ROM file.\n');
+      return;
+    }
   }
   const candidate = publishedPath(request.url ?? '', repositoryRoot);
   if (candidate === undefined) {

@@ -81,4 +81,24 @@ test('static server serves only published files and rejects traversal, symlinks 
   assert.equal(post.headers.allow, 'GET, HEAD');
   assert.equal(post.headers['cache-control'], 'no-store');
   assert.equal((await get('/', 'GET', 'attacker.example')).status, 403);
+
+  // /api/rom when no file is present returns 204 No Content
+  delete process.env.SONIC3_ROM_PATH;
+  const noRom = await get('/api/rom');
+  assert.equal(noRom.status, 204);
+
+  // /api/rom when SONIC3_ROM_PATH is set returns 200 with stream
+  const fakeRom = join(root, 'synthetic-rom.bin');
+  const romBytes = Buffer.alloc(4 * 1024 * 1024, 0x42);
+  await writeFile(fakeRom, romBytes);
+  process.env.SONIC3_ROM_PATH = fakeRom;
+  try {
+    const romRes = await get('/api/rom');
+    assert.equal(romRes.status, 200);
+    assert.equal(romRes.headers['content-type'], 'application/octet-stream');
+    assert.equal(romRes.headers['content-length'], String(romBytes.byteLength));
+    assert.equal(romRes.body.length, romBytes.byteLength);
+  } finally {
+    delete process.env.SONIC3_ROM_PATH;
+  }
 });
