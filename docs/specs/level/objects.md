@@ -70,8 +70,16 @@ Todas as entradas de anéis na ROM são obrigatoriamente ordenadas em ordem cres
 | `+$00` | 16 bits | Coordenada X na fase em pixels. O valor `$FFFF` encerra a lista de anéis. |
 | `+$02` | 16 bits | Coordenada Y na fase em pixels. |
 
-## Constantes
+## Endereços na ROM de 4 MiB e constantes
 
+- **Tabela `SpriteLocPtrs` (`sonic3k.asm:202505@73de97c`, `Split/sk.txt:833,656-657@73de97c`):**
+  - Endereço inicial na ROM: `$1E3D98` (48 ponteiros de 32 bits = 192 bytes, de `$1E3D98` a `$1E3E57`).
+  - Entrada 0 (`AIZ1_Sprites`, endereço `$1E3D98`): `$1E44DA` (`$1E44DA..$1E4875`, 924 bytes).
+  - Entrada 1 (`AIZ2_Sprites`, endereço `$1E3D9C`): `$1E4876` (`$1E4876..$1E5A15`, 4.512 bytes).
+- **Tabela `RingLocPtrs` (`sonic3k.asm:202554@73de97c`, `Split/sk.txt:697-698@73de97c`):**
+  - Endereço inicial na ROM: `$1E3E58` (48 ponteiros de 32 bits = 192 bytes, de `$1E3E58` a `$1E3F17`).
+  - Entrada 0 (`AIZ1_Rings`, endereço `$1E3E58`): `$1E5A16` (`$1E5A16..$1E5BBB`, 422 bytes).
+  - Entrada 1 (`AIZ2_Rings`, endereço `$1E3E5C`): `$1E5BBC` (`$1E5BBC..$1E6089`, 1.230 bytes).
 - Janela de carga de objetos à frente da câmera: `+$0280` pixels (+640 pixels; `sonic3k.asm:37599@73de97c`).
 - Janela de descarte de objetos atrás da câmera: `-$0080` pixels (-128 pixels; `sonic3k.asm:37554@73de97c`).
 - Margem de criação de objetos na borda: `$80` (128 pixels, arredondamento para múltiplo de chunk).

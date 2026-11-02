@@ -74,20 +74,36 @@ Cada chunk 128x128 contém 64 blocos de 16x16 em grade de 8 colunas por 8 linhas
   - Bit 13 (`$2000`): solidez do bloco para o caminho secundário (topo e laterais).
   - Bits 14..15: não utilizados na colisão do terreno.
 
-### 3. Formato do cabeçalho de layout (`Level_layout_header`, `$FF8000`)
+### 3. Formato do cabeçalho e corpo de layout (`Level_layout_header` em `$FF8000` e `Level_layout_main` em `$FF8008`)
 
-O cabeçalho de 8 bytes no início da área de layout define a largura e altura da fase em chunks de 128x128 pixels:
+Os dados de layout na ROM (como `Layout_AIZ1` em `$281420`, com 2.124 bytes, e `Layout_AIZ2` em `$281C6C`, com 3.430 bytes; `Lockon S3/LockOn Pointers.asm:221-222@73de97c`) estão em **formato bruto descomprimido**.
+
+O cabeçalho de 8 bytes no início do bloco (`Level_layout_header`, copiado para `$FF8000`) define a largura e altura da fase em chunks de 128x128 pixels:
 
 | Deslocamento | Tamanho | Descrição |
 |--------------|---------|-----------|
-| `+$00` | 16 bits | Chunks por linha do Primeiro Plano (FG, Scroll A) |
-| `+$02` | 16 bits | Chunks por linha do Plano de Fundo (BG, Scroll B) |
-| `+$04` | 16 bits | Número de linhas do Primeiro Plano (FG) |
-| `+$06` | 16 bits | Número de linhas do Plano de Fundo (BG) |
+| `+$00` | 16 bits (big-endian) | Chunks por linha do Primeiro Plano (`fg_cols`, FG / Scroll A) |
+| `+$02` | 16 bits (big-endian) | Chunks por linha do Plano de Fundo (`bg_cols`, BG / Scroll B) |
+| `+$04` | 16 bits (big-endian) | Número de linhas de chunks do Primeiro Plano (`fg_rows`, FG) |
+| `+$06` | 16 bits (big-endian) | Número de linhas de chunks do Plano de Fundo (`bg_rows`, BG) |
 
-Após o cabeçalho, em `Level_layout_main` (`$FF8008`), segue uma tabela de deslocamentos em bytes para cada linha de chunks, seguida das matrizes bidimensionais de bytes (onde cada byte é o ID de um chunk de 0 a 255).
+Logo após o cabeçalho, a partir do deslocamento `+$08` (`Level_layout_main`, copiado para `$FF8008`), vem a **tabela intercalada de ponteiros de linha** (`sonic3k.asm:19156@73de97c`, `:19182@73de97c`, `:102253-102260@73de97c`):
+- Para cada linha vertical de chunks $r$ ($0 \le r < \max(\text{fg\_rows}, \text{bg\_rows})$), há um par de palavras de 16 bits (4 bytes por linha $r$):
+  - Em `+$08 + (r * 4)`: palavra de 16 bits com o endereço de RAM baixo (`$8000 + deslocamento_linha_FG`) onde começa a linha $r$ do Primeiro Plano (FG). Subtrair `$8000` (ou aplicar máscara com `$7FFF`) produz o deslocamento exato em bytes a partir do início do bloco de layout (`Level_layout_header`).
+  - Em `+$0A + (r * 4)`: palavra de 16 bits com o endereço de RAM baixo (`$8000 + deslocamento_linha_BG`) onde começa a linha $r$ do Plano de Fundo (BG). Subtrair `$8000` produz o deslocamento exato em bytes a partir do início do bloco de layout.
+- Após a tabela de ponteiros de linha seguem os vetores brutos de bytes de cada linha:
+  - Cada linha FG $r$ contém `fg_cols` bytes consecutivos (no deslocamento `ponteiro_FG(r) - $8000`), onde cada byte (0 a 255) é o índice do chunk 128x128 da coluna $c$ ($0 \le c < \text{fg\_cols}$).
+  - Cada linha BG $r$ contém `bg_cols` bytes consecutivos (no deslocamento `ponteiro_BG(r) - $8000`), onde cada byte (0 a 255) é o índice do chunk 128x128 da coluna $c$ ($0 \le c < \text{bg\_cols}$).
 
-## Constantes de limites da Angel Island (`LevelSizes`)
+## Endereços na ROM e constantes de limites da Angel Island (`LevelPtrs` e `LevelSizes`)
+
+- **Tabela `LevelPtrs` (`sonic3k.asm:200547@73de97c`, `Split/sk.txt:852,214@73de97c`):**
+  - Endereço inicial na ROM de 4 MiB: `$09D5C0` (48 ponteiros de 32 bits = 192 bytes, de `$09D5C0` a `$09D67F`).
+  - Entrada 0 (`Current_zone_and_act = $0000`, endereço `$09D5C0`): `Layout_AIZ1 = $281420` (tamanho: 2.124 bytes = `$084C` bytes, em `$281420..$281C6B`; `Lockon S3/LockOn Pointers.asm:221@73de97c`).
+  - Entrada 1 (`Current_zone_and_act = $0001`, endereço `$09D5C4`): `Layout_AIZ2 = $281C6C` (tamanho: 3.430 bytes = `$0D66` bytes, em `$281C6C..$2829D1`; `Lockon S3/LockOn Pointers.asm:222@73de97c`).
+- **Tabelas `Start_Locations` e `Knux_Start_Locations` (`sonic3k.asm:202407-202504@73de97c`, `Split/sk.txt:737,763,786@73de97c`):**
+  - `Start_Locations`: inicia em `$1E3C18` (entrada 0 de AIZ 1 Sonic/Tails em `$1E3C18..$1E3C1B`; entrada 26 de introdução de AIZ 1 em `$1E3C80..$1E3C83`).
+  - `Knux_Start_Locations`: inicia em `$1E3CD8` (entrada 0 de AIZ 1 Knuckles em `$1E3CD8..$1E3CDB`).
 
 Cada entrada da tabela `LevelSizes` possui 8 bytes (quatro coordenadas de 16 bits com sinal):
 
@@ -116,7 +132,7 @@ Cada entrada da tabela `LevelSizes` possui 8 bytes (quatro coordenadas de 16 bit
    - Deslocar a palavra inteira 5 bits à direita.
    - Aplicar máscara com `$00FC` (deslocamento múltiplo de 4 para tabela de ponteiros de 32 bits).
 3. Ler o ponteiro ROM apontado por `LevelPtrs[offset]` (`sonic3k.asm:200547@73de97c`).
-4. Copiar exatamente `$1000` palavras (8192 bytes) da ROM para a área de layout em RAM, iniciando em `Level_layout_header` (`$FF8000`) e preenchendo toda a malha até `Level_layout_main_end` (`sonic3k.asm:38790-38796@73de97c`).
+4. Copiar exatamente `2048` palavras (`$1000` bytes = 4096 bytes, contador de laço `($1000 >> 1) - 1 = $07FF`) de dados brutos da ROM para a área de layout em RAM, iniciando em `Level_layout_header` (`$FF8000`) e preenchendo toda a janela até `Level_layout_main_end` (`$FF9000`; `sonic3k.asm:38790-38796@73de97c`).
 
 ### 2. `Get_LevelSizeStart` (`sonic3k.asm:38103-38309@73de97c`)
 

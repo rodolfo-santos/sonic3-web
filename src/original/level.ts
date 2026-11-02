@@ -1,0 +1,304 @@
+// Angel Island Zone Act 1 ROM data extraction and level representation.
+// Clean-room specification: docs/specs/level/load-block.md, layout.md, palettes-plc.md, collision.md.
+// ADR-0010, ADR-0014, ADR-0019 (Rule 1 & Rule 4), ADR-0024.
+
+import {
+  findFloor,
+  type ChunkTable,
+  type CollisionResult,
+  type LevelCollisionData,
+  type LevelLayout,
+  type SolidPath,
+} from '../core/collision/index.ts';
+import {
+  makeTileEntry,
+  type PlaneDefinition,
+} from '../core/frame/scene.ts';
+import { decompressKosinski } from './kosinski.ts';
+import { decompressKosinskiModuled } from './kosinski-moduled.ts';
+
+// ROM offsets in the combined 4.194.304-byte Sonic 3 & Knuckles ROM
+// Verified against docs/specs/level/load-block.md:65-91 and layout.md:100-125
+export const AIZ1_ROM_OFFSETS = {
+  TILES_PRIMARY_KOSM: 0x3a566a,
+  TILES_SECONDARY_KOSM: 0x3a647c,
+  BLOCKS_PRIMARY_KOS: 0x3a374a,
+  BLOCKS_SECONDARY_KOS: 0x3a394a,
+  CHUNKS_128_KOS: 0x3abc40,
+  LAYOUT_AIZ1: 0x281420,
+  LAYOUT_SIZE: 2124,
+  PALETTE_SONIC_TAILS: 0x0a8a3c,
+  PALETTE_AIZ_INTRO: 0x0a8b1c,
+  ANGLES: 0x096000,
+  HEIGHT_MAPS: 0x096100,
+  HEIGHT_MAPS_ROT: 0x097100,
+  SOLID_AIZ1: 0x274760,
+  SOLID_AIZ1_SIZE: 3072,
+} as const;
+
+export type { LevelCollisionData };
+
+export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
+  readonly tiles: Uint8Array;
+  readonly palette: Uint16Array;
+  readonly fgCols: number;
+  readonly fgRows: number;
+  readonly bgCols: number;
+  readonly bgRows: number;
+  readonly fgChunks: Uint8Array;
+  readonly bgChunks: Uint8Array;
+  readonly blockWords: Uint16Array;
+  readonly chunkWords: Uint16Array;
+  readonly startPosition: { readonly x: number; readonly y: number };
+  readonly cameraLimits: { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number };
+  readonly collision: LevelCollisionData;
+
+  getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number;
+  populatePlaneWindow(plane: PlaneDefinition, camX: number, camY: number, layer: 'fg' | 'bg'): void;
+  findFloor(x: number, y: number, path: SolidPath, out: CollisionResult): void;
+}
+
+/**
+ * Unpacks 4-bit Mega Drive tile patterns into 1-byte-per-pixel tiles (64 bytes per 8x8 tile).
+ */
+export function unpackTiles(kosM1: Uint8Array, kosM2: Uint8Array): Uint8Array {
+  const totalBytes = kosM1.length + kosM2.length;
+  const totalTiles = Math.floor(totalBytes / 32);
+  const unpacked = new Uint8Array(totalTiles * 64);
+
+  const combined = new Uint8Array(totalBytes);
+  combined.set(kosM1, 0);
+  combined.set(kosM2, kosM1.length);
+
+  for (let t = 0; t < totalTiles; t++) {
+    const srcBase = t * 32;
+    const dstBase = t * 64;
+    for (let y = 0; y < 8; y++) {
+      const lineSrc = srcBase + (y * 4);
+      const lineDst = dstBase + (y * 8);
+      for (let b = 0; b < 4; b++) {
+        const byte = combined[lineSrc + b] ?? 0;
+        unpacked[lineDst + (b * 2)] = (byte >> 4) & 0x0f;
+        unpacked[lineDst + (b * 2) + 1] = byte & 0x0f;
+      }
+    }
+  }
+
+  return unpacked;
+}
+
+/**
+ * Loads and extracts Angel Island Zone Act 1 directly from the Sonic 3 & Knuckles ROM.
+ */
+export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
+  if (rom.byteLength < 4 * 1024 * 1024) {
+    throw new Error(`Invalid ROM size: expected at least 4194304 bytes, got ${rom.byteLength}`);
+  }
+
+  // 1. Decompress 8x8 Tile patterns (KosM)
+  const kosM1 = decompressKosinskiModuled(rom.subarray(AIZ1_ROM_OFFSETS.TILES_PRIMARY_KOSM)).output;
+  const kosM2 = decompressKosinskiModuled(rom.subarray(AIZ1_ROM_OFFSETS.TILES_SECONDARY_KOSM)).output;
+  const tiles = unpackTiles(kosM1, kosM2);
+
+  // 2. Decompress 16x16 Blocks (Kosinski)
+  const blocksKos1 = decompressKosinski(rom.subarray(AIZ1_ROM_OFFSETS.BLOCKS_PRIMARY_KOS)).output;
+  const blocksKos2 = decompressKosinski(rom.subarray(AIZ1_ROM_OFFSETS.BLOCKS_SECONDARY_KOS)).output;
+  const combinedBlocks = new Uint8Array(blocksKos1.length + blocksKos2.length);
+  combinedBlocks.set(blocksKos1, 0);
+  combinedBlocks.set(blocksKos2, blocksKos1.length);
+  const totalBlockWords = Math.floor(combinedBlocks.length / 2);
+  const blockWords = new Uint16Array(totalBlockWords);
+  for (let i = 0; i < totalBlockWords; i++) {
+    blockWords[i] = ((combinedBlocks[i * 2] ?? 0) << 8) | (combinedBlocks[i * 2 + 1] ?? 0);
+  }
+
+  // 3. Decompress 128x128 Chunks (Kosinski)
+  const chunksKos = decompressKosinski(rom.subarray(AIZ1_ROM_OFFSETS.CHUNKS_128_KOS)).output;
+  const totalChunkWords = Math.floor(chunksKos.length / 2);
+  const chunkWords = new Uint16Array(totalChunkWords);
+  for (let i = 0; i < totalChunkWords; i++) {
+    chunkWords[i] = ((chunksKos[i * 2] ?? 0) << 8) | (chunksKos[i * 2 + 1] ?? 0);
+  }
+
+  // 4. Parse Layout
+  const layoutBytes = rom.subarray(
+    AIZ1_ROM_OFFSETS.LAYOUT_AIZ1,
+    AIZ1_ROM_OFFSETS.LAYOUT_AIZ1 + AIZ1_ROM_OFFSETS.LAYOUT_SIZE,
+  );
+  const fgCols = ((layoutBytes[0] ?? 0) << 8) | (layoutBytes[1] ?? 0);
+  const bgCols = ((layoutBytes[2] ?? 0) << 8) | (layoutBytes[3] ?? 0);
+  const fgRows = ((layoutBytes[4] ?? 0) << 8) | (layoutBytes[5] ?? 0);
+  const bgRows = ((layoutBytes[6] ?? 0) << 8) | (layoutBytes[7] ?? 0);
+
+  const fgChunks = new Uint8Array(fgCols * fgRows);
+  for (let r = 0; r < fgRows; r++) {
+    const fgPtr = (((layoutBytes[8 + r * 4] ?? 0) << 8) | (layoutBytes[8 + r * 4 + 1] ?? 0)) - 0x8000;
+    for (let c = 0; c < fgCols; c++) {
+      fgChunks[r * fgCols + c] = layoutBytes[fgPtr + c] ?? 0;
+    }
+  }
+
+  const bgChunks = new Uint8Array(bgCols * bgRows);
+  for (let r = 0; r < bgRows; r++) {
+    const bgPtr = (((layoutBytes[8 + r * 4 + 2] ?? 0) << 8) | (layoutBytes[8 + r * 4 + 3] ?? 0)) - 0x8000;
+    for (let c = 0; c < bgCols; c++) {
+      bgChunks[r * bgCols + c] = layoutBytes[bgPtr + c] ?? 0;
+    }
+  }
+
+  // 5. Palettes
+  // Line 0: Sonic/Tails (32 bytes = 16 words)
+  // Lines 1, 2, 3: AIZ Intro (96 bytes = 48 words)
+  const palette = new Uint16Array(64);
+  for (let i = 0; i < 16; i++) {
+    palette[i] = ((rom[AIZ1_ROM_OFFSETS.PALETTE_SONIC_TAILS + i * 2] ?? 0) << 8) |
+      (rom[AIZ1_ROM_OFFSETS.PALETTE_SONIC_TAILS + i * 2 + 1] ?? 0);
+  }
+  for (let i = 0; i < 48; i++) {
+    palette[16 + i] = ((rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_INTRO + i * 2] ?? 0) << 8) |
+      (rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_INTRO + i * 2 + 1] ?? 0);
+  }
+
+  // 6. Collision Tables
+  const solidIndexPrimary = new Uint8Array(1536);
+  const solidIndexSecondary = new Uint8Array(1536);
+  for (let i = 0; i < 768; i++) {
+    solidIndexPrimary[i] = rom[AIZ1_ROM_OFFSETS.SOLID_AIZ1 + (i * 2) + 1] ?? 0;
+    solidIndexSecondary[i] = rom[AIZ1_ROM_OFFSETS.SOLID_AIZ1 + 1536 + (i * 2) + 1] ?? 0;
+  }
+
+  const collision: LevelCollisionData = {
+    angleArray: rom.subarray(AIZ1_ROM_OFFSETS.ANGLES, AIZ1_ROM_OFFSETS.ANGLES + 256),
+    heightMaps: rom.subarray(AIZ1_ROM_OFFSETS.HEIGHT_MAPS, AIZ1_ROM_OFFSETS.HEIGHT_MAPS + 4096),
+    heightMapsRot: rom.subarray(AIZ1_ROM_OFFSETS.HEIGHT_MAPS_ROT, AIZ1_ROM_OFFSETS.HEIGHT_MAPS_ROT + 4096),
+    solidIndexPrimary,
+    solidIndexSecondary,
+  };
+
+  function getChunkId(chunkRow: number, chunkCol: number): number {
+    if (chunkCol < 0 || chunkCol >= fgCols || chunkRow < 0 || chunkRow >= fgRows) return 0;
+    return fgChunks[chunkRow * fgCols + chunkCol] ?? 0;
+  }
+
+  function getBlockDesc(chunkId: number, blockRow: number, blockCol: number): number {
+    if (chunkId < 0 || blockRow < 0 || blockRow >= 8 || blockCol < 0 || blockCol >= 8) return 0;
+    return chunkWords[chunkId * 64 + blockRow * 8 + blockCol] ?? 0;
+  }
+
+  const layout: LevelLayout = { getChunkId };
+  const chunkTable: ChunkTable = { getBlockDesc };
+
+  function findFloorAt(x: number, y: number, path: SolidPath, out: CollisionResult): void {
+    findFloor(x, y, path, layout, chunkTable, collision, out);
+  }
+
+  // Start locations and camera limits from docs/specs/level/layout.md:94-118
+  // Normal game start: X = 5024 (0x13A0), Y = 1050 (0x041A)
+  const startPosition = { x: 5024, y: 1050 };
+  const cameraLimits = { minX: 4872, maxX: 24576, minY: 0, maxY: 912 };
+
+  function getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number {
+    if (worldX < 0 || worldY < 0) return 0;
+    const chunkCol = worldX >> 7;
+    const chunkRow = worldY >> 7;
+    const cols = layer === 'fg' ? fgCols : bgCols;
+    const rows = layer === 'fg' ? fgRows : bgRows;
+    if (chunkCol >= cols || chunkRow >= rows) return 0;
+
+    const chunkIndex = layer === 'fg'
+      ? (fgChunks[chunkRow * fgCols + chunkCol] ?? 0)
+      : (bgChunks[chunkRow * bgCols + chunkCol] ?? 0);
+    const chunkOffset = chunkIndex * 64;
+
+    const xInChunk = worldX & 0x7f;
+    const yInChunk = worldY & 0x7f;
+
+    const blockCol = xInChunk >> 4;
+    const blockRow = yInChunk >> 4;
+
+    const blockWord = chunkWords[chunkOffset + (blockRow * 8 + blockCol)] ?? 0;
+
+    const blockId = blockWord & 0x03ff;
+    const chunkHFlip = (blockWord & 0x0400) !== 0;
+    const chunkVFlip = (blockWord & 0x0800) !== 0;
+
+    let xInBlock = xInChunk & 0x0f;
+    let yInBlock = yInChunk & 0x0f;
+    if (chunkHFlip) {
+      xInBlock = 15 - xInBlock;
+    }
+    if (chunkVFlip) {
+      yInBlock = 15 - yInBlock;
+    }
+
+    const tileCol = xInBlock >> 3;
+    const tileRow = yInBlock >> 3;
+    const blockOffset = blockId * 4;
+    const tileWord = blockWords[blockOffset + (tileRow * 2 + tileCol)] ?? 0;
+
+    const tileId = tileWord & 0x07ff;
+    let tileHFlip = (tileWord & 0x0800) !== 0;
+    let tileVFlip = (tileWord & 0x1000) !== 0;
+    if (chunkHFlip) tileHFlip = !tileHFlip;
+    if (chunkVFlip) tileVFlip = !tileVFlip;
+
+    const pal = (tileWord >> 13) & 3;
+    const priority = (tileWord & 0x8000) !== 0;
+
+    return makeTileEntry(tileId, pal, tileHFlip, tileVFlip, priority);
+  }
+
+  function populatePlaneWindow(
+    plane: PlaneDefinition,
+    camX: number,
+    camY: number,
+    layer: 'fg' | 'bg',
+  ): void {
+    const widthTiles = plane.widthTiles;
+    const heightTiles = plane.heightTiles;
+
+    // Sub-tile pixel offset for smooth sub-tile hardware scrolling
+    const subX = camX & 7;
+    const subY = camY & 7;
+
+    for (let y = 0; y < plane.hscroll.length; y++) {
+      plane.hscroll[y] = -subX;
+    }
+    for (let c = 0; c < plane.vscroll.length; c++) {
+      plane.vscroll[c] = subY;
+    }
+
+    const startX = camX - subX;
+    const startY = camY - subY;
+
+    for (let ty = 0; ty < heightTiles; ty++) {
+      const worldY = startY + (ty << 3);
+      const rowOffset = ty * widthTiles;
+      for (let tx = 0; tx < widthTiles; tx++) {
+        const worldX = startX + (tx << 3);
+        plane.entries[rowOffset + tx] = getTileEntryAt(worldX, worldY, layer);
+      }
+    }
+  }
+
+  return {
+    tiles,
+    palette,
+    fgCols,
+    fgRows,
+    bgCols,
+    bgRows,
+    fgChunks,
+    bgChunks,
+    blockWords,
+    chunkWords,
+    startPosition,
+    cameraLimits,
+    collision,
+    getChunkId,
+    getBlockDesc,
+    getTileEntryAt,
+    populatePlaneWindow,
+    findFloor: findFloorAt,
+  };
+}

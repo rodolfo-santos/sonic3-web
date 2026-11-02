@@ -64,22 +64,30 @@ Cada entrada da tabela possui 24 bytes (seis campos de 32 bits):
 
 ## Constantes da Angel Island
 
+- Endereço inicial da tabela `LevelLoadBlock` na ROM combinada de 4 MiB: `$091F0C` (`sonic3k.asm:199534@73de97c`).
 - Tamanho de cada entrada na tabela `LevelLoadBlock`: `24` bytes (`sonic3k.asm:9753-9754@73de97c`).
-- Código de substituição para Knuckles / pós-incêndio no Ato 1: `$0D00` (`sonic3k.asm:9746@73de97c`, `:38718@73de97c`).
-- Configuração do Ato 1 normal (Sonic/Tails antes do incêndio, índice 0 na tabela):
-  - `PLC_ID_1`: `$0B` (arte comum de fase e vidas do Ato 1; `sonic3k.asm:199535@73de97c`).
-  - `PLC_ID_2`: `$0B` (igual ao primário).
-  - `Palette_ID`: `$0A` (`PalID_AIZIntro`, paleta verdejante do início da ilha).
-  - Padrões primários e secundários 8x8: `AIZ1_8x8_Primary_KosM` e `AIZ1_8x8_Secondary_KosM`.
-  - Blocos 16x16: `AIZ1_16x16_Primary_Kos` e `AIZ1_16x16_Secondary_Kos`.
-  - Chunks 128x128: `AIZ1_128x128_Kos` (primário e secundário idênticos).
-- Configuração do Ato 2 (selva incendiada, índice 1 na tabela):
-  - `PLC_ID_1`: `$0C` (`sonic3k.asm:199536@73de97c`).
-  - `PLC_ID_2`: `$0C`.
-  - `Palette_ID`: `$0B` (`PalID_AIZFire`, paleta com tons alaranjados de fogo).
-  - Padrões primários e secundários 8x8: `AIZ2_8x8_Primary_KosM` e `AIZ2_8x8_Secondary_KosM`.
-  - Blocos 16x16: `AIZ2_16x16_Primary_Kos` e `AIZ2_16x16_Secondary_Kos`.
-  - Chunks 128x128: `AIZ2_128x128_Kos`.
+- Código de substituição para Knuckles / pós-incêndio no Ato 1: `$0D00` (`sonic3k.asm:9746@73de97c`, `:38718@73de97c`), que seleciona a entrada 26 da tabela (deslocamento `+$0270`, endereço `$09217C`).
+- **Entrada 0 — Angel Island Ato 1 normal (Sonic/Tails antes do incêndio, endereço `$091F0C`, `sonic3k.asm:199535@73de97c`, `Lockon S3/LockOn Pointers.asm:616-622@73de97c`):**
+  - Dword 0 (`+$00`): `$0B3A566A` — `PLC_ID_1 = $0B` (`PLCID_0B`) nos bits 24..31 e ponteiro `AIZ1_8x8_Primary_KosM = $3A566A` (3.602 bytes) nos bits 0..23.
+  - Dword 1 (`+$04`): `$0B3A647C` — `PLC_ID_2 = $0B` (`PLCID_0B`) nos bits 24..31 e ponteiro `AIZ1_8x8_Secondary_KosM = $3A647C` (12.242 bytes) nos bits 0..23.
+  - Dword 2 (`+$08`): `$0A3A374A` — `Palette_ID = $0A` (`PalID_AIZIntro`) nos bits 24..31 e ponteiro `AIZ1_16x16_Primary_Kos = $3A374A` (512 bytes) nos bits 0..23.
+  - Dword 3 (`+$0C`): `$0A3A394A` — cópia de `Palette_ID = $0A` nos bits 24..31 e ponteiro `AIZ1_16x16_Secondary_Kos = $3A394A` (3.136 bytes) nos bits 0..23.
+  - Dword 4 (`+$10`): `$003ABC40` — ponteiro `AIZ1_128x128_Kos = $3ABC40` (14.736 bytes).
+  - Dword 5 (`+$14`): `$003ABC40` — ponteiro `AIZ1_128x128_Kos = $3ABC40` (idêntico ao primário).
+- **Entrada 26 — Angel Island Ato 1 fase principal / pós-incêndio (`$0D00`, endereço `$09217C`, `sonic3k.asm:199562@73de97c`):**
+  - Dword 0 (`+$00`): `$0B3A566A` — `PLC_ID_1 = $0B` e `AIZ1_8x8_Primary_KosM = $3A566A`.
+  - Dword 1 (`+$04`): `$0B3A944E` — `PLC_ID_2 = $0B` e `AIZ1_8x8_MainLevel_KosM = $3A944E` (10.226 bytes).
+  - Dword 2 (`+$08`): `$2A3A374A` — `Palette_ID = $2A` (`PalID_AIZ`) e `AIZ1_16x16_Primary_Kos = $3A374A`.
+  - Dword 3 (`+$0C`): `$2A3A458A` — `Palette_ID = $2A` e `AIZ1_16x16_MainLevel_Kos = $3A458A` (4.320 bytes).
+  - Dword 4 (`+$10`): `$003ABC40` — `AIZ1_128x128_Kos = $3ABC40`.
+  - Dword 5 (`+$14`): `$003ABC40` — `AIZ1_128x128_Kos = $3ABC40`.
+- **Entrada 1 — Angel Island Ato 2 (selva incendiada, endereço `$091F24`, `sonic3k.asm:199536@73de97c`, `Lockon S3/LockOn Pointers.asm:624-630@73de97c`):**
+  - Dword 0 (`+$00`): `$0C3B15D2` — `PLC_ID_1 = $0C` e `AIZ2_8x8_Primary_KosM = $3B15D2` (8.626 bytes).
+  - Dword 1 (`+$04`): `$0C3B3784` — `PLC_ID_2 = $0C` e `AIZ2_8x8_Secondary_KosM = $3B3784` (4.418 bytes).
+  - Dword 2 (`+$08`): `$0B3B0052` — `Palette_ID = $0B` (`PalID_AIZFire`) e `AIZ2_16x16_Primary_Kos = $3B0052` (2.208 bytes).
+  - Dword 3 (`+$0C`): `$0B3B08F2` — `Palette_ID = $0B` e `AIZ2_16x16_Secondary_Kos = $3B08F2` (2.688 bytes).
+  - Dword 4 (`+$10`): `$003B51E8` — `AIZ2_128x128_Kos = $3B51E8` (16.400 bytes).
+  - Dword 5 (`+$14`): `$003B51E8` — `AIZ2_128x128_Kos = $3B51E8`.
 
 ## Algoritmo
 

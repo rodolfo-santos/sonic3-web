@@ -1,5 +1,6 @@
 import { add16, add32, speedToPositionDelta } from '../src/core/fixed/index.ts';
 import { updateController } from '../src/core/frame/input.ts';
+import type { PlaneDefinition, SceneFrame } from '../src/core/frame/scene.ts';
 import { sonicMove } from '../src/core/player/ground-movement.ts';
 import { playerSlopeResist } from '../src/core/player/slope-resist.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
@@ -19,6 +20,7 @@ import {
   STATUS_IN_AIR,
   STATUS_ROLLING,
 } from '../src/core/state/types.ts';
+import { loadAngelIslandAct1, type AngelIslandAct1Level } from '../src/original/level.ts';
 import { RomError } from '../src/original/rom.ts';
 import { createSyntheticScene } from '../src/render/synthetic-scene.ts';
 import { loadRom, verifyRomBytes } from './rom/load.ts';
@@ -58,10 +60,12 @@ if (input === null || dropzone === null || status === null || cancel === null ||
 let controller: AbortController | undefined;
 // ROM bytes remain private to this module, in memory only. No URL, storage, log or global exposure.
 let verifiedRom: Uint8Array | undefined;
+let aiz1Level: AngelIslandAct1Level | undefined;
 
 function releaseRom(): void {
   verifiedRom?.fill(0);
   verifiedRom = undefined;
+  aiz1Level = undefined;
   if (clear !== null) clear.hidden = true;
   if (startButton !== null) startButton.hidden = true;
   if (controlsHint !== null) controlsHint.hidden = true;
@@ -78,6 +82,11 @@ function cancelCurrent(): void {
 
 function onRomReady(image: Uint8Array): void {
   verifiedRom = image;
+  try {
+    aiz1Level = loadAngelIslandAct1(image);
+  } catch {
+    // Falls back to synthetic level if ROM slice is invalid
+  }
   if (dropzone !== null) dropzone.hidden = true;
   if (romSelectInfo !== null) romSelectInfo.hidden = true;
   if (romTabNote !== null) romTabNote.hidden = true;
@@ -202,19 +211,67 @@ function startGame(): void {
     startButton.hidden = true;
   }
   if (status !== null) {
-    status.textContent = 'Jogo em execução! Use as setas e barra de espaço para controlar o Sonic.';
+    status.textContent = 'Angel Island Zone Ato 1 em execução! Use as setas para mover e espaço/Z/X/C para pular.';
   }
   canvas?.focus();
 
   const coreState = new CoreState();
-  coreState.setPlayerXPos(0, 152 << 16);
-  coreState.setPlayerYPos(0, 152 << 16);
+  const startX = aiz1Level ? aiz1Level.startPosition.x : 152;
+  const startY = aiz1Level ? aiz1Level.startPosition.y : 152;
+
+  coreState.setPlayerXPos(0, startX << 16);
+  coreState.setPlayerYPos(0, startY << 16);
   coreState.maxSpeed = 0x0600;
   coreState.acceleration = 0x000c;
   coreState.deceleration = 0x0080;
 
-  const scene = createSyntheticScene();
-  let isAirborne = false;
+  // Initialize scene frame: either from the authentic Angel Island Act 1 data, or fallback synthetic scene
+  let scene: SceneFrame;
+  const planeA: PlaneDefinition = {
+    widthTiles: 64,
+    heightTiles: 32,
+    entries: new Int32Array(64 * 32),
+    hscroll: new Int16Array(224),
+    vscroll: new Int16Array(20),
+  };
+  const planeB: PlaneDefinition = {
+    widthTiles: 64,
+    heightTiles: 32,
+    entries: new Int32Array(64 * 32),
+    hscroll: new Int16Array(224),
+    vscroll: new Int16Array(20),
+  };
+
+  if (aiz1Level !== undefined) {
+    scene = {
+      tiles: aiz1Level.tiles,
+      palette: aiz1Level.palette,
+      planeA,
+      planeB,
+      sprites: [
+        {
+          x: 152,
+          y: 136,
+          widthTiles: 1,
+          heightTiles: 1,
+          baseTileId: 0,
+          palette: 0,
+          hflip: false,
+          vflip: false,
+          priority: true,
+        },
+      ],
+      backgroundColorIndex: 0,
+      spriteLimits: true,
+    };
+  } else {
+    scene = createSyntheticScene();
+  }
+
+  let isAirborne = aiz1Level !== undefined;
+  const groundY = startY;
+  const colResult = { dist: 0, angle: 0 };
+  const yRadius = 19;
 
   function tick(): void {
     if (!gameRunning || presenter === undefined) return;
@@ -230,7 +287,7 @@ function startGame(): void {
       coreState.setPlayerStatus(0, coreState.playerStatus(0) | STATUS_IN_AIR | STATUS_ROLLING);
     }
 
-    // 3. Movement and collision physics
+    // 3. Movement and physics
     if (isAirborne) {
       const curYVel = coreState.playerYVel(0);
       coreState.setPlayerYVel(0, add16(curYVel, 0x0038)); // gravity
@@ -249,24 +306,30 @@ function startGame(): void {
       coreState.setPlayerXVel(0, xVel);
       coreState.setPlayerXPos(0, add32(coreState.playerXPos(0), speedToPositionDelta(xVel)));
 
-      // Landing checks (terrain ground at y=152 or floating platform at y=88 for x 76..140)
-      const curY = coreState.playerYPos(0) >> 16;
+      // Landing check against ground level
       const curX = coreState.playerXPos(0) >> 16;
-      const onPlatform = curYVel >= 0 && curY >= 88 && curY <= 96 && curX >= 76 && curX <= 140;
-      const onGround = curY >= 152;
-
-      if (onPlatform) {
-        coreState.setPlayerYPos(0, 88 << 16);
-        coreState.setPlayerYVel(0, 0);
-        coreState.setPlayerGroundVel(0, coreState.playerXVel(0));
-        isAirborne = false;
-        coreState.setPlayerStatus(0, coreState.playerStatus(0) & ~STATUS_IN_AIR & ~STATUS_ROLLING);
-      } else if (onGround) {
-        coreState.setPlayerYPos(0, 152 << 16);
-        coreState.setPlayerYVel(0, 0);
-        coreState.setPlayerGroundVel(0, coreState.playerXVel(0));
-        isAirborne = false;
-        coreState.setPlayerStatus(0, coreState.playerStatus(0) & ~STATUS_IN_AIR & ~STATUS_ROLLING);
+      const curY = coreState.playerYPos(0) >> 16;
+      if (curYVel >= 0) {
+        if (aiz1Level !== undefined) {
+          const feetY = curY + yRadius;
+          aiz1Level.findFloor(curX, feetY, 'primary', colResult);
+          const maxSnap = Math.max(4, curYVel >> 16);
+          if (colResult.dist < 16 && (colResult.dist <= 0 || colResult.dist <= maxSnap)) {
+            const surfaceY = (feetY + colResult.dist) - yRadius;
+            coreState.setPlayerYPos(0, surfaceY << 16);
+            coreState.setPlayerYVel(0, 0);
+            coreState.setPlayerAngle(0, colResult.angle);
+            coreState.setPlayerGroundVel(0, coreState.playerXVel(0));
+            isAirborne = false;
+            coreState.setPlayerStatus(0, coreState.playerStatus(0) & ~STATUS_IN_AIR & ~STATUS_ROLLING);
+          }
+        } else if (curY >= groundY) {
+          coreState.setPlayerYPos(0, groundY << 16);
+          coreState.setPlayerYVel(0, 0);
+          coreState.setPlayerGroundVel(0, coreState.playerXVel(0));
+          isAirborne = false;
+          coreState.setPlayerStatus(0, coreState.playerStatus(0) & ~STATUS_IN_AIR & ~STATUS_ROLLING);
+        }
       }
     } else {
       // Ground movement
@@ -276,45 +339,71 @@ function startGame(): void {
       coreState.setPlayerXVel(0, gVel);
       coreState.setPlayerXPos(0, add32(coreState.playerXPos(0), speedToPositionDelta(gVel)));
 
-      // Check walking off floating platform
-      const curY = coreState.playerYPos(0) >> 16;
-      const curX = coreState.playerXPos(0) >> 16;
-      if (curY < 152 && (curX < 76 || curX > 140)) {
-        isAirborne = true;
-        coreState.setPlayerStatus(0, coreState.playerStatus(0) | STATUS_IN_AIR);
+      if (aiz1Level !== undefined) {
+        const curX = coreState.playerXPos(0) >> 16;
+        const curY = coreState.playerYPos(0) >> 16;
+        const feetY = curY + yRadius;
+        aiz1Level.findFloor(curX, feetY, 'primary', colResult);
+        if (colResult.dist < 16 && colResult.dist >= -14 && colResult.dist <= 14) {
+          // Snap feet to the undulating terrain and orient player to surface slope
+          const surfaceY = (feetY + colResult.dist) - yRadius;
+          coreState.setPlayerYPos(0, surfaceY << 16);
+          coreState.setPlayerAngle(0, colResult.angle);
+        } else if (colResult.dist > 14) {
+          // Cliff or steep ledge: Sonic walks off into the air
+          isAirborne = true;
+          coreState.setPlayerStatus(0, coreState.playerStatus(0) | STATUS_IN_AIR);
+        }
       }
     }
 
-    // 4. Parallax camera scroll updates
+    // 4. Parallax Camera & Plane Tile Window updates
     const playerPixelX = coreState.playerXPos(0) >> 16;
     const playerPixelY = coreState.playerYPos(0) >> 16;
-    const camX = playerPixelX - 152;
-    if (scene.planeA !== undefined) {
-      for (let y = 0; y < 224; y++) {
-        scene.planeA.hscroll[y] = -camX;
+
+    if (aiz1Level !== undefined) {
+      const minCamX = aiz1Level.cameraLimits.minX;
+      const maxCamX = aiz1Level.cameraLimits.maxX;
+      const minCamY = aiz1Level.cameraLimits.minY;
+      const maxCamY = aiz1Level.cameraLimits.maxY;
+
+      const camX = Math.max(minCamX, Math.min(playerPixelX - 160, maxCamX));
+      const camY = Math.max(minCamY, Math.min(playerPixelY - 112, maxCamY));
+
+      aiz1Level.populatePlaneWindow(planeA, camX, camY, 'fg');
+      aiz1Level.populatePlaneWindow(planeB, camX >> 2, (camY >> 3) + 60, 'bg');
+
+      // Update Sonic sprite position relative to screen camera
+      if (scene.sprites !== undefined && scene.sprites.length > 0) {
+        const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
+        const s0 = scene.sprites[0] as { x: number; y: number; hflip: boolean };
+        s0.x = playerPixelX - camX;
+        s0.y = playerPixelY - camY;
+        s0.hflip = facingLeft;
       }
-    }
-    if (scene.planeB !== undefined) {
-      for (let y = 0; y < 224; y++) {
-        scene.planeB.hscroll[y] = (-(camX >> 2) + ((y >> 2) & 0x7f));
+    } else {
+      // Fallback synthetic scene camera
+      const camX = playerPixelX - 152;
+      if (scene.planeA !== undefined) {
+        for (let y = 0; y < 224; y++) {
+          scene.planeA.hscroll[y] = -camX;
+        }
+      }
+      if (scene.planeB !== undefined) {
+        for (let y = 0; y < 224; y++) {
+          scene.planeB.hscroll[y] = (-(camX >> 2) + ((y >> 2) & 0x7f));
+        }
+      }
+      if (scene.sprites !== undefined && scene.sprites.length > 0) {
+        const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
+        const s0 = scene.sprites[0] as { x: number; y: number; hflip: boolean };
+        s0.x = 152;
+        s0.y = playerPixelY;
+        s0.hflip = facingLeft;
       }
     }
 
-    // 5. Update sprite position and direction
-    if (scene.sprites !== undefined && scene.sprites.length > 0) {
-      const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
-      const s0 = scene.sprites[0] as { x: number; y: number; hflip: boolean };
-      s0.x = 152;
-      s0.y = playerPixelY;
-      s0.hflip = facingLeft;
-      if (scene.sprites.length > 1) {
-        const s1 = scene.sprites[1] as { x: number; y: number };
-        s1.x = -64;
-        s1.y = -64;
-      }
-    }
-
-    // 6. Present frame to screen
+    // 5. Present frame to screen
     presenter.present(scene);
 
     requestAnimationFrame(tick);

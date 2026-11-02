@@ -72,16 +72,20 @@ Estrutura das linhas de paleta no Mega Drive (total de 4 linhas x 16 cores = 64 
     - Dword 0 (`+$00`): ponteiro na ROM para o bloco comprimido com Nemesis (`fromROMaddr`).
     - Word 4 (`+$04`): endereço de destino em VRAM em bytes (`toVRAMtile << 5`).
 
-## Constantes da Angel Island
+## Endereços na ROM de 4 MiB e constantes da Angel Island
 
-- Paletas de Angel Island em `PalPoint`:
-  - `PalID_AIZIntro` (`$0A`): aponta para `Pal_AIZIntro`, destino `Normal_palette_line_2` (`$FC20`), tamanho `$60` bytes (linhas 1, 2 e 3 = 48 cores).
-  - `PalID_AIZFire` (`$0B`): aponta para `Pal_AIZFire`, destino `Normal_palette_line_2`, tamanho `$60` bytes.
-  - `PalID_AIZ` (`$2A`): aponta para `Pal_AIZ`, destino `Normal_palette_line_2`, tamanho `$60` bytes.
-  - `PalID_AIZ_Water` (`$2B`): aponta para `Pal_AIZ_Water`, destino `Normal_palette`, tamanho `$80` bytes (todas as 4 linhas subaquáticas).
-  - `PalID_AIZ2_Water` (`$2C`): aponta para `Pal_AIZ2_Water`, destino `Normal_palette`, tamanho `$80` bytes.
-  - `PalID_AIZBoss` (`$30`): aponta para `Pal_AIZBoss`, destino `Normal_palette_line_2`, tamanho `$60` bytes.
-- Listas de carga Nemesis em `Offs_PLC`:
+- **Tabela `PalPoint` (`sonic3k.asm:200654@73de97c`, `Levels/Misc/Palette pointers.asm:1-74@73de97c`, `Split/sk.txt:232,157@73de97c`):**
+  - Endereço inicial na ROM: `$0A872C` (66 entradas de 8 bytes = 528 bytes, de `$0A872C` a `$0A893B`).
+  - `PalID_SonicTails` (`$03`, entrada em `$0A8744`): dados em `Pal_SonicTails = $0A8A3C` (32 bytes = `$20` bytes carregados; `Split/sk.txt:160@73de97c`), destino `Normal_palette` (`$FC00`, linha 0 da CRAM, cores 0..15), contador de dwords `$0007` (8 dwords = 16 cores).
+  - `PalID_Knuckles` (`$05`, entrada em `$0A8754`): dados em `Pal_Knuckles = $0A8AFC` (`Split/sk.txt:162@73de97c`), destino `Normal_palette` (`$FC00`, linha 0 da CRAM, cores 0..15), tamanho `$20` bytes (16 cores, contador de dwords `$0007`).
+  - `PalID_AIZIntro` (`$0A`, entrada em `$0A877C`, `Levels/Misc/Palette pointers.asm:19@73de97c`): dados em `Pal_AIZIntro = $0A8B1C` (`$0A8B1C..$0A8B7B`, 96 bytes = `$60` bytes; `Split/sk.txt:163@73de97c`), destino `Normal_palette_line_2` (`$FC20`, a partir da **linha 1 da CRAM**, cor 16), contador de dwords `$0017` (24 dwords = 96 bytes = **48 cores**, preenchendo as **linhas 1, 2 e 3 da CRAM**, cores 16..63).
+  - `PalID_AIZFire` (`$0B`, entrada em `$0A8784`, `Levels/Misc/Palette pointers.asm:20@73de97c`): dados em `Pal_AIZFire = $0A8BDC` (`$0A8BDC..$0A8C3B`, 96 bytes; `Split/sk.txt:165@73de97c`), destino `Normal_palette_line_2` (`$FC20`, linhas 1..3 da CRAM), tamanho `$60` bytes (48 cores, contador `$0017`).
+  - `PalID_AIZ` (`$2A`, entrada em `$0A887C`, `Levels/Misc/Palette pointers.asm:51@73de97c`): dados em `Pal_AIZ = $0A8B7C` (`$0A8B7C..$0A8BDB`, 96 bytes; `Split/sk.txt:164@73de97c`), destino `Normal_palette_line_2` (`$FC20`, linhas 1..3 da CRAM), tamanho `$60` bytes (48 cores, contador `$0017`).
+  - `PalID_AIZ_Water` (`$2B`, entrada em `$0A8884`, `Levels/Misc/Palette pointers.asm:52@73de97c`): dados em `Pal_AIZ_Water = $0A8C9C` (`$0A8C9C..$0A8D1B`, 128 bytes; `Split/sk.txt:167@73de97c`), destino `Normal_palette` (`$FC00`, redirecionado por `LoadPalette2` para `Water_palette`), tamanho `$80` bytes (64 cores = todas as 4 linhas subaquáticas, contador `$001F`).
+  - `PalID_AIZ2_Water` (`$2C`, entrada em `$0A888C`, `Levels/Misc/Palette pointers.asm:53@73de97c`): dados em `Pal_AIZ2_Water = $0A8D1C` (`$0A8D1C..$0A8D9B`, 128 bytes; `Split/sk.txt:168@73de97c`), destino `Normal_palette`, tamanho `$80` bytes (64 cores, contador `$001F`).
+  - `PalID_AIZBoss` (`$30`, entrada em `$0A88AC`, `Levels/Misc/Palette pointers.asm:57@73de97c`): dados em `Pal_AIZBoss = $0A8C3C` (`$0A8C3C..$0A8C9B`, 96 bytes; `Split/sk.txt:166@73de97c`), destino `Normal_palette_line_2` (`$FC20`, linhas 1..3), tamanho `$60` bytes (48 cores, contador `$0017`).
+- **Tabela `Offs_PLC` (`sonic3k.asm:199596@73de97c`):**
+  - Endereço inicial na ROM: `$09238C` (124 palavras de 16 bits = 248 bytes, de `$09238C` a `$092483`).
   - `PLCID_0A` (`$0A`): lista `PLC_0A` (gráficos da introdução de AIZ).
   - `PLCID_0B` (`$0B`): lista `PLC_0B` (gráficos gerais do Ato 1).
   - `PLCID_0C` (`$0C`): lista `PLC_0C_0D` (gráficos gerais do Ato 2).
