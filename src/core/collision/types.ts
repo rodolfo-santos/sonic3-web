@@ -7,6 +7,7 @@ export interface CollisionResult {
 }
 
 export type SolidPath = 'primary' | 'secondary';
+export type WallDirection = 'left' | 'right';
 
 // Block descriptor bitmasks in 128x128 chunk word (docs/specs/level/layout.md:69-75)
 export const BLOCK_ID_MASK = 0x03ff; // bits 0..9: block index (0..1023)

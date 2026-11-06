@@ -1,13 +1,8 @@
-import { add16, add32, speedToPositionDelta } from '../src/core/fixed/index.ts';
-import { updateController } from '../src/core/frame/input.ts';
-import type { PlaneDefinition, SceneFrame } from '../src/core/frame/scene.ts';
-import { sonicMove } from '../src/core/player/ground-movement.ts';
-import { playerSlopeResist } from '../src/core/player/slope-resist.ts';
+import { positionToPixel } from '../src/core/fixed/index.ts';
+import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
+import { initPlayerState, stepPlayerFrame } from '../src/core/player/modes.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
 import {
-  CTRL_ACTION_BUTTONS,
-  CTRL_LEFT,
-  CTRL_RIGHT,
   PAD_BUTTON_A,
   PAD_BUTTON_B,
   PAD_BUTTON_C,
@@ -19,9 +14,16 @@ import {
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
   STATUS_ROLLING,
+  STATUS_ROLL_JUMP,
 } from '../src/core/state/types.ts';
 import { loadAngelIslandAct1, type AngelIslandAct1Level } from '../src/original/level.ts';
 import { RomError } from '../src/original/rom.ts';
+import {
+  SONIC_FRAME_IDS,
+  buildSonicSprites,
+  extractSonicFrame,
+  type SonicSpriteFrame,
+} from '../src/original/sonic-sprites.ts';
 import { createSyntheticScene } from '../src/render/synthetic-scene.ts';
 import { loadRom, verifyRomBytes } from './rom/load.ts';
 import { CanvasPresenter } from './video/canvas.ts';
@@ -62,10 +64,48 @@ let controller: AbortController | undefined;
 let verifiedRom: Uint8Array | undefined;
 let aiz1Level: AngelIslandAct1Level | undefined;
 
+// Cached Sonic sprite frames extracted from ROM
+let sonicStand: SonicSpriteFrame | undefined;
+let sonicWalk: SonicSpriteFrame[] = [];
+let sonicRun: SonicSpriteFrame[] = [];
+let sonicRoll: SonicSpriteFrame[] = [];
+let sonicSkid: SonicSpriteFrame[] = [];
+let sonicDuck: SonicSpriteFrame[] = [];
+
+// Game simulation loop state
+let gameRunning = false;
+let rafId: number | undefined;
+let padMask = 0;
+let lastTimestamp: DOMHighResTimeStamp | undefined;
+let accumulator = 0;
+
+const FRAME_DURATION_MS = 1000 / 59.922743;
+const MAX_CATCHUP_STEPS = 4;
+
 function releaseRom(): void {
+  if (rafId !== undefined) {
+    cancelAnimationFrame(rafId);
+    rafId = undefined;
+  }
+  gameRunning = false;
+  padMask = 0;
+  accumulator = 0;
+  lastTimestamp = undefined;
+
   verifiedRom?.fill(0);
   verifiedRom = undefined;
   aiz1Level = undefined;
+  sonicStand = undefined;
+  sonicWalk = [];
+  sonicRun = [];
+  sonicRoll = [];
+  sonicSkid = [];
+  sonicDuck = [];
+
+  if (presenter !== undefined) {
+    presenter.present(createSyntheticScene());
+  }
+
   if (clear !== null) clear.hidden = true;
   if (startButton !== null) startButton.hidden = true;
   if (controlsHint !== null) controlsHint.hidden = true;
@@ -84,6 +124,12 @@ function onRomReady(image: Uint8Array): void {
   verifiedRom = image;
   try {
     aiz1Level = loadAngelIslandAct1(image);
+    sonicStand = extractSonicFrame(image, SONIC_FRAME_IDS.STAND);
+    sonicWalk = SONIC_FRAME_IDS.WALK.map((f) => extractSonicFrame(image, f));
+    sonicRun = SONIC_FRAME_IDS.RUN.map((f) => extractSonicFrame(image, f));
+    sonicRoll = SONIC_FRAME_IDS.ROLL.map((f) => extractSonicFrame(image, f));
+    sonicSkid = SONIC_FRAME_IDS.SKID.map((f) => extractSonicFrame(image, f));
+    sonicDuck = SONIC_FRAME_IDS.DUCK.map((f) => extractSonicFrame(image, f));
   } catch {
     // Falls back to synthetic level if ROM slice is invalid
   }
@@ -167,9 +213,17 @@ window.addEventListener('pagehide', () => {
   status.textContent = 'Choose your own ROM to continue.';
 });
 
-// Interactive Game Simulation Loop
-let gameRunning = false;
-let padMask = 0;
+// Pause and reset inputs on tab hide or window blur
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    padMask = 0;
+    lastTimestamp = undefined;
+    accumulator = 0;
+  }
+});
+window.addEventListener('blur', () => {
+  padMask = 0;
+});
 
 const KEY_MAP: Readonly<Record<string, number>> = {
   ArrowUp: PAD_UP,
@@ -206,6 +260,8 @@ window.addEventListener('keyup', (event) => {
 function startGame(): void {
   if (gameRunning || presenter === undefined) return;
   gameRunning = true;
+  lastTimestamp = undefined;
+  accumulator = 0;
 
   if (startButton !== null) {
     startButton.hidden = true;
@@ -216,17 +272,17 @@ function startGame(): void {
   canvas?.focus();
 
   const coreState = new CoreState();
-  const startX = aiz1Level ? aiz1Level.startPosition.x : 152;
-  const startY = aiz1Level ? aiz1Level.startPosition.y : 152;
+  const startX = aiz1Level !== undefined ? aiz1Level.startPosition.x : 152;
+  const startY = aiz1Level !== undefined ? aiz1Level.startPosition.y : 152;
 
-  coreState.setPlayerXPos(0, startX << 16);
-  coreState.setPlayerYPos(0, startY << 16);
-  coreState.maxSpeed = 0x0600;
-  coreState.acceleration = 0x000c;
-  coreState.deceleration = 0x0080;
+  initPlayerState(
+    coreState,
+    0,
+    startX,
+    startY,
+    aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
+  );
 
-  // Initialize scene frame: either from the authentic Angel Island Act 1 data, or fallback synthetic scene
-  let scene: SceneFrame;
   const planeA: PlaneDefinition = {
     widthTiles: 64,
     heightTiles: 32,
@@ -242,174 +298,190 @@ function startGame(): void {
     vscroll: new Int16Array(20),
   };
 
-  if (aiz1Level !== undefined) {
-    scene = {
-      tiles: aiz1Level.tiles,
-      palette: aiz1Level.palette,
-      planeA,
-      planeB,
-      sprites: [
+  // Combined tile buffer: level tiles + space for active Sonic sprite tiles (up to 32 tiles)
+  const levelTiles = aiz1Level !== undefined ? aiz1Level.tiles : new Uint8Array(64 * 64);
+  const SONIC_BASE_TILE = levelTiles.length >> 6;
+  const combinedTiles = new Uint8Array(levelTiles.length + (32 * 64));
+  combinedTiles.set(levelTiles, 0);
+
+  let scene: SceneFrame;
+  let animTick = 0;
+
+  function selectSonicFrame(): SonicSpriteFrame | undefined {
+    if (sonicStand === undefined) return undefined;
+
+    const statusFlags = coreState.playerStatus(0);
+    const inAir = (statusFlags & STATUS_IN_AIR) !== 0;
+    const rolling = (statusFlags & STATUS_ROLLING) !== 0;
+    const gVel = coreState.playerGroundVel(0);
+    const absGVel = Math.abs(gVel);
+
+    // Airborne or rolling
+    if (rolling || (inAir && (statusFlags & STATUS_ROLL_JUMP) !== 0)) {
+      if (sonicRoll.length > 0) {
+        const idx = Math.floor(animTick / 2) % sonicRoll.length;
+        return sonicRoll[idx] ?? sonicStand;
+      }
+    }
+    if (inAir) {
+      if (sonicWalk.length > 0) {
+        const idx = Math.floor(animTick / 4) % sonicWalk.length;
+        return sonicWalk[idx] ?? sonicStand;
+      }
+    }
+
+    // On ground
+    if (absGVel === 0) {
+      if ((padMask & PAD_DOWN) !== 0 && sonicDuck.length > 1) {
+        return sonicDuck[1] ?? sonicStand;
+      }
+      return sonicStand;
+    }
+
+    // Skidding: fast opposite direction held
+    if (
+      (gVel > 0x0180 && (padMask & PAD_LEFT) !== 0) ||
+      (gVel < -0x0180 && (padMask & PAD_RIGHT) !== 0)
+    ) {
+      if (sonicSkid.length > 0) {
+        const idx = Math.floor(animTick / 3) % sonicSkid.length;
+        return sonicSkid[idx] ?? sonicStand;
+      }
+    }
+
+    // Running (ground velocity >= 6.0 px/frame)
+    if (absGVel >= 0x0600 && sonicRun.length > 0) {
+      const rate = Math.max(1, Math.floor((0x0800 - absGVel) / 0x0100));
+      const idx = Math.floor(animTick / rate) % sonicRun.length;
+      return sonicRun[idx] ?? sonicStand;
+    }
+
+    // Walking
+    if (sonicWalk.length > 0) {
+      const rate = Math.max(1, Math.floor((0x0800 - absGVel) / 0x0100));
+      const idx = Math.floor(animTick / rate) % sonicWalk.length;
+      return sonicWalk[idx] ?? sonicStand;
+    }
+
+    return sonicStand;
+  }
+
+  function stepSimulation(): void {
+    animTick = (animTick + 1) & 0xffff;
+
+    if (aiz1Level !== undefined) {
+      // Step authentic physics and collision via src/core/player/modes.ts
+      stepPlayerFrame(coreState, padMask, aiz1Level, 0);
+
+      const playerPixelX = positionToPixel(coreState.playerXPos(0));
+      const playerPixelY = positionToPixel(coreState.playerYPos(0));
+      const camX = coreState.cameraXPos;
+      const camY = coreState.cameraYPos;
+      const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
+
+      // Update Foreground (Plane A) and Background (Plane B)
+      aiz1Level.populatePlaneWindow(planeA, camX, camY, 'fg');
+
+      // AIZ1 Jungle background positioning (docs/specs/level/layout.md:157-185):
+      // camY_BG = camY >> 1, and camX_BG relative to jungle start (0x1300) with wrap
+      const camY_BG = camY >> 1;
+      const camX_BG = camX >= 0x1300 ? (((camX - 0x1300) * 7) >> 4) : 0;
+      aiz1Level.populatePlaneWindow(planeB, camX_BG, camY_BG, 'bg');
+
+      // Extract and position real Sonic sprite pieces
+      const activeFrame = selectSonicFrame();
+      let sprites: SpriteDefinition[] = [];
+
+      if (activeFrame !== undefined) {
+        combinedTiles.set(activeFrame.tiles, SONIC_BASE_TILE * 64);
+        sprites = buildSonicSprites(
+          activeFrame,
+          playerPixelX - camX,
+          playerPixelY - camY,
+          facingLeft,
+          SONIC_BASE_TILE,
+        );
+      }
+
+      scene = {
+        tiles: combinedTiles,
+        palette: aiz1Level.palette,
+        planeA,
+        planeB,
+        sprites,
+        backgroundColorIndex: 32, // VDP Reg $8720: Line 2 Color 0 backdrop
+        spriteLimits: true,
+      };
+    } else {
+      // Fallback synthetic scene loop
+      stepPlayerFrame(coreState, padMask, undefined, 0);
+      const playerPixelX = positionToPixel(coreState.playerXPos(0));
+      const playerPixelY = positionToPixel(coreState.playerYPos(0));
+      const camX = playerPixelX - 152;
+      const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
+
+      for (let y = 0; y < 224; y++) {
+        planeA.hscroll[y] = -camX;
+        planeB.hscroll[y] = (-(camX >> 2) + ((y >> 2) & 0x7f));
+      }
+
+      const syntheticSprites: SpriteDefinition[] = [
         {
           x: 152,
-          y: 136,
+          y: playerPixelY,
           widthTiles: 1,
           heightTiles: 1,
-          baseTileId: 0,
-          palette: 0,
-          hflip: false,
+          baseTileId: 4,
+          palette: 1,
+          hflip: facingLeft,
           vflip: false,
           priority: true,
         },
-      ],
-      backgroundColorIndex: 0,
-      spriteLimits: true,
-    };
-  } else {
-    scene = createSyntheticScene();
+      ];
+
+      scene = {
+        tiles: levelTiles,
+        palette: new Uint16Array(64),
+        planeA,
+        planeB,
+        sprites: syntheticSprites,
+        backgroundColorIndex: 0,
+        spriteLimits: true,
+      };
+    }
   }
 
-  let isAirborne = aiz1Level !== undefined;
-  const groundY = startY;
-  const colResult = { dist: 0, angle: 0 };
-  const yRadius = 19;
-
-  function tick(): void {
+  // Fixed 59.922743 Hz accumulator loop (ADR-0024 D-L1)
+  function tick(timestamp: DOMHighResTimeStamp): void {
     if (!gameRunning || presenter === undefined) return;
 
-    // 1. Controller updates
-    updateController(coreState, padMask);
+    if (lastTimestamp === undefined) {
+      lastTimestamp = timestamp;
+    }
+    let delta = timestamp - lastTimestamp;
+    lastTimestamp = timestamp;
 
-    // 2. Jump input check
-    const jumpPressed = (coreState.ctrl1PressedLogical & CTRL_ACTION_BUTTONS) !== 0;
-    if (!isAirborne && jumpPressed) {
-      isAirborne = true;
-      coreState.setPlayerYVel(0, -0x0680);
-      coreState.setPlayerStatus(0, coreState.playerStatus(0) | STATUS_IN_AIR | STATUS_ROLLING);
+    if (delta > FRAME_DURATION_MS * MAX_CATCHUP_STEPS) {
+      delta = FRAME_DURATION_MS * MAX_CATCHUP_STEPS;
     }
 
-    // 3. Movement and physics
-    if (isAirborne) {
-      const curYVel = coreState.playerYVel(0);
-      coreState.setPlayerYVel(0, add16(curYVel, 0x0038)); // gravity
-      coreState.setPlayerYPos(0, add32(coreState.playerYPos(0), speedToPositionDelta(curYVel)));
+    accumulator += delta;
+    let stepped = false;
 
-      // Air horizontal steering
-      const ctrl = coreState.ctrl1HeldLogical;
-      let xVel = coreState.playerXVel(0);
-      if ((ctrl & CTRL_LEFT) !== 0 && xVel > -0x0600) {
-        xVel = Math.max(-0x0600, xVel - 0x0018);
-        coreState.setPlayerStatus(0, coreState.playerStatus(0) | STATUS_FACING_LEFT);
-      } else if ((ctrl & CTRL_RIGHT) !== 0 && xVel < 0x0600) {
-        xVel = Math.min(0x0600, xVel + 0x0018);
-        coreState.setPlayerStatus(0, coreState.playerStatus(0) & ~STATUS_FACING_LEFT);
-      }
-      coreState.setPlayerXVel(0, xVel);
-      coreState.setPlayerXPos(0, add32(coreState.playerXPos(0), speedToPositionDelta(xVel)));
-
-      // Landing check against ground level
-      const curX = coreState.playerXPos(0) >> 16;
-      const curY = coreState.playerYPos(0) >> 16;
-      if (curYVel >= 0) {
-        if (aiz1Level !== undefined) {
-          const feetY = curY + yRadius;
-          aiz1Level.findFloor(curX, feetY, 'primary', colResult);
-          const maxSnap = Math.max(4, curYVel >> 16);
-          if (colResult.dist < 16 && (colResult.dist <= 0 || colResult.dist <= maxSnap)) {
-            const surfaceY = (feetY + colResult.dist) - yRadius;
-            coreState.setPlayerYPos(0, surfaceY << 16);
-            coreState.setPlayerYVel(0, 0);
-            coreState.setPlayerAngle(0, colResult.angle);
-            coreState.setPlayerGroundVel(0, coreState.playerXVel(0));
-            isAirborne = false;
-            coreState.setPlayerStatus(0, coreState.playerStatus(0) & ~STATUS_IN_AIR & ~STATUS_ROLLING);
-          }
-        } else if (curY >= groundY) {
-          coreState.setPlayerYPos(0, groundY << 16);
-          coreState.setPlayerYVel(0, 0);
-          coreState.setPlayerGroundVel(0, coreState.playerXVel(0));
-          isAirborne = false;
-          coreState.setPlayerStatus(0, coreState.playerStatus(0) & ~STATUS_IN_AIR & ~STATUS_ROLLING);
-        }
-      }
-    } else {
-      // Ground movement
-      playerSlopeResist(coreState, 0);
-      sonicMove(coreState, 0);
-      const gVel = coreState.playerGroundVel(0);
-      coreState.setPlayerXVel(0, gVel);
-      coreState.setPlayerXPos(0, add32(coreState.playerXPos(0), speedToPositionDelta(gVel)));
-
-      if (aiz1Level !== undefined) {
-        const curX = coreState.playerXPos(0) >> 16;
-        const curY = coreState.playerYPos(0) >> 16;
-        const feetY = curY + yRadius;
-        aiz1Level.findFloor(curX, feetY, 'primary', colResult);
-        if (colResult.dist < 16 && colResult.dist >= -14 && colResult.dist <= 14) {
-          // Snap feet to the undulating terrain and orient player to surface slope
-          const surfaceY = (feetY + colResult.dist) - yRadius;
-          coreState.setPlayerYPos(0, surfaceY << 16);
-          coreState.setPlayerAngle(0, colResult.angle);
-        } else if (colResult.dist > 14) {
-          // Cliff or steep ledge: Sonic walks off into the air
-          isAirborne = true;
-          coreState.setPlayerStatus(0, coreState.playerStatus(0) | STATUS_IN_AIR);
-        }
-      }
+    while (accumulator >= FRAME_DURATION_MS) {
+      stepSimulation();
+      accumulator -= FRAME_DURATION_MS;
+      stepped = true;
     }
 
-    // 4. Parallax Camera & Plane Tile Window updates
-    const playerPixelX = coreState.playerXPos(0) >> 16;
-    const playerPixelY = coreState.playerYPos(0) >> 16;
-
-    if (aiz1Level !== undefined) {
-      const minCamX = aiz1Level.cameraLimits.minX;
-      const maxCamX = aiz1Level.cameraLimits.maxX;
-      const minCamY = aiz1Level.cameraLimits.minY;
-      const maxCamY = aiz1Level.cameraLimits.maxY;
-
-      const camX = Math.max(minCamX, Math.min(playerPixelX - 160, maxCamX));
-      const camY = Math.max(minCamY, Math.min(playerPixelY - 112, maxCamY));
-
-      aiz1Level.populatePlaneWindow(planeA, camX, camY, 'fg');
-      aiz1Level.populatePlaneWindow(planeB, camX >> 2, (camY >> 3) + 60, 'bg');
-
-      // Update Sonic sprite position relative to screen camera
-      if (scene.sprites !== undefined && scene.sprites.length > 0) {
-        const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
-        const s0 = scene.sprites[0] as { x: number; y: number; hflip: boolean };
-        s0.x = playerPixelX - camX;
-        s0.y = playerPixelY - camY;
-        s0.hflip = facingLeft;
-      }
-    } else {
-      // Fallback synthetic scene camera
-      const camX = playerPixelX - 152;
-      if (scene.planeA !== undefined) {
-        for (let y = 0; y < 224; y++) {
-          scene.planeA.hscroll[y] = -camX;
-        }
-      }
-      if (scene.planeB !== undefined) {
-        for (let y = 0; y < 224; y++) {
-          scene.planeB.hscroll[y] = (-(camX >> 2) + ((y >> 2) & 0x7f));
-        }
-      }
-      if (scene.sprites !== undefined && scene.sprites.length > 0) {
-        const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
-        const s0 = scene.sprites[0] as { x: number; y: number; hflip: boolean };
-        s0.x = 152;
-        s0.y = playerPixelY;
-        s0.hflip = facingLeft;
-      }
+    if (stepped) {
+      presenter.present(scene);
     }
 
-    // 5. Present frame to screen
-    presenter.present(scene);
-
-    requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
   }
 
-  requestAnimationFrame(tick);
+  rafId = requestAnimationFrame(tick);
 }
 
 if (startButton !== null) {

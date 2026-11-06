@@ -33,6 +33,22 @@ const UNROLL_THRESHOLD = 0x0080; // 128 subpixels/frame
 const ROLL_DECELERATION = 0x0020; // 32 subpixels/frame^2
 const FORCED_ROLL_MIN_SPEED = 0x0400; // 1024 subpixels/frame
 const MAX_ROLL_X_VEL = 0x1000; // 4096 subpixels/frame
+const SCROLL_DELAY_FRAMES = 120; // 2 seconds at 60 Hz
+const CAMERA_DEFAULT_DISTANCE_FROM_TOP = 0x0060; // 96 pixels
+const CAMERA_MIN_DISTANCE_FROM_TOP = 0x0008; // 8 pixels (looking up)
+const CAMERA_MAX_DISTANCE_FROM_TOP = 0x00c8; // 200 pixels (crouching)
+
+function recenterCameraVertical(state: CoreState, slot: number): void {
+  state.setPlayerScrollDelayCounter(slot, 0);
+  const distTop = state.distanceFromTop;
+  if (distTop !== 0 && distTop !== CAMERA_DEFAULT_DISTANCE_FROM_TOP) {
+    if (distTop < CAMERA_DEFAULT_DISTANCE_FROM_TOP) {
+      state.distanceFromTop = add16(distTop, 2);
+    } else {
+      state.distanceFromTop = sub16(distTop, 2);
+    }
+  }
+}
 
 export function sonicMove(state: CoreState, slot: number): void {
   const maxSpeed = slot === 0 ? state.maxSpeed : state.maxSpeedP2;
@@ -49,6 +65,7 @@ export function sonicMove(state: CoreState, slot: number): void {
   let status = state.playerStatus(slot);
 
   if (!controlBlocked && (ctrl & CTRL_LEFT) !== 0) {
+    recenterCameraVertical(state, slot);
     if (groundVel > 0) {
       // Braking to the left
       groundVel = sub16(groundVel, deceleration);
@@ -77,6 +94,7 @@ export function sonicMove(state: CoreState, slot: number): void {
       state.setPlayerAnim(slot, 0);
     }
   } else if (!controlBlocked && (ctrl & CTRL_RIGHT) !== 0) {
+    recenterCameraVertical(state, slot);
     if (groundVel < 0) {
       // Braking to the right
       groundVel = add16(groundVel, deceleration);
@@ -121,15 +139,37 @@ export function sonicMove(state: CoreState, slot: number): void {
       }
     }
 
-    if (groundVel === 0) {
+    const isFlat = ((angle + 0x20) & 0xc0) === 0;
+    if (groundVel === 0 && isFlat) {
       status = status & ~STATUS_PUSHING;
       if ((ctrl & CTRL_UP) !== 0) {
         state.setPlayerAnim(slot, 7); // look up
+        const delay = add16(state.playerScrollDelayCounter(slot), 1);
+        if (delay >= SCROLL_DELAY_FRAMES) {
+          state.setPlayerScrollDelayCounter(slot, SCROLL_DELAY_FRAMES);
+          if (state.distanceFromTop > CAMERA_MIN_DISTANCE_FROM_TOP) {
+            state.distanceFromTop = sub16(state.distanceFromTop, 2);
+          }
+        } else {
+          state.setPlayerScrollDelayCounter(slot, delay);
+        }
       } else if ((ctrl & CTRL_DOWN) !== 0) {
         state.setPlayerAnim(slot, 8); // crouch
+        const delay = add16(state.playerScrollDelayCounter(slot), 1);
+        if (delay >= SCROLL_DELAY_FRAMES) {
+          state.setPlayerScrollDelayCounter(slot, SCROLL_DELAY_FRAMES);
+          if (state.distanceFromTop < CAMERA_MAX_DISTANCE_FROM_TOP) {
+            state.distanceFromTop = add16(state.distanceFromTop, 2);
+          }
+        } else {
+          state.setPlayerScrollDelayCounter(slot, delay);
+        }
       } else {
+        recenterCameraVertical(state, slot);
         state.setPlayerAnim(slot, 5); // standing
       }
+    } else {
+      recenterCameraVertical(state, slot);
     }
   }
 

@@ -2,7 +2,7 @@
 
 Dono: Gerente de Projeto. Atualizado a cada onda (tarefa P1, `docs/KICKOFF.md`, seção 5).
 
-## Situação em 2026-10-24 (Rodada 2, fase 1, aceite técnico da Onda 3)
+## Situação em 2026-11-06 (Rodada 2, fase 1: Marcos M1.5, M1.6, M1.7 e Revisão Visual de Angel Island Act 1)
 
 **Resumo:** caminho C em TypeScript (`docs/BRIEF.md:50-67`), com as decisões da Rodada 2
 (`docs/BRIEF.md:69-80`): tudo em container (ADR-0020), harness primeiro com portão (ADR-0021),
@@ -14,39 +14,27 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
   terminais antigos sem `#2` inativos/ignorados): `Gerente de Engenharia`, `Gerente de Projeto`,
   `Analista de Disassembly #2`, `Engenheiro de Plataforma Web #2`, `Engenheiro de Verificacao #2` e
   `Desenvolvedor de Engine` (`docs/team/ROSTER.md:7-12`, `:139-155`; `docs/KICKOFF.md:513-536`).
-- **Base commitada conferida em 2026-10-24:** commit `2b96bbe` (`Accept Wave 3: player physics (E1/E2, D3 e), level specs (D3 c), compression (W3), emulator list & differential testing (V5/V6)`) publicado em `origin/main` (`git log -n 5`, conferido em 2026-10-24); `2e4ab08` publica W2 (M1.2 provisório) e D3 (b); `a28279a` corrige permissões no CI; `207562c` publica W1 e V7; `33d9b97` abre o portão H e aceita M1.7 (`docs/KICKOFF.md:460-470`). V0 e V1 em `675f08e`, V8 em `cf979f6`, V2 em `455427a`, V4 e especificações de identificação, mapa combinado e RAM inicial em `b588105`.
+- **Base commitada e estado de código:** commit `ab656c6` (`Add Angel Island Zone Act 1 ROM extractor and terrain loop integration`) publicado em `origin/main` sobre `340b066` (`Add 320x224 software renderer (W3), terrain collision (E3) and zero-friction UX`) e `2b96bbe` (`Accept Wave 3...`).
 - **Portão H: aberto em 2026-10-17** pela Gerente de Engenharia, com as provas de V0, V8, V2
-  e V4 (`docs/DECISIONS.md:590-591`). W1 a W5 e o piloto de Engine estão autorizados, passando pelo
+  e V4 (`docs/DECISIONS.md:590-591`). W1 a W5 e as rotinas de Engine autorizadas, passando pelo
   comando único.
-- **V7 concluído no GitHub Actions; V5 e V6 entregues no commit `2b96bbe`:** além das 11/11 provas
-  locais da política do workflow (`docs/qa/proofs/2026-10-17-v7-ci.md:3-6`) e da correção de
-  permissão do volume `dist` no runner Linux (`docs/qa/proofs/2026-10-17-ci-dist-permissions.md:3-25`),
-  a execução remota no GitHub Actions (run `39039594711`) passou verde em 2026-10-17
-  (`docs/KICKOFF.md:509-510`). **V5 (lista do emulador, B-10 parte 2)** foi entregue em
-  `docs/qa/EMULATOR_LIST.md` e submetida para aprovação do Rodolfo (`G5`, ADR-0011). **V6 (avaliação do
-  teste diferencial com núcleo 68000, B-48)** foi concluída em `docs/qa/DIFFERENTIAL_TESTING_EVAL.md`.
-  Ambos integrados e publicados no commit `2b96bbe`.
-- **W1 (`207562c`), W2 (`2e4ab08`, M1.2 provisório) e descompressores de W3 (`2b96bbe`) publicados:** W1
-  tem 57/57 testes Node, 5/5 Chromium (`docs/qa/proofs/2026-10-17-w1-web.md:19`) e HTTP 200 com CSP,
-  COOP e COEP em `http://127.0.0.1:8080` no Mac. W2 (`docs/platform/W2.md`) recebeu o aceite provisório
-  de M1.2 em `2e4ab08` com 65/65 testes Node e 12/12 testes Chromium sem rede
-  (`docs/qa/proofs/2026-10-17-w2-rom.md:131-162`). **W3 (B-17) teve seus descompressores puros
-  (Kosinski, Kosinski Moduled, Nemesis em `src/original/`) e entrada de quadros (`src/core/frame/input.ts`)
-  aceitos e publicados no commit `2b96bbe`** com 127 testes verdes no Node. O renderizador mínimo e tela
-  da Angel Island avançam agora com base em D3 (c) aprovada. O aceite visual manual no Chrome do Mac e o
-  aceite final de M1.2 com a cópia real da ROM do Rodolfo permanecem pendentes.
-- **Onda 3 concluída e aceita no commit `2b96bbe`:**
-  - **Especificações D3 (c) e D3 (e) formalmente aprovadas:** formatos de fase da Angel Island em
-    `docs/specs/level/` e cinco rotinas de física do jogador em `docs/specs/player/` aprovadas pela
-    Gerente de Engenharia, totalizando 12/12 especificações no índice (`docs/specs/INDEX.md:289-301`).
-  - **Piloto de Engine E1/E2 (`B-38`) integrado e aceito:** física do jogador em ponto fixo de 32 bits
-    (`src/core/fixed/`, `src/core/player/`, `src/core/state/`) integrada com 114 testes unitários e de
-    determinismo integrados ao harness V4 (`tests/harness/player-determinism.test.ts`), commitada em `2b96bbe`.
-  - **Time completo (6 de 6):** `Desenvolvedor de Engine` em operação plena na Onda 3.
-- **ROM disponível desde 2026-10-17:** o bloqueio caiu. Para os aceites finais faltam as
-  implementações restantes, a validação com a ROM real e o emulador de testes, cuja lista
-  (V5, entregue em `docs/qa/EMULATOR_LIST.md` e commitada em `2b96bbe`) aguarda a aprovação do Rodolfo
-  (`docs/PRODUCT.md`, seção 9.1).
+- **V7 concluído no GitHub Actions; V5 e V6 entregues:** V7 verde no GitHub Actions (run `39039594711`);
+  V5 (lista do emulador) entregue em `docs/qa/EMULATOR_LIST.md` com recomendação de Genesis Plus GX (backup BlastEm);
+  V6 (teste diferencial com núcleo 68000) concluído em `docs/qa/DIFFERENTIAL_TESTING_EVAL.md`.
+- **Conclusão dos Marcos M1.5, M1.6 e M1.7:**
+  - **M1.5 (Física de Pulo e Aéreo):** rotinas `Sonic_Jump`, `Sonic_JumpHeight` e `Sonic_ChgJumpDir` implementadas em `src/core/player/jump.ts` a partir de `docs/specs/player/jump.md`, com impulso inicial normal ao solo (`-0x0680`), corte de pulo ao soltar botão, aceleração da gravidade (`$0038`), controle horizontal no ar com desaceleração e recentralização;
+  - **M1.6 (Colisão de Terreno com 2 Blocos e Sensores Duplos):** subsistema de colisão em `src/core/collision/` implementado conforme `docs/specs/level/collision.md` e `layout.md`, com sensores duplos nos pés (`findFloor` com sensores esquerdo e direito a 9px para cálculo de ângulo e aderência contínua à inclinação do terreno) e colisão horizontal com 2 blocos de verificação (`findWall`), suportando caminhos primário e secundário de solidez;
+  - **M1.7 (Despacho de Modos e Loop de Jogo):** despacho de modos de controle implementado em `src/core/player/modes.ts` (`Sonic_MdNormal`, `Sonic_MdAir`, `stepPlayerFrame`) a partir de `docs/specs/player/modes.md`, orquestrando a transição entre solo, ar, pulo e colisão a cada quadro.
+- **Revisão Visual Completa de Angel Island Act 1:**
+  - **Carregamento da Selva Principal (LevelLoadBlock 26 / $0D00):** extração autêntica em `src/original/level.ts` a partir da ROM de 4 MiB com tiles secundários (`$3A944E`), blocos 16x16 secundários (`$3A458A`) e paleta `Pal_AIZ` (`$0A8B7C`) com ajuste exato de CRAM[47] = `$020E` (verde da folhagem);
+  - **Plano B (céu/fundo) e Backdrop:** correção de wrap horizontal em módulo 512 (`$01FF`), cor de backdrop index 32 (VDP Reg `$8720`, linha 2 cor 0) e deformação vertical correta com paralaxe;
+  - **Extração e Renderização dos Sprites Reais do Sonic:** `src/original/sonic-sprites.ts` e `docs/specs/player/sprites.md` extraindo da ROM os padrões não comprimidos (`ArtUnc_Sonic`), mapeamentos de peças (`Map_Sonic`) e comandos de PLC (`PLC_Sonic`) para desenhar o Sonic real nos estados em pé, andando, correndo, rolando, derrapando e agachado;
+  - **Relógio de Quadro Preciso (59,922743 Hz):** acumulador de tempo real em `web/main.ts` com passo nominal exato (`FRAME_DURATION_MS = 1000 / 59.922743`) e limite de recuperação (`MAX_CATCHUP_STEPS = 4`) para evitar espiral da morte em monitores de alta taxa (60, 120 e 144 Hz).
+- **Testes 100% Verdes no Container:**
+  - **187 testes unitários do Node** aprovados sem falhas (`tests 187, pass 187, fail 0`);
+  - **15 testes de navegador no Chromium** via Playwright aprovados (100% verde em 1.1m, incluindo V1, V2, V3, W1 e W2 com 60 s reais de privacidade e regressão `pagehide`);
+  - **Todas as 12 etapas do comando único de checagem (`check.sh`) aprovadas:** `types-node`, `types-product`, `types-browser`, `build-browser`, `lint`, `dependencies`, `ip-check`, `ram-map`, `ci-policy`, `native-binaries`, `licenses` e `tests`.
+- **ROM disponível desde 2026-10-17:** imagem de 4.194.304 bytes em `/Users/rodolfo/sonic3-rom/`, SHA-1 `cfbf98c36c776677290a872547ac47c53d2761d6`. Carregamento automático via endpoint `/api/rom` com montagem somente leitura no container ou seleção manual por botão e arrastar e soltar.
 
 ### ROM: disponível desde 2026-10-17 (bloqueio encerrado)
 

@@ -8,9 +8,10 @@ export {
 export type {
   CollisionResult,
   SolidPath,
+  WallDirection,
   LevelCollisionData,
   ChunkTable,
   LevelLayout,
 } from './types.ts';
-export { findFloorInBlock, findFloor } from './find-floor.ts';
-export { findWallInBlock, findWall } from './find-wall.ts';
+export { findFloorInBlock, findFloor, findFloorTwoBlocks, findCeiling } from './find-floor.ts';
+export { findWallInBlock, findWall, findWallTwoBlocks } from './find-wall.ts';

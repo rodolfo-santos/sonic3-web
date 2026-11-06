@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import { test } from 'node:test';
+import type { PlaneDefinition } from '../../src/core/frame/scene.ts';
+import { loadAngelIslandAct1 } from '../../src/original/level.ts';
+
+function findRealRom(): Uint8Array | undefined {
+  const candidates = [
+    process.env.SONIC3_ROM_PATH,
+    '/rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md',
+    '/Users/rodolfo/sonic3-rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md',
+  ];
+  for (const c of candidates) {
+    if (!c) continue;
+    try {
+      const s = statSync(c);
+      if (s.isFile() && s.size === 4 * 1024 * 1024) {
+        return new Uint8Array(readFileSync(c));
+      }
+    } catch {
+      // Candidate path not accessible or missing
+    }
+  }
+  return undefined;
+}
+
+test('loadAngelIslandAct1 extracts Main Jungle stage data from real ROM', () => {
+  const rom = findRealRom();
+  if (!rom) return;
+
+  const level = loadAngelIslandAct1(rom);
+
+  // 1. Level Dimensions
+  assert.equal(level.fgCols, 97);
+  assert.equal(level.bgCols, 66);
+  assert.equal(level.fgRows, 13);
+  assert.equal(level.bgRows, 11);
+
+  // 2. Chunks and Blocks count (Main Level: 77 primary + 670 secondary = 747 blocks)
+  assert.equal(level.blockWords.length, 747 * 4);
+  assert.equal(level.chunkWords.length, 256 * 64);
+
+  // 3. Tiles count (Main Level: 190 primary + 585 secondary = 775 tiles)
+  assert.equal(level.tiles.length, 775 * 64);
+
+  // 4. Palette: 64 entries
+  assert.equal(level.palette.length, 64);
+  // Sonic blue highlight at line 0 index 2 (0x0e66)
+  assert.equal(level.palette[2], 0x0e66);
+  // AIZ Main sky color at line 1 index 1 (0x0eee)
+  assert.equal(level.palette[17], 0x0eee);
+  // AIZ Line 2 Color 15 (CRAM index 47)
+  assert.equal(level.palette[47], 0x020e);
+
+  // 5. Collision tables
+  assert.equal(level.collision.angleArray.length, 256);
+  assert.equal(level.collision.heightMaps.length, 4096);
+  assert.equal(level.collision.heightMapsRot?.length, 4096);
+  assert.equal(level.collision.solidIndexPrimary.length, 1536);
+  assert.equal(level.collision.solidIndexSecondary.length, 1536);
+
+  // 6. Terrain floor detection at start position
+  const colResult = { dist: 0, angle: 0 };
+  level.findFloor(5024, 1087, 'primary', colResult);
+  assert.equal(colResult.dist, 0); // Exactly on the terrain surface at Y = 1087
+  assert.equal(colResult.angle, 255); // Slight -1 step slope on natural terrain
+
+  // 7. Start positions & Camera limits
+  assert.equal(level.startPosition.x, 5024);
+  assert.equal(level.startPosition.y, 1050);
+  assert.equal(level.cameraLimits.minX, 4872);
+  assert.equal(level.cameraLimits.maxX, 24576);
+
+  // 8. Tile Entry at Start Position
+  const tileEntry = level.getTileEntryAt(5024, 1050, 'fg');
+  assert.notEqual(tileEntry, 0);
+
+  // Out of bounds queries return 0
+  assert.equal(level.getTileEntryAt(-10, 100, 'fg'), 0);
+  assert.equal(level.getTileEntryAt(100, -10, 'fg'), 0);
+  assert.equal(level.getTileEntryAt(100000, 100, 'fg'), 0);
+
+  // 9. Plane population helper
+  const plane: PlaneDefinition = {
+    widthTiles: 64,
+    heightTiles: 32,
+    entries: new Int32Array(64 * 32),
+    hscroll: new Int16Array(224),
+    vscroll: new Int16Array(20),
+  };
+  level.populatePlaneWindow(plane, 4872, 912, 'fg');
+  let nonZeroCount = 0;
+  for (let i = 0; i < plane.entries.length; i++) {
+    if (plane.entries[i] !== 0) nonZeroCount++;
+  }
+  assert(nonZeroCount > 0, 'Expected non-zero plane entries in visible window');
+
+  // Background Plane population with wrap
+  level.populatePlaneWindow(plane, 0, 456, 'bg');
+  let nonZeroBg = 0;
+  for (let i = 0; i < plane.entries.length; i++) {
+    if (plane.entries[i] !== 0) nonZeroBg++;
+  }
+  assert(nonZeroBg > 0, 'Expected non-zero background plane entries');
+});

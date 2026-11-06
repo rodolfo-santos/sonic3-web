@@ -20,12 +20,16 @@ Especificar a organização espacial do cenário no Sonic 3 & Knuckles:
 - `sonic3k.asm:38782-38797@73de97c` — `Load_Level` no S3&K.
 - `sonic3k.asm:38103-38309@73de97c` — `Get_LevelSizeStart` no S3&K.
 - `sonic3k.asm:38131-38180@73de97c` — tabela `LevelSizes` no S3&K.
+- `sonic3k.asm:38899-39050@73de97c` — `AIZ1_Resize` e tabela de limites verticais dinâmicos (transição da selva principal em `X >= $1308`).
+- `sonic3k.asm:103123-103145@73de97c`, `sonic3k.asm:103257-103355@73de97c`, `sonic3k.asm:103705-103780@73de97c` — `Refresh_PlaneTileDeform`, `Draw_BG` e `ApplyDeformation`.
+- `sonic3k.asm:104568-104671@73de97c` — `AIZ1_BackgroundInit` e `AIZ1_BackgroundEvent`.
+- `s3.asm:70263-70435@73de97c`, `s3.asm:70516-70519@73de97c` — `AIZ1_IntroDeform`, `AIZ1_Deform`, `AIZ1_ApplyDeformWater`, `AIZ1_BGDrawArray` e `AIZ1_DeformArray` (na ROM de 4 MiB via `Lockon S3/LockOn Pointers.asm:402-406@73de97c`).
 - `sonic3k.asm:200547-200595@73de97c` — tabela de ponteiros de layout `LevelPtrs`.
 - `sonic3k.asm:202450-202504@73de97c` — tabelas `Start_Locations` e `Knux_Start_Locations`.
 - `s3.asm:32037-32052@73de97c` — `Load_Level` no Sonic 3 sozinho.
 - `s3.asm:31402-31550@73de97c` — `Get_LevelSizeStart` no Sonic 3 sozinho.
 - `s3.asm:31430-31478@73de97c` — tabela `LevelSizes` no Sonic 3 sozinho.
-- Data de acesso: 2026-10-19.
+- Data de acesso: 2026-11-02.
 
 ## Entradas
 
@@ -149,6 +153,45 @@ Cada entrada da tabela `LevelSizes` possui 8 bytes (quatro coordenadas de 16 bit
        - Carregar coordenadas para `player_x_pos` e `player_y_pos`.
      - Se `Current_zone_and_act == 0` (AIZ 1) e `Player_mode < 2`: aplicar a substituição da introdução da praia (`x = $0040`, `y = $0420`, `Camera_min_X_pos = 0`).
 5. Posicionar a câmera: centralizar `Camera_X_pos` em `player_x_pos - 160` (ajustado para que a tela mostre o jogador no terço central) e `Camera_Y_pos` em `player_y_pos - 96`, respeitando os limites mínimo e máximo configurados.
+
+### 3. Posicionamento do Plano B (BG) na Selva Principal: `AIZ1_BackgroundInit`, `AIZ1_Deform` e `AIZ1_Resize`
+
+Em `Layout_AIZ1` (`$281420`), a malha do Plano de Fundo (BG / Plano B) possui `bg_cols = 32` colunas de chunks (`4096` pixels de largura total, `$0000..$0FFF`) por `bg_rows = 5` linhas de chunks (`640` pixels de altura total, `Y_BG = $0000..$027F`):
+- **Colunas BG `0..3` (`X_BG = $0000..$01FF`, primeiros 512 pixels):** contêm os chunks do céu, nuvens, montanhas, cachoeira e copa da **Selva Principal** (`Camera_X_pos >= $1300`), desenhados para repetir horizontalmente a cada `512` pixels (`$0200` pixels, largura exata do nametable de 64 células do VDP).
+- **Colunas BG `4..31` (`X_BG = $0200..$0FFF`):** contêm os chunks da praia e oceano da introdução (`AIZ1_IntroDeform` soma `+$0200` às coordenadas X de fundo em `s3.asm:70294@73de97c`) e a faixa inferior (`Y_BG >= $0220`).
+
+Para que o Plano B da Selva Principal renderize os chunks de céu e selva sem ficar preto (o que ocorreria se `Y_BG` ultrapassasse `$027F` lendo linhas inexistentes, ou se `X_BG` apontasse para colunas vazias fora de `$0000..$01FF`), o jogo posiciona `Camera_Y_pos_BG_copy` e `Camera_X_pos_BG_copy` / `HScroll_table` da seguinte maneira:
+
+1. **Inicialização e comutação (`AIZ1_BackgroundInit`, `sonic3k.asm:104568-104595@73de97c`, e `AIZ1_BackgroundEvent`, `:104597-104671@73de97c`):**
+   - Se `Camera_X_pos < $1300` (introdução da praia): executa `AIZ1_IntroDeform` (`s3.asm:70263-70322@73de97c`, ROM `$23AFD2`), onde `Camera_Y_pos_BG_copy = Camera_Y_pos_copy`.
+   - Se `Camera_X_pos >= $1300` (Selva Principal, inclusive na partida padrão do Sonic em `X = $13A0, Y = $041A`, onde `Camera_X_pos = $1308` e `Camera_Y_pos = $0390`):
+     - Define `Events_routine_bg = 8` (`AIZ1BGE_Normal`).
+     - Chama `AIZ1_Deform` (`s3.asm:70328-70389@73de97c`, ROM `$23B03E`).
+     - Zera os 4 primeiros bytes de `HScroll_table` (`HScroll_table + $000 = $0000` e `HScroll_table + $002 = $0000`).
+     - Preenche o nametable do Plano B via `Refresh_PlaneTileDeform` (`sonic3k.asm:103123-103145@73de97c`) e atualiza a cada quadro via `Draw_BG` (`sonic3k.asm:103257-103326@73de97c`) usando `AIZ1_BGDrawArray` (`s3.asm:70516-70517@73de97c`, ROM `$23B254`, com as duas faixas verticais `[$0220, $7FFF]`).
+2. **Coordenada vertical do Plano B (`Camera_Y_pos_BG_copy` em `AIZ1_Deform`, `s3.asm:70329-70331@73de97c`):**
+   - `Camera_Y_pos_BG_copy = asr16(Camera_Y_pos_copy, 1)` (divisão inteira por 2 com sinal).
+   - Exemplo na partida da Selva Principal: como `Camera_Y_pos_copy = $0390` (`912` pixels), `Camera_Y_pos_BG_copy = $01C8` (`456` pixels). Assim, a janela vertical de `224` linhas da tela amostra `Y_BG = $01C8..$02A7` (cobrindo as linhas de chunks 3 e 4 da selva, onde estão os troncos e copas das árvores, com wrap vertical pela máscara `Camera_Y_pos_mask = $03F0`). Se `Camera_Y_pos_BG_copy` não for dividido por 2 e receber `$0390` diretamente, `Y_BG` cai nas linhas de chunk 7 e 8 (fora das `bg_rows = 5` linhas de `Layout_AIZ1`), produzindo chunk `0` (totalmente transparente/preto).
+3. **Coordenada horizontal e paralaxe do Plano B (`AIZ1_Deform`, `s3.asm:70332-70388@73de97c`, `AIZ1_BGDrawArray`, `s3.asm:70516-70517@73de97c`, e `AIZ1_DeformArray`, `s3.asm:70518-70519@73de97c`):**
+   - Em `AIZ1_BGDrawArray` (duas palavras na ROM: corte superior em `$0220` pixels e delimitador `$7FFF`, `s3.asm:70516-70517@73de97c`), a leitura de blocos/chunks para o nametable do Plano B é dividida em duas zonas verticais de `Y_BG`:
+     - **Zona superior (`0 <= Y_BG < $0220`, pixels verticais `0..543`, abrangendo céu, nuvens, montanhas, cachoeira e selva principal):** o deslocamento base de coluna no layout de BG em `HScroll_table + $000` é **`$0000`**, de modo que `Refresh_PlaneTileDeform` e `Draw_BG` desenham sempre os `32` blocos 16x16 (`512` pixels = `4` chunks de 128x128, **colunas BG `0..3`**, `X_BG = $0000..$01FF`) no nametable de 64 células do Plano B.
+     - **Zona inferior (`Y_BG >= $0220`, pixels verticais `544..639`):** o deslocamento de coluna em `HScroll_table + $004` recebe `(Camera_X_pos_copy - $1300) >> 1`.
+   - Em `AIZ1_Deform` (`s3.asm:70332-70388@73de97c`), o deslocamento relativo em ponto fixo 16.16 a partir do início da selva é `base_step = ((Camera_X_pos_copy - $1300) << 16) >> 5` (equivalente a `1/32` do avanço horizontal da câmera FG):
+     - A tabela `HScroll_table + $008..$03B` (26 palavras de 16 bits consumidas por `ApplyDeformation` / `AIZ1_ApplyDeformWater` estruturada conforme as 26 faixas de altura de `AIZ1_DeformArray` em `$23B258`) recebe:
+       - Nas 6 faixas de nuvens do topo (`HScroll_table + $008..$013`): velocidades progressivas de `1/64` a `11/64` de `(Camera_X_pos_copy - $1300)` somadas ao acumulador autônomo de vento `HScroll_table + $03C` (incrementado em `+$2000` em 16.16 = `1/8` pixel por quadro).
+       - Nas 14 faixas de montanhas e horizonte (`HScroll_table + $014..$02F`): velocidades de `8/256` (`1/32`) a `21/256` de `(Camera_X_pos_copy - $1300)`.
+       - Nas 6 faixas da floresta e árvores (`HScroll_table + $030..$03B`): velocidades de `14/32` (`7/16`), `16/32` (`1/2`), `18/32` (`9/16`), `20/32` (`5/8`), `18/32` (`9/16`) e `16/32` (`1/2`) de `(Camera_X_pos_copy - $1300)`.
+   - **Regra para renderizadores baseados em amostragem direta de chunks ou `Camera_X_pos_BG_copy`:** para `Y_BG < $0220`, a coordenada horizontal amostrada na malha de chunks de BG deve sempre sofrer **wrap em `512` pixels (`X_BG & $01FF`, colunas de chunk `0..3`)**, pois os chunks da Selva Principal residem exclusivamente em `X_BG = $0000..$01FF`. Se o motor usar um único `Camera_X_pos_BG_copy` simplificado para a selva, deve calcular `Camera_Y_pos_BG_copy = Camera_Y_pos_copy >> 1` e amostrar `X_BG = (((Camera_X_pos_copy - $1300) * 7) >> 4) & $01FF` (ou aplicar as 26 faixas de `AIZ1_DeformArray` com máscara `& $01FF` em `Y_BG < $0220`).
+4. **Limites verticais dinâmicos e troca de recursos em `AIZ1_Resize` (`sonic3k.asm:38899-39050@73de97c`):**
+   - Ao atingir `Camera_X_pos >= $1308`, `AIZ1_Resize` carrega imediatamente `Pal_AIZ` (`Palette_ID = $2A`, `$0A8B7C`, 96 bytes) e trava `Camera_min_X_pos = $1308`.
+   - Ao atingir `Camera_X_pos >= $1400` (ou diretamente no carregamento da fase se `LevelLoadBlock` usar a entrada 26 `$0D00` em `$09217C`), descompacta `AIZ1_16x16_MainLevel_Kos` (`$3A458A`) em `Block_table + $0268` (`$FF9268`) e `AIZ1_8x8_MainLevel_KosM` (`$3A944E`) no endereço VRAM `$17C0` (azulejo `$00BE`).
+   - No estágio principal (`Dynamic_resize_routine == 4`), `Resize_MaxYFromX` ajusta `Camera_target_max_Y_pos` conforme a tabela de limites de altura por trecho horizontal (`sonic3k.asm:39043-39049@73de97c`):
+     - `Camera_X_pos < $1650`: `Camera_target_max_Y_pos = $0390` (`912` px).
+     - `$1650 <= Camera_X_pos < $1B00`: `Camera_target_max_Y_pos = $03B0` (`944` px).
+     - `$1B00 <= Camera_X_pos < $2000`: `Camera_target_max_Y_pos = $0430` (`1072` px).
+     - `$2000 <= Camera_X_pos < $2B00`: `Camera_target_max_Y_pos = $04C0` (`1216` px).
+     - `$2B00 <= Camera_X_pos < $2D80`: `Camera_target_max_Y_pos = $03B0` (`944` px; e `Camera_min_Y_pos = $02E0` a partir de `X >= $2C00`).
+     - `Camera_X_pos >= $2D80`: `Camera_target_max_Y_pos = $02E0` (`736` px).
 
 ## Casos de borda
 

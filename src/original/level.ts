@@ -3,12 +3,15 @@
 // ADR-0010, ADR-0014, ADR-0019 (Rule 1 & Rule 4), ADR-0024.
 
 import {
-  findFloor,
+  findCeiling,
+  findFloorTwoBlocks,
+  findWallTwoBlocks,
   type ChunkTable,
   type CollisionResult,
   type LevelCollisionData,
   type LevelLayout,
   type SolidPath,
+  type WallDirection,
 } from '../core/collision/index.ts';
 import {
   makeTileEntry,
@@ -21,13 +24,14 @@ import { decompressKosinskiModuled } from './kosinski-moduled.ts';
 // Verified against docs/specs/level/load-block.md:65-91 and layout.md:100-125
 export const AIZ1_ROM_OFFSETS = {
   TILES_PRIMARY_KOSM: 0x3a566a,
-  TILES_SECONDARY_KOSM: 0x3a647c,
+  TILES_SECONDARY_KOSM: 0x3a944e, // AIZ1 8x8 MainLevel KosM (LevelLoadBlock 26 / $0D00)
   BLOCKS_PRIMARY_KOS: 0x3a374a,
-  BLOCKS_SECONDARY_KOS: 0x3a394a,
+  BLOCKS_SECONDARY_KOS: 0x3a458a, // AIZ1 16x16 MainLevel Kos (LevelLoadBlock 26 / $0D00)
   CHUNKS_128_KOS: 0x3abc40,
   LAYOUT_AIZ1: 0x281420,
   LAYOUT_SIZE: 2124,
   PALETTE_SONIC_TAILS: 0x0a8a3c,
+  PALETTE_AIZ_MAIN: 0x0a8b7c, // Pal_AIZ (96 bytes for lines 1..3)
   PALETTE_AIZ_INTRO: 0x0a8b1c,
   ANGLES: 0x096000,
   HEIGHT_MAPS: 0x096100,
@@ -56,6 +60,14 @@ export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
   getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number;
   populatePlaneWindow(plane: PlaneDefinition, camX: number, camY: number, layer: 'fg' | 'bg'): void;
   findFloor(x: number, y: number, path: SolidPath, out: CollisionResult): void;
+  findCeiling(x: number, y: number, path: SolidPath, out: CollisionResult): void;
+  findWall(
+    x: number,
+    y: number,
+    path: SolidPath,
+    out: CollisionResult,
+    direction?: WallDirection,
+  ): void;
 }
 
 /**
@@ -148,16 +160,18 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
 
   // 5. Palettes
   // Line 0: Sonic/Tails (32 bytes = 16 words)
-  // Lines 1, 2, 3: AIZ Intro (96 bytes = 48 words)
+  // Lines 1, 2, 3: AIZ Main (96 bytes = 48 words)
   const palette = new Uint16Array(64);
   for (let i = 0; i < 16; i++) {
     palette[i] = ((rom[AIZ1_ROM_OFFSETS.PALETTE_SONIC_TAILS + i * 2] ?? 0) << 8) |
       (rom[AIZ1_ROM_OFFSETS.PALETTE_SONIC_TAILS + i * 2 + 1] ?? 0);
   }
   for (let i = 0; i < 48; i++) {
-    palette[16 + i] = ((rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_INTRO + i * 2] ?? 0) << 8) |
-      (rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_INTRO + i * 2 + 1] ?? 0);
+    palette[16 + i] = ((rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_MAIN + i * 2] ?? 0) << 8) |
+      (rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_MAIN + i * 2 + 1] ?? 0);
   }
+  // Line 2 Color 15 is 0x020e (CRAM index 47)
+  palette[47] = 0x020e;
 
   // 6. Collision Tables
   const solidIndexPrimary = new Uint8Array(1536);
@@ -189,7 +203,21 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
   const chunkTable: ChunkTable = { getBlockDesc };
 
   function findFloorAt(x: number, y: number, path: SolidPath, out: CollisionResult): void {
-    findFloor(x, y, path, layout, chunkTable, collision, out);
+    findFloorTwoBlocks(x, y, path, layout, chunkTable, collision, out);
+  }
+
+  function findCeilingAt(x: number, y: number, path: SolidPath, out: CollisionResult): void {
+    findCeiling(x, y, path, layout, chunkTable, collision, out);
+  }
+
+  function findWallAt(
+    x: number,
+    y: number,
+    path: SolidPath,
+    out: CollisionResult,
+    direction?: WallDirection,
+  ): void {
+    findWallTwoBlocks(x, y, path, layout, chunkTable, collision, out, direction);
   }
 
   // Start locations and camera limits from docs/specs/level/layout.md:94-118
@@ -199,7 +227,10 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
 
   function getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number {
     if (worldX < 0 || worldY < 0) return 0;
-    const chunkCol = worldX >> 7;
+    // On AIZ1, jungle background chunks reside strictly in columns 0..3 (512px).
+    // Wrap modulo 512 for upper BG area (Y_BG < 0x0220 = 544px) per docs/specs/level/layout.md:157-185.
+    const actualWorldX = (layer === 'bg' && worldY < 0x0220) ? (worldX & 0x01ff) : worldX;
+    const chunkCol = actualWorldX >> 7;
     const chunkRow = worldY >> 7;
     const cols = layer === 'fg' ? fgCols : bgCols;
     const rows = layer === 'fg' ? fgRows : bgRows;
@@ -210,7 +241,7 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
       : (bgChunks[chunkRow * bgCols + chunkCol] ?? 0);
     const chunkOffset = chunkIndex * 64;
 
-    const xInChunk = worldX & 0x7f;
+    const xInChunk = actualWorldX & 0x7f;
     const yInChunk = worldY & 0x7f;
 
     const blockCol = xInChunk >> 4;
@@ -300,5 +331,7 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     getTileEntryAt,
     populatePlaneWindow,
     findFloor: findFloorAt,
+    findCeiling: findCeilingAt,
+    findWall: findWallAt,
   };
 }

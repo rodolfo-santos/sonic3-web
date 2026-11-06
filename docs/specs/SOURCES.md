@@ -224,6 +224,9 @@ a troca só com comandos da ADR-0010, repetir as verificações da seção 1.2 e
 | `s3.constants.asm` | 103 | constantes próprias do Sonic 3 sozinho | `wc -l` em 2026-10-12 |
 | `sonic3k.macros.asm` | 468 | definições de macros de dados e blocos de fase | `wc -l` em 2026-10-19 |
 | `Levels/Misc/Palette pointers.asm` | 74 | tabela de ponteiros de paleta PalPoint e macro palptr | `wc -l` em 2026-10-19 |
+| `General/Sprites/Sonic/Anim - Sonic.asm` | 120 | scripts de animação AniSonic e velocidades | `wc -l` em 2026-11-02 |
+| `General/Sprites/Sonic/Map - Sonic.asm` | 505 | mapeamentos de peças de sprite Map_Sonic | `wc -l` em 2026-11-02 |
+| `General/Sprites/Sonic/DPLC - Sonic.asm` | 505 | requisições dinâmicas de azulejos PLC_Sonic | `wc -l` em 2026-11-02 |
 | `Lockon S3/LockOn Pointers.asm` | 690 | posições dentro da ROM do Sonic 3 encaixada, usadas pelo S&K | `wc -l` em 2026-10-12 |
 | `Split/s3.txt`, `Split/sk.txt` | 541, 851 | lista de trechos da ROM separados em arquivos de dados (posição inicial e final de cada um) | `wc -l` em 2026-10-12 |
 

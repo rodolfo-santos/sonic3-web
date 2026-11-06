@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  findCeiling,
   findFloorInBlock,
   findFloor,
+  findFloorTwoBlocks,
   findWallInBlock,
   findWall,
+  findWallTwoBlocks,
   type CollisionResult,
   type LevelCollisionData,
   type ChunkTable,
@@ -156,22 +159,22 @@ test('Solidity bit separates primary and secondary paths', () => {
   assert.equal(out.dist, 0, 'solid on secondary path');
 });
 
-test('findFloor traverses layout grid and chunk to evaluate global coordinates', () => {
+test('findFloor traverses layout grid and 2-block window continuously across block boundaries', () => {
   const collision = createMockCollisionData();
 
-  // Simple mock chunk table: chunk 1 has block 1 at row 0, col 0
+  // Chunk 1 has empty air at row 0 (y = 0..15), Block 1 (flat 16px) at row 1 col 0, and Block 2 (45-deg slope) at row 1 col 1
   const chunkData = new Uint16Array(64);
-  chunkData[0] = 1 | BLOCK_SOLID_PRIMARY; // row 0, col 0 is Block 1
+  chunkData[8] = 1 | BLOCK_SOLID_PRIMARY; // row 1, col 0 -> Block 1 (flat floor y = 16..31)
+  chunkData[9] = 2 | BLOCK_SOLID_PRIMARY; // row 1, col 1 -> Block 2 (slope x = 16..31, y = 16..31)
   const chunks: ChunkTable = {
     getBlockDesc: (chunkId: number, blockRow: number, blockCol: number) => {
-      if (chunkId === 1 && blockRow === 0 && blockCol === 0) {
-        return chunkData[0] ?? 0;
+      if (chunkId === 1 && blockRow >= 0 && blockRow < 8 && blockCol >= 0 && blockCol < 8) {
+        return chunkData[(blockRow << 3) | blockCol] ?? 0;
       }
       return 0;
     },
   };
 
-  // Layout has chunk 1 at (0, 0)
   const layout: LevelLayout = {
     getChunkId: (chunkRow: number, chunkCol: number) => {
       return chunkRow === 0 && chunkCol === 0 ? 1 : 0;
@@ -179,11 +182,67 @@ test('findFloor traverses layout grid and chunk to evaluate global coordinates',
   };
 
   const out: CollisionResult = { dist: 0, angle: 0 };
-  // World coordinate X = 4, Y = 15 (inside block 0 of chunk 1)
-  findFloor(4, 15, 'primary', layout, chunks, collision, out);
+  // Single-block findFloor at row 1, col 0 (X = 4, Y = 31)
+  findFloor(4, 31, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 0);
 
+  // 2-block findFloorTwoBlocks: sensor at X = 4, Y = 15 in empty row 0 (16px above floor surface at Y = 31)
+  findFloorTwoBlocks(4, 15, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 16);
+  assert.equal(out.angle, 0);
+
+  // Sensor at X = 4, Y = 31 is directly on the surface of flat Block 1
+  findFloorTwoBlocks(4, 31, 'primary', layout, chunks, collision, out);
   assert.equal(out.dist, 0);
   assert.equal(out.angle, 0);
+
+  // Sensor at X = 4, Y = 26 is 5px above surface in row 1
+  findFloorTwoBlocks(4, 26, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 5);
+
+  // Sensor on slope at col 1 (X = 24 -> colInBlock = 8, height = 9)
+  findFloorTwoBlocks(24, 15, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 23);
+  assert.equal(out.angle, 0x20);
+
+  findFloorTwoBlocks(24, 16, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 22);
+  assert.equal(out.angle, 0x20);
+
+  findFloorTwoBlocks(24, 22, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 16);
+  assert.equal(out.angle, 0x20);
+
+  findFloorTwoBlocks(24, 31, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 7);
+  assert.equal(out.angle, 0x20);
+});
+
+test('findCeiling detects overhead solid block across 2-block window', () => {
+  const collision = createMockCollisionData();
+  const chunkData = new Uint16Array(64);
+  chunkData[0] = 1 | BLOCK_SOLID_PRIMARY; // row 0, col 0 -> solid ceiling at y = 0..15
+  const chunks: ChunkTable = {
+    getBlockDesc: (chunkId: number, blockRow: number, blockCol: number) => {
+      if (chunkId === 1 && blockRow >= 0 && blockRow < 8 && blockCol >= 0 && blockCol < 8) {
+        return chunkData[(blockRow << 3) | blockCol] ?? 0;
+      }
+      return 0;
+    },
+  };
+  const layout: LevelLayout = {
+    getChunkId: (chunkRow: number, chunkCol: number) => (chunkRow === 0 && chunkCol === 0 ? 1 : 0),
+  };
+
+  const out: CollisionResult = { dist: 0, angle: 0 };
+  findCeiling(4, 17, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 1);
+
+  findCeiling(4, 16, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 0);
+
+  findCeiling(4, 15, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, -1);
 });
 
 test('findWallInBlock detects vertical wall on row', () => {
@@ -201,14 +260,17 @@ test('findWallInBlock detects vertical wall on row', () => {
   assert.equal(out.dist, 5);
 });
 
-test('findWall traverses chunk layout for wall detection', () => {
+test('findWall traverses chunk layout for right and left wall detection', () => {
   const collision = createMockCollisionData();
 
   const chunkData = new Uint16Array(64);
-  chunkData[0] = 3 | BLOCK_SOLID_PRIMARY;
+  chunkData[1] = 3 | BLOCK_SOLID_PRIMARY; // row 0, col 1 (x = 16..31) is vertical wall
   const chunks: ChunkTable = {
     getBlockDesc: (chunkId: number, blockRow: number, blockCol: number) => {
-      return chunkId === 1 && blockRow === 0 && blockCol === 0 ? (chunkData[0] ?? 0) : 0;
+      if (chunkId === 1 && blockRow >= 0 && blockRow < 8 && blockCol >= 0 && blockCol < 8) {
+        return chunkData[(blockRow << 3) | blockCol] ?? 0;
+      }
+      return 0;
     },
   };
 
@@ -219,7 +281,33 @@ test('findWall traverses chunk layout for wall detection', () => {
   };
 
   const out: CollisionResult = { dist: 0, angle: 0 };
-  findWall(15, 4, 'primary', layout, chunks, collision, out);
+  // Single-block findWall at col 1 (X = 31, Y = 4)
+  findWall(31, 4, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, 0);
+
+  // 2-block findWallTwoBlocks moving right toward col 1 (x = 16..31, wall surface at X = 31):
+  // Sensor at X = 15 in empty col 0 is 16 pixels away from wall surface at X = 31
+  findWallTwoBlocks(15, 4, 'primary', layout, chunks, collision, out, 'right');
+  assert.equal(out.dist, 16);
+  assert.equal(out.angle, 0x40);
+
+  // Sensor at X = 31 is on the wall surface
+  findWallTwoBlocks(31, 4, 'primary', layout, chunks, collision, out, 'right');
+  assert.equal(out.dist, 0);
+  assert.equal(out.angle, 0x40);
+
+  // Sensor at X = 26 is 5 pixels away from wall surface in col 1
+  findWallTwoBlocks(26, 4, 'primary', layout, chunks, collision, out, 'right');
+  assert.equal(out.dist, 5);
+
+  // Moving left toward col 1 from col 2 (x = 32..47):
+  // Sensor at X = 47 in empty col 2 is 16 pixels away from wall surface at X = 31
+  findWallTwoBlocks(47, 4, 'primary', layout, chunks, collision, out, 'left');
+  assert.equal(out.dist, 16);
+  assert.equal(out.angle, 0x40);
+
+  // Sensor at X = 31 is on the wall surface
+  findWallTwoBlocks(31, 4, 'primary', layout, chunks, collision, out, 'left');
   assert.equal(out.dist, 0);
   assert.equal(out.angle, 0x40);
 });
