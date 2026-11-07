@@ -19,19 +19,21 @@
 | **Resistência de Rampas** | `src/core/player/slope-resist.ts` | `docs/specs/player/slope-resist.md` | `slope-resist.test.ts` (9 testes) | **Concluído e Verificado** |
 | **Controle Terrestre** | `src/core/player/ground-movement.ts` | `docs/specs/player/sonic-move.md` | `ground-movement.test.ts` (12 testes) | **Concluído e Verificado** |
 | **Pulo e Controle Aéreo** | `src/core/player/jump.ts` | `docs/specs/player/jump.md` | `jump.test.ts` (12 testes) | **Concluído e Verificado** |
-| **Modos e Sensores do Jogador** | `src/core/player/modes.ts` | `docs/specs/player/modes.md`, `collision.md` | `modes.test.ts` (17 testes) | **Concluído e Verificado** |
+| **Modos, Sensores e Animação Angular** | `src/core/player/modes.ts` | `docs/specs/player/modes.md`, `collision.md`, `sprites.md` | `modes.test.ts` (18 testes) | **Concluído e Verificado** |
 | **Colisão de Terreno** | `src/core/collision/find-floor.ts`, `find-wall.ts`, `types.ts` | `docs/specs/level/collision.md`, `layout.md` | `collision.test.ts` (11 testes) | **Concluído e Verificado** |
+| **Anéis e Objetos Dinâmicos** | `src/core/objects/rings.ts`, `index.ts` | `docs/specs/level/objects.md` | `rings.test.ts` (7 testes) | **Concluído e Verificado** |
 
-Total acumulado em `src/core/`: **86 testes unitários aprovados com 100% de sucesso**.
+Total acumulado em `src/core/`: **94 testes unitários aprovados com 100% de sucesso**.
 
 ---
 
 ## 2. Níveis de Verificação da ADR-0021
 
 - **Nível 1 (Testes Unitários de Casos de Borda):** Aprovado.
-  - Vetores formais CL-1 a CL-7 de `docs/specs/level/collision.md` e PL-COL-01 a PL-COL-10 de `docs/specs/player/collision.md` validados.
+  - Vetores formais CL-1 a CL-7 de `docs/specs/level/collision.md`, PL-COL-01 a PL-COL-10 de `docs/specs/player/collision.md`, SP-5 (`Sonic_Ani_Slope`) de `docs/specs/player/sprites.md` e OBJ-1 a OBJ-5 de `docs/specs/level/objects.md` validados.
   - Avaliação autêntica do 1º bloco (`dist = 15 - (h + (Y & 0x0F))`) e sub-rotina dedicada do 2º bloco (extensão `+16` e regressão `-16` com preservação de ângulo sentinela/1º bloco).
-  - Rastreamento nos 4 quadrantes cardeais (`Player_AnglePos`, `Player_WalkVertR`, `Player_WalkCeiling`, `Player_WalkVertL`), filtro de ângulo ímpar e degrau de $45^\circ$ (`Player_Angle`), aderência dinâmica (`max_snap = min(14, V + 4)`), aterrissagem (`Sonic_CheckFloor`), impacto no teto (`Player_HitCeiling`) e sensor preditivo de parede (`CalcRoomInFront` / `Sonic_Move`).
+  - Rastreamento nos 4 quadrantes cardeais (`Player_AnglePos`, `Player_WalkVertR`, `Player_WalkCeiling`, `Player_WalkVertL`), filtro de ângulo ímpar e degrau de $45^\circ$ (`Player_Angle`), aderência dinâmica (`max_snap = min(14, V + 4)`), aterrissagem (`Sonic_CheckFloor`), impacto no teto (`Player_HitCeiling`), sensor preditivo de parede (`CalcRoomInFront` / `Sonic_Move`) e cálculo puro de banco angular (`computeSonicSlopeAnimation`).
+  - Gerenciador de anéis e objetos (`Load_Rings`, `Test_Ring_Collisions`, `Load_Sprites`): janela deslizante de anéis `[Camera_X_pos - 8, Camera_X_pos + 0x150]`, coleta em caixa $16 \times 16$ incrementando `ringCount`, tabela de consumo de brilho de 4 passos $\times$ 6 quadros = 24 quadros, atração magnética $128 \times 128$ (`Status_LtngShield`) e janela de objetos `[Camera_X_pos - 0x80, Camera_X_pos + 0x280]` com persistência bit 7 em `Object_respawn_table`.
 - **Nível 2 (Determinismo e Replay Interno):** Aprovado.
   - Replays executados com o harness sintético de `tools/harness/determinism.ts` geram hashes SHA-256 idênticos a cada quadro.
   - Injeção de divergência no quadro $N$ é detectada com exatidão no quadro $N$.

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  SONIC_FRAME_IDS,
   SONIC_SPRITE_ROM_OFFSETS,
   buildSonicSprites,
+  computeSlopeRenderOrientation,
+  extractSonicAnimations,
   extractSonicFrame,
 } from './sonic-sprites.ts';
 
@@ -99,4 +102,75 @@ test('buildSonicSprites computes screen coordinates and handles horizontal flip 
   assert.equal(sLeft.x, 156);
   assert.equal(sLeft.y, 80);
   assert.equal(sLeft.hflip, true);
+  assert.equal(sLeft.vflip, false);
+
+  // Vertical flip (objVFlip = true, docs/specs/player/sprites.md:138-143):
+  // pieceY = screenY - yOffset - heightPx = 100 - (-20) - 8 = 112
+  // effectiveVFlip = !p.vflip = true
+  const vFlipSprites = buildSonicSprites(spriteFrame, screenX, screenY, false, baseTileId, true);
+  assert.equal(vFlipSprites.length, 1);
+  const sVFlip = vFlipSprites[0]!;
+  assert.equal(sVFlip.x, 148);
+  assert.equal(sVFlip.y, 112);
+  assert.equal(sVFlip.hflip, false);
+  assert.equal(sVFlip.vflip, true);
+});
+
+test('SONIC_FRAME_IDS defines WALK_BANKS, RUN_BANKS, PUSH, LOOK_UP, WAIT, and SPINDASH', () => {
+  assert.equal(SONIC_FRAME_IDS.WALK_BANKS.length, 4);
+  assert.deepEqual(SONIC_FRAME_IDS.WALK_BANKS[0], [0x07, 0x08, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06]);
+  assert.deepEqual(SONIC_FRAME_IDS.WALK_BANKS[1], [0x0f, 0x10, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e]);
+  assert.deepEqual(SONIC_FRAME_IDS.WALK_BANKS[2], [0x17, 0x18, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16]);
+  assert.deepEqual(SONIC_FRAME_IDS.WALK_BANKS[3], [0x1f, 0x20, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e]);
+
+  assert.equal(SONIC_FRAME_IDS.RUN_BANKS.length, 4);
+  assert.deepEqual(SONIC_FRAME_IDS.RUN_BANKS[0], [0x21, 0x22, 0x23, 0x24]);
+  assert.deepEqual(SONIC_FRAME_IDS.RUN_BANKS[1], [0x25, 0x26, 0x27, 0x28]);
+  assert.deepEqual(SONIC_FRAME_IDS.RUN_BANKS[2], [0x29, 0x2a, 0x2b, 0x2c]);
+  assert.deepEqual(SONIC_FRAME_IDS.RUN_BANKS[3], [0x2d, 0x2e, 0x2f, 0x30]);
+
+  assert.deepEqual(SONIC_FRAME_IDS.PUSH, [0xb6, 0xb7, 0xb8, 0xb9]);
+  assert.deepEqual(SONIC_FRAME_IDS.LOOK_UP, [0x90, 0x91, 0x92]);
+  assert.deepEqual(SONIC_FRAME_IDS.WAIT, [0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 0xc0, 0xc1, 0xc2]);
+  assert.deepEqual(SONIC_FRAME_IDS.SPINDASH, [0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b]);
+});
+
+test('computeSlopeRenderOrientation implements Sonic_Ani_Slope (SP-5)', () => {
+  // Flat ground (angle = 0x00), facing right
+  const flatRight = computeSlopeRenderOrientation(0x00, false);
+  assert.equal(flatRight.slopeBank, 0);
+  assert.equal(flatRight.hFlip, false);
+  assert.equal(flatRight.vFlip, false);
+
+  // SP-5 (docs/specs/player/sprites.md:253): angle = 0xC0 (90 deg right wall), facing right (false)
+  // Step 0 of WALK_BANKS[slopeBank] = $07 + $10 = $17 (bank 2), render_flags = $00 (hFlip=false, vFlip=false)
+  const sp5 = computeSlopeRenderOrientation(0xc0, false);
+  assert.equal(sp5.slopeBank, 2);
+  assert.equal(SONIC_FRAME_IDS.WALK_BANKS[sp5.slopeBank][0], 0x17);
+  assert.equal(sp5.hFlip, false);
+  assert.equal(sp5.vFlip, false);
+
+  // Ceiling (angle = 0x80), facing right: d0 = (0x80 - 1) = 0x7f -> ~0x7f = 0x80 -> +0x10 = 0x90
+  // invertFlips = true, slopeBank = (0x90 >> 5) & 3 = 0, hFlip = true, vFlip = true
+  const ceilingRight = computeSlopeRenderOrientation(0x80, false);
+  assert.equal(ceilingRight.slopeBank, 0);
+  assert.equal(ceilingRight.hFlip, true);
+  assert.equal(ceilingRight.vFlip, true);
+});
+
+test('extractSonicAnimations extracts all animation banks from synthetic ROM', () => {
+  const rom = createSyntheticSpriteRom();
+  const anims = extractSonicAnimations(rom);
+
+  assert.equal(anims.stand.frameId, 0xba);
+  assert.equal(anims.wait.length, 9);
+  assert.equal(anims.walkBanks.length, 4);
+  assert.equal(anims.walkBanks[0]?.length, 8);
+  assert.equal(anims.walkBanks[2]?.[0]?.frameId, 0x17);
+  assert.equal(anims.runBanks.length, 4);
+  assert.equal(anims.runBanks[0]?.length, 4);
+  assert.equal(anims.runBanks[3]?.[3]?.frameId, 0x30);
+  assert.equal(anims.push.length, 4);
+  assert.equal(anims.lookUp.length, 3);
+  assert.equal(anims.spindash.length, 6);
 });

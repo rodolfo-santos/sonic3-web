@@ -56,6 +56,8 @@ Como ler este arquivo:
 | level_started_flag | $FFF711 | 8 | não | int | - | sinaliza que a fase começou [dedução pelo nome] | sim | `sonic3k.constants.asm:647@73de97c` |
 | reverse_gravity_flag | $FFF7C6 | 8 | não | int | - | gravidade invertida quando diferente de zero; muda o movimento dos objetos (`sonic3k.asm:36108-36110@73de97c`) | sim | `sonic3k.constants.asm:703@73de97c` |
 | ring_count | $FFFE20 | 16 | não | int | - | anéis do jogador 1 | sim | `sonic3k.constants.asm:828@73de97c` |
+| rings_frame_timer | $FFFEB2 | 8 | sim | int | - | contador regressivo da animação global dos anéis | sim | `sonic3k.constants.asm:879@73de97c` |
+| rings_frame | $FFFEB3 | 8 | não | int | 0..3 | quadro global atual dos anéis estáticos | sim | `sonic3k.constants.asm:880@73de97c` |
 | life_count | $FFFE12 | 8 | não | int | - | vidas | sim | `sonic3k.constants.asm:816@73de97c` |
 | timer_minute | $FFFE23 | 8 | não | int | - | minutos do cronômetro da fase | sim | `sonic3k.constants.asm:830@73de97c` |
 | timer_second | $FFFE24 | 8 | não | int | - | segundos do cronômetro da fase | sim | `sonic3k.constants.asm:831@73de97c` |
@@ -149,6 +151,8 @@ Fonte dos bits de botão: `sonic3k.constants.asm:153-160@73de97c`.
 | camera_max_x_pos | $FFEE16 | 16 | não | int | - | limite direito da câmera, em pixels | sim | `sonic3k.constants.asm:373@73de97c` |
 | camera_min_y_pos | $FFEE18 | 16 | não | int | - | limite de cima da câmera, em pixels | sim | `sonic3k.constants.asm:374@73de97c` |
 | camera_max_y_pos | $FFEE1A | 16 | não | int | - | limite de baixo da câmera, em pixels; o único que pode diferir do valor-alvo | sim | `sonic3k.constants.asm:375@73de97c` |
+| h_scroll_frame_offset | $FFEE24 | 16 | não | int | - | atraso horizontal da câmera em múltiplos de 256 no histórico de posição | sim | `sonic3k.constants.asm:380@73de97c` |
+| distance_from_top | $FFEE2C | 16 | não | int | - | distância vertical alvo do jogador ao topo da tela, em pixels (padrão 96) | sim | `sonic3k.constants.asm:384@73de97c` |
 
 O formato 16.16 da câmera é [dedução] pelo uso: a palavra alta é lida como pixel em centenas de
 pontos, e a posição inteira é somada como 32 bits em `sonic3k.asm:119843@73de97c` e

@@ -1,5 +1,5 @@
 // Angel Island Zone Act 1 ROM data extraction and level representation.
-// Clean-room specification: docs/specs/level/load-block.md, layout.md, palettes-plc.md, collision.md.
+// Clean-room specification: docs/specs/level/load-block.md, layout.md, palettes-plc.md, collision.md, objects.md.
 // ADR-0010, ADR-0014, ADR-0019 (Rule 1 & Rule 4), ADR-0024.
 
 import {
@@ -21,7 +21,7 @@ import { decompressKosinski } from './kosinski.ts';
 import { decompressKosinskiModuled } from './kosinski-moduled.ts';
 
 // ROM offsets in the combined 4.194.304-byte Sonic 3 & Knuckles ROM
-// Verified against docs/specs/level/load-block.md:65-91 and layout.md:100-125
+// Verified against docs/specs/level/load-block.md:65-91, layout.md:100-125, and objects.md:72-82
 export const AIZ1_ROM_OFFSETS = {
   TILES_PRIMARY_KOSM: 0x3a566a,
   TILES_SECONDARY_KOSM: 0x3a944e, // AIZ1 8x8 MainLevel KosM (LevelLoadBlock 26 / $0D00)
@@ -38,9 +38,27 @@ export const AIZ1_ROM_OFFSETS = {
   HEIGHT_MAPS_ROT: 0x097100,
   SOLID_AIZ1: 0x274760,
   SOLID_AIZ1_SIZE: 3072,
+  SPRITES_AIZ1: 0x1e44da, // AIZ1_Sprites ($1E44DA..$1E4875, 924 bytes)
+  SPRITES_AIZ1_SIZE: 924,
+  RINGS_AIZ1: 0x1e5a16, // AIZ1_Rings ($1E5A16..$1E5BBB, 422 bytes)
+  RINGS_AIZ1_SIZE: 422,
 } as const;
 
 export type { LevelCollisionData };
+
+export interface LevelRingPlacement {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface LevelObjectPlacement {
+  readonly x: number;
+  readonly y: number;
+  readonly id: number;
+  readonly subtype: number;
+  readonly hflip: boolean;
+  readonly vflip: boolean;
+}
 
 export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
   readonly tiles: Uint8Array;
@@ -56,6 +74,8 @@ export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
   readonly startPosition: { readonly x: number; readonly y: number };
   readonly cameraLimits: { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number };
   readonly collision: LevelCollisionData;
+  readonly rings: readonly LevelRingPlacement[];
+  readonly objects: readonly LevelObjectPlacement[];
 
   getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number;
   populatePlaneWindow(plane: PlaneDefinition, camX: number, camY: number, layer: 'fg' | 'bg'): void;
@@ -68,6 +88,44 @@ export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
     out: CollisionResult,
     direction?: WallDirection,
   ): void;
+}
+
+/**
+ * Parses a level ring placement list (4-byte entries: big-endian X, Y words, terminated by X = $FFFF).
+ * Specification: docs/specs/level/objects.md:65-82.
+ */
+export function parseLevelRings(bytes: Uint8Array): LevelRingPlacement[] {
+  const rings: LevelRingPlacement[] = [];
+  for (let offset = 0; offset + 1 < bytes.length; offset += 4) {
+    const x = ((bytes[offset] ?? 0) << 8) | (bytes[offset + 1] ?? 0);
+    if (x === 0xffff) break;
+    if (offset + 3 >= bytes.length) break;
+    const rawY = ((bytes[offset + 2] ?? 0) << 8) | (bytes[offset + 3] ?? 0);
+    const y = rawY & 0x0fff;
+    rings.push({ x, y });
+  }
+  return rings;
+}
+
+/**
+ * Parses a level object placement list (6-byte entries terminated by X = $FFFF).
+ * Specification: docs/specs/level/objects.md:53-78.
+ */
+export function parseLevelObjects(bytes: Uint8Array): LevelObjectPlacement[] {
+  const objects: LevelObjectPlacement[] = [];
+  for (let offset = 0; offset + 1 < bytes.length; offset += 6) {
+    const x = ((bytes[offset] ?? 0) << 8) | (bytes[offset + 1] ?? 0);
+    if (x === 0xffff) break;
+    if (offset + 5 >= bytes.length) break;
+    const yWord = ((bytes[offset + 2] ?? 0) << 8) | (bytes[offset + 3] ?? 0);
+    const y = yWord & 0x0fff;
+    const hflip = (yWord & 0x1000) !== 0;
+    const vflip = (yWord & 0x2000) !== 0;
+    const id = bytes[offset + 4] ?? 0;
+    const subtype = bytes[offset + 5] ?? 0;
+    objects.push({ x, y, id, subtype, hflip, vflip });
+  }
+  return objects;
 }
 
 /**
@@ -188,6 +246,20 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     solidIndexPrimary,
     solidIndexSecondary,
   };
+
+  // 7. Rings and Objects (docs/specs/level/objects.md:53-82)
+  const rings = parseLevelRings(
+    rom.subarray(
+      AIZ1_ROM_OFFSETS.RINGS_AIZ1,
+      AIZ1_ROM_OFFSETS.RINGS_AIZ1 + AIZ1_ROM_OFFSETS.RINGS_AIZ1_SIZE,
+    ),
+  );
+  const objects = parseLevelObjects(
+    rom.subarray(
+      AIZ1_ROM_OFFSETS.SPRITES_AIZ1,
+      AIZ1_ROM_OFFSETS.SPRITES_AIZ1 + AIZ1_ROM_OFFSETS.SPRITES_AIZ1_SIZE,
+    ),
+  );
 
   function getChunkId(chunkRow: number, chunkCol: number): number {
     if (chunkCol < 0 || chunkCol >= fgCols || chunkRow < 0 || chunkRow >= fgRows) return 0;
@@ -326,6 +398,8 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     startPosition,
     cameraLimits,
     collision,
+    rings,
+    objects,
     getChunkId,
     getBlockDesc,
     getTileEntryAt,

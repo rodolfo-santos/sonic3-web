@@ -106,6 +106,30 @@ test('loadAngelIslandAct1 extracts Main Jungle stage data from real ROM', () => 
     if (plane.entries[i] !== 0) nonZeroBg++;
   }
   assert(nonZeroBg > 0, 'Expected non-zero background plane entries');
+
+  // 10. AIZ1 Rings ($1E5A16..$1E5BBB) and Objects ($1E44DA..$1E4875)
+  assert.equal(level.rings.length, 105);
+  assert.deepEqual(level.rings[0], { x: 0, y: 0 });
+  assert.deepEqual(level.rings[1], { x: 5832, y: 1004 });
+  assert.deepEqual(level.rings[104], { x: 11344, y: 1060 });
+
+  assert.equal(level.objects.length, 153);
+  assert.deepEqual(level.objects[0], {
+    x: 5904,
+    y: 640,
+    id: 2,
+    subtype: 2,
+    hflip: false,
+    vflip: false,
+  });
+  assert.deepEqual(level.objects[152], {
+    x: 12320,
+    y: 672,
+    id: 144,
+    subtype: 0,
+    hflip: false,
+    vflip: false,
+  });
 });
 
 test('stepPlayerFrame 120-frame real AIZ1 simulation keeps Sonic grounded and advancing right across terrain slopes', () => {

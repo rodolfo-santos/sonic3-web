@@ -12,11 +12,27 @@ export const SONIC_SPRITE_ROM_OFFSETS = {
 
 export const SONIC_FRAME_IDS = {
   STAND: 0xba,
+  WAIT: [0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 0xc0, 0xc1, 0xc2] as const,
   WALK: [0x07, 0x08, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06] as const,
+  WALK_BANKS: [
+    [0x07, 0x08, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06], // 0 deg ($01..$08)
+    [0x0f, 0x10, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e], // 45 deg ($09..$10)
+    [0x17, 0x18, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16], // 90 deg ($11..$18)
+    [0x1f, 0x20, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e], // 135 deg ($19..$20)
+  ] as const,
   RUN: [0x21, 0x22, 0x23, 0x24] as const,
+  RUN_BANKS: [
+    [0x21, 0x22, 0x23, 0x24], // 0 deg ($21..$24)
+    [0x25, 0x26, 0x27, 0x28], // 45 deg ($25..$28)
+    [0x29, 0x2a, 0x2b, 0x2c], // 90 deg ($29..$2C)
+    [0x2d, 0x2e, 0x2f, 0x30], // 135 deg ($2D..$30)
+  ] as const,
   ROLL: [0x96, 0x9a, 0x97, 0x9a, 0x98, 0x9a, 0x99, 0x9a] as const,
   SKID: [0x9d, 0x9e, 0x9f, 0xa0] as const,
   DUCK: [0x9b, 0x9c] as const,
+  LOOK_UP: [0x90, 0x91, 0x92] as const,
+  PUSH: [0xb6, 0xb7, 0xb8, 0xb9] as const,
+  SPINDASH: [0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b] as const,
 } as const;
 
 export interface SonicSpritePiece {
@@ -131,9 +147,89 @@ export function extractSonicFrame(rom: Uint8Array, frame: number): SonicSpriteFr
   };
 }
 
+export interface SonicAnimationSet {
+  readonly stand: SonicSpriteFrame;
+  readonly wait: readonly SonicSpriteFrame[];
+  readonly walk: readonly SonicSpriteFrame[];
+  readonly walkBanks: readonly (readonly SonicSpriteFrame[])[];
+  readonly run: readonly SonicSpriteFrame[];
+  readonly runBanks: readonly (readonly SonicSpriteFrame[])[];
+  readonly roll: readonly SonicSpriteFrame[];
+  readonly skid: readonly SonicSpriteFrame[];
+  readonly duck: readonly SonicSpriteFrame[];
+  readonly lookUp: readonly SonicSpriteFrame[];
+  readonly push: readonly SonicSpriteFrame[];
+  readonly spindash: readonly SonicSpriteFrame[];
+}
+
+/**
+ * Extracts all standard Sonic animation banks and slope banks from the ROM.
+ */
+export function extractSonicAnimations(rom: Uint8Array): SonicAnimationSet {
+  const stand = extractSonicFrame(rom, SONIC_FRAME_IDS.STAND);
+  const wait = SONIC_FRAME_IDS.WAIT.map((f) => extractSonicFrame(rom, f));
+  const walkBanks = SONIC_FRAME_IDS.WALK_BANKS.map((bank) =>
+    bank.map((f) => extractSonicFrame(rom, f)),
+  );
+  const runBanks = SONIC_FRAME_IDS.RUN_BANKS.map((bank) =>
+    bank.map((f) => extractSonicFrame(rom, f)),
+  );
+  const roll = SONIC_FRAME_IDS.ROLL.map((f) => extractSonicFrame(rom, f));
+  const skid = SONIC_FRAME_IDS.SKID.map((f) => extractSonicFrame(rom, f));
+  const duck = SONIC_FRAME_IDS.DUCK.map((f) => extractSonicFrame(rom, f));
+  const lookUp = SONIC_FRAME_IDS.LOOK_UP.map((f) => extractSonicFrame(rom, f));
+  const push = SONIC_FRAME_IDS.PUSH.map((f) => extractSonicFrame(rom, f));
+  const spindash = SONIC_FRAME_IDS.SPINDASH.map((f) => extractSonicFrame(rom, f));
+
+  return {
+    stand,
+    wait,
+    walk: walkBanks[0] ?? [],
+    walkBanks,
+    run: runBanks[0] ?? [],
+    runBanks,
+    roll,
+    skid,
+    duck,
+    lookUp,
+    push,
+    spindash,
+  };
+}
+
+/**
+ * Computes the slope animation bank (0..3) and effective object render flips
+ * for ground walk/run animations per Sonic_Ani_Slope (docs/specs/player/sprites.md:219-231).
+ */
+export function computeSlopeRenderOrientation(
+  angle: number,
+  facingLeft: boolean,
+): {
+  readonly slopeBank: 0 | 1 | 2 | 3;
+  readonly hFlip: boolean;
+  readonly vFlip: boolean;
+} {
+  let d0 = angle & 0xff;
+  // In 8-bit two's complement, <= 0 is d0 === 0 or d0 >= 0x80
+  if (d0 === 0 || d0 >= 0x80) {
+    d0 = (d0 - 1) & 0xff;
+  }
+  if (!facingLeft) {
+    d0 = (~d0) & 0xff;
+  }
+  d0 = (d0 + 0x10) & 0xff;
+
+  const invertFlips = (d0 & 0x80) !== 0;
+  const hFlip = facingLeft !== invertFlips;
+  const vFlip = invertFlips;
+  const slopeBank = ((d0 >> 5) & 0x03) as 0 | 1 | 2 | 3;
+
+  return { slopeBank, hFlip, vFlip };
+}
+
 /**
  * Builds the array of SpriteDefinition objects for the renderer from a SonicSpriteFrame.
- * Handles Mega Drive Draw_Sprite horizontal flip formula (docs/specs/player/sprites.md:123-143).
+ * Handles Mega Drive Draw_Sprite horizontal and vertical flip formulas (docs/specs/player/sprites.md:123-143).
  */
 export function buildSonicSprites(
   frame: SonicSpriteFrame,
@@ -141,6 +237,7 @@ export function buildSonicSprites(
   screenY: number,
   facingLeft: boolean,
   baseTileId: number,
+  objVFlip: boolean = false,
 ): SpriteDefinition[] {
   const result: SpriteDefinition[] = [];
   const pieces = frame.pieces;
@@ -150,6 +247,7 @@ export function buildSonicSprites(
     if (p === undefined) continue;
 
     const widthPx = p.widthTiles << 3;
+    const heightPx = p.heightTiles << 3;
     let pieceX: number;
     let effectiveHFlip: boolean;
 
@@ -161,8 +259,16 @@ export function buildSonicSprites(
       effectiveHFlip = p.hflip;
     }
 
-    const pieceY = screenY + p.yOffset;
-    const effectiveVFlip = p.vflip;
+    let pieceY: number;
+    let effectiveVFlip: boolean;
+
+    if (objVFlip) {
+      pieceY = screenY - p.yOffset - heightPx;
+      effectiveVFlip = !p.vflip;
+    } else {
+      pieceY = screenY + p.yOffset;
+      effectiveVFlip = p.vflip;
+    }
 
     result.push({
       x: pieceX,

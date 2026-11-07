@@ -650,4 +650,46 @@ export function stepPlayerFrame(
   state.levelFrameCounter = add16(state.levelFrameCounter, 1);
 }
 
+export interface SonicSlopeAnimationResult {
+  slopeBank: number;
+  objHFlip: boolean;
+  objVFlip: boolean;
+}
+
+const _slopeAnimScratch: SonicSlopeAnimationResult = {
+  slopeBank: 0,
+  objHFlip: false,
+  objVFlip: false,
+};
+
+// Pure slope animation bank (0..3 for 0°, 45°, 90°, 135°) and sprite flip calculation
+// (Sonic_Ani_Slope, docs/specs/player/sprites.md:219-232, sonic3k.asm:24943-24982@73de97c).
+export function computeSonicSlopeAnimation(
+  playerAngle: number,
+  playerStatus: number,
+  out: SonicSlopeAnimationResult = _slopeAnimScratch,
+): SonicSlopeAnimationResult {
+  let angle = playerAngle & 0xff;
+  if (wrap8(angle) <= 0) {
+    angle = sub16(angle, 1) & 0xff;
+  }
+
+  const facingLeft = (playerStatus & STATUS_FACING_LEFT) !== 0;
+  if (!facingLeft) {
+    angle = ~angle & 0xff;
+  }
+
+  angle = add16(angle, 0x10) & 0xff;
+
+  let renderFlags = facingLeft ? 1 : 0;
+  if ((angle & 0x80) !== 0) {
+    renderFlags = renderFlags ^ 0x03;
+  }
+
+  out.slopeBank = shiftRightArithmetic(angle, 5) & 0x03;
+  out.objHFlip = (renderFlags & 0x01) !== 0;
+  out.objVFlip = (renderFlags & 0x02) !== 0;
+  return out;
+}
+
 export { CHARACTER_SONIC };

@@ -13,15 +13,17 @@ import {
   PAD_UP,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
+  STATUS_PUSHING,
   STATUS_ROLLING,
   STATUS_ROLL_JUMP,
 } from '../src/core/state/types.ts';
 import { loadAngelIslandAct1, type AngelIslandAct1Level } from '../src/original/level.ts';
 import { RomError } from '../src/original/rom.ts';
 import {
-  SONIC_FRAME_IDS,
   buildSonicSprites,
-  extractSonicFrame,
+  computeSlopeRenderOrientation,
+  extractSonicAnimations,
+  type SonicAnimationSet,
   type SonicSpriteFrame,
 } from '../src/original/sonic-sprites.ts';
 import { createSyntheticScene } from '../src/render/synthetic-scene.ts';
@@ -64,13 +66,8 @@ let controller: AbortController | undefined;
 let verifiedRom: Uint8Array | undefined;
 let aiz1Level: AngelIslandAct1Level | undefined;
 
-// Cached Sonic sprite frames extracted from ROM
-let sonicStand: SonicSpriteFrame | undefined;
-let sonicWalk: SonicSpriteFrame[] = [];
-let sonicRun: SonicSpriteFrame[] = [];
-let sonicRoll: SonicSpriteFrame[] = [];
-let sonicSkid: SonicSpriteFrame[] = [];
-let sonicDuck: SonicSpriteFrame[] = [];
+// Cached Sonic animation set extracted from ROM
+let sonicAnims: SonicAnimationSet | undefined;
 
 // Game simulation loop state
 let gameRunning = false;
@@ -95,12 +92,7 @@ function releaseRom(): void {
   verifiedRom?.fill(0);
   verifiedRom = undefined;
   aiz1Level = undefined;
-  sonicStand = undefined;
-  sonicWalk = [];
-  sonicRun = [];
-  sonicRoll = [];
-  sonicSkid = [];
-  sonicDuck = [];
+  sonicAnims = undefined;
 
   if (presenter !== undefined) {
     presenter.present(createSyntheticScene());
@@ -124,12 +116,7 @@ function onRomReady(image: Uint8Array): void {
   verifiedRom = image;
   try {
     aiz1Level = loadAngelIslandAct1(image);
-    sonicStand = extractSonicFrame(image, SONIC_FRAME_IDS.STAND);
-    sonicWalk = SONIC_FRAME_IDS.WALK.map((f) => extractSonicFrame(image, f));
-    sonicRun = SONIC_FRAME_IDS.RUN.map((f) => extractSonicFrame(image, f));
-    sonicRoll = SONIC_FRAME_IDS.ROLL.map((f) => extractSonicFrame(image, f));
-    sonicSkid = SONIC_FRAME_IDS.SKID.map((f) => extractSonicFrame(image, f));
-    sonicDuck = SONIC_FRAME_IDS.DUCK.map((f) => extractSonicFrame(image, f));
+    sonicAnims = extractSonicAnimations(image);
   } catch {
     // Falls back to synthetic level if ROM slice is invalid
   }
@@ -306,64 +293,108 @@ function startGame(): void {
 
   let scene: SceneFrame;
   let animTick = 0;
+  let idleFrames = 0;
 
-  function selectSonicFrame(): SonicSpriteFrame | undefined {
-    if (sonicStand === undefined) return undefined;
+  function selectSonicFrame(facingLeft: boolean): {
+    readonly frame: SonicSpriteFrame;
+    readonly hFlip: boolean;
+    readonly vFlip: boolean;
+  } | undefined {
+    if (sonicAnims === undefined) return undefined;
 
+    const stand = sonicAnims.stand;
     const statusFlags = coreState.playerStatus(0);
     const inAir = (statusFlags & STATUS_IN_AIR) !== 0;
     const rolling = (statusFlags & STATUS_ROLLING) !== 0;
+    const pushing = (statusFlags & STATUS_PUSHING) !== 0;
+    const spinDash = coreState.playerSpinDashFlag(0) !== 0;
     const gVel = coreState.playerGroundVel(0);
     const absGVel = Math.abs(gVel);
 
-    // Airborne or rolling
+    // Spin dash charging ($86..$8B)
+    if (spinDash && sonicAnims.spindash.length > 0) {
+      idleFrames = 0;
+      const idx = animTick % sonicAnims.spindash.length;
+      return { frame: sonicAnims.spindash[idx] ?? stand, hFlip: facingLeft, vFlip: false };
+    }
+
+    // Airborne or rolling ($96..$9A)
     if (rolling || (inAir && (statusFlags & STATUS_ROLL_JUMP) !== 0)) {
-      if (sonicRoll.length > 0) {
-        const idx = Math.floor(animTick / 2) % sonicRoll.length;
-        return sonicRoll[idx] ?? sonicStand;
+      idleFrames = 0;
+      if (sonicAnims.roll.length > 0) {
+        const idx = Math.floor(animTick / 2) % sonicAnims.roll.length;
+        return { frame: sonicAnims.roll[idx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
     }
     if (inAir) {
-      if (sonicWalk.length > 0) {
-        const idx = Math.floor(animTick / 4) % sonicWalk.length;
-        return sonicWalk[idx] ?? sonicStand;
+      idleFrames = 0;
+      if (sonicAnims.walk.length > 0) {
+        const idx = Math.floor(animTick / 4) % sonicAnims.walk.length;
+        return { frame: sonicAnims.walk[idx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
     }
 
-    // On ground
+    // Pushing wall ($B6..$B9)
+    if (pushing && sonicAnims.push.length > 0) {
+      idleFrames = 0;
+      const idx = Math.floor(animTick / 8) % sonicAnims.push.length;
+      return { frame: sonicAnims.push[idx] ?? stand, hFlip: facingLeft, vFlip: false };
+    }
+
+    // On ground stationary
     if (absGVel === 0) {
-      if ((padMask & PAD_DOWN) !== 0 && sonicDuck.length > 1) {
-        return sonicDuck[1] ?? sonicStand;
+      if ((padMask & PAD_DOWN) !== 0 && sonicAnims.duck.length > 1) {
+        idleFrames = 0;
+        return { frame: sonicAnims.duck[1] ?? stand, hFlip: facingLeft, vFlip: false };
       }
-      return sonicStand;
+      if ((padMask & PAD_UP) !== 0 && sonicAnims.lookUp.length > 1) {
+        idleFrames = 0;
+        return { frame: sonicAnims.lookUp[1] ?? stand, hFlip: facingLeft, vFlip: false };
+      }
+      idleFrames++;
+      // After 180 frames (~3s) idle, play WAIT animation ($BA..$C2)
+      if (idleFrames >= 180 && sonicAnims.wait.length > 0) {
+        const waitIdx = Math.floor((idleFrames - 180) / 8) % sonicAnims.wait.length;
+        return { frame: sonicAnims.wait[waitIdx] ?? stand, hFlip: facingLeft, vFlip: false };
+      }
+      return { frame: stand, hFlip: facingLeft, vFlip: false };
     }
 
-    // Skidding: fast opposite direction held
+    idleFrames = 0;
+
+    // Skidding: fast opposite direction held ($9D..$A0)
     if (
       (gVel > 0x0180 && (padMask & PAD_LEFT) !== 0) ||
       (gVel < -0x0180 && (padMask & PAD_RIGHT) !== 0)
     ) {
-      if (sonicSkid.length > 0) {
-        const idx = Math.floor(animTick / 3) % sonicSkid.length;
-        return sonicSkid[idx] ?? sonicStand;
+      if (sonicAnims.skid.length > 0) {
+        const idx = Math.floor(animTick / 3) % sonicAnims.skid.length;
+        return { frame: sonicAnims.skid[idx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
     }
 
-    // Running (ground velocity >= 6.0 px/frame)
-    if (absGVel >= 0x0600 && sonicRun.length > 0) {
-      const rate = Math.max(1, Math.floor((0x0800 - absGVel) / 0x0100));
-      const idx = Math.floor(animTick / rate) % sonicRun.length;
-      return sonicRun[idx] ?? sonicStand;
+    // Slope orientation (Sonic_Ani_Slope, docs/specs/player/sprites.md:219-231)
+    const slope = computeSlopeRenderOrientation(coreState.playerAngle(0), facingLeft);
+
+    // Running (ground velocity >= 6.0 px/frame, RUN_BANKS[slopeBank])
+    if (absGVel >= 0x0600) {
+      const runBank = sonicAnims.runBanks[slope.slopeBank] ?? sonicAnims.run;
+      if (runBank.length > 0) {
+        const rate = Math.max(1, Math.floor((0x0800 - absGVel) / 0x0100));
+        const idx = Math.floor(animTick / rate) % runBank.length;
+        return { frame: runBank[idx] ?? stand, hFlip: slope.hFlip, vFlip: slope.vFlip };
+      }
     }
 
-    // Walking
-    if (sonicWalk.length > 0) {
+    // Walking (WALK_BANKS[slopeBank])
+    const walkBank = sonicAnims.walkBanks[slope.slopeBank] ?? sonicAnims.walk;
+    if (walkBank.length > 0) {
       const rate = Math.max(1, Math.floor((0x0800 - absGVel) / 0x0100));
-      const idx = Math.floor(animTick / rate) % sonicWalk.length;
-      return sonicWalk[idx] ?? sonicStand;
+      const idx = Math.floor(animTick / rate) % walkBank.length;
+      return { frame: walkBank[idx] ?? stand, hFlip: slope.hFlip, vFlip: slope.vFlip };
     }
 
-    return sonicStand;
+    return { frame: stand, hFlip: facingLeft, vFlip: false };
   }
 
   function stepSimulation(): void {
@@ -389,17 +420,18 @@ function startGame(): void {
       aiz1Level.populatePlaneWindow(planeB, camX_BG, camY_BG, 'bg');
 
       // Extract and position real Sonic sprite pieces
-      const activeFrame = selectSonicFrame();
+      const active = selectSonicFrame(facingLeft);
       let sprites: SpriteDefinition[] = [];
 
-      if (activeFrame !== undefined) {
-        combinedTiles.set(activeFrame.tiles, SONIC_BASE_TILE * 64);
+      if (active !== undefined) {
+        combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
         sprites = buildSonicSprites(
-          activeFrame,
+          active.frame,
           playerPixelX - camX,
           playerPixelY - camY,
-          facingLeft,
+          active.hFlip,
           SONIC_BASE_TILE,
+          active.vFlip,
         );
       }
 

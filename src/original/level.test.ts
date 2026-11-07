@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AIZ1_ROM_OFFSETS, loadAngelIslandAct1, unpackTiles } from './level.ts';
+import {
+  AIZ1_ROM_OFFSETS,
+  loadAngelIslandAct1,
+  parseLevelObjects,
+  parseLevelRings,
+  unpackTiles,
+} from './level.ts';
 import type { PlaneDefinition } from '../core/frame/scene.ts';
 
 function hex(str: string): Uint8Array {
@@ -77,6 +83,12 @@ function createSynthetic4MibRom(): Uint8Array {
   rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_MAIN + 2] = 0x0e;
   rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_MAIN + 3] = 0xee;
 
+  // Synthetic AIZ1_Rings ($1E5A16): 2 rings + $FFFF terminator (OBJ-5, docs/specs/level/objects.md:152)
+  rom.set(hex('02 00 01 40 02 18 01 40 FF FF'), AIZ1_ROM_OFFSETS.RINGS_AIZ1);
+
+  // Synthetic AIZ1_Sprites ($1E44DA): 1 object + $FFFF terminator (OBJ-1, docs/specs/level/objects.md:148)
+  rom.set(hex('14 80 B3 E8 0D 02 FF FF 00 00 00 00'), AIZ1_ROM_OFFSETS.SPRITES_AIZ1);
+
   return rom;
 }
 
@@ -130,4 +142,43 @@ test('loadAngelIslandAct1 extracts stage data from synthetic ROM', () => {
   };
   synLevel.populatePlaneWindow(synPlane, 0, 0, 'fg');
   assert(synPlane.entries.some((e) => e !== 0), 'Expected non-zero plane entries in synthetic window');
+
+  // Rings and Objects extracted onto AngelIslandAct1Level
+  assert.equal(synLevel.rings.length, 2);
+  assert.deepEqual(synLevel.rings[0], { x: 0x0200, y: 0x0140 });
+  assert.deepEqual(synLevel.rings[1], { x: 0x0218, y: 0x0140 });
+
+  assert.equal(synLevel.objects.length, 1);
+  assert.deepEqual(synLevel.objects[0], {
+    x: 0x1480,
+    y: 0x03e8,
+    id: 0x0d,
+    subtype: 0x02,
+    hflip: true,
+    vflip: true,
+  });
+});
+
+test('parseLevelObjects decodes 6-byte object entries and stops at $FFFF (OBJ-1)', () => {
+  // OBJ-1 (docs/specs/level/objects.md:148): 14 80 B3 E8 0D 02 followed by FF FF
+  const bytes = hex('14 80 B3 E8 0D 02 FF FF 12 34 56 78 01 02');
+  const objects = parseLevelObjects(bytes);
+  assert.equal(objects.length, 1);
+  assert.deepEqual(objects[0], {
+    x: 0x1480,
+    y: 0x03e8,
+    id: 0x0d,
+    subtype: 0x02,
+    hflip: true,
+    vflip: true,
+  });
+});
+
+test('parseLevelRings decodes 4-byte big-endian X, Y ring words and stops at $FFFF (OBJ-5)', () => {
+  // OBJ-5 (docs/specs/level/objects.md:152): 02 00 01 40 02 18 01 40 FF FF
+  const bytes = hex('02 00 01 40 02 18 01 40 FF FF 03 00 01 40');
+  const rings = parseLevelRings(bytes);
+  assert.equal(rings.length, 2);
+  assert.deepEqual(rings[0], { x: 0x0200, y: 0x0140 });
+  assert.deepEqual(rings[1], { x: 0x0218, y: 0x0140 });
 });

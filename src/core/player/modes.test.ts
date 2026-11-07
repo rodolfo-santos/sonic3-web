@@ -9,6 +9,7 @@ import {
   CTRL_LEFT,
   CTRL_RIGHT,
   CTRL_UP,
+  STATUS_FACING_LEFT,
   STATUS_IN_AIR,
   STATUS_PUSHING,
   STATUS_ROLLING,
@@ -17,6 +18,7 @@ import {
 import { sonicMove } from './ground-movement.ts';
 import {
   checkGroundWallCollision,
+  computeSonicSlopeAnimation,
   initPlayerState,
   playerAnglePos,
   sonicKnuxDoLevelCollision,
@@ -492,4 +494,55 @@ test('PL-COL-09 & PL-COL-10: Predictive ground wall sensor sets Status_Push and 
   assert.equal(state.playerStatus(0) & STATUS_PUSHING, 0);
   assert.equal(state.playerPrevAnim(0), 1);
 });
+
+test('SP-5 & Sonic_Ani_Slope: computeSonicSlopeAnimation calculates slopeBank (0..3) and objHFlip/objVFlip across all quadrants', () => {
+  // 0° flat ground facing right ($00, status = 0)
+  const flatRight = computeSonicSlopeAnimation(0x00, 0x00);
+  assert.equal(flatRight.slopeBank, 0);
+  assert.equal(flatRight.objHFlip, false);
+  assert.equal(flatRight.objVFlip, false);
+
+  // 0° flat ground facing left ($00, status = STATUS_FACING_LEFT)
+  const flatLeft = computeSonicSlopeAnimation(0x00, STATUS_FACING_LEFT);
+  assert.equal(flatLeft.slopeBank, 0);
+  assert.equal(flatLeft.objHFlip, true);
+  assert.equal(flatLeft.objVFlip, false);
+
+  // 45° diagonal slope rising right ($E0, facing right) -> slopeBank = 1 (45°)
+  const slope45Right = computeSonicSlopeAnimation(0xe0, 0x00);
+  assert.equal(slope45Right.slopeBank, 1);
+  assert.equal(slope45Right.objHFlip, false);
+  assert.equal(slope45Right.objVFlip, false);
+
+  // 45° diagonal slope rising left ($20, facing left) -> slopeBank = 1 (45°)
+  const slope45Left = computeSonicSlopeAnimation(0x20, STATUS_FACING_LEFT);
+  assert.equal(slope45Left.slopeBank, 1);
+  assert.equal(slope45Left.objHFlip, true);
+  assert.equal(slope45Left.objVFlip, false);
+
+  // SP-5: 270° right vertical wall ($C0, facing right) -> slopeBank = 2 (90°), bank_offset = 16 ($10)
+  const wallRight = computeSonicSlopeAnimation(0xc0, 0x00);
+  assert.equal(wallRight.slopeBank, 2);
+  assert.equal(wallRight.objHFlip, false);
+  assert.equal(wallRight.objVFlip, false);
+
+  // 90° left vertical wall ($40, facing left) -> slopeBank = 2 (90°), H-flipped
+  const wallLeft = computeSonicSlopeAnimation(0x40, STATUS_FACING_LEFT);
+  assert.equal(wallLeft.slopeBank, 2);
+  assert.equal(wallLeft.objHFlip, true);
+  assert.equal(wallLeft.objVFlip, false);
+
+  // 135° upper-right ceiling slope ($A0, facing right) -> slopeBank = 3 (135°)
+  const slope135Right = computeSonicSlopeAnimation(0xa0, 0x00);
+  assert.equal(slope135Right.slopeBank, 3);
+  assert.equal(slope135Right.objHFlip, false);
+  assert.equal(slope135Right.objVFlip, false);
+
+  // 180° inverted ceiling ($80, facing right) -> upper quadrant inverts both H and V flip (render_flags ^= $03)
+  const ceilingRight = computeSonicSlopeAnimation(0x80, 0x00);
+  assert.equal(ceilingRight.slopeBank, 0);
+  assert.equal(ceilingRight.objHFlip, true);
+  assert.equal(ceilingRight.objVFlip, true);
+});
+
 
