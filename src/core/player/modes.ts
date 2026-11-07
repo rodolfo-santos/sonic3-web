@@ -12,6 +12,7 @@ import {
   shiftLeft16,
   shiftLeft32,
   shiftRightArithmetic,
+  speedToPositionDelta,
   sub16,
   sub32,
   wrap8,
@@ -185,8 +186,8 @@ export function checkGroundWallCollision(
     return;
   }
 
-  const nextXPos = add32(state.playerXPos(slot), shiftLeft32(state.playerXVel(slot), 8));
-  const nextYPos = add32(state.playerYPos(slot), shiftLeft32(state.playerYVel(slot), 8));
+  const nextXPos = add32(state.playerXPos(slot), speedToPositionDelta(state.playerXVel(slot)));
+  const nextYPos = add32(state.playerYPos(slot), speedToPositionDelta(state.playerYVel(slot)));
   const nextX = positionToPixel(nextXPos);
   let nextY = positionToPixel(nextYPos);
   const angle = state.playerAngle(slot);
@@ -197,9 +198,12 @@ export function checkGroundWallCollision(
 
   if (groundVel > 0) {
     terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), nextY, path, _sensorWall, 'right');
-    if (_sensorWall.dist < 0) {
-      state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));
+    if (_sensorWall.dist <= 0) {
+      const dist = _sensorWall.dist;
+      const pen = shiftLeft16(dist, 8);
       state.setPlayerGroundVel(slot, 0);
+      state.setPlayerXVel(slot, add16(state.playerXVel(slot), pen));
+      state.setPlayerXPos(slot, add32(nextXPos, shiftLeft32(dist, 16)));
       state.setPlayerXVel(slot, 0);
       state.setPlayerYVel(slot, 0);
       if ((state.playerStatus(slot) & STATUS_FACING_LEFT) === 0) {
@@ -208,9 +212,12 @@ export function checkGroundWallCollision(
     }
   } else {
     terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), nextY, path, _sensorWall, 'left');
-    if (_sensorWall.dist < 0) {
-      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));
+    if (_sensorWall.dist <= 0) {
+      const dist = _sensorWall.dist;
+      const pen = shiftLeft16(dist, 8);
       state.setPlayerGroundVel(slot, 0);
+      state.setPlayerXVel(slot, sub16(state.playerXVel(slot), pen));
+      state.setPlayerXPos(slot, sub32(nextXPos, shiftLeft32(dist, 16)));
       state.setPlayerXVel(slot, 0);
       state.setPlayerYVel(slot, 0);
       if ((state.playerStatus(slot) & STATUS_FACING_LEFT) !== 0) {
@@ -443,7 +450,7 @@ export function sonicKnuxDoLevelCollision(
   const xVel = state.playerXVel(slot);
   const yVel = state.playerYVel(slot);
 
-  // 1. Horizontal wall collision in air
+  // 1. Horizontal wall collision in air (docs/specs/player/collision.md section 4.1)
   if (xVel > 0) {
     terrain.findWall(add16(x, WALL_PUSH_RADIUS), y, path, _sensorWall, 'right');
     if (_sensorWall.dist < 0) {
@@ -452,6 +459,20 @@ export function sonicKnuxDoLevelCollision(
       x = positionToPixel(state.playerXPos(slot));
     }
   } else if (xVel < 0) {
+    terrain.findWall(sub16(x, WALL_PUSH_RADIUS), y, path, _sensorWall, 'left');
+    if (_sensorWall.dist < 0) {
+      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));
+      state.setPlayerXVel(slot, 0);
+      x = positionToPixel(state.playerXPos(slot));
+    }
+  } else if (yVel >= 0) {
+    // Probe walls before checking floor when falling without horizontal velocity to avoid corner penetration
+    terrain.findWall(add16(x, WALL_PUSH_RADIUS), y, path, _sensorWall, 'right');
+    if (_sensorWall.dist < 0) {
+      state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));
+      state.setPlayerXVel(slot, 0);
+      x = positionToPixel(state.playerXPos(slot));
+    }
     terrain.findWall(sub16(x, WALL_PUSH_RADIUS), y, path, _sensorWall, 'left');
     if (_sensorWall.dist < 0) {
       state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));

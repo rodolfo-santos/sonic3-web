@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CollisionResult, SolidPath, WallDirection } from '../collision/index.ts';
+import { positionToPixel } from '../fixed/index.ts';
 import { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_SONIC,
@@ -701,6 +702,145 @@ test('CAM-5: updateAIZ1CameraBounds dynamically adjusts cameraMaxYPos across AIZ
   state.cameraXPos = 11856;
   updateAIZ1CameraBounds(state);
   assert.equal(state.cameraMaxYPos, 736);
+});
+
+function createRigidWallTerrain(
+  wallX: number,
+  side: 'right' | 'left',
+  floorY = 200,
+): PlayerTerrainCollision {
+  return {
+    findFloor(_x: number, y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = floorY - y;
+      out.angle = 0;
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0x80;
+    },
+    findWall(
+      x: number,
+      _y: number,
+      _path: SolidPath,
+      out: CollisionResult,
+      direction?: WallDirection,
+    ): void {
+      if (side === 'right' && (direction === undefined || direction === 'right')) {
+        out.dist = wallX - x;
+        out.angle = 0x40;
+      } else if (side === 'left' && (direction === undefined || direction === 'left')) {
+        out.dist = x - wallX;
+        out.angle = 0xc0;
+      } else {
+        out.dist = 16;
+        out.angle = 0;
+      }
+    },
+  };
+}
+
+test('Anti-tunneling invariant: Sonic running right into solid wall at 1, 4, 8, 12 px/frame stops firmly without clipping', () => {
+  const wallX = 300;
+  const terrain = createRigidWallTerrain(wallX, 'right', 200);
+  const speeds = [1, 4, 8, 12];
+
+  for (const spd of speeds) {
+    const state = new CoreState();
+    initPlayerState(state, 0, 270, 200);
+    state.setPlayerGroundVel(0, spd << 8);
+    state.setPlayerXVel(0, spd << 8);
+    state.ctrl1HeldLogical = CTRL_RIGHT;
+
+    for (let f = 0; f < 30; f++) {
+      stepPlayerMode(state, 0, terrain);
+      const px = positionToPixel(state.playerXPos(0));
+      assert.ok(
+        px <= 290,
+        `Speed ${spd} at frame ${f}: player penetrated wall (X=${px} > 290)`,
+      );
+    }
+
+    const finalX = positionToPixel(state.playerXPos(0));
+    assert.equal(finalX, 290, `Speed ${spd}: player should stop firmly at X=290 against wall at X=300`);
+    assert.equal(state.playerGroundVel(0), 0, `Speed ${spd}: groundVel must be 0 after hitting wall`);
+    assert.ok(
+      (state.playerStatus(0) & STATUS_PUSHING) !== 0,
+      `Speed ${spd}: STATUS_PUSHING must be set when pressing into right wall`,
+    );
+  }
+});
+
+test('Anti-tunneling invariant: Sonic running left into solid wall at -1, -4, -8, -12 px/frame stops firmly without clipping', () => {
+  const wallX = 100;
+  const terrain = createRigidWallTerrain(wallX, 'left', 200);
+  const speeds = [-1, -4, -8, -12];
+
+  for (const spd of speeds) {
+    const state = new CoreState();
+    initPlayerState(state, 0, 130, 200);
+    state.setPlayerGroundVel(0, spd << 8);
+    state.setPlayerXVel(0, spd << 8);
+    state.setPlayerStatus(0, STATUS_FACING_LEFT);
+    state.ctrl1HeldLogical = CTRL_LEFT;
+
+    for (let f = 0; f < 30; f++) {
+      stepPlayerMode(state, 0, terrain);
+      const px = positionToPixel(state.playerXPos(0));
+      assert.ok(
+        px >= 110,
+        `Speed ${spd} at frame ${f}: player penetrated left wall (X=${px} < 110)`,
+      );
+    }
+
+    const finalX = positionToPixel(state.playerXPos(0));
+    assert.equal(finalX, 110, `Speed ${spd}: player should stop firmly at X=110 against wall at X=100`);
+    assert.equal(state.playerGroundVel(0), 0, `Speed ${spd}: groundVel must be 0 after hitting left wall`);
+    assert.ok(
+      (state.playerStatus(0) & STATUS_PUSHING) !== 0,
+      `Speed ${spd}: STATUS_PUSHING must be set when pressing into left wall`,
+    );
+  }
+});
+
+test('Anti-tunneling invariant: Sonic jumping into wall in air stops, zeroes velocity, and does not penetrate', () => {
+  const wallX = 300;
+  const terrain = createRigidWallTerrain(wallX, 'right', 500);
+
+  const state = new CoreState();
+  initPlayerState(state, 0, 275, 200);
+  state.setPlayerStatus(0, STATUS_IN_AIR);
+  state.setPlayerXVel(0, 0x0600); // 6 px/frame right
+  state.setPlayerYVel(0, -0x0200); // rising in jump
+
+  for (let f = 0; f < 5; f++) {
+    stepPlayerMode(state, 0, terrain);
+    const px = positionToPixel(state.playerXPos(0));
+    assert.ok(
+      px <= 290,
+      `Air jump frame ${f}: player penetrated wall (X=${px} > 290)`,
+    );
+  }
+
+  const finalX = positionToPixel(state.playerXPos(0));
+  assert.equal(finalX, 290, 'airborne collision stops and ejects player firmly at X=290');
+  assert.equal(state.playerXVel(0), 0, 'xVel must be zeroed upon colliding with wall in air');
+});
+
+test('Anti-tunneling invariant: Sonic falling vertically near corner does not penetrate wall', () => {
+  const wallX = 300;
+  const terrain = createRigidWallTerrain(wallX, 'right', 500);
+
+  const state = new CoreState();
+  initPlayerState(state, 0, 292, 200);
+  state.setPlayerStatus(0, STATUS_IN_AIR);
+  state.setPlayerXVel(0, 0);
+  state.setPlayerYVel(0, 0x0400); // 4 px/frame downward
+
+  stepPlayerMode(state, 0, terrain);
+  const px = positionToPixel(state.playerXPos(0));
+  assert.ok(px <= 290, `ejected out of wall on downward fall (X=${px} <= 290)`);
+  assert.equal(px, 290);
+  assert.equal(state.playerXVel(0), 0);
 });
 
 

@@ -19,11 +19,11 @@
 | **Resistência de Rampas** | `src/core/player/slope-resist.ts` | `docs/specs/player/slope-resist.md` | `slope-resist.test.ts` (9 testes) | **Concluído e Verificado** |
 | **Controle Terrestre** | `src/core/player/ground-movement.ts` | `docs/specs/player/sonic-move.md` | `ground-movement.test.ts` (12 testes) | **Concluído e Verificado** |
 | **Pulo e Controle Aéreo** | `src/core/player/jump.ts` | `docs/specs/player/jump.md` | `jump.test.ts` (12 testes) | **Concluído e Verificado** |
-| **Modos, Sensores, Animação e Câmera** | `src/core/player/modes.ts` | `docs/specs/player/modes.md`, `collision.md`, `sprites.md`, `camera.md` | `modes.test.ts` (23 testes) | **Concluído e Verificado** |
+| **Modos, Sensores, Animação e Câmera** | `src/core/player/modes.ts` | `docs/specs/player/modes.md`, `collision.md`, `sprites.md`, `camera.md` | `modes.test.ts` (27 testes) | **Concluído e Verificado** |
 | **Colisão de Terreno** | `src/core/collision/find-floor.ts`, `find-wall.ts`, `types.ts` | `docs/specs/level/collision.md`, `layout.md` | `collision.test.ts` (11 testes) | **Concluído e Verificado** |
 | **Anéis e Objetos Dinâmicos** | `src/core/objects/rings.ts`, `index.ts` | `docs/specs/level/objects.md`, `rings-art.md` | `rings.test.ts` (7 testes) | **Concluído e Verificado** |
 
-Total acumulado em `src/core/`: **99 testes unitários aprovados com 100% de sucesso** (215 testes no repositório completo).
+Total acumulado em `src/core/`: **103 testes unitários aprovados com 100% de sucesso** (219 testes no repositório completo).
 
 ---
 
@@ -31,6 +31,7 @@ Total acumulado em `src/core/`: **99 testes unitários aprovados com 100% de suc
 
 - **Nível 1 (Testes Unitários de Casos de Borda):** Aprovado.
   - Vetores formais CL-1 a CL-7 de `docs/specs/level/collision.md`, PL-COL-01 a PL-COL-10 de `docs/specs/player/collision.md`, SP-5 (`Sonic_Ani_Slope`) de `docs/specs/player/sprites.md`, OBJ-1 a OBJ-5 de `docs/specs/level/objects.md` e CAM-1 a CAM-5 de `docs/specs/level/camera.md` validados.
+  - Invariantes físicos de colisão e anti-tunneling com paredes no solo e no ar validados (Invariantes 1 a 4 em `modes.test.ts`): corrida para direita a 1, 4, 8, 12 px/quadro com parada firme na borda e `STATUS_PUSHING`, corrida para esquerda a -1, -4, -8, -12 px/quadro, impacto no ar contra parede anulando velocidade horizontal, e queda vertical em quinas evitando enganche/penetração.
   - Avaliação autêntica do 1º bloco (`dist = 15 - (h + (Y & 0x0F))`) e sub-rotina dedicada do 2º bloco (extensão `+16` e regressão `-16` com preservação de ângulo sentinela/1º bloco).
   - Rastreamento nos 4 quadrantes cardeais (`Player_AnglePos`, `Player_WalkVertR`, `Player_WalkCeiling`, `Player_WalkVertL`), filtro de ângulo ímpar e degrau de $45^\circ$ (`Player_Angle`), aderência dinâmica (`max_snap = min(14, V + 4)`), aterrissagem (`Sonic_CheckFloor`), impacto no teto (`Player_HitCeiling`), sensor preditivo de parede (`CalcRoomInFront` / `Sonic_Move`) e cálculo puro de banco angular (`computeSonicSlopeAnimation`).
   - Gerenciador de anéis e objetos (`Load_Rings`, `Test_Ring_Collisions`, `Load_Sprites`): janela deslizante de anéis `[Camera_X_pos - 8, Camera_X_pos + 0x150]`, coleta em caixa $16 \times 16$ incrementando `ringCount`, tabela de consumo de brilho de 4 passos $\times$ 6 quadros = 24 quadros, atração magnética $128 \times 128$ (`Status_LtngShield`) e janela de objetos `[Camera_X_pos - 0x80, Camera_X_pos + 0x280]` com persistência bit 7 em `Object_respawn_table`.

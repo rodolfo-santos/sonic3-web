@@ -208,10 +208,22 @@ Quando o jogador está no ar (bit 1 de `player_status` ativo), a física executa
 2. Calcular o quadrante da trajetória aérea:
    $$Q_{\text{air}} = (\text{move\_angle} - \$20) \ \& \ \$C0$$
 3. Despacho conforme a trajetória:
-   - Se $Q_{\text{air}} == \$00$ (movendo-se para baixo): testa paredes laterais e em seguida piso inferior.
-   - Se $Q_{\text{air}} == \$40$ (movendo-se para a esquerda): testa parede esquerda (`Player_HitLeftWall`) e em seguida teto (`Player_HitCeiling`).
-   - Se $Q_{\text{air}} == \$80$ (movendo-se para cima): testa teto e paredes laterais (`Player_HitCeilingAndWalls`).
-   - Se $Q_{\text{air}} == \$C0$ (movendo-se para a direita): testa parede direita (`Player_HitRightWall`) e em seguida teto.
+   - **Se $Q_{\text{air}} == \$00$ (caindo para baixo, `sonic3k.asm:24094-24106@73de97c`):**
+     - Testa parede esquerda (`CheckLeftWallDist` em $X - 10, Y$). Se $d_1 < 0$: $\text{player\_x\_pos} -= d_1$ e $\text{player\_x\_vel} = 0$.
+     - Testa parede direita (`CheckRightWallDist` em $X + 10, Y$). Se $d_1 < 0$: $\text{player\_x\_pos} += d_1$ e $\text{player\_x\_vel} = 0$.
+     - Em seguida testa piso inferior (`Sonic_CheckFloor`, `sonic3k.asm:24167@73de97c`).
+   - **Se $Q_{\text{air}} == \$40$ (movendo-se para a esquerda, `sonic3k.asm:24203-24210@73de97c`):**
+     - Testa parede esquerda (`Player_HitLeftWall` com `CheckLeftWallDist` em $X - 10, Y$).
+     - Se $d_1 < 0$: $\text{player\_x\_pos} -= d_1$, $\text{player\_x\_vel} = 0$, e $\text{player\_ground\_vel} = \text{player\_y\_vel}$.
+     - Em seguida testa teto (`Player_HitCeiling`).
+   - **Se $Q_{\text{air}} == \$80$ (movendo-se para cima, `sonic3k.asm:24268-24282@73de97c`):**
+     - Testa parede esquerda (`CheckLeftWallDist`). Se $d_1 < 0$: $\text{player\_x\_pos} -= d_1$ e $\text{player\_x\_vel} = 0$.
+     - Testa parede direita (`CheckRightWallDist`). Se $d_1 < 0$: $\text{player\_x\_pos} += d_1$ e $\text{player\_x\_vel} = 0$.
+     - Em seguida testa teto (`Sonic_CheckCeiling`, `sonic3k.asm:24181@73de97c`).
+   - **Se $Q_{\text{air}} == \$C0$ (movendo-se para a direita, `sonic3k.asm:24312-24320@73de97c`):**
+     - Testa parede direita (`CheckRightWallDist` em $X + 10, Y$).
+     - Se $d_1 < 0$: $\text{player\_x\_pos} += d_1$, $\text{player\_x\_vel} = 0$, e $\text{player\_ground\_vel} = \text{player\_y\_vel}$.
+     - Em seguida testa teto (`Sonic_CheckCeiling`, `sonic3k.asm:24181@73de97c`).
 
 #### 4.2. Avaliação de aterrissagem no solo (`Sonic_CheckFloor`, `sonic3k.asm:19875-19927@73de97c`)
 1. Dispara os sensores nos pés:
@@ -255,24 +267,41 @@ Durante a corrida no chão com $|\text{player\_ground\_vel}| > 0$, o jogo testa 
 
 1. **Condição de ativação:**
    - O teste só é ignorado se estiver em rampa com inclinação acentuada onde o vetor de movimento não projeta colisão frontal pura (`sonic3k.asm:22755-22765@73de97c`).
-2. **Direção do sensor e projeção espacial (`sonic3k.asm:19715-19779@73de97c`):**
-   - Determinar a direção de movimento relativa ao solo:
-     - Se $\text{player\_ground\_vel} < 0$: $D = (\text{player\_angle} - \$40) \ \& \ \$FF$.
-     - Se $\text{player\_ground\_vel} > 0$: $D = (\text{player\_angle} + \$40) \ \& \ \$FF$.
-   - Projetar a posição do sensor para 1 quadro no futuro:
-     $$X_{\text{pred}} = \text{player\_x\_pos} + (\text{player\_x\_vel} \ll 8)$$
-     $$Y_{\text{pred}} = \text{player\_y\_pos} + (\text{player\_y\_vel} \ll 8)$$
-   - Se o terreno for plano ($(\text{player\_angle} \ \& \ \$38) == 0$), somar $+8$ pixels a $Y_{\text{pred}}$ para que o sensor de parede fique ligeiramente rebaixado e não colida falsamente com pequenas elevações nos pés.
-3. **Disparo da sonda de parede:**
-   - Se o quadrante de $D$ for Parede Esquerda: chama `CheckLeftWallDist` a partir de $(X_{\text{pred}} - 10, Y_{\text{pred}})$.
-   - Se o quadrante de $D$ for Parede Direita: chama `CheckRightWallDist` a partir de $(X_{\text{pred}} + 10, Y_{\text{pred}})$.
+2. **Direção do sensor e projeção espacial (`sonic3k.asm:19715-19779@73de97c`, `:22758-22767@73de97c`):**
+   - Determinar a direção de movimento relativa ao solo a partir do sinal de `player_ground_vel`:
+     - Se `player_ground_vel < 0` (movendo-se para a esquerda):
+       $$D = (\text{player\_angle} + \$40) \ \& \ \$FF$$
+       *(Para chão plano com ângulo `$00`, $D = \$40$, que corresponde ao quadrante da **Parede Esquerda**).*
+     - Se `player_ground_vel > 0` (movendo-se para a direita):
+       $$D = (\text{player\_angle} - \$40) \ \& \ \$FF$$
+       *(Para chão plano com ângulo `$00`, $D = \$C0$, que corresponde ao quadrante da **Parede Direita**).*
+   - Projetar a posição do sensor para 1 quadro no futuro (palavra alta inteira):
+     $$X_{\text{pred}} = (\text{player\_x\_pos} + (\text{player\_x\_vel} \ll 8)) \gg 16$$
+     $$Y_{\text{pred}} = (\text{player\_y\_pos} + (\text{player\_y\_vel} \ll 8)) \gg 16$$
+   - **Rebaixamento vertical do sensor no solo:**
+     Se o terreno for plano ou com inclinação suave ($(\text{player\_angle} \ \& \ \$38) == 0$), somar obrigatoriamente $+8$ pixels a $Y_{\text{pred}}$ (`sonic3k.asm:19773@73de97c`):
+     $$Y_{\text{sensor}} = Y_{\text{pred}} + 8$$
+     *(Isso posiciona a sonda a meio caminho entre o centro e os pés. Sem esse rebaixamento de 8 pixels, blocos de parede baixos de 16 pixels passam por baixo do centro do Sonic e não são detectados!).*
+3. **Disparo da sonda de parede (`FindWall`):**
+   - **Para Parede Esquerda ($D == \$40$, `sonic3k.asm:20548-20553@73de97c`):**
+     - Coordenada X da sonda: $X_{\text{probe}} = (X_{\text{pred}} - 10) \oplus 15$.
+     - Passo de extensão/regressão de 2º bloco: $\text{step\_x} = -16$.
+     - Máscara de reflexão: $h_{\text{mask}} = \$400$.
+     - Executa `FindWall(X_probe, Y_sensor)`.
+   - **Para Parede Direita ($D == \$C0$, `sonic3k.asm:20231-20235@73de97c`):**
+     - Coordenada X da sonda: $X_{\text{probe}} = X_{\text{pred}} + 10$.
+     - Passo de extensão/regressão de 2º bloco: $\text{step\_x} = +16$.
+     - Máscara de reflexão: $h_{\text{mask}} = 0$.
+     - Executa `FindWall(X_probe, Y_sensor)`.
 4. **Detecção de colisão e empurrão (`sonic3k.asm:22780-22815@73de97c`):**
    - Se a distância retornada for negativa ($d_{\text{wall}} < 0$, colidiu com a parede):
-     - Converter a penetração em pixels inteiros para deslocamento de subpixel: $P = d_{\text{wall}} \ll 8$.
-     - Parar a corrida no solo: $\text{player\_ground\_vel} = 0$.
-     - Anular o movimento horizontal: $\text{player\_x\_vel} += P$ (ou $-= P$ na parede esquerda).
+     - Converter a penetração em pixels inteiros para deslocamento de subpixel: $P = d_{\text{wall}} \ll 8$ (valor negativo em formato 8.8).
+     - Parar imediatamente a corrida no solo: $\text{player\_ground\_vel} = 0$.
+     - **Correção na velocidade (e não na posição direta):**
+       - Na parede direita: $\text{player\_x\_vel} += P$ (como $P < 0$, reduz a velocidade horizontal pelo valor exato da penetração, fazendo Sonic parar rente à parede no próximo `MoveSprite`).
+       - Na parede esquerda: $\text{player\_x\_vel} -= P$ (como $P < 0$, aproxima a velocidade horizontal de zero).
      - **Bandeira de empurrar (`Status_Push`):**
-       - Se o jogador estiver olhando em direção à parede (bit 0 de `player_status` coincide com a direção da parede):
+       - Se o jogador estiver olhando em direção à parede (bit 0 `Status_Facing` coincide com a parede):
          - Ativar o bit 5 de `player_status` (`Status_Push = 1`).
 5. **Liberação do empurrão ao mudar de direção (`sonic3k.asm:22830@73de97c`, `:22898@73de97c`):**
    - Quando o jogador pressiona o botão direcional oposto à parede e a rotação/inversão de marcha é disparada, o bit 5 de `player_status` é limpo (`Status_Push = 0`) e `player_prev_anim = 1`, permitindo que Sonic se afaste livremente da parede sem ficar preso.
