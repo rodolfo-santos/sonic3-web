@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: #e7eef8;
   background: #101824;
 }
@@ -10,16 +10,130 @@ body {
   margin: 0;
   display: grid;
   place-items: center;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+body.game-active {
+  padding: 0.5rem 0;
 }
 
 main {
   width: min(34rem, calc(100% - 4rem));
-  margin: 2rem;
+  margin: 2rem auto;
   padding: 2rem;
   box-sizing: border-box;
   border: 1px solid #3e5470;
   border-radius: 0.75rem;
   background: #182536;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  transition: width 0.25s ease, max-width 0.25s ease, padding 0.25s ease;
+}
+
+body.game-active main,
+main.game-active {
+  width: fit-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0.5rem auto;
+  padding: 1rem 1.5rem;
+}
+
+body.game-active h1 {
+  font-size: 1.35rem;
+  margin: 0.1rem 0 0.4rem;
+}
+
+body.game-active .eyebrow {
+  display: none;
+}
+
+body.game-active .status {
+  font-size: 0.85rem;
+  margin: 0.2rem 0;
+}
+
+body.game-active .screen-container {
+  margin: 0.5rem 0;
+}
+
+body.game-active .controls-hint {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+body.game-active .controls-title {
+  font-size: 0.85rem;
+  margin: 0 0 0.3rem;
+}
+
+body.game-active .controls-grid {
+  gap: 0.2rem 0.75rem;
+}
+
+.game-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  background: #141f2e;
+  border: 1px solid #2b4260;
+  border-radius: 0.5rem;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-tool {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid #3e5470;
+  border-radius: 0.35rem;
+  background: #1e2c3d;
+  color: #e7eef8;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+
+.btn-tool:hover {
+  background: #2b3e54;
+  border-color: #64b5f6;
+}
+
+.btn-tool:active {
+  transform: translateY(1px);
+}
+
+.game-hud {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  color: #94c6ff;
+  flex-wrap: wrap;
+}
+
+.hud-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #0d1520;
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.3rem;
+  border: 1px solid #1e2f42;
+}
+
+.hud-item strong {
+  color: #b2e7cb;
+  font-weight: 700;
 }
 
 .screen-container {
@@ -35,15 +149,23 @@ main {
   image-rendering: -moz-crisp-edges;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
-  border-radius: 0.375rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  border-radius: 0.5rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
   background-color: #000;
+  outline: none;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+
+#screen:focus {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), 0 0 0 2px #1f75fe;
 }
 
 h1 {
-  margin: 0.5rem 0 1.5rem;
-  font-size: clamp(2rem, 7vw, 3rem);
+  margin: 0.4rem 0 1.25rem;
+  font-size: clamp(2rem, 6vw, 2.75rem);
   line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 p {
@@ -55,6 +177,8 @@ p {
   font-size: 0.8rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
 }
 
 .status {
@@ -63,9 +187,10 @@ p {
 }
 
 .dropzone {
-  padding: 1rem;
+  padding: 1.25rem;
   border: 1px dashed #94c6ff;
   border-radius: 0.5rem;
+  background: rgba(148, 198, 255, 0.03);
 }
 
 label {
@@ -80,18 +205,31 @@ input[type="file"] {
 }
 
 button {
-  padding: 0.7rem 1rem;
+  padding: 0.7rem 1.1rem;
   border: 1px solid #94c6ff;
   border-radius: 0.4rem;
   font: inherit;
   color: inherit;
   background: #243d59;
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+button:hover {
+  background: #2e4d70;
+  border-color: #b2e7cb;
 }
 
 button:focus-visible, input:focus-visible {
   outline: 2px solid #b2e7cb;
   outline-offset: 4px;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  flex-wrap: wrap;
 }
 
 .start-container {
@@ -131,17 +269,43 @@ button:focus-visible, input:focus-visible {
   border: 1px solid #2b4260;
   border-left: 4px solid #1f75fe;
   border-radius: 0.5rem;
-  padding: 0.75rem 1rem;
-  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
   font-size: 0.95rem;
 }
 
 .controls-title {
   font-weight: 700;
   color: #94c6ff;
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
 }
 
-.controls-hint p {
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.4rem 1rem;
+}
+
+.controls-grid p {
   margin: 0.2rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  line-height: 1.5;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0.2rem 0.45rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #e2e8f0;
+  background-color: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 0.25rem;
+  box-shadow: 0 2px 0 #0f172a;
 }

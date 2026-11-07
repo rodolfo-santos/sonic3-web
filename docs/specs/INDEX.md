@@ -292,6 +292,7 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | c | `Load_Sprites`, `Load_Rings` | 37433, 18254 | 30867, 15776 | fase | aprovada | `docs/specs/level/objects.md` | objetos e anéis |
 | c | `ArtNem_RingHUDText`, `CMap_Ring`, `Map_Ring`, `ChangeRingFrame` | 202140, 18712, 35886, 9709 | 118852, 16176, 29390, 7468 | fase | aprovada | `docs/specs/level/rings-art.md` | arte Nemesis, mapeamentos de giro e brilho (paleta 1) e temporização global dos anéis |
 | c | `LoadPalette`, `Load_PLC` | 5346, 2026 | 4728, 2160 | fase | aprovada | `docs/specs/level/palettes-plc.md` | paletas e listas de carga de arte |
+| c | `MoveCameraX`, `MoveCameraY`, `Resize_MaxYFromX`, `AIZ1_Resize` | 38404, 38475, 39569, 38899 | 31690, 31758, 32766, 32145 | fase | aprovada | `docs/specs/level/camera.md` | amortecimento X/Y, janela morta aérea, atraso Pos_table e limites dinâmicos da AIZ1 |
 | d | Mapa de RAM inicial | `sonic3k.constants.asm` | `s3.constants.asm` | RAM | aprovada | `docs/specs/RAM_MAP.md` | formato estrito combinado com o Engenheiro de Verificacao; 7 grupos |
 | e | Parâmetros da física (resposta à Q4) | vários | vários | física do jogador | aprovada | `docs/specs/player/physics-parameters.md` | origem de cada parâmetro e valores exatos com citações |
 | e | `Sonic_Move` | 22463 | 20220 | física do jogador | aprovada | `docs/specs/player/sonic-move.md` | aceleração, desaceleração, atrito, projeção e rolagem |
@@ -303,6 +304,7 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | e | `ArtUnc_Sonic`, `Map_Sonic`, `PLC_Sonic`, `Sonic_Load_PLC`, `Animate_Sonic` | 201527, 24773, 25251 | 118393, 22440, 22918 | jogador | aprovada | `docs/specs/player/sprites.md` | arte 8x8, mapeamento de peças, DPLC e scripts de animação |
 | e | `Player_AnglePos`, `Player_Angle`, `Sonic_CheckFloor`, `SonicKnux_DoLevelCollision`, `CalcRoomInFront` | 18764, 18886, 19875, 24075, 19715 | 17000, 17122, 17935, 21647, 17775 | colisão do jogador | aprovada | `docs/specs/player/collision.md` | sensores duplos, 4 quadrantes cardeais, filtro de quina de 45°, snap, aterrissagem e push |
 | e | `SonicKnux_Spindash`, `Sonic_Duck`, `Sonic_LookUp` | 23681, 22645, 22673 | 21274, 20420, 20406 | física do jogador | aprovada | `docs/specs/player/spindash.md` | agachar, olhar para cima, câmera vertical, carga, decaimento e disparo do Spin Dash |
+| e | `Player_LevelBound` | 23204 | 20918 | física do jogador | aprovada | `docs/specs/player/level-bound.md` | limites preditivos da fase (Camera_min_X_pos + 16, Camera_max_X_pos + 296), parada de velocidade e plano de morte |
 
 Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
 

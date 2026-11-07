@@ -55,6 +55,7 @@ Como ler este arquivo:
 | player_mode | $FFFF08 | 16 | não | int | 0..3 | 0 Sonic e Tails, 1 só Sonic, 2 só Tails, 3 só Knuckles | sim | `sonic3k.constants.asm:914@73de97c` |
 | level_started_flag | $FFF711 | 8 | não | int | - | sinaliza que a fase começou [dedução pelo nome] | sim | `sonic3k.constants.asm:647@73de97c` |
 | reverse_gravity_flag | $FFF7C6 | 8 | não | int | - | gravidade invertida quando diferente de zero; muda o movimento dos objetos (`sonic3k.asm:36108-36110@73de97c`) | sim | `sonic3k.constants.asm:703@73de97c` |
+| disable_death_plane | $FFF7C9 | 8 | não | int | - | desativa o plano de morte inferior por queda no abismo quando diferente de zero | sim | `sonic3k.asm:23224@73de97c` |
 | ring_count | $FFFE20 | 16 | não | int | - | anéis do jogador 1 | sim | `sonic3k.constants.asm:828@73de97c` |
 | rings_frame_timer | $FFFEB2 | 8 | sim | int | - | contador regressivo da animação global dos anéis | sim | `sonic3k.constants.asm:879@73de97c` |
 | rings_frame | $FFFEB3 | 8 | não | int | 0..3 | quadro global atual dos anéis estáticos | sim | `sonic3k.constants.asm:880@73de97c` |
@@ -145,14 +146,23 @@ Fonte dos bits de botão: `sonic3k.constants.asm:153-160@73de97c`.
 
 | nome | endereço | bits | sinal | formato | faixa | significado | lockstep | fonte |
 |------|----------|------|-------|---------|-------|-------------|----------|-------|
-| camera_x_pos | $FFEE78 | 32 | não | 16.16 | - | posição X da câmera; o jogo quase sempre lê só a palavra alta (pixel) | sim | `sonic3k.constants.asm:427@73de97c` |
-| camera_y_pos | $FFEE7C | 32 | não | 16.16 | - | posição Y da câmera; idem | sim | `sonic3k.constants.asm:428@73de97c` |
+| h_scroll_amount | $FFEE00 | 16 | sim | 8.8 | - | deslocamento horizontal sofrido pela câmera no último quadro (`pixels * 256`) | sim | `sonic3k.constants.asm:360@73de97c` |
+| v_scroll_amount | $FFEE02 | 16 | sim | 8.8 | - | deslocamento vertical sofrido pela câmera no último quadro (`pixels * 256`) | sim | `sonic3k.constants.asm:361@73de97c` |
+| scroll_lock | $FFEE0A | 8 | não | int | - | trava de rolagem; congela movimentação de câmera quando diferente de zero | sim | `sonic3k.constants.asm:366@73de97c` |
+| camera_target_max_y_pos | $FFEE12 | 16 | não | int | - | limite inferior alvo de Y da câmera em pixels | sim | `sonic3k.constants.asm:371@73de97c` |
 | camera_min_x_pos | $FFEE14 | 16 | não | int | - | limite esquerdo da câmera, em pixels | sim | `sonic3k.constants.asm:372@73de97c` |
 | camera_max_x_pos | $FFEE16 | 16 | não | int | - | limite direito da câmera, em pixels | sim | `sonic3k.constants.asm:373@73de97c` |
 | camera_min_y_pos | $FFEE18 | 16 | não | int | - | limite de cima da câmera, em pixels | sim | `sonic3k.constants.asm:374@73de97c` |
 | camera_max_y_pos | $FFEE1A | 16 | não | int | - | limite de baixo da câmera, em pixels; o único que pode diferir do valor-alvo | sim | `sonic3k.constants.asm:375@73de97c` |
 | h_scroll_frame_offset | $FFEE24 | 16 | não | int | - | atraso horizontal da câmera em múltiplos de 256 no histórico de posição | sim | `sonic3k.constants.asm:380@73de97c` |
+| pos_table_index | $FFEE26 | 16 | não | int | - | índice circular atual no buffer de histórico de posições (`Pos_table`) | sim | `sonic3k.constants.asm:381@73de97c` |
 | distance_from_top | $FFEE2C | 16 | não | int | - | distância vertical alvo do jogador ao topo da tela, em pixels (padrão 96) | sim | `sonic3k.constants.asm:384@73de97c` |
+| deform_lock | $FFEE30 | 8 | não | int | - | trava do gerenciador de deformação/câmera | sim | `sonic3k.constants.asm:386@73de97c` |
+| camera_max_y_pos_changing | $FFEE32 | 8 | não | int | - | flag que sinaliza ajuste gradual em andamento do limite inferior de Y | sim | `sonic3k.constants.asm:388@73de97c` |
+| dynamic_resize_routine | $FFEE33 | 8 | não | int | - | rotina de redimensionamento dinâmico da fase atual | sim | `sonic3k.constants.asm:389@73de97c` |
+| fast_v_scroll_flag | $FFEE39 | 8 | não | int | - | se diferente de zero permite velocidade vertical máxima de 24 px/quadro no solo | sim | `sonic3k.constants.asm:391@73de97c` |
+| camera_x_pos | $FFEE78 | 32 | não | 16.16 | - | posição X da câmera; o jogo quase sempre lê só a palavra alta (pixel) | sim | `sonic3k.constants.asm:427@73de97c` |
+| camera_y_pos | $FFEE7C | 32 | não | 16.16 | - | posição Y da câmera; idem | sim | `sonic3k.constants.asm:428@73de97c` |
 
 O formato 16.16 da câmera é [dedução] pelo uso: a palavra alta é lida como pixel em centenas de
 pontos, e a posição inteira é somada como 32 bits em `sonic3k.asm:119843@73de97c` e

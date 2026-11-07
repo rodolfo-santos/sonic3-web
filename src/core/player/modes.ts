@@ -9,6 +9,7 @@ import {
   neg16,
   pixelToPosition,
   positionToPixel,
+  shiftLeft16,
   shiftLeft32,
   shiftRightArithmetic,
   sub16,
@@ -110,7 +111,21 @@ export function initPlayerState(
     state.cameraMaxXPos = cameraBounds.maxX;
     state.cameraMinYPos = cameraBounds.minY;
     state.cameraMaxYPos = cameraBounds.maxY;
-    updateCamera(state, slot);
+
+    let initialCamX = sub16(startX, 160);
+    if (initialCamX < state.cameraMinXPos) initialCamX = state.cameraMinXPos;
+    if (initialCamX > state.cameraMaxXPos) initialCamX = state.cameraMaxXPos;
+    state.cameraXPos = initialCamX;
+
+    if (state.cameraMaxXPos > 0) {
+      updateAIZ1CameraBounds(state);
+    }
+
+    const distTop = state.distanceFromTop > 0 ? state.distanceFromTop : DEFAULT_DISTANCE_FROM_TOP;
+    let initialCamY = sub16(startY, distTop);
+    if (initialCamY < state.cameraMinYPos) initialCamY = state.cameraMinYPos;
+    if (initialCamY > state.cameraMaxYPos) initialCamY = state.cameraMaxYPos;
+    state.cameraYPos = initialCamY;
   }
 }
 
@@ -617,25 +632,125 @@ export function stepPlayerMode(
   }
 }
 
-export function updateCamera(state: CoreState, slot: number): void {
-  const playerX = positionToPixel(state.playerXPos(slot));
+export interface CameraHistoryState {
+  hScrollFrameOffset: number;
+  posTableIndex: number;
+  posTable: Uint16Array;
+}
+
+// Horizontal camera motion with 16px deadzone (144 <= player_screen_x < 160)
+// and max 24 px/frame step (MoveCameraX, docs/specs/level/camera.md:53-114).
+export function moveCameraX(
+  state: CoreState,
+  slot = 0,
+  history?: CameraHistoryState,
+): number {
+  let playerX = positionToPixel(state.playerXPos(slot));
+
+  if (history !== undefined && history.hScrollFrameOffset !== 0) {
+    const rawOffset = history.hScrollFrameOffset;
+    history.hScrollFrameOffset = sub16(rawOffset, 0x0100);
+    const offsetFrames = (rawOffset >> 8) & 0xff;
+    const bytesBack = add16(shiftLeft16(offsetFrames, 2), 4);
+    const histIndex = (history.posTableIndex - bytesBack) & 0xff;
+    playerX = (history.posTable[histIndex] ?? 0) & 0x7fff;
+  }
+
+  const playerScreenX = sub16(playerX, state.cameraXPos);
+  let stepX = 0;
+
+  if (playerScreenX < 144) {
+    stepX = Math.max(-24, sub16(playerScreenX, 144));
+  } else if (playerScreenX >= 160) {
+    stepX = Math.min(24, sub16(playerScreenX, 160));
+  }
+
+  let newCamX = add16(state.cameraXPos, stepX);
+
+  if (state.cameraMaxXPos > 0 || state.cameraMinXPos > 0) {
+    if (newCamX < state.cameraMinXPos) newCamX = state.cameraMinXPos;
+    if (newCamX > state.cameraMaxXPos) newCamX = state.cameraMaxXPos;
+  }
+
+  state.cameraXPos = newCamX;
+  return stepX;
+}
+
+// Vertical camera motion with 64px air deadzone, 6 px/frame smooth ground damping,
+// and 24 px/frame high-speed damping (MoveCameraY, docs/specs/level/camera.md:118-189).
+export function moveCameraY(state: CoreState, slot = 0): number {
   const playerY = positionToPixel(state.playerYPos(slot));
   const distTop = state.distanceFromTop > 0 ? state.distanceFromTop : DEFAULT_DISTANCE_FROM_TOP;
 
-  let camX = sub16(playerX, 160);
-  let camY = sub16(playerY, distTop);
+  const isRolling = (state.playerStatus(slot) & STATUS_ROLLING) !== 0;
+  const effectivePlayerY = isRolling ? sub16(playerY, 5) : playerY;
+  const targetCamY = sub16(effectivePlayerY, distTop);
+  const diffY = sub16(targetCamY, state.cameraYPos);
 
-  if (state.cameraMaxXPos > 0 || state.cameraMinXPos > 0) {
-    if (camX < state.cameraMinXPos) camX = state.cameraMinXPos;
-    if (camX > state.cameraMaxXPos) camX = state.cameraMaxXPos;
+  let stepY: number;
+  const inAir = (state.playerStatus(slot) & STATUS_IN_AIR) !== 0;
+
+  if (inAir) {
+    const diffAir = add16(diffY, 32);
+    if (diffAir >= 0 && diffAir < 64) {
+      stepY = 0;
+    } else if (diffAir < 0) {
+      stepY = Math.max(-24, diffAir);
+    } else {
+      stepY = Math.min(24, sub16(diffAir, 64));
+    }
+  } else {
+    let maxStep = 6;
+    if (Math.abs(state.playerGroundVel(slot)) >= 0x0800) {
+      maxStep = 24;
+    } else if (distTop !== DEFAULT_DISTANCE_FROM_TOP) {
+      maxStep = 2;
+    }
+    stepY = Math.max(-maxStep, Math.min(maxStep, diffY));
   }
+
+  let newCamY = add16(state.cameraYPos, stepY);
+
   if (state.cameraMaxYPos > 0 || state.cameraMinYPos > 0) {
-    if (camY < state.cameraMinYPos) camY = state.cameraMinYPos;
-    if (camY > state.cameraMaxYPos) camY = state.cameraMaxYPos;
+    if (newCamY < state.cameraMinYPos) newCamY = state.cameraMinYPos;
+    if (newCamY > state.cameraMaxYPos) newCamY = state.cameraMaxYPos;
   }
 
-  state.cameraXPos = camX;
-  state.cameraYPos = camY;
+  state.cameraYPos = newCamY;
+  return stepY;
+}
+
+// Angel Island Act 1 dynamic vertical boundary table (AIZ1_Resize / Resize_MaxYFromX,
+// docs/specs/level/camera.md:192-221, sonic3k.asm:39043-39050@73de97c).
+export function updateAIZ1CameraBounds(state: CoreState): void {
+  const camX = state.cameraXPos;
+  let targetMaxY: number;
+  if (camX <= 5712) {
+    targetMaxY = 912;
+  } else if (camX <= 6912) {
+    targetMaxY = 944;
+  } else if (camX <= 8192) {
+    targetMaxY = 1072;
+  } else if (camX <= 11008) {
+    targetMaxY = 1216;
+  } else if (camX <= 11648) {
+    targetMaxY = 944;
+  } else {
+    targetMaxY = 736;
+  }
+  state.cameraMaxYPos = targetMaxY;
+}
+
+export function updateCamera(
+  state: CoreState,
+  slot = 0,
+  history?: CameraHistoryState,
+): void {
+  moveCameraX(state, slot, history);
+  if (state.cameraMaxXPos > 0) {
+    updateAIZ1CameraBounds(state);
+  }
+  moveCameraY(state, slot);
 }
 
 export function stepPlayerFrame(

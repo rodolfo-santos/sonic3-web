@@ -56,7 +56,7 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
 | Marco | Portão | Aceite provisório (sem ROM) | Situação em 2026-11-07 | Aceite final (com ROM) | Situação |
 |-------|--------|-----------------------------|------------------------|------------------------|----------|
 | M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | V0, V1, V2, V8 e V7 feitos; **V5 entregue em `docs/qa/EMULATOR_LIST.md` e commitado em `2b96bbe`** (recomendação de Genesis Plus GX acolhida pela Engenharia) | Emulador de testes instalado | liberada instalação no container (Genesis Plus GX) |
-| M1.7 Esqueleto de extensibilidade, modos e controles | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome; despacho de modos e controles | **aceito e concluído**: esqueleto da ADR-0019 aceito no A9; despacho de modos (`modes.ts`), agachar (`Sonic_Duck`), olhar para cima (`Sonic_LookUp`), Spin Dash (`SonicKnux_Spindash`) e controle de câmera vertical/horizontal integrados | Igual ao provisório | **aceito** |
+| M1.7 Esqueleto de extensibilidade, modos, controles e câmera | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome; despacho de modos, controles e câmera | **aceito e concluído**: esqueleto da ADR-0019 aceito no A9; despacho de modos (`modes.ts`), agachar (`Sonic_Duck`), olhar para cima (`Sonic_LookUp`), Spin Dash (`SonicKnux_Spindash`) e controle de câmera vertical/horizontal integrados; especificação de câmera e limites dinâmicos de AIZ1 (`docs/specs/level/camera.md`) aprovada | Igual ao provisório | **aceito** |
 | M1.6 Harness mínimo e colisão de terreno | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial; colisão de terreno com 2 blocos e sensores duplos | **concluído**: replay V4, RAM inicial D3 (d); colisão de terreno com 2 blocos e sensores duplos (`src/core/collision/`) concluída e testada | Comparação com o original no emulador | depende da execução com ROM no emulador instalado (V5) |
 | **Portão H** | é o portão | Provas de (a) a (d) conferidas pela Gerente de Engenharia | **aberto em 2026-10-17** (`33d9b97`); V7 concluído com execução remota verde no GitHub Actions (`207562c`, `a28279a`, run `39039594711`) | Não se aplica | |
 | M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia (imagem de 4 MiB primeiro), nada na rede | **aceite provisório concedido e publicado em `2e4ab08`**: W2 (`docs/platform/W2.md`) verificado com testes Node e Chromium sem rede, 60 s de privacidade e regressão `pagehide` | Cópia real aceita e hash confirmado | carregamento local e via endpoint local `/api/rom` funcional; validação manual visual no Chrome do Mac pendente |
@@ -83,7 +83,7 @@ Fonte da tabela: `docs/KICKOFF.md:460-549` (A9 a A11), `docs/DECISIONS.md:590-60
 - **Push:** a Gerente de Engenharia faz push para o repositório privado
   `rodolfo-santos/sonic3-web` depois de cada commit; nunca force push, nunca público
   (`docs/BRIEF.md:78`; ADR-0022). Remoto `origin` conferido com `git remote -v` em 2026-10-12;
-  último commit publicado: `c6c7151` (conferido em 2026-11-07).
+  último commit publicado: `83b0859` (conferido em 2026-11-07).
 
 ### Próximos passos (Rodada 2)
 

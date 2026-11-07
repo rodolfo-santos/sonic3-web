@@ -9,18 +9,35 @@
   </head>
   <body>
     <main>
-      <p class="eyebrow">Local preview</p>
+      <p class="eyebrow">Mega Drive Web Engine</p>
       <h1>Sonic 3 Web</h1>
       <p class="status" data-testid="platform-status">Starting local platform...</p>
       <div class="screen-container">
         <canvas id="screen" data-testid="screen-canvas" width="320" height="224" aria-label="Game Screen" tabindex="0"></canvas>
+      </div>
+      <div id="game-toolbar" class="game-toolbar" hidden>
+        <div class="toolbar-actions">
+          <button id="restart-game" type="button" class="btn-tool">↺ Reiniciar Fase</button>
+          <button id="pause-game" type="button" class="btn-tool">⏸ Pausar</button>
+        </div>
+        <div id="game-hud" class="game-hud" aria-live="off">
+          <span class="hud-item"><strong>Pos:</strong> <span id="hud-pos">X: 0, Y: 0</span></span>
+          <span class="hud-item"><strong>G-Vel:</strong> <span id="hud-gvel">0.0</span></span>
+          <span class="hud-item"><strong>Cam:</strong> <span id="hud-cam">X: 0, Y: 0</span></span>
+        </div>
       </div>
       <div class="start-container">
         <button id="start-game" class="btn-start" type="button" hidden>▶ COMEÇAR JOGO</button>
       </div>
       <div id="controls-hint" class="controls-hint" hidden>
         <p class="controls-title">Controles (Teclado):</p>
-        <p><strong>[←] [→]</strong> Mover &nbsp;|&nbsp; <strong>[↓]</strong> Abaixar/Bolinha &nbsp;|&nbsp; <strong>[Espaço / Z / X / C]</strong> Pular</p>
+        <div class="controls-grid">
+          <p><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> Mover</p>
+          <p><kbd>↓</kbd> / <kbd>S</kbd> Agachar</p>
+          <p><kbd>↑</kbd> / <kbd>W</kbd> Olhar para cima</p>
+          <p><kbd>Espaço</kbd> / <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> Pular</p>
+          <p><kbd>↓</kbd> + <kbd>Pulo</kbd> Carregar Spin Dash</p>
+        </div>
       </div>
       <p id="rom-select-info">Select your own Sonic 3 &amp; Knuckles ROM: one combined 4 MiB file, or both 2 MiB cartridge files in either order.</p>
       <div class="dropzone" data-testid="rom-dropzone">
@@ -34,7 +51,6 @@
         <button id="clear-rom" type="button" hidden>Clear ROM</button>
       </div>
       <p id="rom-tab-note">Your files stay in this tab. They are never uploaded or saved. Refreshing the page clears them.</p>
-      <p>Gameplay is not available yet. No game code, art or audio is included.</p>
       <noscript>Enable JavaScript to verify your ROM locally.</noscript>
     </main>
   </body>

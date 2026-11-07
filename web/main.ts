@@ -33,6 +33,7 @@ import { CanvasPresenter } from './video/canvas.ts';
 const platformStatus = document.querySelector<HTMLElement>('[data-testid="platform-status"]');
 if (platformStatus !== null) platformStatus.textContent = 'Local platform ready.';
 
+const mainContainer = document.querySelector<HTMLElement>('main');
 const canvas = document.querySelector<HTMLCanvasElement>('#screen');
 let presenter: CanvasPresenter | undefined;
 
@@ -45,6 +46,13 @@ if (canvas !== null) {
   };
   window.addEventListener('resize', resize);
   resize();
+
+  canvas.addEventListener('click', () => {
+    canvas.focus();
+  });
+  canvas.addEventListener('pointerdown', () => {
+    canvas.focus();
+  });
 }
 
 const input = document.querySelector<HTMLInputElement>('#rom-files');
@@ -57,6 +65,13 @@ const controlsHint = document.querySelector<HTMLElement>('#controls-hint');
 const romSelectInfo = document.querySelector<HTMLElement>('#rom-select-info');
 const romTabNote = document.querySelector<HTMLElement>('#rom-tab-note');
 
+const gameToolbar = document.querySelector<HTMLElement>('#game-toolbar');
+const restartButton = document.querySelector<HTMLButtonElement>('#restart-game');
+const pauseButton = document.querySelector<HTMLButtonElement>('#pause-game');
+const hudPos = document.querySelector<HTMLElement>('#hud-pos');
+const hudGVel = document.querySelector<HTMLElement>('#hud-gvel');
+const hudCam = document.querySelector<HTMLElement>('#hud-cam');
+
 if (input === null || dropzone === null || status === null || cancel === null || clear === null) {
   throw new Error('Unable to initialize the ROM loader.');
 }
@@ -68,6 +83,20 @@ let aiz1Level: AngelIslandAct1Level | undefined;
 
 // Cached Sonic animation set extracted from ROM
 let sonicAnims: SonicAnimationSet | undefined;
+let isPaused = false;
+let restartGame: (() => void) | undefined;
+let togglePause: (() => void) | undefined;
+
+if (restartButton !== null) {
+  restartButton.addEventListener('click', () => {
+    restartGame?.();
+  });
+}
+if (pauseButton !== null) {
+  pauseButton.addEventListener('click', () => {
+    togglePause?.();
+  });
+}
 
 // Game simulation loop state
 let gameRunning = false;
@@ -85,14 +114,23 @@ function releaseRom(): void {
     rafId = undefined;
   }
   gameRunning = false;
+  isPaused = false;
   padMask = 0;
   accumulator = 0;
   lastTimestamp = undefined;
+
+  document.body.classList.remove('game-active');
+  mainContainer?.classList.remove('game-active');
+  if (gameToolbar !== null) gameToolbar.hidden = true;
+  if (pauseButton !== null) pauseButton.textContent = '⏸ Pausar';
+  presenter?.applyScale(window.innerWidth, window.innerHeight, window.devicePixelRatio);
 
   verifiedRom?.fill(0);
   verifiedRom = undefined;
   aiz1Level = undefined;
   sonicAnims = undefined;
+  restartGame = undefined;
+  togglePause = undefined;
 
   if (presenter !== undefined) {
     presenter.present(createSyntheticScene());
@@ -233,6 +271,8 @@ window.addEventListener('keydown', (event) => {
   if (bit !== undefined) {
     padMask |= bit;
     if (gameRunning) event.preventDefault();
+  } else if (gameRunning && (event.code === 'Space' || event.key === ' ' || event.key.startsWith('Arrow'))) {
+    event.preventDefault();
   }
 });
 
@@ -247,8 +287,15 @@ window.addEventListener('keyup', (event) => {
 function startGame(): void {
   if (gameRunning || presenter === undefined) return;
   gameRunning = true;
+  isPaused = false;
   lastTimestamp = undefined;
   accumulator = 0;
+
+  document.body.classList.add('game-active');
+  mainContainer?.classList.add('game-active');
+  if (gameToolbar !== null) gameToolbar.hidden = false;
+  if (pauseButton !== null) pauseButton.textContent = '⏸ Pausar';
+  presenter.applyScale(window.innerWidth, window.innerHeight, window.devicePixelRatio);
 
   if (startButton !== null) {
     startButton.hidden = true;
@@ -269,6 +316,35 @@ function startGame(): void {
     startY,
     aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
   );
+
+  restartGame = () => {
+    if (!gameRunning) return;
+    initPlayerState(
+      coreState,
+      0,
+      startX,
+      startY,
+      aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
+    );
+    accumulator = 0;
+    lastTimestamp = undefined;
+    isPaused = false;
+    if (pauseButton !== null) pauseButton.textContent = '⏸ Pausar';
+    canvas?.focus();
+  };
+
+  togglePause = () => {
+    if (!gameRunning) return;
+    isPaused = !isPaused;
+    if (isPaused) {
+      if (pauseButton !== null) pauseButton.textContent = '▶ Continuar';
+    } else {
+      lastTimestamp = undefined;
+      accumulator = 0;
+      if (pauseButton !== null) pauseButton.textContent = '⏸ Pausar';
+      canvas?.focus();
+    }
+  };
 
   const planeA: PlaneDefinition = {
     widthTiles: 64,
@@ -419,6 +495,14 @@ function startGame(): void {
       const camX_BG = camX >= 0x1300 ? (((camX - 0x1300) * 7) >> 4) : 0;
       aiz1Level.populatePlaneWindow(planeB, camX_BG, camY_BG, 'bg');
 
+      // Update real-time metrics in HUD
+      if (hudPos !== null) hudPos.textContent = `X: ${playerPixelX}, Y: ${playerPixelY}`;
+      if (hudGVel !== null) {
+        const gVel = coreState.playerGroundVel(0);
+        hudGVel.textContent = (gVel / 256).toFixed(1);
+      }
+      if (hudCam !== null) hudCam.textContent = `X: ${camX}, Y: ${camY}`;
+
       // Extract and position real Sonic sprite pieces
       const active = selectSonicFrame(facingLeft);
       let sprites: SpriteDefinition[] = [];
@@ -457,6 +541,13 @@ function startGame(): void {
         planeB.hscroll[y] = (-(camX >> 2) + ((y >> 2) & 0x7f));
       }
 
+      if (hudPos !== null) hudPos.textContent = `X: ${playerPixelX}, Y: ${playerPixelY}`;
+      if (hudGVel !== null) {
+        const gVel = coreState.playerGroundVel(0);
+        hudGVel.textContent = (gVel / 256).toFixed(1);
+      }
+      if (hudCam !== null) hudCam.textContent = `X: ${camX}, Y: 0`;
+
       const syntheticSprites: SpriteDefinition[] = [
         {
           x: 152,
@@ -486,6 +577,13 @@ function startGame(): void {
   // Fixed 59.922743 Hz accumulator loop (ADR-0024 D-L1)
   function tick(timestamp: DOMHighResTimeStamp): void {
     if (!gameRunning || presenter === undefined) return;
+
+    if (isPaused) {
+      lastTimestamp = timestamp;
+      accumulator = 0;
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
 
     if (lastTimestamp === undefined) {
       lastTimestamp = timestamp;

@@ -16,8 +16,12 @@ export {
   sonicMdRoll,
   stepPlayerFrame,
   stepPlayerMode,
+  moveCameraX,
+  moveCameraY,
+  updateAIZ1CameraBounds,
   updateCamera,
   type CameraBounds,
+  type CameraHistoryState,
   type PlayerTerrainCollision,
   type SonicSlopeAnimationResult,
 } from './modes.ts';

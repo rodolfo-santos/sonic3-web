@@ -292,18 +292,19 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     findWallTwoBlocks(x, y, path, layout, chunkTable, collision, out, direction);
   }
 
-  // Start locations and camera limits from docs/specs/level/layout.md:94-118
-  // Normal game start: X = 5024 (0x13A0), Y = 1050 (0x041A)
+  // Start locations and camera limits from docs/specs/level/layout.md:94-118 and camera.md:210-221
+  // Normal game start: X = 5024 (0x13A0), Y = 1050 (0x041A). Dynamic maxY up to 1216 via updateAIZ1CameraBounds.
   const startPosition = { x: 5024, y: 1050 };
-  const cameraLimits = { minX: 4872, maxX: 24576, minY: 0, maxY: 912 };
+  const cameraLimits = { minX: 4872, maxX: 24576, minY: 0, maxY: 1216 };
 
   function getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number {
     if (worldX < 0 || worldY < 0) return 0;
     // On AIZ1, jungle background chunks reside strictly in columns 0..3 (512px).
     // Wrap modulo 512 for upper BG area (Y_BG < 0x0220 = 544px) per docs/specs/level/layout.md:157-185.
     const actualWorldX = (layer === 'bg' && worldY < 0x0220) ? (worldX & 0x01ff) : worldX;
+    const actualWorldY = layer === 'bg' && bgRows > 0 ? (worldY % (bgRows << 7)) : worldY;
     const chunkCol = actualWorldX >> 7;
-    const chunkRow = worldY >> 7;
+    const chunkRow = actualWorldY >> 7;
     const cols = layer === 'fg' ? fgCols : bgCols;
     const rows = layer === 'fg' ? fgRows : bgRows;
     if (chunkCol >= cols || chunkRow >= rows) return 0;
@@ -314,7 +315,7 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     const chunkOffset = chunkIndex * 64;
 
     const xInChunk = actualWorldX & 0x7f;
-    const yInChunk = worldY & 0x7f;
+    const yInChunk = actualWorldY & 0x7f;
 
     const blockCol = xInChunk >> 4;
     const blockRow = yInChunk >> 4;

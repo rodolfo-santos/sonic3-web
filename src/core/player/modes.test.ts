@@ -20,10 +20,14 @@ import {
   checkGroundWallCollision,
   computeSonicSlopeAnimation,
   initPlayerState,
+  moveCameraX,
+  moveCameraY,
   playerAnglePos,
   sonicKnuxDoLevelCollision,
   stepPlayerFrame,
   stepPlayerMode,
+  updateAIZ1CameraBounds,
+  type CameraHistoryState,
   type PlayerTerrainCollision,
 } from './modes.ts';
 
@@ -543,6 +547,160 @@ test('SP-5 & Sonic_Ani_Slope: computeSonicSlopeAnimation calculates slopeBank (0
   assert.equal(ceilingRight.slopeBank, 0);
   assert.equal(ceilingRight.objHFlip, true);
   assert.equal(ceilingRight.objVFlip, true);
+});
+
+test('CAM-1: MoveCameraX horizontal deadzone [144..160) and 24 px/frame saturated damping', () => {
+  const state = new CoreState();
+  state.cameraXPos = 1000;
+  state.cameraMinXPos = 100;
+  state.cameraMaxXPos = 5000;
+
+  // Passo 1: player_x = 1150 -> player_screen_x = 150 (dentro de [144, 160))
+  initPlayerState(state, 0, 1150, 100);
+  state.cameraXPos = 1000;
+  const step1 = moveCameraX(state, 0);
+  assert.equal(state.cameraXPos, 1000, 'camera does not move in deadzone');
+  assert.equal(step1, 0);
+
+  // Passo 2: player_x = 1170 -> player_screen_x = 170 -> diff_right = 10 < 24
+  initPlayerState(state, 0, 1170, 100);
+  state.cameraXPos = 1000;
+  const step2 = moveCameraX(state, 0);
+  assert.equal(state.cameraXPos, 1010, 'camera moves +10 px right proportionally');
+  assert.equal(step2, 10);
+
+  // Passo 3: player_x = 1250, camera = 1010 -> player_screen_x = 240 -> diff_right = 80 -> saturado em 24
+  initPlayerState(state, 0, 1250, 100);
+  state.cameraXPos = 1010;
+  const step3 = moveCameraX(state, 0);
+  assert.equal(state.cameraXPos, 1034, 'camera saturated at +24 px right');
+  assert.equal(step3, 24);
+
+  // Passo 4: player_x = 1100, camera = 1034 -> player_screen_x = 66 -> diff_left = -78 -> saturado em -24
+  initPlayerState(state, 0, 1100, 100);
+  state.cameraXPos = 1034;
+  const step4 = moveCameraX(state, 0);
+  assert.equal(state.cameraXPos, 1010, 'camera saturated at -24 px left');
+  assert.equal(step4, -24);
+});
+
+test('CAM-2: H_scroll_frame_offset delays horizontal camera tracking via Pos_table', () => {
+  const state = new CoreState();
+  state.cameraXPos = 2000;
+  state.cameraMinXPos = 0;
+  state.cameraMaxXPos = 10000;
+  initPlayerState(state, 0, 2300, 100);
+  state.cameraXPos = 2000;
+
+  // Buffer circular Pos_table de 256 bytes (64 entradas de 4 bytes)
+  const posTable = new Uint16Array(256);
+  // No hist_index = 68, armazena a posição de 2 quadros atrás: 2150
+  posTable[68] = 2150;
+
+  const history: CameraHistoryState = {
+    hScrollFrameOffset: 0x0200,
+    posTableIndex: 80,
+    posTable,
+  };
+
+  const step = moveCameraX(state, 0, history);
+  assert.equal(history.hScrollFrameOffset, 0x0100, 'decremented by $0100');
+  assert.equal(state.cameraXPos, 2000, 'camera ignored current X=2300 and remained at 2000 using historical X=2150');
+  assert.equal(step, 0);
+});
+
+test('CAM-3: MoveCameraY smooth 6 px/frame and fast 24 px/frame ground vertical damping', () => {
+  const state = new CoreState();
+  state.distanceFromTop = 96;
+  state.cameraMinYPos = 0;
+  state.cameraMaxYPos = 2000;
+  state.cameraYPos = 500;
+
+  // Passo 1: solo suave, ground_vel = $0400 (< $0800), player_y = 620
+  initPlayerState(state, 0, 100, 620);
+  state.distanceFromTop = 96;
+  state.cameraMinYPos = 0;
+  state.cameraMaxYPos = 2000;
+  state.cameraYPos = 500;
+  state.setPlayerGroundVel(0, 0x0400);
+  state.setPlayerStatus(0, 0); // on ground, not rolling
+
+  const step1 = moveCameraY(state, 0);
+  assert.equal(state.cameraYPos, 506, 'smooth damping limits step to +6 px');
+  assert.equal(step1, 6);
+
+  // Passo 2: solo rápido, ground_vel = $0900 (>= $0800), player_y = 650
+  initPlayerState(state, 0, 100, 650);
+  state.distanceFromTop = 96;
+  state.cameraMinYPos = 0;
+  state.cameraMaxYPos = 2000;
+  state.cameraYPos = 506;
+  state.setPlayerGroundVel(0, 0x0900);
+  state.setPlayerStatus(0, 0); // on ground
+
+  const step2 = moveCameraY(state, 0);
+  assert.equal(state.cameraYPos, 530, 'fast damping limits step to +24 px');
+  assert.equal(step2, 24);
+});
+
+test('CAM-4: MoveCameraY 64 px airborne deadzone and 24 px vertical fall catchup', () => {
+  const state = new CoreState();
+  state.distanceFromTop = 96;
+  state.cameraYPos = 400;
+
+  // Passo 1: ápice do pulo player_y = 480, rolando (Status_InAir | Status_Roll)
+  initPlayerState(state, 0, 100, 480);
+  state.distanceFromTop = 96;
+  state.cameraYPos = 400;
+  state.setPlayerStatus(0, STATUS_IN_AIR | STATUS_ROLLING);
+
+  const step1 = moveCameraY(state, 0);
+  assert.equal(state.cameraYPos, 400, 'air deadzone of 64px prevents camera oscillation');
+  assert.equal(step1, 0);
+
+  // Passo 2: queda suave player_y = 550 (ainda no ar e rolando) -> diff_air = 81 -> step = 81 - 64 = 17
+  initPlayerState(state, 0, 100, 550);
+  state.distanceFromTop = 96;
+  state.cameraYPos = 400;
+  state.setPlayerStatus(0, STATUS_IN_AIR | STATUS_ROLLING);
+
+  const step2 = moveCameraY(state, 0);
+  assert.equal(state.cameraYPos, 417, 'falling smoothly below air deadzone moves camera at +17 px/frame');
+  assert.equal(step2, 17);
+
+  // Passo 3: queda rápida saturada player_y = 600 -> screen_y = 600 - 417 - 5 = 178 -> diff_air = 114 -> step = min(24, 114 - 64) = 24
+  initPlayerState(state, 0, 100, 600);
+  state.distanceFromTop = 96;
+  state.cameraYPos = 417;
+  state.setPlayerStatus(0, STATUS_IN_AIR | STATUS_ROLLING);
+
+  const step3 = moveCameraY(state, 0);
+  assert.equal(state.cameraYPos, 441, 'fast falling below air deadzone saturates camera step at +24 px/frame');
+  assert.equal(step3, 24);
+});
+
+test('CAM-5: updateAIZ1CameraBounds dynamically adjusts cameraMaxYPos across AIZ1 sectors', () => {
+  const state = new CoreState();
+
+  // Teste 1: camX = 5376 ($1500 <= $1650 / 5712) -> maxY = 912 ($0390)
+  state.cameraXPos = 5376;
+  updateAIZ1CameraBounds(state);
+  assert.equal(state.cameraMaxYPos, 912);
+
+  // Teste 2: camX = 6144 ($1800, 5712 < camX <= 6912) -> maxY = 944 ($03B0)
+  state.cameraXPos = 6144;
+  updateAIZ1CameraBounds(state);
+  assert.equal(state.cameraMaxYPos, 944);
+
+  // Teste 3: camX = 9472 ($2500, 8192 < camX <= 11008) -> maxY = 1216 ($04C0)
+  state.cameraXPos = 9472;
+  updateAIZ1CameraBounds(state);
+  assert.equal(state.cameraMaxYPos, 1216);
+
+  // Teste 4: camX = 11856 ($2E50 > 11648 / $2D80) -> maxY = 736 ($02E0, miniboss arena)
+  state.cameraXPos = 11856;
+  updateAIZ1CameraBounds(state);
+  assert.equal(state.cameraMaxYPos, 736);
 });
 
 
