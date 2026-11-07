@@ -66,54 +66,85 @@ function createMockCollisionData(): LevelCollisionData {
   };
 }
 
-// Test vectors CL-1 to CL-5 from docs/specs/level/collision.md:144-153
+// Test vectors CL-1 to CL-5 from docs/specs/level/collision.md:269-273
 
-test('CL-1: Solid horizontal floor with sensor at base of block', () => {
+function createTwoBlockStack(topBlockDesc: number, bottomBlockDesc: number): {
+  layout: LevelLayout;
+  chunks: ChunkTable;
+} {
+  const chunkData = new Uint16Array(64);
+  chunkData[0] = topBlockDesc; // row 0, col 0 (y = 0..15)
+  chunkData[8] = bottomBlockDesc; // row 1, col 0 (y = 16..31)
+  return {
+    layout: {
+      getChunkId: (chunkRow: number, chunkCol: number) =>
+        chunkRow === 0 && chunkCol === 0 ? 1 : 0,
+    },
+    chunks: {
+      getBlockDesc: (chunkId: number, blockRow: number, blockCol: number) => {
+        if (chunkId === 1 && blockRow >= 0 && blockRow < 8 && blockCol >= 0 && blockCol < 8) {
+          return chunkData[(blockRow << 3) | blockCol] ?? 0;
+        }
+        return 0;
+      },
+    },
+  };
+}
+
+test('CL-1: Solid horizontal floor with sensor at base of upper block', () => {
   const collision = createMockCollisionData();
-  const out: CollisionResult = { dist: 0, angle: 0 };
-  const blockDesc = 1 | BLOCK_SOLID_PRIMARY; // Block 1, solid on primary path
+  const out: CollisionResult = { dist: 0, angle: 0x03 };
+  const { layout, chunks } = createTwoBlockStack(0, 1 | BLOCK_SOLID_PRIMARY);
 
-  findFloorInBlock(blockDesc, 4, 15, 'primary', collision, out);
+  // Sensor at X = 4, Y = 15 (bottom pixel of empty row 0 above solid row 1 with h = 16)
+  findFloorTwoBlocks(4, 15, 'primary', layout, chunks, collision, out);
 
   assert.equal(out.dist, 0, 'supported on floor with zero distance');
   assert.equal(out.angle, 0, 'flat horizontal floor angle is 0');
 });
 
-test('CL-2: Sensor above the floor', () => {
+test('CL-2: Sensor above the floor (extension to 2nd block)', () => {
   const collision = createMockCollisionData();
-  const out: CollisionResult = { dist: 0, angle: 0 };
-  const blockDesc = 1 | BLOCK_SOLID_PRIMARY;
+  const out: CollisionResult = { dist: 0, angle: 0x03 };
+  const { layout, chunks } = createTwoBlockStack(0, 1 | BLOCK_SOLID_PRIMARY);
 
-  findFloorInBlock(blockDesc, 4, 10, 'primary', collision, out);
+  // 1st block empty at Y = 10 (Y & $0F = 10); 2nd block at Y = 26 has h = 16:
+  // dist_2 = 15 - (16 + 10) = -11; dist = -11 + 16 = +5
+  findFloorTwoBlocks(4, 10, 'primary', layout, chunks, collision, out);
 
   assert.equal(out.dist, 5, 'in the air at +5 pixels from floor');
   assert.equal(out.angle, 0);
 });
 
-test('CL-3: Penetration into the terrain', () => {
+test('CL-3: Penetration into the terrain (regression to 2nd block preserves 1st-block angle)', () => {
   const collision = createMockCollisionData();
-  const out: CollisionResult = { dist: 0, angle: 0 };
-  const blockDesc = 1 | BLOCK_SOLID_PRIMARY;
+  // Give Shape 1 angle $10 as specified in CL-3
+  collision.angleArray[1] = 0x10;
+  const out: CollisionResult = { dist: 0, angle: 0x03 };
+  const { layout, chunks } = createTwoBlockStack(0, 1 | BLOCK_SOLID_PRIMARY);
 
-  findFloorInBlock(blockDesc, 4, 18, 'primary', collision, out);
+  // 1st block at Y = 18 (row 1, Y & $0F = 2) has h = 16 and angle $10; block above at Y = 2 is empty:
+  // dist_2 = 15 - 2 = 13; dist = 13 - 16 = -3, angle $10 preserved!
+  findFloorTwoBlocks(4, 18, 'primary', layout, chunks, collision, out);
 
   assert.equal(out.dist, -3, 'penetrated 3 pixels below surface');
-  assert.equal(out.angle, 0);
+  assert.equal(out.angle, 0x10, 'preserves 1st-block angle on regression into empty upper block');
 });
 
-test('CL-4: 45-degree slope block', () => {
+test('CL-4: 45-degree slope block direct return when 0 < h < 16', () => {
   const collision = createMockCollisionData();
   const out: CollisionResult = { dist: 0, angle: 0 };
   const blockDesc = 2 | BLOCK_SOLID_PRIMARY;
 
-  // At column 8, height is 9. Surface is at Y = 22. Sensor at Y = 22 -> dist = 0.
-  findFloorInBlock(blockDesc, 8, 22, 'primary', collision, out);
+  // At column 8 (X & $0F = 8), height is 9 (0 < h < 16).
+  // At Y & $0F = 6: dist = 15 - (9 + 6) = 0.
+  findFloorInBlock(blockDesc, 8, 6, 'primary', collision, out);
 
   assert.equal(out.angle, 0x20, '45-degree angle ($20)');
   assert.equal(out.dist, 0, 'on surface of slope');
 
-  // Sensor at Y = 17 -> dist = +5
-  findFloorInBlock(blockDesc, 8, 17, 'primary', collision, out);
+  // Sensor at Y & $0F = 1 (5px above surface) -> dist = 15 - (9 + 1) = +5
+  findFloorInBlock(blockDesc, 8, 1, 'primary', collision, out);
   assert.equal(out.dist, 5);
 });
 
@@ -123,8 +154,8 @@ test('CL-5: 45-degree slope horizontally flipped (H-flip)', () => {
   const blockDesc = 2 | BLOCK_SOLID_PRIMARY | BLOCK_H_FLIP;
 
   // Column 8 queries column 15 - 8 = 7 (height 8).
-  // Surface is at Y = 31 - 8 = 23. Sensor at Y = 23 -> dist = 0.
-  findFloorInBlock(blockDesc, 8, 23, 'primary', collision, out);
+  // At Y & $0F = 7: dist = 15 - (8 + 7) = 0.
+  findFloorInBlock(blockDesc, 8, 7, 'primary', collision, out);
 
   // Angle inverted: -0x20 = 0xE0 (224)
   assert.equal(out.angle, 0xe0, 'inverted angle -$20 ($E0)');
@@ -137,26 +168,30 @@ test('Vertical flip (V-flip) mirrors angle and inverts height', () => {
   const blockDesc = 2 | BLOCK_SOLID_PRIMARY | BLOCK_V_FLIP;
 
   findFloorInBlock(blockDesc, 8, 0, 'primary', collision, out);
-  // V-flip angle: -angle - 0x40 in 8-bit unsigned
-  // -0x20 - 0x40 = -0x60 = 0xA0 (160)
-  assert.equal(out.angle, 0xa0);
+  // V-flip angle: (-((angle + $40) & $FF) - $40) & $FF
+  // -(0x20 + 0x40) - 0x40 = -0xA0 = 0x60 (96)
+  assert.equal(out.angle, 0x60);
 });
 
 test('Solidity bit separates primary and secondary paths', () => {
   const collision = createMockCollisionData();
-  const out: CollisionResult = { dist: 0, angle: 0 };
-  // Only primary is solid
-  const blockDesc = 1 | BLOCK_SOLID_PRIMARY;
+  const out: CollisionResult = { dist: 0, angle: 0x03 };
+  // Only primary is solid (Block 2 slope, col 8 has h = 9)
+  const blockDesc = 2 | BLOCK_SOLID_PRIMARY;
 
-  findFloorInBlock(blockDesc, 4, 15, 'primary', collision, out);
+  findFloorInBlock(blockDesc, 8, 6, 'primary', collision, out);
   assert.equal(out.dist, 0, 'solid on primary path');
+  assert.equal(out.angle, 0x20);
 
-  findFloorInBlock(blockDesc, 4, 15, 'secondary', collision, out);
-  assert.equal(out.dist, 16, 'passable (no collision) on secondary path');
+  out.angle = 0x03;
+  findFloorInBlock(blockDesc, 8, 6, 'secondary', collision, out);
+  assert.equal(out.dist, 9, 'passable (15 - yLocal = 9) on secondary path');
+  assert.equal(out.angle, 0x03, 'sentinel angle preserved when block is not solid');
 
-  const blockDescSecondary = 1 | BLOCK_SOLID_SECONDARY;
-  findFloorInBlock(blockDescSecondary, 4, 15, 'secondary', collision, out);
+  const blockDescSecondary = 2 | BLOCK_SOLID_SECONDARY;
+  findFloorInBlock(blockDescSecondary, 8, 6, 'secondary', collision, out);
   assert.equal(out.dist, 0, 'solid on secondary path');
+  assert.equal(out.angle, 0x20);
 });
 
 test('findFloor traverses layout grid and 2-block window continuously across block boundaries', () => {
@@ -182,39 +217,40 @@ test('findFloor traverses layout grid and 2-block window continuously across blo
   };
 
   const out: CollisionResult = { dist: 0, angle: 0 };
-  // Single-block findFloor at row 1, col 0 (X = 4, Y = 31)
-  findFloor(4, 31, 'primary', layout, chunks, collision, out);
-  assert.equal(out.dist, 0);
-
-  // 2-block findFloorTwoBlocks: sensor at X = 4, Y = 15 in empty row 0 (16px above floor surface at Y = 31)
-  findFloorTwoBlocks(4, 15, 'primary', layout, chunks, collision, out);
-  assert.equal(out.dist, 16);
-  assert.equal(out.angle, 0);
-
-  // Sensor at X = 4, Y = 31 is directly on the surface of flat Block 1
-  findFloorTwoBlocks(4, 31, 'primary', layout, chunks, collision, out);
+  // Sensor at X = 4, Y = 15 (bottom of empty row 0, resting on top of solid row 1 at Y = 16..31)
+  findFloor(4, 15, 'primary', layout, chunks, collision, out);
   assert.equal(out.dist, 0);
   assert.equal(out.angle, 0);
 
-  // Sensor at X = 4, Y = 26 is 5px above surface in row 1
-  findFloorTwoBlocks(4, 26, 'primary', layout, chunks, collision, out);
+  // Sensor at X = 4, Y = 10 (5px above floor top at Y = 16)
+  findFloorTwoBlocks(4, 10, 'primary', layout, chunks, collision, out);
   assert.equal(out.dist, 5);
+  assert.equal(out.angle, 0);
 
-  // Sensor on slope at col 1 (X = 24 -> colInBlock = 8, height = 9)
+  // Sensor at X = 4, Y = 16 (penetrated 1px into solid Block 1 at row 1)
+  findFloorTwoBlocks(4, 16, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, -1);
+  assert.equal(out.angle, 0);
+
+  // Sensor at X = 4, Y = 18 (penetrated 3px into solid Block 1 at row 1)
+  findFloorTwoBlocks(4, 18, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, -3);
+
+  // Sensor on slope at col 1 (X = 24 -> colInBlock = 8, height = 9, surface at Y = 16 + (16 - 9) - 1 = 22)
   findFloorTwoBlocks(24, 15, 'primary', layout, chunks, collision, out);
-  assert.equal(out.dist, 23);
+  assert.equal(out.dist, 7);
   assert.equal(out.angle, 0x20);
 
   findFloorTwoBlocks(24, 16, 'primary', layout, chunks, collision, out);
-  assert.equal(out.dist, 22);
+  assert.equal(out.dist, 6);
   assert.equal(out.angle, 0x20);
 
   findFloorTwoBlocks(24, 22, 'primary', layout, chunks, collision, out);
-  assert.equal(out.dist, 16);
+  assert.equal(out.dist, 0);
   assert.equal(out.angle, 0x20);
 
-  findFloorTwoBlocks(24, 31, 'primary', layout, chunks, collision, out);
-  assert.equal(out.dist, 7);
+  findFloorTwoBlocks(24, 25, 'primary', layout, chunks, collision, out);
+  assert.equal(out.dist, -3);
   assert.equal(out.angle, 0x20);
 });
 
@@ -250,13 +286,18 @@ test('findWallInBlock detects vertical wall on row', () => {
   const out: CollisionResult = { dist: 0, angle: 0 };
   const blockDesc = 3 | BLOCK_SOLID_PRIMARY;
 
-  // Wall width is 16. Surface is at X = 15. Sensor at X = 15 -> dist = 0.
-  findWallInBlock(blockDesc, 15, 4, 'primary', collision, out);
-  assert.equal(out.dist, 0);
+  // Wall width is 16: in single-block evaluation, dist = 15 - (16 + xLocal) = -1 - xLocal
+  findWallInBlock(blockDesc, 0, 4, 'primary', collision, out);
+  assert.equal(out.dist, -1);
   assert.equal(out.angle, 0x40);
 
-  // Sensor at X = 10 -> dist = +5 (5 pixels away from wall)
-  findWallInBlock(blockDesc, 10, 4, 'primary', collision, out);
+  // Partial wall width (e.g. w = 9 on row 4): surface at xLocal = 6 -> dist = 15 - (9 + 6) = 0
+  collision.heightMapsRot![(3 << 4) | 4] = 9;
+  findWallInBlock(blockDesc, 6, 4, 'primary', collision, out);
+  assert.equal(out.dist, 0);
+
+  // Sensor at xLocal = 1 -> dist = 15 - (9 + 1) = +5
+  findWallInBlock(blockDesc, 1, 4, 'primary', collision, out);
   assert.equal(out.dist, 5);
 });
 
@@ -264,7 +305,7 @@ test('findWall traverses chunk layout for right and left wall detection', () => 
   const collision = createMockCollisionData();
 
   const chunkData = new Uint16Array(64);
-  chunkData[1] = 3 | BLOCK_SOLID_PRIMARY; // row 0, col 1 (x = 16..31) is vertical wall
+  chunkData[1] = 3 | BLOCK_SOLID_PRIMARY; // row 0, col 1 (x = 16..31) is vertical wall (width = 16)
   const chunks: ChunkTable = {
     getBlockDesc: (chunkId: number, blockRow: number, blockCol: number) => {
       if (chunkId === 1 && blockRow >= 0 && blockRow < 8 && blockCol >= 0 && blockCol < 8) {
@@ -281,34 +322,36 @@ test('findWall traverses chunk layout for right and left wall detection', () => 
   };
 
   const out: CollisionResult = { dist: 0, angle: 0 };
-  // Single-block findWall at col 1 (X = 31, Y = 4)
-  findWall(31, 4, 'primary', layout, chunks, collision, out);
-  assert.equal(out.dist, 0);
-
-  // 2-block findWallTwoBlocks moving right toward col 1 (x = 16..31, wall surface at X = 31):
-  // Sensor at X = 15 in empty col 0 is 16 pixels away from wall surface at X = 31
-  findWallTwoBlocks(15, 4, 'primary', layout, chunks, collision, out, 'right');
-  assert.equal(out.dist, 16);
-  assert.equal(out.angle, 0x40);
-
-  // Sensor at X = 31 is on the wall surface
-  findWallTwoBlocks(31, 4, 'primary', layout, chunks, collision, out, 'right');
+  // Moving right toward col 1 (x = 16..31):
+  // Sensor at X = 15 (rightmost pixel of empty col 0) is touching the wall at X = 16 -> dist = 0
+  findWall(15, 4, 'primary', layout, chunks, collision, out, 'right');
   assert.equal(out.dist, 0);
   assert.equal(out.angle, 0x40);
 
-  // Sensor at X = 26 is 5 pixels away from wall surface in col 1
-  findWallTwoBlocks(26, 4, 'primary', layout, chunks, collision, out, 'right');
+  // Sensor at X = 10 in empty col 0 is 5 pixels away from the wall at X = 16 -> dist = +5
+  findWallTwoBlocks(10, 4, 'primary', layout, chunks, collision, out, 'right');
   assert.equal(out.dist, 5);
-
-  // Moving left toward col 1 from col 2 (x = 32..47):
-  // Sensor at X = 47 in empty col 2 is 16 pixels away from wall surface at X = 31
-  findWallTwoBlocks(47, 4, 'primary', layout, chunks, collision, out, 'left');
-  assert.equal(out.dist, 16);
   assert.equal(out.angle, 0x40);
 
-  // Sensor at X = 31 is on the wall surface
-  findWallTwoBlocks(31, 4, 'primary', layout, chunks, collision, out, 'left');
+  // Sensor at X = 16 has penetrated 1 pixel into the wall at col 1 -> dist = -1 (via regression to col 0)
+  findWallTwoBlocks(16, 4, 'primary', layout, chunks, collision, out, 'right');
+  assert.equal(out.dist, -1);
+  assert.equal(out.angle, 0x40);
+
+  // Moving left toward col 1 (x = 16..31) from col 2 (x = 32..47):
+  // Sensor at X = 32 (leftmost pixel of empty col 2) is touching the wall at X = 31 -> dist = 0
+  findWallTwoBlocks(32, 4, 'primary', layout, chunks, collision, out, 'left');
   assert.equal(out.dist, 0);
+  assert.equal(out.angle, 0x40);
+
+  // Sensor at X = 37 in empty col 2 is 5 pixels away from the wall at X = 31 -> dist = +5
+  findWallTwoBlocks(37, 4, 'primary', layout, chunks, collision, out, 'left');
+  assert.equal(out.dist, 5);
+  assert.equal(out.angle, 0x40);
+
+  // Sensor at X = 31 has penetrated 1 pixel into the right face of the wall at col 1 -> dist = -1
+  findWallTwoBlocks(31, 4, 'primary', layout, chunks, collision, out, 'left');
+  assert.equal(out.dist, -1);
   assert.equal(out.angle, 0x40);
 });
 

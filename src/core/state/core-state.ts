@@ -61,6 +61,7 @@ import {
   SLOT_OFFSET_MOVE_LOCK,
   SLOT_OFFSET_NEXT_TILT,
   SLOT_OFFSET_OBJECT_CONTROL,
+  SLOT_OFFSET_PREV_ANIM,
   SLOT_OFFSET_ROUTINE,
   SLOT_OFFSET_SCROLL_DELAY_COUNTER,
   SLOT_OFFSET_SPEED_SHOES_TIMER,
@@ -476,6 +477,13 @@ export class CoreState {
   }
   setPlayerAnim(slot: number, value: number): void {
     this.view.setUint8(playerSlotBase(slot) + SLOT_OFFSET_ANIM, value);
+  }
+
+  playerPrevAnim(slot: number): number {
+    return this.view.getUint8(playerSlotBase(slot) + SLOT_OFFSET_PREV_ANIM);
+  }
+  setPlayerPrevAnim(slot: number, value: number): void {
+    this.view.setUint8(playerSlotBase(slot) + SLOT_OFFSET_PREV_ANIM, value);
   }
 
   playerMappingFrame(slot: number): number {

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
+import { positionToPixel } from '../../src/core/fixed/index.ts';
 import type { PlaneDefinition } from '../../src/core/frame/scene.ts';
+import { initPlayerState, stepPlayerFrame } from '../../src/core/player/modes.ts';
+import { CoreState } from '../../src/core/state/core-state.ts';
+import { PAD_RIGHT, STATUS_IN_AIR } from '../../src/core/state/types.ts';
 import { loadAngelIslandAct1 } from '../../src/original/level.ts';
 
 function findRealRom(): Uint8Array | undefined {
@@ -59,10 +63,10 @@ test('loadAngelIslandAct1 extracts Main Jungle stage data from real ROM', () => 
   assert.equal(level.collision.solidIndexPrimary.length, 1536);
   assert.equal(level.collision.solidIndexSecondary.length, 1536);
 
-  // 6. Terrain floor detection at start position
+  // 6. Terrain floor detection at start position (startPosition.y 1050 + y_radius 19 = 1069)
   const colResult = { dist: 0, angle: 0 };
-  level.findFloor(5024, 1087, 'primary', colResult);
-  assert.equal(colResult.dist, 0); // Exactly on the terrain surface at Y = 1087
+  level.findFloor(5024, 1069, 'primary', colResult);
+  assert.equal(colResult.dist, 0); // Exactly on the terrain surface at Y = 1069
   assert.equal(colResult.angle, 255); // Slight -1 step slope on natural terrain
 
   // 7. Start positions & Camera limits
@@ -102,4 +106,33 @@ test('loadAngelIslandAct1 extracts Main Jungle stage data from real ROM', () => 
     if (plane.entries[i] !== 0) nonZeroBg++;
   }
   assert(nonZeroBg > 0, 'Expected non-zero background plane entries');
+});
+
+test('stepPlayerFrame 120-frame real AIZ1 simulation keeps Sonic grounded and advancing right across terrain slopes', () => {
+  const rom = findRealRom();
+  if (!rom) return;
+
+  const level = loadAngelIslandAct1(rom);
+  const state = new CoreState();
+  initPlayerState(state, 0, level.startPosition.x, level.startPosition.y, level.cameraLimits);
+
+  for (let frame = 0; frame < 120; frame += 1) {
+    stepPlayerFrame(state, PAD_RIGHT, level, 0);
+    assert.equal(
+      state.playerStatus(0) & STATUS_IN_AIR,
+      0,
+      `frame ${frame}: Sonic must remain grounded on AIZ1 terrain`,
+    );
+    const curY = positionToPixel(state.playerYPos(0));
+    assert.ok(
+      curY >= 1000 && curY <= 1100,
+      `frame ${frame}: Sonic Y (${curY}) must track terrain without falling through floor`,
+    );
+  }
+
+  const finalX = positionToPixel(state.playerXPos(0));
+  assert.ok(
+    finalX > level.startPosition.x + 200,
+    `Sonic must advance right across AIZ1 slopes (start ${level.startPosition.x}, final ${finalX})`,
+  );
 });

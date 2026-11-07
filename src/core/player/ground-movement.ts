@@ -82,6 +82,7 @@ export function sonicMove(state: CoreState, slot: number): void {
       // Accelerating to the left
       status = status | STATUS_FACING_LEFT;
       status = status & ~STATUS_PUSHING;
+      state.setPlayerPrevAnim(slot, 1);
       if (groundVel <= -maxSpeed) {
         // Preserves supersonic speeds obtained by springs/ramps
         groundVel = sub16(groundVel, acceleration);
@@ -110,6 +111,7 @@ export function sonicMove(state: CoreState, slot: number): void {
       // Accelerating to the right
       status = status & ~STATUS_FACING_LEFT;
       status = status & ~STATUS_PUSHING;
+      state.setPlayerPrevAnim(slot, 1);
       if (groundVel >= maxSpeed) {
         groundVel = add16(groundVel, acceleration);
       } else {

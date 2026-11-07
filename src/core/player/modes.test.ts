@@ -6,6 +6,7 @@ import {
   CHARACTER_SONIC,
   CTRL_ACTION_BUTTONS,
   CTRL_DOWN,
+  CTRL_LEFT,
   CTRL_RIGHT,
   CTRL_UP,
   STATUS_IN_AIR,
@@ -13,8 +14,12 @@ import {
   STATUS_ROLLING,
   STATUS_UNDERWATER,
 } from '../state/types.ts';
+import { sonicMove } from './ground-movement.ts';
 import {
+  checkGroundWallCollision,
   initPlayerState,
+  playerAnglePos,
+  sonicKnuxDoLevelCollision,
   stepPlayerFrame,
   stepPlayerMode,
   type PlayerTerrainCollision,
@@ -270,3 +275,221 @@ test('Look up and crouch delay camera Distance_from_top by 120 frames', () => {
   stepPlayerFrame(state, 0, terrain);
   assert.equal(state.distanceFromTop, 0x0060);
 });
+
+// Test vectors CL-6, CL-7 (docs/specs/level/collision.md:274-275) and PL-COL-01..PL-COL-10 (docs/specs/player/collision.md:298-309)
+
+function createDualSensorFloorTerrain(
+  distRight: number,
+  angleRight: number,
+  distLeft: number,
+  angleLeft: number,
+): PlayerTerrainCollision {
+  return {
+    findFloor(x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      if (x >= 100) {
+        out.dist = distRight;
+        if (angleRight !== 0x03) {
+          out.angle = angleRight;
+        }
+      } else {
+        out.dist = distLeft;
+        if (angleLeft !== 0x03) {
+          out.angle = angleLeft;
+        }
+      }
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0x80;
+    },
+    findWall(
+      _x: number,
+      _y: number,
+      _path: SolidPath,
+      out: CollisionResult,
+      _direction?: WallDirection,
+    ): void {
+      void _direction;
+      out.dist = 16;
+      out.angle = 0;
+    },
+  };
+}
+
+test('PL-COL-01: Flat ground with both sensors supported (dist_R = 0, dist_L = 0)', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerAngle(0, 0x00);
+
+  playerAnglePos(state, 0, createDualSensorFloorTerrain(0, 0x00, 0, 0x00));
+
+  assert.equal(state.playerAngle(0), 0x00);
+  assert.equal(state.playerYPos(0) >> 16, 200);
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0);
+});
+
+test('PL-COL-02 & CL-6: 45-degree slope selects closer sensor and adjusts penetration/snap', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerAngle(0, 0x20);
+  state.setPlayerXVel(0, 0x0400);
+
+  // PL-COL-02: dist_R = -2 (Primary = $20), dist_L = +3 (Secondary = $20) -> d_min = -2, y_pos += -2
+  playerAnglePos(state, 0, createDualSensorFloorTerrain(-2, 0x20, 3, 0x20));
+  assert.equal(state.playerAngle(0), 0x20);
+  assert.equal(state.playerYPos(0) >> 16, 198);
+
+  // CL-6: angle = $00, x_vel = $0200, dist_R = +3 ($F0), dist_L = +1 ($F4) -> d_min = +1, angle = $F4, y_pos += +1
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerAngle(0, 0x00);
+  state.setPlayerXVel(0, 0x0200);
+  playerAnglePos(state, 0, createDualSensorFloorTerrain(3, 0xf0, 1, 0xf4));
+  assert.equal(state.playerAngle(0), 0xf4);
+  assert.equal(state.playerYPos(0) >> 16, 201);
+});
+
+test('PL-COL-03 & CL-7: Platform ledge with one foot in empty air and odd-angle filter', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerAngle(0, 0x04);
+
+  // dist_R = +24 (empty, sentinel $03), dist_L = 0, Secondary_Angle = $01 (odd)
+  playerAnglePos(state, 0, createDualSensorFloorTerrain(24, 0x03, 0, 0x01));
+
+  assert.equal(state.playerAngle(0), 0x00, 'odd angle rounds (0x04 + 0x20) & 0xC0 to 0x00');
+  assert.equal(state.playerYPos(0) >> 16, 200);
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0);
+});
+
+test('PL-COL-04: Abrupt angular step (>= 45 degrees / $20) snaps angle to cardinal quadrant', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerAngle(0, 0x00);
+
+  // dist_R = -1, Primary_Angle = $30 (diff = $30 >= $20)
+  playerAnglePos(state, 0, createDualSensorFloorTerrain(-1, 0x30, 4, 0x30));
+
+  assert.equal(state.playerAngle(0), 0x00, 'rejects >= $20 angular jump and snaps to cardinal $00');
+  assert.equal(state.playerYPos(0) >> 16, 199);
+});
+
+test('PL-COL-05: Fast downhill slope adhesion via dynamic max_snap = min(14, V + 4)', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerAngle(0, 0xe0);
+  state.setPlayerXVel(0, 0x0600); // V = 6 -> max_snap = min(14, 6 + 4) = 10
+
+  // dist_R = +8, dist_L = +9 -> d_min = 8 <= 10 -> adheres!
+  playerAnglePos(state, 0, createDualSensorFloorTerrain(8, 0xe0, 9, 0xe0));
+
+  assert.equal(state.playerYPos(0) >> 16, 208);
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0);
+});
+
+test('PL-COL-06: Detachment into air when floor distance exceeds max_snap', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerAngle(0, 0x00);
+  state.setPlayerXVel(0, 0x0200); // V = 2 -> max_snap = min(14, 2 + 4) = 6
+
+  // dist_R = +15, dist_L = +18 -> d_min = 15 > 6 -> detaches!
+  playerAnglePos(state, 0, createDualSensorFloorTerrain(15, 0x00, 18, 0x00));
+
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, STATUS_IN_AIR);
+  assert.equal(state.playerPrevAnim(0), 1);
+});
+
+test('PL-COL-07: Airborne landing on flat floor within penetration tolerance T = -(V + 8)', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerStatus(0, STATUS_IN_AIR);
+  state.setPlayerXVel(0, 0x0300);
+  state.setPlayerYVel(0, 0x0400); // 4 px/frame -> T = -(4 + 8) = -12
+
+  // dist_R = -3 >= -12 -> lands!
+  sonicKnuxDoLevelCollision(state, 0, createDualSensorFloorTerrain(-3, 0x00, 2, 0x00));
+
+  assert.equal(state.playerYPos(0) >> 16, 197);
+  assert.equal(state.playerYVel(0), 0);
+  assert.equal(state.playerGroundVel(0), 0x0300);
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0);
+});
+
+test('PL-COL-08: Ceiling impact during jump pushes player down and zeroes upward velocity', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerStatus(0, STATUS_IN_AIR);
+  state.setPlayerYVel(0, -0x0500);
+
+  const ceilingTerrain: PlayerTerrainCollision = {
+    findFloor(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0;
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = -4;
+      out.angle = 0x80;
+    },
+    findWall(
+      _x: number,
+      _y: number,
+      _path: SolidPath,
+      out: CollisionResult,
+      _direction?: WallDirection,
+    ): void {
+      void _direction;
+      out.dist = 16;
+      out.angle = 0;
+    },
+  };
+
+  sonicKnuxDoLevelCollision(state, 0, ceilingTerrain);
+
+  assert.equal(state.playerYPos(0) >> 16, 204, 'pushed 4 pixels downward (y_pos -= -4)');
+  assert.equal(state.playerYVel(0), 0);
+});
+
+test('PL-COL-09 & PL-COL-10: Predictive ground wall sensor sets Status_Push and reversing direction clears it', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerGroundVel(0, 0x0500);
+  state.setPlayerXVel(0, 0x0500);
+
+  let probedY = 0;
+  const wallTerrain: PlayerTerrainCollision = {
+    findFloor(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 0;
+      out.angle = 0;
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0x80;
+    },
+    findWall(
+      _x: number,
+      y: number,
+      _path: SolidPath,
+      out: CollisionResult,
+      _direction?: WallDirection,
+    ): void {
+      void _direction;
+      probedY = y;
+      out.dist = -2;
+      out.angle = 0x40;
+    },
+  };
+
+  // PL-COL-09: Predictive wall collision on flat ground (adds +8px to Y_pred = 200 + 8 = 208)
+  checkGroundWallCollision(state, 0, wallTerrain);
+  assert.equal(probedY, 208, 'flat ground adds +8px vertical offset to predictive wall probe');
+  assert.equal(state.playerGroundVel(0), 0);
+  assert.equal(state.playerXVel(0), 0);
+  assert.equal(state.playerStatus(0) & STATUS_PUSHING, STATUS_PUSHING);
+
+  // PL-COL-10: Pressing left while stopped against right wall clears Status_Push and sets prev_anim = 1
+  state.ctrl1HeldLogical = CTRL_LEFT;
+  sonicMove(state, 0);
+  assert.equal(state.playerStatus(0) & STATUS_PUSHING, 0);
+  assert.equal(state.playerPrevAnim(0), 1);
+});
+

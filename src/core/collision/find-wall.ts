@@ -22,31 +22,27 @@ import {
   type WallDirection,
 } from './types.ts';
 
-const _wallScratch: CollisionResult = { dist: 0, angle: 0 };
-
 function evaluateBlockRow(
   blockDesc: number,
   yInBlock: number,
   path: SolidPath,
+  hMask: number,
   collision: LevelCollisionData,
   out: CollisionResult,
 ): number {
   const blockId = blockDesc & BLOCK_ID_MASK;
   if (blockId === 0 || !collision.heightMapsRot) {
-    out.angle = 0;
     return 0;
   }
 
   const solidMask = path === 'primary' ? BLOCK_SOLID_PRIMARY : BLOCK_SOLID_SECONDARY;
   if ((blockDesc & solidMask) === 0) {
-    out.angle = 0;
     return 0;
   }
 
   const solidTable = path === 'primary' ? collision.solidIndexPrimary : collision.solidIndexSecondary;
   const shapeId = solidTable[blockId] ?? 0;
   if (shapeId === 0) {
-    out.angle = 0;
     return 0;
   }
 
@@ -54,11 +50,11 @@ function evaluateBlockRow(
   const hFlip = (blockDesc & BLOCK_H_FLIP) !== 0;
   const vFlip = (blockDesc & BLOCK_V_FLIP) !== 0;
 
+  if (vFlip) {
+    angle = wrapU8(sub16(sub16(0, add16(angle, 0x40)), 0x40));
+  }
   if (hFlip) {
     angle = wrapU8(sub16(0, angle));
-  }
-  if (vFlip) {
-    angle = wrapU8(sub16(sub16(0, angle), 0x40));
   }
   out.angle = angle;
 
@@ -68,12 +64,12 @@ function evaluateBlockRow(
   }
 
   const rotIndex = shiftLeft16(shapeId, 4) | row;
-  let wallWidth = collision.heightMapsRot[rotIndex] ?? 0;
+  let wallWidth = wrap8(collision.heightMapsRot[rotIndex] ?? 0);
   if (wallWidth === 0) {
     return 0;
   }
 
-  if (hFlip) {
+  if (((blockDesc ^ hMask) & BLOCK_H_FLIP) !== 0) {
     wallWidth = wrap8(sub16(0, wallWidth));
   }
 
@@ -95,6 +91,110 @@ function readBlockDescAt(
   return chunks.getBlockDesc(chunkId, blockRow, blockCol);
 }
 
+// Dedicated 2nd-block evaluation for horizontal wall probes (docs/specs/level/collision.md section 4, sonic3k.asm:19645-19709@73de97c).
+function evaluateWallSecondBlock(
+  x2: number,
+  y: number,
+  path: SolidPath,
+  hMask: number,
+  layout: LevelLayout,
+  chunks: ChunkTable,
+  collision: LevelCollisionData,
+  out: CollisionResult,
+): number {
+  const blockDesc = readBlockDescAt(x2, y, layout, chunks);
+  const xLocal = x2 & 0x0f;
+  const w = evaluateBlockRow(blockDesc, y, path, hMask, collision, out);
+
+  if (w === 0) {
+    return sub16(15, xLocal);
+  }
+  if (w > 0) {
+    return sub16(15, add16(w, xLocal));
+  }
+  const sum = add16(xLocal, w);
+  return sum >= 0 ? sub16(15, xLocal) : sub16(-1, xLocal);
+}
+
+// Unified 2-block horizontal probe for right wall (stepX = +16, hMask = 0) and left wall (stepX = -16, hMask = $0400).
+// Matches docs/specs/level/collision.md section 4 (sonic3k.asm:19509-19634@73de97c).
+function findWallProbe(
+  xProbe: number,
+  y: number,
+  path: SolidPath,
+  stepX: number,
+  hMask: number,
+  layout: LevelLayout,
+  chunks: ChunkTable,
+  collision: LevelCollisionData,
+  out: CollisionResult,
+): void {
+  const blockDesc = readBlockDescAt(xProbe, y, layout, chunks);
+  const xLocal = xProbe & 0x0f;
+  const w = evaluateBlockRow(blockDesc, y, path, hMask, collision, out);
+
+  if (w === 0) {
+    const dist2 = evaluateWallSecondBlock(
+      add16(xProbe, stepX),
+      y,
+      path,
+      hMask,
+      layout,
+      chunks,
+      collision,
+      out,
+    );
+    out.dist = add16(dist2, 16);
+    return;
+  }
+
+  if (w > 0) {
+    if (w === 16) {
+      const dist2 = evaluateWallSecondBlock(
+        sub16(xProbe, stepX),
+        y,
+        path,
+        hMask,
+        layout,
+        chunks,
+        collision,
+        out,
+      );
+      out.dist = sub16(dist2, 16);
+      return;
+    }
+    out.dist = sub16(15, add16(w, xLocal));
+    return;
+  }
+
+  const sum = add16(xLocal, w);
+  if (sum >= 0) {
+    const dist2 = evaluateWallSecondBlock(
+      add16(xProbe, stepX),
+      y,
+      path,
+      hMask,
+      layout,
+      chunks,
+      collision,
+      out,
+    );
+    out.dist = add16(dist2, 16);
+  } else {
+    const dist2 = evaluateWallSecondBlock(
+      sub16(xProbe, stepX),
+      y,
+      path,
+      hMask,
+      layout,
+      chunks,
+      collision,
+      out,
+    );
+    out.dist = sub16(dist2, 16);
+  }
+}
+
 export function findWallInBlock(
   blockDesc: number,
   xInBlock: number,
@@ -103,14 +203,18 @@ export function findWallInBlock(
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
-  const wallWidth = evaluateBlockRow(blockDesc, yInBlock, path, collision, out);
-  if (wallWidth === 0) {
-    out.dist = 16;
+  const xLocal = xInBlock & 0x0f;
+  const w = evaluateBlockRow(blockDesc, yInBlock, path, 0, collision, out);
+  if (w === 0) {
+    out.dist = sub16(15, xLocal);
     return;
   }
-
-  const surfaceX = sub16(31, wallWidth);
-  out.dist = sub16(surfaceX, xInBlock);
+  if (w > 0) {
+    out.dist = sub16(15, add16(w, xLocal));
+    return;
+  }
+  const sum = add16(xLocal, w);
+  out.dist = sum >= 0 ? sub16(15, xLocal) : sub16(-1, xLocal);
 }
 
 export function findWall(
@@ -121,12 +225,13 @@ export function findWall(
   chunks: ChunkTable,
   collision: LevelCollisionData,
   out: CollisionResult,
+  direction: WallDirection = 'right',
 ): void {
-  const blockDesc = readBlockDescAt(x, y, layout, chunks);
-  const xInBlock = x & 0x0f;
-  const yInBlock = y & 0x0f;
-
-  findWallInBlock(blockDesc, xInBlock, yInBlock, path, collision, out);
+  if (direction === 'left') {
+    findWallProbe(x ^ 0x0f, y, path, -16, BLOCK_H_FLIP, layout, chunks, collision, out);
+    return;
+  }
+  findWallProbe(x, y, path, 16, 0, layout, chunks, collision, out);
 }
 
 // Two-block horizontal wall probe (supports 'right' and 'left' movement directions). Zero heap allocation (ADR-0016).
@@ -140,45 +245,5 @@ export function findWallTwoBlocks(
   out: CollisionResult,
   direction: WallDirection = 'right',
 ): void {
-  findWall(x, y, path, layout, chunks, collision, out);
-
-  if (direction === 'right') {
-    if (out.dist === 16) {
-      findWall(add16(x, 16), y, path, layout, chunks, collision, _wallScratch);
-      if (_wallScratch.dist < 16) {
-        out.dist = add16(_wallScratch.dist, 16);
-        out.angle = _wallScratch.angle;
-      }
-      return;
-    }
-
-    if (out.dist <= 0 && x >= 16) {
-      findWall(sub16(x, 16), y, path, layout, chunks, collision, _wallScratch);
-      if (_wallScratch.dist < 16) {
-        out.dist = sub16(_wallScratch.dist, 16);
-        out.angle = _wallScratch.angle;
-      }
-    }
-    return;
-  }
-
-  // direction === 'left'
-  if (out.dist === 16) {
-    if (x >= 16) {
-      findWall(sub16(x, 16), y, path, layout, chunks, collision, _wallScratch);
-      if (_wallScratch.dist < 16) {
-        out.dist = add16(_wallScratch.dist, 16);
-        out.angle = _wallScratch.angle;
-      }
-    }
-    return;
-  }
-
-  if (out.dist <= 0) {
-    findWall(add16(x, 16), y, path, layout, chunks, collision, _wallScratch);
-    if (_wallScratch.dist < 16) {
-      out.dist = sub16(_wallScratch.dist, 16);
-      out.angle = _wallScratch.angle;
-    }
-  }
+  findWall(x, y, path, layout, chunks, collision, out, direction);
 }

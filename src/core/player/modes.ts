@@ -1,12 +1,11 @@
 // Player mode dispatch and per-frame orchestration (Sonic_Modes, Sonic_MdNormal, Sonic_MdAir, Sonic_MdRoll, Sonic_MdJump),
 // 2-sensor foot adhesion (Player_AnglePos), wall blocking, and airborne level collision (SonicKnux_DoLevelCollision).
-// Matches docs/specs/player/modes.md, docs/specs/player/sonic-move.md, and docs/specs/level/collision.md.
+// Matches docs/specs/player/modes.md, docs/specs/player/sonic-move.md, docs/specs/player/collision.md, and docs/specs/level/collision.md.
 import type { CollisionResult, SolidPath, WallDirection } from '../collision/index.ts';
 import {
   abs16,
   add16,
   add32,
-  getSine,
   neg16,
   pixelToPosition,
   positionToPixel,
@@ -14,6 +13,8 @@ import {
   shiftRightArithmetic,
   sub16,
   sub32,
+  wrap8,
+  wrapU8,
 } from '../fixed/index.ts';
 import { updateController } from '../frame/input.ts';
 import type { CoreState } from '../state/core-state.ts';
@@ -23,6 +24,7 @@ import {
   SPINDASH_FORCED_ROLL,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
+  STATUS_ON_OBJECT,
   STATUS_PUSHING,
   STATUS_ROLLING,
   STATUS_ROLL_JUMP,
@@ -53,8 +55,8 @@ export interface CameraBounds {
 }
 
 // Pre-allocated collision scratch results for zero heap allocations in the frame loop (ADR-0016).
-const _sensorLeft: CollisionResult = { dist: 0, angle: 0 };
-const _sensorRight: CollisionResult = { dist: 0, angle: 0 };
+const _sensorPrimary: CollisionResult = { dist: 0, angle: 0 };
+const _sensorSecondary: CollisionResult = { dist: 0, angle: 0 };
 const _sensorWall: CollisionResult = { dist: 0, angle: 0 };
 
 const DEFAULT_MAX_SPEED = 0x0600;
@@ -63,7 +65,8 @@ const DEFAULT_DECELERATION = 0x0080;
 const DEFAULT_DISTANCE_FROM_TOP = 0x0060;
 const UNDERWATER_GRAVITY_DISCOUNT = 0x0028;
 const WALL_PUSH_RADIUS = 10;
-const GROUND_SNAP_TOLERANCE = 14;
+const MAX_SNAP_DISTANCE = 14;
+const SENTINEL_ANGLE = 0x03;
 
 function activeSolidPath(state: CoreState, slot: number): SolidPath {
   return state.playerTopSolidBit(slot) === 0x0d ? 'secondary' : 'primary';
@@ -146,13 +149,14 @@ function measureCeilingClearance(
   const headY = sub16(y, yRadius);
   const path = activeSolidPath(state, slot);
 
-  terrain.findCeiling(sub16(x, xRadius), headY, path, _sensorLeft);
-  terrain.findCeiling(add16(x, xRadius), headY, path, _sensorRight);
+  terrain.findCeiling(sub16(x, xRadius), headY, path, _sensorSecondary);
+  terrain.findCeiling(add16(x, xRadius), headY, path, _sensorPrimary);
 
-  return _sensorLeft.dist <= _sensorRight.dist ? _sensorLeft.dist : _sensorRight.dist;
+  return _sensorSecondary.dist <= _sensorPrimary.dist ? _sensorSecondary.dist : _sensorPrimary.dist;
 }
 
-function checkGroundWallCollision(
+// Predictive ground wall sensor (CalcRoomInFront / Sonic_Move, docs/specs/player/collision.md section 5).
+export function checkGroundWallCollision(
   state: CoreState,
   slot: number,
   terrain?: PlayerTerrainCollision,
@@ -169,7 +173,11 @@ function checkGroundWallCollision(
   const nextXPos = add32(state.playerXPos(slot), shiftLeft32(state.playerXVel(slot), 8));
   const nextYPos = add32(state.playerYPos(slot), shiftLeft32(state.playerYVel(slot), 8));
   const nextX = positionToPixel(nextXPos);
-  const nextY = positionToPixel(nextYPos);
+  let nextY = positionToPixel(nextYPos);
+  const angle = state.playerAngle(slot);
+  if ((angle & 0x38) === 0) {
+    nextY = add16(nextY, 8);
+  }
   const path = activeSolidPath(state, slot);
 
   if (groundVel > 0) {
@@ -197,6 +205,114 @@ function checkGroundWallCollision(
   }
 }
 
+// Cardinal 90-degree quadrant classification Q in {$00, $40, $80, $C0} with 1-unit negative asymmetry
+// (docs/specs/player/collision.md section 1.2, sonic3k.asm:18784-18805@73de97c).
+export function classifyCardinalQuadrant(angle: number): number {
+  const a = angle & 0xff;
+  const s = add16(a, 0x20) & 0xff;
+  let t = a;
+  if ((s & 0x80) !== 0) {
+    if ((t & 0x80) !== 0) {
+      t = sub16(t, 1) & 0xff;
+    }
+    t = add16(t, 0x20) & 0xff;
+  } else {
+    if ((t & 0x80) !== 0) {
+      t = add16(t, 1) & 0xff;
+    }
+    t = add16(t, 0x1f) & 0xff;
+  }
+  return t & 0xc0;
+}
+
+// Dual-sensor selection and odd-angle / 45-degree discontinuity filter (Player_Angle,
+// docs/specs/player/collision.md section 3, sonic3k.asm:18886-18919@73de97c).
+export function playerAngle(
+  state: CoreState,
+  slot: number,
+  d1: number,
+  d2: number,
+  primaryAngle: number,
+  secondaryAngle: number,
+): number {
+  const useSecondary = d2 <= d1;
+  const minDist = useSecondary ? d2 : d1;
+  const chosenAngle = wrapU8(useSecondary ? secondaryAngle : primaryAngle);
+  const curAngle = state.playerAngle(slot);
+  const diff = abs16(wrap8(sub16(chosenAngle, curAngle)));
+
+  if ((chosenAngle & 1) !== 0 || diff >= 0x20) {
+    state.setPlayerAngle(slot, add16(curAngle, 0x20) & 0xc0);
+  } else {
+    state.setPlayerAngle(slot, chosenAngle);
+  }
+
+  return minDist;
+}
+
+function applyPerpendicularSnap(
+  state: CoreState,
+  slot: number,
+  minDist: number,
+  tangentialVel: number,
+  axis: 'y' | 'x',
+  sign: 1 | -1,
+): void {
+  if (minDist === 0) {
+    return;
+  }
+
+  const delta32 = shiftLeft32(minDist, 16);
+
+  if (minDist < 0) {
+    if (minDist >= -MAX_SNAP_DISTANCE) {
+      if (axis === 'y') {
+        state.setPlayerYPos(
+          slot,
+          sign === 1
+            ? add32(state.playerYPos(slot), delta32)
+            : sub32(state.playerYPos(slot), delta32),
+        );
+      } else {
+        state.setPlayerXPos(
+          slot,
+          sign === 1
+            ? add32(state.playerXPos(slot), delta32)
+            : sub32(state.playerXPos(slot), delta32),
+        );
+      }
+    }
+    return;
+  }
+
+  // minDist > 0: check stick_to_convex or tangential dynamic snap tolerance
+  const velPx = abs16(wrap8(shiftRightArithmetic(tangentialVel, 8)));
+  const rawSnap = add16(velPx, 4);
+  const maxSnap = rawSnap > MAX_SNAP_DISTANCE ? MAX_SNAP_DISTANCE : rawSnap;
+
+  if (state.playerStickToConvex(slot) !== 0 || minDist <= maxSnap) {
+    if (axis === 'y') {
+      state.setPlayerYPos(
+        slot,
+        sign === 1
+          ? add32(state.playerYPos(slot), delta32)
+          : sub32(state.playerYPos(slot), delta32),
+      );
+    } else {
+      state.setPlayerXPos(
+        slot,
+        sign === 1
+          ? add32(state.playerXPos(slot), delta32)
+          : sub32(state.playerXPos(slot), delta32),
+      );
+    }
+  } else {
+    state.setPlayerStatus(slot, (state.playerStatus(slot) | STATUS_IN_AIR) & ~STATUS_PUSHING);
+    state.setPlayerPrevAnim(slot, 1);
+    state.setPlayerJumping(slot, 0);
+  }
+}
+
 export function playerAnglePos(
   state: CoreState,
   slot: number,
@@ -206,28 +322,95 @@ export function playerAnglePos(
     return;
   }
 
+  if ((state.playerStatus(slot) & STATUS_ON_OBJECT) !== 0) {
+    state.setPlayerNextTilt(slot, 0);
+    state.setPlayerTilt(slot, 0);
+    return;
+  }
+
   const x = positionToPixel(state.playerXPos(slot));
   const y = positionToPixel(state.playerYPos(slot));
   const xRadius = state.playerXRadius(slot);
   const yRadius = state.playerYRadius(slot);
-  const feetY = add16(y, yRadius);
   const path = activeSolidPath(state, slot);
 
-  // Cast left and right foot sensors downward (2-sensor ground adhesion)
-  terrain.findFloor(sub16(x, xRadius), feetY, path, _sensorLeft);
-  terrain.findFloor(add16(x, xRadius), feetY, path, _sensorRight);
+  _sensorPrimary.angle = SENTINEL_ANGLE;
+  _sensorSecondary.angle = SENTINEL_ANGLE;
 
-  const useLeft = _sensorLeft.dist <= _sensorRight.dist;
-  const dist = useLeft ? _sensorLeft.dist : _sensorRight.dist;
-  const angle = useLeft ? _sensorLeft.angle : _sensorRight.angle;
+  const quadrant = classifyCardinalQuadrant(state.playerAngle(slot));
 
-  if (dist >= -GROUND_SNAP_TOLERANCE && dist <= GROUND_SNAP_TOLERANCE) {
-    state.setPlayerYPos(slot, add32(state.playerYPos(slot), shiftLeft32(dist, 16)));
-    state.setPlayerAngle(slot, angle);
-  } else if (dist > GROUND_SNAP_TOLERANCE) {
-    state.setPlayerStatus(slot, (state.playerStatus(slot) | STATUS_IN_AIR) & ~STATUS_PUSHING);
-    state.setPlayerJumping(slot, 0);
+  if (quadrant === 0x00) {
+    // Mode Floor ($00): Primary = right foot, Secondary = left foot
+    const feetY = add16(y, yRadius);
+    terrain.findFloor(add16(x, xRadius), feetY, path, _sensorPrimary);
+    terrain.findFloor(sub16(x, xRadius), feetY, path, _sensorSecondary);
+    state.setPlayerNextTilt(slot, _sensorPrimary.angle);
+    state.setPlayerTilt(slot, _sensorSecondary.angle);
+    const minDist = playerAngle(
+      state,
+      slot,
+      _sensorPrimary.dist,
+      _sensorSecondary.dist,
+      _sensorPrimary.angle,
+      _sensorSecondary.angle,
+    );
+    applyPerpendicularSnap(state, slot, minDist, state.playerXVel(slot), 'y', 1);
+    return;
   }
+
+  if (quadrant === 0xc0) {
+    // Mode Right Wall ($C0, Player_WalkVertR): Primary = upper, Secondary = lower
+    const rightX = add16(x, yRadius);
+    terrain.findWall(rightX, sub16(y, xRadius), path, _sensorPrimary, 'right');
+    terrain.findWall(rightX, add16(y, xRadius), path, _sensorSecondary, 'right');
+    state.setPlayerNextTilt(slot, _sensorPrimary.angle);
+    state.setPlayerTilt(slot, _sensorSecondary.angle);
+    const minDist = playerAngle(
+      state,
+      slot,
+      _sensorPrimary.dist,
+      _sensorSecondary.dist,
+      _sensorPrimary.angle,
+      _sensorSecondary.angle,
+    );
+    applyPerpendicularSnap(state, slot, minDist, state.playerYVel(slot), 'x', 1);
+    return;
+  }
+
+  if (quadrant === 0x80) {
+    // Mode Ceiling ($80, Player_WalkCeiling): Primary = right, Secondary = left
+    const headY = sub16(y, yRadius);
+    terrain.findCeiling(add16(x, xRadius), headY, path, _sensorPrimary);
+    terrain.findCeiling(sub16(x, xRadius), headY, path, _sensorSecondary);
+    state.setPlayerNextTilt(slot, _sensorPrimary.angle);
+    state.setPlayerTilt(slot, _sensorSecondary.angle);
+    const minDist = playerAngle(
+      state,
+      slot,
+      _sensorPrimary.dist,
+      _sensorSecondary.dist,
+      _sensorPrimary.angle,
+      _sensorSecondary.angle,
+    );
+    applyPerpendicularSnap(state, slot, minDist, state.playerXVel(slot), 'y', -1);
+    return;
+  }
+
+  // Mode Left Wall ($40, Player_WalkVertL): Primary = upper, Secondary = lower
+  const leftX = sub16(x, yRadius);
+  terrain.findWall(leftX, sub16(y, xRadius), path, _sensorPrimary, 'left');
+  terrain.findWall(leftX, add16(y, xRadius), path, _sensorSecondary, 'left');
+  state.setPlayerNextTilt(slot, _sensorPrimary.angle);
+  state.setPlayerTilt(slot, _sensorSecondary.angle);
+  const minDist = playerAngle(
+    state,
+    slot,
+    _sensorPrimary.dist,
+    _sensorSecondary.dist,
+    _sensorPrimary.angle,
+    _sensorSecondary.angle,
+  );
+  applyPerpendicularSnap(state, slot, minDist, state.playerYVel(slot), 'x', -1);
 }
 
 export function sonicKnuxDoLevelCollision(
@@ -265,31 +448,39 @@ export function sonicKnuxDoLevelCollision(
   const xRadius = state.playerXRadius(slot);
   const yRadius = state.playerYRadius(slot);
 
-  // 2. Ceiling collision when moving upward
+  // 2. Ceiling collision when moving upward (Player_HitCeiling, docs/specs/player/collision.md section 4.3)
   if (yVel < 0) {
     const headY = sub16(y, yRadius);
-    terrain.findCeiling(sub16(x, xRadius), headY, path, _sensorLeft);
-    terrain.findCeiling(add16(x, xRadius), headY, path, _sensorRight);
-    const minCeilDist = _sensorLeft.dist <= _sensorRight.dist ? _sensorLeft.dist : _sensorRight.dist;
+    terrain.findCeiling(add16(x, xRadius), headY, path, _sensorPrimary);
+    terrain.findCeiling(sub16(x, xRadius), headY, path, _sensorSecondary);
+    const minCeilDist =
+      _sensorSecondary.dist <= _sensorPrimary.dist ? _sensorSecondary.dist : _sensorPrimary.dist;
 
-    if (minCeilDist < 0) {
+    if (minCeilDist < 0 && minCeilDist > -20) {
       state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
       state.setPlayerYVel(slot, 0);
     }
     return;
   }
 
-  // 3. Two-sensor floor landing check when moving downward or level (yVel >= 0)
+  // 3. Two-sensor floor landing check when moving downward or level (Sonic_CheckFloor, docs/specs/player/collision.md section 4.2)
   const feetY = add16(y, yRadius);
-  terrain.findFloor(sub16(x, xRadius), feetY, path, _sensorLeft);
-  terrain.findFloor(add16(x, xRadius), feetY, path, _sensorRight);
+  _sensorPrimary.angle = SENTINEL_ANGLE;
+  _sensorSecondary.angle = SENTINEL_ANGLE;
+  terrain.findFloor(add16(x, xRadius), feetY, path, _sensorPrimary);
+  terrain.findFloor(sub16(x, xRadius), feetY, path, _sensorSecondary);
 
-  const useLeft = _sensorLeft.dist <= _sensorRight.dist;
-  const minDist = useLeft ? _sensorLeft.dist : _sensorRight.dist;
-  const winAngle = useLeft ? _sensorLeft.angle : _sensorRight.angle;
+  const d1 = _sensorPrimary.dist;
+  const d2 = _sensorSecondary.dist;
+  const useSecondary = d2 <= d1;
+  const minDist = useSecondary ? d2 : d1;
+  let winAngle = wrapU8(useSecondary ? _sensorSecondary.angle : _sensorPrimary.angle);
+  if ((winAngle & 1) !== 0) {
+    winAngle = 0x00;
+  }
 
-  const maxPenetration = neg16(add16(shiftRightArithmetic(yVel, 8), 16));
-  if (minDist <= 0 && minDist >= maxPenetration) {
+  const tolerance = neg16(add16(wrap8(shiftRightArithmetic(yVel, 8)), 8));
+  if (minDist < 0 && (d1 >= tolerance || d2 >= tolerance)) {
     // Snap feet to surface
     let landedYPos = add32(state.playerYPos(slot), shiftLeft32(minDist, 16));
 
@@ -316,29 +507,23 @@ export function sonicKnuxDoLevelCollision(
     state.setPlayerJumping(slot, 0);
     state.setPlayerAnim(slot, 0);
 
-    // Convert airborne velocity to ground_vel according to landing slope
-    const curXVel = state.playerXVel(slot);
-    if (((winAngle + 0x10) & 0x20) === 0 && ((winAngle + 0x20) & 0xc0) === 0) {
-      // Flat floor ($00..$0F or $F0..$FF)
-      state.setPlayerGroundVel(slot, curXVel);
-    } else if (((winAngle + 0x20) & 0xc0) === 0) {
-      // Moderate slope ($10..$1F or $E0..$EF): half of yVel signed by slope sine
-      const halfY = shiftRightArithmetic(yVel, 1);
-      const signedSlopeVel = getSine(winAngle) < 0 ? neg16(halfY) : halfY;
-      state.setPlayerGroundVel(
-        slot,
-        abs16(curXVel) > abs16(signedSlopeVel) ? curXVel : signedSlopeVel,
-      );
+    // Convert airborne velocity to ground_vel according to landing slope (sonic3k.asm:24125-24158@73de97c)
+    if (((winAngle + 0x20) & 0x40) !== 0) {
+      // Steep slope ($20..$5F or $A0..$DF): zero x_vel, clamp y_vel to $0FC0, set ground_vel = ±y_vel
+      state.setPlayerXVel(slot, 0);
+      const clampedYVel = yVel > 0x0fc0 ? 0x0fc0 : yVel;
+      state.setPlayerYVel(slot, clampedYVel);
+      state.setPlayerGroundVel(slot, winAngle >= 0x80 ? neg16(clampedYVel) : clampedYVel);
+    } else if (((winAngle + 0x10) & 0x20) !== 0) {
+      // Moderate slope ($10..$1F or $E0..$EF): halve y_vel, set ground_vel = ±(y_vel >> 1)
+      const halfYVel = shiftRightArithmetic(yVel, 1);
+      state.setPlayerYVel(slot, halfYVel);
+      state.setPlayerGroundVel(slot, winAngle >= 0x80 ? neg16(halfYVel) : halfYVel);
     } else {
-      // Steep slope ($20..$3F or $C0..$DF): full yVel signed by slope sine
-      const signedSlopeVel = getSine(winAngle) < 0 ? neg16(yVel) : yVel;
-      state.setPlayerGroundVel(
-        slot,
-        abs16(curXVel) > abs16(signedSlopeVel) ? curXVel : signedSlopeVel,
-      );
+      // Flat floor or gentle slope ($00..$0F or $F0..$FF): zero y_vel, ground_vel = x_vel
+      state.setPlayerYVel(slot, 0);
+      state.setPlayerGroundVel(slot, state.playerXVel(slot));
     }
-
-    state.setPlayerYVel(slot, 0);
   }
 }
 

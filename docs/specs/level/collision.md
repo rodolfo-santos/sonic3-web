@@ -3,8 +3,8 @@
 | Campo | Valor |
 |-------|-------|
 | Tarefa | D3 (c) (`docs/KICKOFF.md:170`, `docs/specs/INDEX.md:291`) |
-| Status | aprovada pela Gerente de Engenharia em 2026-10-24 (atualizada em 2026-11-02) |
-| Autor e data | Analista de Disassembly, 2026-11-02 |
+| Status | aprovada pela Gerente de Engenharia em 2026-10-24 (atualizada em 2026-11-06) |
+| Autor e data | Analista de Disassembly, 2026-11-06 |
 | Subsistema | fase (colisão de terreno, extensão de 2º bloco e sensores duplos do jogador) |
 | Variáveis | nomes do `docs/specs/RAM_MAP.md` |
 
@@ -15,9 +15,8 @@ Especificar o modelo de colisão de terreno do Sonic 3 & Knuckles:
    (`Secondary_collision_addr`) para a fase atual a partir da tabela `SolidIndexes`.
 2. Estrutura dos mapas de altura verticais (`HeightMaps`) e horizontais (`HeightMapsRot`) e da tabela
    de ângulos (`AngleArray`).
-3. Algoritmo completo de `FindFloor` e `FindWall`, incluindo a extensão e a regressão ao segundo bloco adjacente de 16x16 pixels.
-4. Algoritmo dos sensores duplos do jogador no solo e no ar: `Player_AnglePos`, `Player_Angle`,
-   `Player_WalkVertR`, `Player_WalkCeiling`, `Player_WalkVertL`, `Sonic_CheckFloor` e sensor preditivo de parede (`CalcRoomInFront`).
+3. Algoritmo completo de `FindFloor` e `FindWall`, detalhando a matemática exata da fórmula de distância no bloco de 16x16 pixels e os ramos de extensão e regressão ao segundo bloco adjacente.
+4. Algoritmo dos sensores duplos do jogador no solo e no ar: integração com a especificação dedicada em `docs/specs/player/collision.md` (`Player_AnglePos`, `Player_Angle`, `Player_WalkVertR`, `Player_WalkCeiling`, `Player_WalkVertL`, `Sonic_CheckFloor` e `CalcRoomInFront`).
 
 ## Fontes da disassembly
 
@@ -152,7 +151,7 @@ A rotina `FindFloor` recebe a coordenada vertical do sensor `Y` (já com `Y ^= $
    - **Caso B (`0 < h < 16`, coluna parcialmente preenchida a partir da base):**
      - Retornar diretamente `dist = 15 - (h + (Y & $0F))` sem consultar segundo bloco (`sonic3k.asm:19306-19311@73de97c`).
    - **Caso C (`h == 16`, coluna 100% preenchida):**
-     - Como o sensor pode estar submerso na base de uma rampa que continua no bloco anterior, desviar para o **ramo de regressão ao 2º bloco (`sonic3k.asm:19320-19325@73de97c`)**:
+     - Como o bloco está totalmente sólido até o topo, o sensor pode estar penetrando na superfície. Desviar obrigatoriamente para o **ramo de regressão ao 2º bloco (`sonic3k.asm:19320-19325@73de97c`)**:
        - Recuar `Y_2 = Y - step_y` (`-16` px para cima ao sondar piso, `+16` px para baixo ao sondar teto).
        - Executar a avaliação do 2º bloco em `(X, Y_2)` obtendo `dist_2`.
        - Retornar `dist = dist_2 - 16`.
@@ -161,7 +160,33 @@ A rotina `FindFloor` recebe a coordenada vertical do sensor `Y` (já com `Y ^= $
      - Se `sum >= 0` (sensor está na parte vazia abaixo da faixa sólida superior): desviar para a **extensão** (`dist = dist_segundo_bloco(X, Y + step_y) + 16`).
      - Se `sum < 0` (sensor penetrou na faixa sólida superior): desviar para a **regressão** (`dist = dist_segundo_bloco(X, Y - step_y) - 16`).
 
-#### 3.2. Avaliação do 2º bloco de 16x16 (extensão ou regressão, `sonic3k.asm:19332-19401@73de97c`)
+#### 3.2. Fundamento matemático da fórmula de distância no bloco de 16x16
+
+A malha do Mega Drive endereça pixels dentro do bloco de 16x16 de $0$ (linha superior) a $15$ (linha inferior).
+Para uma coluna com altura sólida positiva $h$ ($1 \le h \le 16$), o terreno preenche verticalmente da base (pixel 15) até o topo da rampa:
+- A linha superior da superfície sólida está no pixel interno $Y_{\text{topo}} = 16 - h$.
+- O sensor vertical do personagem encontra-se na linha interna $Y_{\text{local}} = Y \ \& \ 15$.
+- O espaço livre entre o sensor e a superfície sólida é dado por:
+  $$\text{dist} = (Y_{\text{topo}} - 1) - Y_{\text{local}} = (16 - h - 1) - Y_{\text{local}} = 15 - h - (Y \ \& \ 15) = 15 - (h + (Y \ \& \ 15))$$
+  - Exemplo com rampa de altura $h = 10$ (sólida dos pixels 6 a 15):
+    - Se o sensor estiver em $Y_{\text{local}} = 5$ (pixel imediatamente acima da rampa): $\text{dist} = 15 - (10 + 5) = 0$. O personagem está exatamente apoiado na superfície.
+    - Se o sensor estiver em $Y_{\text{local}} = 3$ (2 pixels acima do chão): $\text{dist} = 15 - (10 + 3) = +2$. Há 2 pixels de ar até o piso.
+    - Se o sensor estiver em $Y_{\text{local}} = 7$ (penetrou 2 pixels no sólido): $\text{dist} = 15 - (10 + 7) = -2$. O motor detecta 2 pixels de penetração e corrige a posição.
+- **Por que é proibido calcular `31 - height`:**
+  - Em implementações ingênuas, tenta-se criar uma distância absoluta em 32 pixels via `(31 - height) - Y_local`. Isso produz $\text{dist} = 15$ para blocos 100% sólidos no topo ($h = 16, Y_{\text{local}} = 0$), criando uma falsa folga de 15 pixels no ar que ejeta o Sonic do chão ou o faz atravessar o piso.
+  - No jogo original, quando $h = 16$, o 1º bloco desvia para a **regressão** ao bloco superior ($Y - 16$). Se o bloco acima for vazio, a avaliação do 2º bloco retorna $15 - Y_{\text{local}}$. Ao subtrair 16, a distância final é:
+    $$\text{dist} = (15 - Y_{\text{local}}) - 16 = -1 - Y_{\text{local}}$$
+    - Em $Y_{\text{local}} = 0$ (linha 0 do bloco sólido): $\text{dist} = -1$ (penetração precisa de 1 pixel).
+    - Em $Y_{\text{local}} = 4$: $\text{dist} = -5$ (penetração de 5 pixels).
+- **Como a extensão ao bloco abaixo conecta perfeitamente os limites:**
+  - Se o sensor estiver no ar no último pixel de um bloco vazio superior ($Y_{\text{local}} = 15$):
+    - O 1º bloco é vazio, disparando a **extensão** para o bloco inferior ($Y + 16$).
+    - O bloco inferior possui $h = 16$. A sub-rotina do 2º bloco calcula $15 - (16 + 15) = -16$.
+    - A rotina principal adiciona $+16$:
+      $$\text{dist} = -16 + 16 = 0$$
+    - O sensor em $Y_{\text{local}} = 15$ do bloco superior está a exatamente 0 pixels de distância do topo do bloco sólido inferior.
+
+#### 3.3. Avaliação do 2º bloco de 16x16 (extensão ou regressão, `sonic3k.asm:19332-19401@73de97c`)
 
 Chamada com `Y_2 = Y + step_y` (extensão) ou `Y_2 = Y - step_y` (regressão). Note que `(Y_2 & $0F)` é idêntico a `(Y & $0F)` pois `step_y` é múltiplo de `16`:
 1. Localizar `block_desc` em `(X, Y_2)` via `Find_Tile_FG`.

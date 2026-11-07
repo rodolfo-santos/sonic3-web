@@ -63,6 +63,7 @@ export const SLOT_OFFSET_GROUND_VEL = 0x1c;
 export const SLOT_OFFSET_Y_RADIUS = 0x1e;
 export const SLOT_OFFSET_X_RADIUS = 0x1f;
 export const SLOT_OFFSET_ANIM = 0x20;
+export const SLOT_OFFSET_PREV_ANIM = 0x21;
 export const SLOT_OFFSET_MAPPING_FRAME = 0x22;
 export const SLOT_OFFSET_DOUBLE_JUMP_PROPERTY = 0x25;
 export const SLOT_OFFSET_ANGLE = 0x26;

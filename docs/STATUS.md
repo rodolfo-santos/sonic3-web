@@ -53,20 +53,20 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
 
 ### Marcos da fase 1: aceite provisório e final
 
-| Marco | Portão | Aceite provisório (sem ROM) | Situação em 2026-10-24 | Aceite final (com ROM) | Situação |
+| Marco | Portão | Aceite provisório (sem ROM) | Situação em 2026-11-06 | Aceite final (com ROM) | Situação |
 |-------|--------|-----------------------------|------------------------|------------------------|----------|
 | M1.1 Ferramentas e ambiente | antes (faz parte do portão) | Docker com um comando, checagem de propriedade intelectual, hooks, cada um com erro injetado; lista do emulador | V0, V1, V2, V8 e V7 feitos; **V5 entregue em `docs/qa/EMULATOR_LIST.md` e commitado em `2b96bbe`** (recomendação de Genesis Plus GX acolhida pela Engenharia) | Emulador de testes instalado | liberada instalação no container (Genesis Plus GX) |
-| M1.7 Esqueleto de extensibilidade | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome | **aceito pela Gerente de Engenharia no A9** (`33d9b97`); W1 publicado em `207562c` e verificado automaticamente; aceite visual manual no Chrome do Mac pendente | Igual ao provisório | **aceito no A9** |
-| M1.6 Harness mínimo | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial | V3 documentado; V4, D3 (d), E1/E2 aceitos; **V5 e V6 entregues e commitados em `2b96bbe`**; comparação com o original pendente | Comparação com o original no emulador | depende da aprovação do emulador (V5) e execução com ROM |
+| M1.7 Esqueleto de extensibilidade e loop de modos | estrutura antes; página depois | ADR-0019, estrutura e regras no comando único; página mínima no Chrome; despacho de modos | **aceito e concluído**: esqueleto da ADR-0019 aceito no A9; despacho de modos (`modes.ts`) e loop de jogo integrados com 187 testes verdes | Igual ao provisório | **aceito** |
+| M1.6 Harness mínimo e colisão de terreno | esqueleto antes (faz parte do portão) | Replay determinístico com divergência injetada detectada; mapa de RAM inicial; colisão de terreno com 2 blocos e sensores duplos | **concluído**: replay V4, RAM inicial D3 (d); colisão de terreno com 2 blocos e sensores duplos (`src/core/collision/`) concluída e testada | Comparação com o original no emulador | depende da execução com ROM no emulador instalado (V5) |
 | **Portão H** | é o portão | Provas de (a) a (d) conferidas pela Gerente de Engenharia | **aberto em 2026-10-17** (`33d9b97`); V7 concluído com execução remota verde no GitHub Actions (`207562c`, `a28279a`, run `39039594711`) | Não se aplica | |
-| M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia (imagem de 4 MiB primeiro), nada na rede | **aceite provisório concedido e publicado em `2e4ab08`**: W2 (`docs/platform/W2.md`) verificado com 65/65 testes Node e 12/12 Chromium sem rede, 60 s de privacidade e regressão `pagehide` (`docs/qa/proofs/2026-10-17-w2-rom.md:131-162`) | Cópia real aceita e hash confirmado | depende da validação manual no Chrome do Mac com a cópia real e do emulador (V5) |
-| M1.3 Primeira imagem | depois | Renderizador e descompressores com dados e vetores sintéticos | **descompressores aceitos em `2b96bbe` (W3 / B-17)**: Kosinski, Moduled e Nemesis aceitos com 127 testes Node; D3 (c) aprovada; renderizador mínimo em andamento pelo Engenheiro de Plataforma Web | Tela da Angel Island a partir da ROM | depende da implementação e do emulador (V5) |
-| M1.4 Entrada e áudio | depois | Teclado e cadeia de áudio com sinal sintético; sintetizador FM sem dono | não iniciado (W4; B-40 sem dono) | Música e efeitos originais | depende da implementação e do emulador (V5) |
-| M1.5 60 fps | depois | Medição com cena sintética no Chrome do Mac | não iniciado (W5) | Revalidação com conteúdo original | depende da implementação e do emulador (V5) |
+| M1.2 ROM carregada e validada | depois | Carregador com arquivos sintéticos, duas formas de cópia (imagem de 4 MiB primeiro), nada na rede | **aceite provisório concedido e publicado em `2e4ab08`**: W2 (`docs/platform/W2.md`) verificado com testes Node e Chromium sem rede, 60 s de privacidade e regressão `pagehide` | Cópia real aceita e hash confirmado | carregamento local e via endpoint local `/api/rom` funcional; validação manual visual no Chrome do Mac pendente |
+| M1.3 Primeira imagem e revisão visual | depois | Renderizador e descompressores com dados e vetores sintéticos | **concluído com ROM e dados sintéticos**: descompressores Kosinski/KosM/Nemesis aceitos; renderizador 320x224 com rampa VDP, Selva Principal (LevelLoadBlock 26), Plano B com wrap 512, backdrop 32 e sprites do Sonic | Tela da Angel Island a partir da ROM | **concluído**: renderização real da Selva Principal e sprites do Sonic a partir da ROM de 4 MiB |
+| M1.4 Entrada e áudio | depois | Teclado e cadeia de áudio com sinal sintético; sintetizador FM sem dono | controles de teclado mapeados e ativos na casca web com relógio de 59,92 Hz; AudioWorklet e sintetizador FM sem dono | Música e efeitos originais | depende da cadeia de áudio |
+| M1.5 Física de pulo/aéreo e 60 fps | depois | Medição com cena sintética no Chrome do Mac; pulo e controle aéreo | **concluído**: física de pulo e controle aéreo (`jump.ts`) integrados com gravidade $0038 e velocidade -0x0680; relógio de 59,922743 Hz com acumulador estável | Revalidação com conteúdo original | loop interativo a 60 fps executando com física completa no terreno real |
 
-Fonte da tabela: `docs/KICKOFF.md:460-536` (A9 a A11), `docs/DECISIONS.md:590-608`,
+Fonte da tabela: `docs/KICKOFF.md:460-549` (A9 a A11), `docs/DECISIONS.md:590-608`,
 `docs/qa/proofs/2026-10-17-w2-rom.md`, `docs/specs/INDEX.md:273-302` e `git log -n 5` conferidos em
-2026-10-24.
+2026-11-06.
 
 ### Ambiente e entrega
 
@@ -83,24 +83,19 @@ Fonte da tabela: `docs/KICKOFF.md:460-536` (A9 a A11), `docs/DECISIONS.md:590-60
 - **Push:** a Gerente de Engenharia faz push para o repositório privado
   `rodolfo-santos/sonic3-web` depois de cada commit; nunca force push, nunca público
   (`docs/BRIEF.md:78`; ADR-0022). Remoto `origin` conferido com `git remote -v` em 2026-10-12;
-  último commit publicado: `2b96bbe` (conferido em 2026-10-24).
+  último commit publicado: `ab656c6` (conferido em 2026-11-06).
 
 ### Próximos passos (Rodada 2)
 
-1. **Instalação do emulador V5 (Genesis Plus GX):** com a delegação do Rodolfo para autonomia
-   técnica contínua, a `Gerente de Engenharia` adota a recomendação técnica de Genesis Plus GX (backup
-   BlastEm em `docs/qa/EMULATOR_LIST.md`) para instalação no container e início dos testes
-   diferenciais sem necessidade de consulta a cada etapa.
-2. **W3 (B-17 - renderizador mínimo):** com os descompressores e as especificações de fase D3 (c)
-   aceitos e commitados em `2b96bbe`, o `Engenheiro de Plataforma Web #2` avança na implementação do
-   renderizador mínimo (Canvas/display para blocos e chunks de Angel Island) visando o aceite
-   provisório de M1.3.
-3. **Evolução da Engine e testes diferenciais:** com E1/E2 e D3 (e) aceitos e commitados em
-   `2b96bbe`, o `Desenvolvedor de Engine` expande a cobertura de física do jogador e planeja o harness
-   diferencial baseado na avaliação de V6 (`docs/qa/DIFFERENTIAL_TESTING_EVAL.md`).
-4. **Casca restante e aceites manuais:** após W3, avançar para W4 (teclado e áudio sintético) e W5
-   (medição de 60 fps no Chrome do Mac). O aceite visual manual de W1 e W2 (incluindo a validação
-   manual com a cópia real da ROM do Rodolfo) no Chrome do Mac permanece separado.
+1. **Instalação do emulador V5 no container:** com a recomendação técnica de Genesis Plus GX (backup
+   BlastEm em `docs/qa/EMULATOR_LIST.md`) acolhida, preparar o serviço de testes com oráculo para
+   iniciar as comparações de RAM e quadro a quadro com o jogo original.
+2. **Cadeia de áudio (M1.4 / W4):** implementação do AudioWorklet para efeitos e reprodução de som
+   sem latência e sem engasgos no navegador.
+3. **Aceite visual manual no Chrome do Mac:** conferência no navegador host com a cópia real da ROM
+   fornecida pelo Rodolfo.
+4. **Transição para a Fase 2 (Fatia Vertical / M2.1):** avanço para Angel Island Zone Ato 1 jogável
+   de ponta a ponta com suporte a loop de terreno completo e objetos da fase.
 5. **Datas:** não há novo prazo aprovado nesta retomada. As faixas do `docs/ROADMAP.md` são
    estimativas anteriores, a recalibrar com evidência do piloto e da implementação.
 

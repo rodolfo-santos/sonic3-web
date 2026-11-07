@@ -21,31 +21,27 @@ import {
   type SolidPath,
 } from './types.ts';
 
-const _probeScratch: CollisionResult = { dist: 0, angle: 0 };
-
 function evaluateBlockColumn(
   blockDesc: number,
   xInBlock: number,
   path: SolidPath,
+  vMask: number,
   collision: LevelCollisionData,
   out: CollisionResult,
 ): number {
   const blockId = blockDesc & BLOCK_ID_MASK;
   if (blockId === 0) {
-    out.angle = 0;
     return 0;
   }
 
   const solidMask = path === 'primary' ? BLOCK_SOLID_PRIMARY : BLOCK_SOLID_SECONDARY;
   if ((blockDesc & solidMask) === 0) {
-    out.angle = 0;
     return 0;
   }
 
   const solidTable = path === 'primary' ? collision.solidIndexPrimary : collision.solidIndexSecondary;
   const shapeId = solidTable[blockId] ?? 0;
   if (shapeId === 0) {
-    out.angle = 0;
     return 0;
   }
 
@@ -57,7 +53,7 @@ function evaluateBlockColumn(
     angle = wrapU8(sub16(0, angle));
   }
   if (vFlip) {
-    angle = wrapU8(sub16(sub16(0, angle), 0x40));
+    angle = wrapU8(sub16(sub16(0, add16(angle, 0x40)), 0x40));
   }
   out.angle = angle;
 
@@ -67,12 +63,12 @@ function evaluateBlockColumn(
   }
 
   const heightIndex = shiftLeft16(shapeId, 4) | col;
-  let height = collision.heightMaps[heightIndex] ?? 0;
+  let height = wrap8(collision.heightMaps[heightIndex] ?? 0);
   if (height === 0) {
     return 0;
   }
 
-  if (vFlip) {
+  if (((blockDesc ^ vMask) & BLOCK_V_FLIP) !== 0) {
     height = wrap8(sub16(0, height));
   }
 
@@ -94,6 +90,111 @@ function readBlockDescAt(
   return chunks.getBlockDesc(chunkId, blockRow, blockCol);
 }
 
+// Dedicated 2nd-block evaluation (docs/specs/level/collision.md section 3.3, sonic3k.asm:19332-19401@73de97c).
+// Preserves out.angle when the 2nd block is empty/passable.
+function evaluateFloorSecondBlock(
+  x: number,
+  y2: number,
+  path: SolidPath,
+  vMask: number,
+  layout: LevelLayout,
+  chunks: ChunkTable,
+  collision: LevelCollisionData,
+  out: CollisionResult,
+): number {
+  const blockDesc = readBlockDescAt(x, y2, layout, chunks);
+  const yLocal = y2 & 0x0f;
+  const h = evaluateBlockColumn(blockDesc, x, path, vMask, collision, out);
+
+  if (h === 0) {
+    return sub16(15, yLocal);
+  }
+  if (h > 0) {
+    return sub16(15, add16(h, yLocal));
+  }
+  const sum = add16(yLocal, h);
+  return sum >= 0 ? sub16(15, yLocal) : sub16(-1, yLocal);
+}
+
+// Unified 2-block vertical probe for floor (stepY = +16, vMask = 0) and ceiling (stepY = -16, vMask = $0800).
+// Matches docs/specs/level/collision.md section 3.1 (sonic3k.asm:19250-19326@73de97c).
+function findFloorProbe(
+  x: number,
+  yProbe: number,
+  path: SolidPath,
+  stepY: number,
+  vMask: number,
+  layout: LevelLayout,
+  chunks: ChunkTable,
+  collision: LevelCollisionData,
+  out: CollisionResult,
+): void {
+  const blockDesc = readBlockDescAt(x, yProbe, layout, chunks);
+  const yLocal = yProbe & 0x0f;
+  const h = evaluateBlockColumn(blockDesc, x, path, vMask, collision, out);
+
+  if (h === 0) {
+    const dist2 = evaluateFloorSecondBlock(
+      x,
+      add16(yProbe, stepY),
+      path,
+      vMask,
+      layout,
+      chunks,
+      collision,
+      out,
+    );
+    out.dist = add16(dist2, 16);
+    return;
+  }
+
+  if (h > 0) {
+    if (h === 16) {
+      const dist2 = evaluateFloorSecondBlock(
+        x,
+        sub16(yProbe, stepY),
+        path,
+        vMask,
+        layout,
+        chunks,
+        collision,
+        out,
+      );
+      out.dist = sub16(dist2, 16);
+      return;
+    }
+    out.dist = sub16(15, add16(h, yLocal));
+    return;
+  }
+
+  const sum = add16(yLocal, h);
+  if (sum >= 0) {
+    const dist2 = evaluateFloorSecondBlock(
+      x,
+      add16(yProbe, stepY),
+      path,
+      vMask,
+      layout,
+      chunks,
+      collision,
+      out,
+    );
+    out.dist = add16(dist2, 16);
+  } else {
+    const dist2 = evaluateFloorSecondBlock(
+      x,
+      sub16(yProbe, stepY),
+      path,
+      vMask,
+      layout,
+      chunks,
+      collision,
+      out,
+    );
+    out.dist = sub16(dist2, 16);
+  }
+}
+
 export function findFloorInBlock(
   blockDesc: number,
   xInBlock: number,
@@ -102,14 +203,18 @@ export function findFloorInBlock(
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
-  const height = evaluateBlockColumn(blockDesc, xInBlock, path, collision, out);
-  if (height === 0) {
-    out.dist = 16;
+  const yLocal = yInBlock & 0x0f;
+  const h = evaluateBlockColumn(blockDesc, xInBlock, path, 0, collision, out);
+  if (h === 0) {
+    out.dist = sub16(15, yLocal);
     return;
   }
-
-  const surfaceY = sub16(31, height);
-  out.dist = sub16(surfaceY, yInBlock);
+  if (h > 0) {
+    out.dist = sub16(15, add16(h, yLocal));
+    return;
+  }
+  const sum = add16(yLocal, h);
+  out.dist = sum >= 0 ? sub16(15, yLocal) : sub16(-1, yLocal);
 }
 
 export function findFloor(
@@ -121,11 +226,7 @@ export function findFloor(
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
-  const blockDesc = readBlockDescAt(x, y, layout, chunks);
-  const xInBlock = x & 0x0f;
-  const yInBlock = y & 0x0f;
-
-  findFloorInBlock(blockDesc, xInBlock, yInBlock, path, collision, out);
+  findFloorProbe(x, y, path, 16, 0, layout, chunks, collision, out);
 }
 
 // Two-block vertical floor probe (extension to block below when upper is empty,
@@ -139,24 +240,7 @@ export function findFloorTwoBlocks(
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
-  findFloor(x, y, path, layout, chunks, collision, out);
-
-  if (out.dist === 16) {
-    findFloor(x, add16(y, 16), path, layout, chunks, collision, _probeScratch);
-    if (_probeScratch.dist < 16) {
-      out.dist = add16(_probeScratch.dist, 16);
-      out.angle = _probeScratch.angle;
-    }
-    return;
-  }
-
-  if (out.dist <= 0 && y >= 16) {
-    findFloor(x, sub16(y, 16), path, layout, chunks, collision, _probeScratch);
-    if (_probeScratch.dist < 16) {
-      out.dist = sub16(_probeScratch.dist, 16);
-      out.angle = _probeScratch.angle;
-    }
-  }
+  findFloorProbe(x, y, path, 16, 0, layout, chunks, collision, out);
 }
 
 export function findCeiling(
@@ -168,39 +252,5 @@ export function findCeiling(
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
-  const xInBlock = x & 0x0f;
-  const rowPx = y & 0x0f;
-
-  const blockDesc0 = readBlockDescAt(x, y, layout, chunks);
-  const h0 = evaluateBlockColumn(blockDesc0, xInBlock, path, collision, out);
-  const angle0 = out.angle;
-
-  if (h0 === 0) {
-    const blockDescAbove = readBlockDescAt(x, sub16(y, 16), layout, chunks);
-    const h1 = evaluateBlockColumn(blockDescAbove, xInBlock, path, collision, out);
-    if (h1 === 0) {
-      out.dist = add16(16, rowPx);
-      out.angle = 0x80;
-      return;
-    }
-    const absH1 = h1 < 0 ? sub16(0, h1) : h1;
-    out.dist = sub16(add16(16, rowPx), absH1);
-    return;
-  }
-
-  const absH0 = h0 < 0 ? sub16(0, h0) : h0;
-  if (absH0 === 16) {
-    const blockDescBelow = readBlockDescAt(x, add16(y, 16), layout, chunks);
-    const hBelow = evaluateBlockColumn(blockDescBelow, xInBlock, path, collision, out);
-    if (hBelow !== 0) {
-      const absBelow = hBelow < 0 ? sub16(0, hBelow) : hBelow;
-      out.dist = sub16(sub16(rowPx, absBelow), 16);
-      return;
-    }
-    out.angle = angle0;
-    out.dist = sub16(rowPx, 16);
-    return;
-  }
-
-  out.dist = sub16(rowPx, absH0);
+  findFloorProbe(x, y ^ 0x0f, path, -16, BLOCK_V_FLIP, layout, chunks, collision, out);
 }
