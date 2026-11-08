@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D2 (`docs/KICKOFF.md:163-165`) |
-| Atualizado em | 2026-10-24 |
+| Atualizado em | 2026-11-08 |
 | Fonte | clone parcial da skdisasm no commit `73de97c`, conferido em `docs/specs/SOURCES.md` |
 | Responde | pergunta 4 de `docs/research/sonic3-internals.md:242` ("qual a fração real de rotinas sem nome?") |
 
@@ -293,6 +293,7 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | c | `ArtNem_RingHUDText`, `CMap_Ring`, `Map_Ring`, `ChangeRingFrame` | 202140, 18712, 35886, 9709 | 118852, 16176, 29390, 7468 | fase | aprovada | `docs/specs/level/rings-art.md` | arte Nemesis, mapeamentos de giro e brilho (paleta 1) e temporização global dos anéis |
 | c | `LoadPalette`, `Load_PLC` | 5346, 2026 | 4728, 2160 | fase | aprovada | `docs/specs/level/palettes-plc.md` | paletas e listas de carga de arte |
 | c | `MoveCameraX`, `MoveCameraY`, `Resize_MaxYFromX`, `AIZ1_Resize` | 38404, 38475, 39569, 38899 | 31690, 31758, 32766, 32145 | fase | aprovada | `docs/specs/level/camera.md` | amortecimento X/Y, janela morta aérea, atraso Pos_table e limites dinâmicos da AIZ1 |
+| c | `AnimateTiles_AIZ1`, `AnimateTiles_DoAniPLC`, `AniPLC_AIZ1`, `ArtUnc_AniAIZ1_0` | não há | 46109, 47208, 47285, 117843 | fase | aprovada | `docs/specs/level/animated-tiles.md` | tiles animados da palmeira (AIZ1), scripts de 181 e 74 quadros, VRAM $5CC0 e $5E40 |
 | d | Mapa de RAM inicial | `sonic3k.constants.asm` | `s3.constants.asm` | RAM | aprovada | `docs/specs/RAM_MAP.md` | formato estrito combinado com o Engenheiro de Verificacao; 7 grupos |
 | e | Parâmetros da física (resposta à Q4) | vários | vários | física do jogador | aprovada | `docs/specs/player/physics-parameters.md` | origem de cada parâmetro e valores exatos com citações |
 | e | `Sonic_Move` | 22463 | 20220 | física do jogador | aprovada | `docs/specs/player/sonic-move.md` | aceleração, desaceleração, atrito, projeção e rolagem |

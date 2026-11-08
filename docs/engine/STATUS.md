@@ -46,6 +46,6 @@ Total acumulado em `src/core/`: **106 testes unitários aprovados com 100% de su
 ---
 
 ## 3. Próximos Passos
-1. Conectar a detecção de colisão de terreno (`findFloor` e `findWall`) ao ciclo principal do jogador (`sonicMove`, `modes.md`).
-2. Integrar suporte a sensores duplos dos pés (sensor esquerdo e sensor direito) para alinhamento angular de superfície.
-3. Implementar a rotina de pulo (`docs/specs/player/jump.md`).
+1. Implementar o ciclo de tiles animados da Angel Island Ato 1 (`AnimateTiles_AIZ1`, `AnimateTiles_DoAniPLC`) a partir de `docs/specs/level/animated-tiles.md`, substituindo dinamicamente os marcadores 0..23 nos tiles de VRAM `$02E6` a `$02FD` (`$5CC0..$5FFF`).
+2. Integrar a atualização dos tiles animados no pipeline de renderização da fase na casca web (`web/`).
+3. Avançar na cadeia de áudio (`AudioWorklet` / W4) e preparação do serviço de oráculo de emulação para testes lockstep (V5/V6).
