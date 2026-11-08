@@ -143,6 +143,11 @@ test('loadAngelIslandAct1 extracts stage data from synthetic ROM', () => {
   synLevel.populatePlaneWindow(synPlane, 0, 0, 'fg');
   assert(synPlane.entries.some((e) => e !== 0), 'Expected non-zero plane entries in synthetic window');
 
+  assert(synLevel.animatedTiles !== undefined);
+  assert.equal(typeof synLevel.updateAnimatedTiles, 'function');
+  const stepped = synLevel.updateAnimatedTiles(2, false);
+  assert.equal(typeof stepped, 'boolean');
+
   // Rings and Objects extracted onto AngelIslandAct1Level
   assert.equal(synLevel.rings.length, 2);
   assert.deepEqual(synLevel.rings[0], { x: 0x0200, y: 0x0140 });

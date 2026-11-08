@@ -17,6 +17,11 @@ import {
   makeTileEntry,
   type PlaneDefinition,
 } from '../core/frame/scene.ts';
+import {
+  AIZ1AnimatedTiles,
+  AIZ1_ANIMATED_TILES_ROM_OFFSET,
+  AIZ1_ANIMATED_TILES_SIZE,
+} from './animated-tiles.ts';
 import { decompressKosinski } from './kosinski.ts';
 import { decompressKosinskiModuled } from './kosinski-moduled.ts';
 
@@ -33,6 +38,8 @@ export const AIZ1_ROM_OFFSETS = {
   PALETTE_SONIC_TAILS: 0x0a8a3c,
   PALETTE_AIZ_MAIN: 0x0a8b7c, // Pal_AIZ (96 bytes for lines 1..3)
   PALETTE_AIZ_INTRO: 0x0a8b1c,
+  ANIMATED_TILES_AIZ1: AIZ1_ANIMATED_TILES_ROM_OFFSET,
+  ANIMATED_TILES_SIZE: AIZ1_ANIMATED_TILES_SIZE,
   ANGLES: 0x096000,
   HEIGHT_MAPS: 0x096100,
   HEIGHT_MAPS_ROT: 0x097100,
@@ -62,6 +69,7 @@ export interface LevelObjectPlacement {
 
 export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
   readonly tiles: Uint8Array;
+  readonly animatedTiles: AIZ1AnimatedTiles;
   readonly palette: Uint16Array;
   readonly fgCols: number;
   readonly fgRows: number;
@@ -79,6 +87,7 @@ export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
 
   getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number;
   populatePlaneWindow(plane: PlaneDefinition, camX: number, camY: number, layer: 'fg' | 'bg'): void;
+  updateAnimatedTiles(dynamicResizeRoutine?: number, bossFlag?: boolean): boolean;
   findFloor(x: number, y: number, path: SolidPath, out: CollisionResult): void;
   findCeiling(x: number, y: number, path: SolidPath, out: CollisionResult): void;
   findWall(
@@ -169,6 +178,14 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
   const kosM1 = decompressKosinskiModuled(rom.subarray(AIZ1_ROM_OFFSETS.TILES_PRIMARY_KOSM)).output;
   const kosM2 = decompressKosinskiModuled(rom.subarray(AIZ1_ROM_OFFSETS.TILES_SECONDARY_KOSM)).output;
   const tiles = unpackTiles(kosM1, kosM2);
+
+  // Initialize Animated Tiles (foliage palm tree, ArtUnc_AniAIZ1_0, docs/specs/level/animated-tiles.md)
+  const artUncSlice = rom.subarray(
+    AIZ1_ROM_OFFSETS.ANIMATED_TILES_AIZ1,
+    AIZ1_ROM_OFFSETS.ANIMATED_TILES_AIZ1 + AIZ1_ROM_OFFSETS.ANIMATED_TILES_SIZE,
+  );
+  const animatedTiles = new AIZ1AnimatedTiles(artUncSlice);
+  animatedTiles.applyInitialFrame(tiles);
 
   // 2. Decompress 16x16 Blocks (Kosinski)
   const blocksKos1 = decompressKosinski(rom.subarray(AIZ1_ROM_OFFSETS.BLOCKS_PRIMARY_KOS)).output;
@@ -385,8 +402,13 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     }
   }
 
+  function updateAnimatedTiles(dynamicResizeRoutine = 2, bossFlag = false): boolean {
+    return animatedTiles.update(tiles, dynamicResizeRoutine, bossFlag);
+  }
+
   return {
     tiles,
+    animatedTiles,
     palette,
     fgCols,
     fgRows,
@@ -405,6 +427,7 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     getBlockDesc,
     getTileEntryAt,
     populatePlaneWindow,
+    updateAnimatedTiles,
     findFloor: findFloorAt,
     findCeiling: findCeilingAt,
     findWall: findWallAt,

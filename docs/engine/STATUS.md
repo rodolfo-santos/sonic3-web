@@ -22,15 +22,17 @@
 | **Modos, Sensores, Animação e Câmera** | `src/core/player/modes.ts` | `docs/specs/player/modes.md`, `collision.md`, `sprites.md`, `camera.md` | `modes.test.ts` (31 testes) | **Concluído e Verificado** |
 | **Colisão de Terreno** | `src/core/collision/find-floor.ts`, `find-wall.ts`, `types.ts` | `docs/specs/level/collision.md`, `layout.md` | `collision.test.ts` (11 testes) | **Concluído e Verificado** |
 | **Anéis e Objetos Dinâmicos** | `src/core/objects/rings.ts`, `index.ts` | `docs/specs/level/objects.md`, `rings-art.md` | `rings.test.ts` (7 testes) | **Concluído e Verificado** |
+| **Tiles Animados da Fase** | `src/original/animated-tiles.ts` | `docs/specs/level/animated-tiles.md` | `animated-tiles.test.ts` (6 testes) | **Concluído e Verificado** |
 
-Total acumulado em `src/core/`: **106 testes unitários aprovados com 100% de sucesso** (223 testes no repositório completo).
+Total acumulado em `src/core/`: **106 testes unitários aprovados com 100% de sucesso** (229 testes no repositório completo).
 
 ---
 
 ## 2. Níveis de Verificação da ADR-0021
 
 - **Nível 1 (Testes Unitários de Casos de Borda):** Aprovado.
-  - Vetores formais CL-1 a CL-7 de `docs/specs/level/collision.md`, PL-COL-01 a PL-COL-10 de `docs/specs/player/collision.md`, SP-5 (`Sonic_Ani_Slope`) de `docs/specs/player/sprites.md`, OBJ-1 a OBJ-5 de `docs/specs/level/objects.md` e CAM-1 a CAM-5 de `docs/specs/level/camera.md` validados.
+  - Vetores formais CL-1 a CL-7 de `docs/specs/level/collision.md`, PL-COL-01 a PL-COL-10 de `docs/specs/player/collision.md`, SP-5 (`Sonic_Ani_Slope`) de `docs/specs/player/sprites.md`, OBJ-1 a OBJ-5 de `docs/specs/level/objects.md`, CAM-1 a CAM-5 de `docs/specs/level/camera.md` e AT-1 a AT-5 de `docs/specs/level/animated-tiles.md` validados.
+  - Tiles animados da palmeira da AIZ1 (`ArtUnc_AniAIZ1_0`, `AnimateTiles_AIZ1`, `AniPLC_AIZ1`): descompactação 4bpp planar para 1bpp, máquina de estados dos Scripts 1 (181 quadros) e 2 (74 quadros), e substituição contínua e sem sobreposição dos tiles 742 a 765 (`$02E6..$02FD`, VRAM `$5CC0..$5FFF`).
   - Invariantes físicos de colisão e anti-tunneling com paredes no solo e no ar validados (Invariantes 1 a 4 em `modes.test.ts`): corrida para direita a 1, 4, 8, 12 px/quadro com parada firme na borda e `STATUS_PUSHING`, corrida para esquerda a -1, -4, -8, -12 px/quadro, impacto no ar contra parede anulando velocidade horizontal, e queda vertical em quinas evitando enganche/penetração.
   - Avaliação autêntica do 1º bloco (`dist = 15 - (h + (Y & 0x0F))`) e sub-rotina dedicada do 2º bloco (extensão `+16` e regressão `-16` com preservação de ângulo sentinela/1º bloco).
   - Rastreamento nos 4 quadrantes cardeais (`Player_AnglePos`, `Player_WalkVertR`, `Player_WalkCeiling`, `Player_WalkVertL`), filtro de ângulo ímpar e degrau de $45^\circ$ (`Player_Angle`), aderência dinâmica (`max_snap = min(14, V + 4)`), aterrissagem (`Sonic_CheckFloor`), impacto no teto (`Player_HitCeiling`), sensor preditivo de parede (`CalcRoomInFront` / `Sonic_Move`) e cálculo puro de banco angular (`computeSonicSlopeAnimation`).
@@ -46,6 +48,6 @@ Total acumulado em `src/core/`: **106 testes unitários aprovados com 100% de su
 ---
 
 ## 3. Próximos Passos
-1. Implementar o ciclo de tiles animados da Angel Island Ato 1 (`AnimateTiles_AIZ1`, `AnimateTiles_DoAniPLC`) a partir de `docs/specs/level/animated-tiles.md`, substituindo dinamicamente os marcadores 0..23 nos tiles de VRAM `$02E6` a `$02FD` (`$5CC0..$5FFF`).
-2. Integrar a atualização dos tiles animados no pipeline de renderização da fase na casca web (`web/`).
-3. Avançar na cadeia de áudio (`AudioWorklet` / W4) e preparação do serviço de oráculo de emulação para testes lockstep (V5/V6).
+1. Avançar na cadeia de áudio (`AudioWorklet` / W4) com sintetizador FM e DAC para efeitos sonoros e música de Angel Island.
+2. Preparar o serviço de oráculo de emulação para testes lockstep contra emulador de referência (V5/V6).
+3. Conectar objetos dinâmicos restantes de AIZ1 (molas, espinhos e monitores) ao loop interativo do jogador.
