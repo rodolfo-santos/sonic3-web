@@ -160,3 +160,33 @@ test('stepPlayerFrame 120-frame real AIZ1 simulation keeps Sonic grounded and ad
     `Sonic must advance right across AIZ1 slopes (start ${level.startPosition.x}, final ${finalX})`,
   );
 });
+
+test('stepPlayerFrame cliff drop and high-speed landing in AIZ1 converts air velocity to ground without clipping', () => {
+  const rom = findRealRom();
+  if (!rom) return;
+
+  const level = loadAngelIslandAct1(rom);
+  const state = new CoreState();
+  initPlayerState(state, 0, 6150, 702, level.cameraLimits);
+
+  for (let frame = 0; frame < 150; frame += 1) {
+    stepPlayerFrame(state, PAD_RIGHT, level, 0);
+    const py = positionToPixel(state.playerYPos(0));
+    assert.ok(
+      py >= 700 && py <= 1060,
+      `frame ${frame}: Sonic Y (${py}) must remain within valid vertical terrain bounds`,
+    );
+  }
+
+  // After 150 frames, Sonic should have landed cleanly on the lower terrain and resumed running
+  assert.equal(
+    state.playerStatus(0) & STATUS_IN_AIR,
+    0,
+    'Sonic must be firmly grounded after landing on lower terrain',
+  );
+  const finalX = positionToPixel(state.playerXPos(0));
+  const finalY = positionToPixel(state.playerYPos(0));
+  assert.ok(finalX > 6800, `Sonic advanced right across lower terrain (final X=${finalX})`);
+  assert.ok(finalY >= 1045 && finalY <= 1055, `Sonic running on lower terrain surface (final Y=${finalY})`);
+});
+

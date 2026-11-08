@@ -2,7 +2,7 @@
 
 Dono: Gerente de Projeto. Atualizado a cada onda (tarefa P1, `docs/KICKOFF.md`, seção 5).
 
-## Situação em 2026-11-06 (Rodada 2, fase 1: Marcos M1.5, M1.6, M1.7 e Revisão Visual de Angel Island Act 1)
+## Situação em 2026-11-08 (Rodada 2, fase 1: Marcos M1.5, M1.6, M1.7 e Revisão Visual de Angel Island Act 1)
 
 **Resumo:** caminho C em TypeScript (`docs/BRIEF.md:50-67`), com as decisões da Rodada 2
 (`docs/BRIEF.md:69-80`): tudo em container (ADR-0020), harness primeiro com portão (ADR-0021),
@@ -31,7 +31,7 @@ GitHub privado com push (ADR-0022), REA fora (ADR-0023).
   - **Extração e Renderização dos Sprites Reais do Sonic:** `src/original/sonic-sprites.ts` e `docs/specs/player/sprites.md` extraindo da ROM os padrões não comprimidos (`ArtUnc_Sonic`), mapeamentos de peças (`Map_Sonic`) e comandos de PLC (`PLC_Sonic`) para desenhar o Sonic real nos estados em pé, andando, correndo, rolando, derrapando e agachado;
   - **Relógio de Quadro Preciso (59,922743 Hz):** acumulador de tempo real em `web/main.ts` com passo nominal exato (`FRAME_DURATION_MS = 1000 / 59.922743`) e limite de recuperação (`MAX_CATCHUP_STEPS = 4`) para evitar espiral da morte em monitores de alta taxa (60, 120 e 144 Hz).
 - **Testes 100% Verdes no Container:**
-  - **187 testes unitários do Node** aprovados sem falhas (`tests 187, pass 187, fail 0`);
+  - **223 testes unitários do Node** aprovados sem falhas (`tests 223, pass 223, fail 0`);
   - **15 testes de navegador no Chromium** via Playwright aprovados (100% verde em 1.1m, incluindo V1, V2, V3, W1 e W2 com 60 s reais de privacidade e regressão `pagehide`);
   - **Todas as 12 etapas do comando único de checagem (`check.sh`) aprovadas:** `types-node`, `types-product`, `types-browser`, `build-browser`, `lint`, `dependencies`, `ip-check`, `ram-map`, `ci-policy`, `native-binaries`, `licenses` e `tests`.
 - **ROM disponível desde 2026-10-17:** imagem de 4.194.304 bytes em `/Users/rodolfo/sonic3-rom/`, SHA-1 `cfbf98c36c776677290a872547ac47c53d2761d6`. Carregamento automático via endpoint `/api/rom` com montagem somente leitura no container ou seleção manual por botão e arrastar e soltar.

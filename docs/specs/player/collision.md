@@ -232,10 +232,14 @@ Quando o jogador está no ar (bit 1 de `player_status` ativo), a física executa
 2. Seleciona $d_{\text{min}} = \min(d_1, d_2)$ e o ângulo correspondente. Se o ângulo for ímpar, substitui por `$00` (piso plano).
 3. **Condição de aterrissagem válida (`sonic3k.asm:24108-24118@73de97c`):**
    - Deve haver penetração: $d_{\text{min}} < 0$.
+   - **Rejeição de teto e superfícies invertidas:** se o ângulo candidato pertencer à faixa de teto ($\$60..\$9F$) ou provier de um bloco invertido com $h < 0$, a superfície não constitui piso para pouso em queda livre; a aterrissagem é descartada e o personagem continua em queda livre.
    - A penetração deve estar dentro da tolerância dada pela velocidade vertical:
      $$T = -(\text{int8}(\text{player\_y\_vel} \gg 8) + 8)$$
-     - Se $d_{\text{min}} \ge T$ ou a distância do outro sensor for $\ge T$: o toque no solo é aceito!
+     - Se $d_{\text{min}} \ge T$: o toque no solo é aceito!
+     - Se $d_{\text{min}} < T$ mas o outro sensor tiver $d \ge T$ e $d_{\text{min}} \ge T - 8$: aceita a aterrissagem pelo sensor alinhado.
      - Se a penetração for mais profunda que $T$: descarta a aterrissagem (o jogador estava se movendo rápido demais ou atravessando um teto/parede).
+   - **Sondagem horizontal em duas alturas no ar (`sonic3k.asm:24094-24106@73de97c`, :20230, :20541):** para evitar tunelamento sob quinas salientes ou saliências suspensas, as sondagens `CheckRightWallDist` e `CheckLeftWallDist` verificam a parede tanto na altura central $Y$ quanto na altura superior $Y - 8$; qualquer penetração detectada ejeta imediatamente $X$ para a face da parede e anula $x_{\text{vel}}$ antes da sondagem de piso.
+   - **Morte por queda no abismo (`sonic3k.asm:24360-24380@73de97c`):** se a coordenada vertical $Y$ do personagem ultrapassar $\text{cameraMaxYPos} + 32$ (abismo inferior da fase, como $1248\text{ px}$ em AIZ1), a rotina de limites do nível detecta a queda no vazio (`Kill_Player`) e reinicia a posição no ponto inicial, impedindo a simulação contínua em espaço negativo.
 4. **Alinhamento e conversão de velocidades na aterrissagem (`sonic3k.asm:24125-24158@73de97c`):**
    - Atualizar posição: $\text{player\_y\_pos} += d_{\text{min}}$.
    - Atualizar ângulo: $\text{player\_angle} = \text{chosen\_angle}$.

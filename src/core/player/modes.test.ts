@@ -24,6 +24,7 @@ import {
   moveCameraX,
   moveCameraY,
   playerAnglePos,
+  playerLevelBound,
   sonicKnuxDoLevelCollision,
   stepPlayerFrame,
   stepPlayerMode,
@@ -842,5 +843,97 @@ test('Anti-tunneling invariant: Sonic falling vertically near corner does not pe
   assert.equal(px, 290);
   assert.equal(state.playerXVel(0), 0);
 });
+
+test('Ceiling rejection invariant: falling downward into an inverted ceiling block does NOT trigger floor landing', () => {
+  const terrain: PlayerTerrainCollision = {
+    findFloor(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = -14;
+      out.angle = 0x81; // Inverted ceiling angle
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0x80;
+    },
+    findWall(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0;
+    },
+  };
+
+  const state = new CoreState();
+  initPlayerState(state, 0, 200, 200);
+  state.setPlayerStatus(0, STATUS_IN_AIR);
+  state.setPlayerXVel(0, 0);
+  state.setPlayerYVel(0, 0x0400); // 4 px/frame downward
+
+  sonicKnuxDoLevelCollision(state, 0, terrain);
+
+  // Invariant: Player MUST remain in air and NOT be snapped upwards onto the ceiling
+  assert.ok((state.playerStatus(0) & STATUS_IN_AIR) !== 0, 'player must remain in air when encountering ceiling block');
+  assert.equal(state.playerGroundVel(0), 0, 'groundVel must remain 0');
+  assert.equal(positionToPixel(state.playerYPos(0)), 200, 'Y position must not be snapped upwards onto ceiling');
+});
+
+test('Airborne overhang invariant: Sonic jumping into elevated overhang wall ejects X and does not penetrate', () => {
+  const wallX = 300;
+  const overhangBottomY = 200;
+  const terrain: PlayerTerrainCollision = {
+    findFloor(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0;
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0x80;
+    },
+    findWall(x: number, y: number, _path: SolidPath, out: CollisionResult, direction?: WallDirection): void {
+      if (y <= overhangBottomY && (direction === undefined || direction === 'right')) {
+        out.dist = wallX - x;
+        out.angle = 0x40;
+      } else {
+        out.dist = 16;
+        out.angle = 0;
+      }
+    },
+  };
+
+  const state = new CoreState();
+  initPlayerState(state, 0, 296, 205); // Sonic center at Y=205, upper sensor at Y-8=197
+  state.setPlayerStatus(0, STATUS_IN_AIR);
+  state.setPlayerXVel(0, 0x0400); // 4 px/frame right
+  state.setPlayerYVel(0, 0x0100);
+
+  stepPlayerMode(state, 0, terrain);
+
+  const px = positionToPixel(state.playerXPos(0));
+  assert.ok(px <= 290, `Sonic must be ejected out of overhang (X=${px} <= 290)`);
+  assert.equal(px, 290, 'Sonic must stop firmly at X=290 (wall at 300 - 10px radius)');
+  assert.equal(state.playerXVel(0), 0, 'xVel must be zeroed upon hitting overhang');
+});
+
+test('Bottomless pit invariant: player falling below cameraMaxYPos + 224 + 32 resets to safe respawn', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 500, 500);
+  state.cameraMaxYPos = 912;
+  state.cameraMinXPos = 0x0100;
+  state.cameraMinYPos = 0x0200;
+
+  const pitY = 912 + 224 + 33;
+  state.setPlayerYPos(0, pitY << 16);
+  state.setPlayerXPos(0, 500 << 16);
+  state.setPlayerXVel(0, 0x0400);
+  state.setPlayerYVel(0, 0x0800);
+
+  playerLevelBound(state, 0);
+
+  const expectedResetX = 0x0100 + 152;
+  const expectedResetY = 0x0200 + 152;
+  assert.equal(positionToPixel(state.playerXPos(0)), expectedResetX, 'X reset to cameraMinXPos + 152');
+  assert.equal(positionToPixel(state.playerYPos(0)), expectedResetY, 'Y reset to cameraMinYPos + 152');
+  assert.equal(state.playerXVel(0), 0, 'xVel zeroed on pit reset');
+  assert.equal(state.playerYVel(0), 0, 'yVel zeroed on pit reset');
+  assert.ok((state.playerStatus(0) & STATUS_IN_AIR) !== 0, 'player marked in air on pit reset');
+});
+
 
 

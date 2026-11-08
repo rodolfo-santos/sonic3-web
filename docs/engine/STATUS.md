@@ -3,7 +3,7 @@
 | Campo | Valor |
 |-------|-------|
 | Dono | Desenvolvedor de Engine (`docs/team/roles/engine-developer.md`) |
-| Atualização | 2026-11-07 |
+| Atualização | 2026-11-08 |
 | Repositório | `/Users/rodolfo/sonic3-web` |
 | Tarefas Ativas | E1, E2, B-38 (Física do Jogador); D3 (c) e D3 (e) (Colisão, Câmera e Objetos da Fase) |
 
@@ -19,11 +19,11 @@
 | **Resistência de Rampas** | `src/core/player/slope-resist.ts` | `docs/specs/player/slope-resist.md` | `slope-resist.test.ts` (9 testes) | **Concluído e Verificado** |
 | **Controle Terrestre** | `src/core/player/ground-movement.ts` | `docs/specs/player/sonic-move.md` | `ground-movement.test.ts` (12 testes) | **Concluído e Verificado** |
 | **Pulo e Controle Aéreo** | `src/core/player/jump.ts` | `docs/specs/player/jump.md` | `jump.test.ts` (12 testes) | **Concluído e Verificado** |
-| **Modos, Sensores, Animação e Câmera** | `src/core/player/modes.ts` | `docs/specs/player/modes.md`, `collision.md`, `sprites.md`, `camera.md` | `modes.test.ts` (27 testes) | **Concluído e Verificado** |
+| **Modos, Sensores, Animação e Câmera** | `src/core/player/modes.ts` | `docs/specs/player/modes.md`, `collision.md`, `sprites.md`, `camera.md` | `modes.test.ts` (31 testes) | **Concluído e Verificado** |
 | **Colisão de Terreno** | `src/core/collision/find-floor.ts`, `find-wall.ts`, `types.ts` | `docs/specs/level/collision.md`, `layout.md` | `collision.test.ts` (11 testes) | **Concluído e Verificado** |
 | **Anéis e Objetos Dinâmicos** | `src/core/objects/rings.ts`, `index.ts` | `docs/specs/level/objects.md`, `rings-art.md` | `rings.test.ts` (7 testes) | **Concluído e Verificado** |
 
-Total acumulado em `src/core/`: **103 testes unitários aprovados com 100% de sucesso** (219 testes no repositório completo).
+Total acumulado em `src/core/`: **106 testes unitários aprovados com 100% de sucesso** (223 testes no repositório completo).
 
 ---
 

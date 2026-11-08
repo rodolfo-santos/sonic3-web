@@ -148,6 +148,22 @@ export function playerLevelBound(state: CoreState, slot: number): void {
     state.setPlayerXVel(slot, 0);
     state.setPlayerGroundVel(slot, 0);
   }
+
+  if (state.cameraMaxYPos > 0) {
+    const curPixelY = positionToPixel(state.playerYPos(slot));
+    const bottomBoundary = add16(add16(state.cameraMaxYPos, 224), 32);
+    if (curPixelY > bottomBoundary) {
+      const resetX = add16(state.cameraMinXPos, 152);
+      const resetY = add16(state.cameraMinYPos, 152);
+      state.setPlayerXPos(slot, pixelToPosition(resetX));
+      state.setPlayerYPos(slot, pixelToPosition(resetY));
+      state.setPlayerXVel(slot, 0);
+      state.setPlayerYVel(slot, 0);
+      state.setPlayerGroundVel(slot, 0);
+      state.setPlayerAngle(slot, 0);
+      state.setPlayerStatus(slot, STATUS_IN_AIR);
+    }
+  }
 }
 
 function measureCeilingClearance(
@@ -189,17 +205,19 @@ export function checkGroundWallCollision(
   const nextXPos = add32(state.playerXPos(slot), speedToPositionDelta(state.playerXVel(slot)));
   const nextYPos = add32(state.playerYPos(slot), speedToPositionDelta(state.playerYVel(slot)));
   const nextX = positionToPixel(nextXPos);
-  let nextY = positionToPixel(nextYPos);
+  const nextY = positionToPixel(nextYPos);
   const angle = state.playerAngle(slot);
-  if ((angle & 0x38) === 0) {
-    nextY = add16(nextY, 8);
-  }
+  const isFlat = (angle & 0x38) === 0;
   const path = activeSolidPath(state, slot);
 
   if (groundVel > 0) {
     terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), nextY, path, _sensorWall, 'right');
-    if (_sensorWall.dist <= 0) {
-      const dist = _sensorWall.dist;
+    let dist = _sensorWall.dist;
+    if (isFlat) {
+      terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), add16(nextY, 8), path, _sensorWall, 'right');
+      if (_sensorWall.dist < dist) dist = _sensorWall.dist;
+    }
+    if (dist <= 0) {
       const pen = shiftLeft16(dist, 8);
       state.setPlayerGroundVel(slot, 0);
       state.setPlayerXVel(slot, add16(state.playerXVel(slot), pen));
@@ -212,8 +230,12 @@ export function checkGroundWallCollision(
     }
   } else {
     terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), nextY, path, _sensorWall, 'left');
-    if (_sensorWall.dist <= 0) {
-      const dist = _sensorWall.dist;
+    let dist = _sensorWall.dist;
+    if (isFlat) {
+      terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), add16(nextY, 8), path, _sensorWall, 'left');
+      if (_sensorWall.dist < dist) dist = _sensorWall.dist;
+    }
+    if (dist <= 0) {
       const pen = shiftLeft16(dist, 8);
       state.setPlayerGroundVel(slot, 0);
       state.setPlayerXVel(slot, sub16(state.playerXVel(slot), pen));
@@ -450,32 +472,29 @@ export function sonicKnuxDoLevelCollision(
   const xVel = state.playerXVel(slot);
   const yVel = state.playerYVel(slot);
 
-  // 1. Horizontal wall collision in air (docs/specs/player/collision.md section 4.1)
-  if (xVel > 0) {
-    terrain.findWall(add16(x, WALL_PUSH_RADIUS), y, path, _sensorWall, 'right');
-    if (_sensorWall.dist < 0) {
-      state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));
+  // 1. Horizontal wall collision in air with dual-height sensors (center Y and upper Y - 8)
+  const probeAirWall = (direction: 'right' | 'left', xCoord: number): number => {
+    terrain.findWall(xCoord, y, path, _sensorWall, direction);
+    let bestDist = _sensorWall.dist;
+    terrain.findWall(xCoord, sub16(y, 8), path, _sensorWall, direction);
+    if (_sensorWall.dist < bestDist) {
+      bestDist = _sensorWall.dist;
+    }
+    return bestDist;
+  };
+
+  if (xVel > 0 || (yVel >= 0 && xVel === 0)) {
+    const wallDist = probeAirWall('right', add16(x, WALL_PUSH_RADIUS));
+    if (wallDist < 0) {
+      state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(wallDist, 16)));
       state.setPlayerXVel(slot, 0);
       x = positionToPixel(state.playerXPos(slot));
     }
-  } else if (xVel < 0) {
-    terrain.findWall(sub16(x, WALL_PUSH_RADIUS), y, path, _sensorWall, 'left');
-    if (_sensorWall.dist < 0) {
-      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));
-      state.setPlayerXVel(slot, 0);
-      x = positionToPixel(state.playerXPos(slot));
-    }
-  } else if (yVel >= 0) {
-    // Probe walls before checking floor when falling without horizontal velocity to avoid corner penetration
-    terrain.findWall(add16(x, WALL_PUSH_RADIUS), y, path, _sensorWall, 'right');
-    if (_sensorWall.dist < 0) {
-      state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));
-      state.setPlayerXVel(slot, 0);
-      x = positionToPixel(state.playerXPos(slot));
-    }
-    terrain.findWall(sub16(x, WALL_PUSH_RADIUS), y, path, _sensorWall, 'left');
-    if (_sensorWall.dist < 0) {
-      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(_sensorWall.dist, 16)));
+  }
+  if (xVel < 0 || (yVel >= 0 && xVel === 0)) {
+    const wallDist = probeAirWall('left', sub16(x, WALL_PUSH_RADIUS));
+    if (wallDist < 0) {
+      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(wallDist, 16)));
       state.setPlayerXVel(slot, 0);
       x = positionToPixel(state.playerXPos(slot));
     }
@@ -506,17 +525,34 @@ export function sonicKnuxDoLevelCollision(
   terrain.findFloor(add16(x, xRadius), feetY, path, _sensorPrimary);
   terrain.findFloor(sub16(x, xRadius), feetY, path, _sensorSecondary);
 
+  // Reject ceiling angles ($60..$A0) from pretending to be floor when falling
+  const isCeilingRange = (ang: number): boolean => {
+    const a = ang & 0xff;
+    return a >= 0x60 && a <= 0xa0;
+  };
+  if (_sensorPrimary.dist < 0 && isCeilingRange(_sensorPrimary.angle)) {
+    _sensorPrimary.dist = 31;
+  }
+  if (_sensorSecondary.dist < 0 && isCeilingRange(_sensorSecondary.angle)) {
+    _sensorSecondary.dist = 31;
+  }
+
   const d1 = _sensorPrimary.dist;
   const d2 = _sensorSecondary.dist;
   const useSecondary = d2 <= d1;
   const minDist = useSecondary ? d2 : d1;
+  const maxDist = useSecondary ? d1 : d2;
   let winAngle = wrapU8(useSecondary ? _sensorSecondary.angle : _sensorPrimary.angle);
   if ((winAngle & 1) !== 0) {
     winAngle = 0x00;
   }
 
   const tolerance = neg16(add16(wrap8(shiftRightArithmetic(yVel, 8)), 8));
-  if (minDist < 0 && (d1 >= tolerance || d2 >= tolerance)) {
+  const canLand =
+    minDist < 0 &&
+    (minDist >= tolerance || (maxDist >= tolerance && minDist >= sub16(tolerance, 8)));
+
+  if (canLand) {
     // Snap feet to surface
     let landedYPos = add32(state.playerYPos(slot), shiftLeft32(minDist, 16));
 
