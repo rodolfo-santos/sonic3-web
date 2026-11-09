@@ -35,12 +35,12 @@ import {
 
 function createFlatFloorTerrain(floorY: number): PlayerTerrainCollision {
   return {
-    findFloor(x: number, y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(x: number, y: number, _path: SolidPath | number, out: CollisionResult): void {
       void x;
       out.dist = floorY - y;
       out.angle = 0;
     },
-    findCeiling(x: number, y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(x: number, y: number, _path: SolidPath | number, out: CollisionResult): void {
       void x;
       void y;
       out.dist = 16;
@@ -49,7 +49,7 @@ function createFlatFloorTerrain(floorY: number): PlayerTerrainCollision {
     findWall(
       x: number,
       y: number,
-      _path: SolidPath,
+      _path: SolidPath | number,
       out: CollisionResult,
       _direction?: WallDirection,
     ): void {
@@ -139,7 +139,7 @@ test('Two-sensor foot collision keeps player supported on ledge when center X is
   // Ledge ends at x = 195: center (200) and right foot (209) are over empty abyss,
   // but left foot (200 - 9 = 191) is still on the ledge at y = 119!
   const ledgeTerrain: PlayerTerrainCollision = {
-    findFloor(x: number, y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(x: number, y: number, _path: SolidPath | number, out: CollisionResult): void {
       if (x <= 195) {
         out.dist = 119 - y;
         out.angle = 0;
@@ -148,11 +148,11 @@ test('Two-sensor foot collision keeps player supported on ledge when center X is
         out.angle = 0;
       }
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0x80;
     },
-    findWall(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findWall(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0;
     },
@@ -177,18 +177,18 @@ test('Ground and air wall collision stops horizontal movement and sets pushing o
 
   // Vertical wall at X = 112
   const wallTerrain: PlayerTerrainCollision = {
-    findFloor(_x: number, y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(_x: number, y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 119 - y;
       out.angle = 0;
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0x80;
     },
     findWall(
       x: number,
       _y: number,
-      _path: SolidPath,
+      _path: SolidPath | number,
       out: CollisionResult,
       direction?: WallDirection,
     ): void {
@@ -221,15 +221,15 @@ test('Landing from jump restores standing radius and converts slope landing velo
 
   // Slope of angle $20 (45 degrees) with surface at Y = 120
   const slopeTerrain: PlayerTerrainCollision = {
-    findFloor(_x: number, y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(_x: number, y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 120 - y;
       out.angle = 0x20;
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0x80;
     },
-    findWall(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findWall(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0;
     },
@@ -293,7 +293,7 @@ function createDualSensorFloorTerrain(
   angleLeft: number,
 ): PlayerTerrainCollision {
   return {
-    findFloor(x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       if (x >= 100) {
         out.dist = distRight;
         if (angleRight !== 0x03) {
@@ -306,14 +306,14 @@ function createDualSensorFloorTerrain(
         }
       }
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0x80;
     },
     findWall(
       _x: number,
       _y: number,
-      _path: SolidPath,
+      _path: SolidPath | number,
       out: CollisionResult,
       _direction?: WallDirection,
     ): void {
@@ -430,18 +430,18 @@ test('PL-COL-08: Ceiling impact during jump pushes player down and zeroes upward
   state.setPlayerYVel(0, -0x0500);
 
   const ceilingTerrain: PlayerTerrainCollision = {
-    findFloor(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0;
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = -4;
       out.angle = 0x80;
     },
     findWall(
       _x: number,
       _y: number,
-      _path: SolidPath,
+      _path: SolidPath | number,
       out: CollisionResult,
       _direction?: WallDirection,
     ): void {
@@ -465,18 +465,18 @@ test('PL-COL-09 & PL-COL-10: Predictive ground wall sensor sets Status_Push and 
 
   let probedY = 0;
   const wallTerrain: PlayerTerrainCollision = {
-    findFloor(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 0;
       out.angle = 0;
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0x80;
     },
     findWall(
       _x: number,
       y: number,
-      _path: SolidPath,
+      _path: SolidPath | number,
       out: CollisionResult,
       _direction?: WallDirection,
     ): void {
@@ -711,18 +711,18 @@ function createRigidWallTerrain(
   floorY = 200,
 ): PlayerTerrainCollision {
   return {
-    findFloor(_x: number, y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(_x: number, y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = floorY - y;
       out.angle = 0;
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0x80;
     },
     findWall(
       x: number,
       _y: number,
-      _path: SolidPath,
+      _path: SolidPath | number,
       out: CollisionResult,
       direction?: WallDirection,
     ): void {
@@ -846,15 +846,15 @@ test('Anti-tunneling invariant: Sonic falling vertically near corner does not pe
 
 test('Ceiling rejection invariant: falling downward into an inverted ceiling block does NOT trigger floor landing', () => {
   const terrain: PlayerTerrainCollision = {
-    findFloor(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = -14;
       out.angle = 0x81; // Inverted ceiling angle
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0x80;
     },
-    findWall(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findWall(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0;
     },
@@ -878,15 +878,15 @@ test('Airborne overhang invariant: Sonic jumping into elevated overhang wall eje
   const wallX = 300;
   const overhangBottomY = 200;
   const terrain: PlayerTerrainCollision = {
-    findFloor(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findFloor(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0;
     },
-    findCeiling(_x: number, _y: number, _path: SolidPath, out: CollisionResult): void {
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
       out.dist = 16;
       out.angle = 0x80;
     },
-    findWall(x: number, y: number, _path: SolidPath, out: CollisionResult, direction?: WallDirection): void {
+    findWall(x: number, y: number, _path: SolidPath | number, out: CollisionResult, direction?: WallDirection): void {
       if (y <= overhangBottomY && (direction === undefined || direction === 'right')) {
         out.dist = wallX - x;
         out.angle = 0x40;
@@ -933,6 +933,65 @@ test('Bottomless pit invariant: player falling below cameraMaxYPos + 224 + 32 re
   assert.equal(state.playerXVel(0), 0, 'xVel zeroed on pit reset');
   assert.equal(state.playerYVel(0), 0, 'yVel zeroed on pit reset');
   assert.ok((state.playerStatus(0) & STATUS_IN_AIR) !== 0, 'player marked in air on pit reset');
+});
+
+test('CalcRoomInFront dynamically checks player_lrb_solid_bit: ignores top-solid-only platforms and stops at LRB walls', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 200);
+  state.setPlayerGroundVel(0, 0x0400); // Running right
+  state.setPlayerXVel(0, 0x0400);
+  state.setPlayerTopSolidBit(0, 12);
+  state.setPlayerLrbSolidBit(0, 13);
+
+  let wallTestedBit: SolidPath | number = 0;
+
+  const selectiveTerrain: PlayerTerrainCollision = {
+    findFloor(_x, _y, _path, out): void {
+      out.dist = 0;
+      out.angle = 0;
+    },
+    findCeiling(_x, _y, _path, out): void {
+      out.dist = 16;
+      out.angle = 0x80;
+    },
+    findWall(x, _y, solid, out): void {
+      wallTestedBit = solid;
+      // If probing with bit 12 (top solid), it would think it's a wall.
+      // But CalcRoomInFront MUST probe with lrb_solid_bit (13 or 15).
+      // Platform at X >= 115 is top-solid only (bit 12), not LRB-solid (bit 13).
+      if (solid === 12 && x >= 115) {
+        out.dist = 0;
+      } else {
+        out.dist = 16; // free air
+      }
+      out.angle = 0x40;
+    },
+  };
+
+  checkGroundWallCollision(state, 0, selectiveTerrain);
+  assert.equal(wallTestedBit, 13, 'CalcRoomInFront must dynamically test player_lrb_solid_bit (13)');
+  assert.equal(state.playerGroundVel(0), 0x0400, 'Sonic runs through top-solid only platform horizontally');
+  assert.equal(state.playerStatus(0) & STATUS_PUSHING, 0, 'Not pushing');
+
+  // Now change terrain to have solid wall on LRB bit 13
+  const solidWallTerrain: PlayerTerrainCollision = {
+    findFloor: selectiveTerrain.findFloor,
+    findCeiling: selectiveTerrain.findCeiling,
+    findWall(x, _y, solid, out): void {
+      wallTestedBit = solid;
+      if (solid === 13 && x >= 110) {
+        out.dist = 0; // Hits solid wall on bit 13
+      } else {
+        out.dist = 16;
+      }
+      out.angle = 0x40;
+    },
+  };
+
+  checkGroundWallCollision(state, 0, solidWallTerrain);
+  assert.equal(wallTestedBit, 13);
+  assert.equal(state.playerGroundVel(0), 0, 'Sonic stops when hitting LRB-solid wall');
+  assert.ok((state.playerStatus(0) & STATUS_PUSHING) !== 0, 'Pushing flag set');
 });
 
 

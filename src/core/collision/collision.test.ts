@@ -18,6 +18,10 @@ import {
   BLOCK_V_FLIP,
   BLOCK_SOLID_PRIMARY,
   BLOCK_SOLID_SECONDARY,
+  BLOCK_SOLID_TOP_PRIMARY,
+  BLOCK_SOLID_LRB_PRIMARY,
+  BLOCK_SOLID_TOP_SECONDARY,
+  BLOCK_SOLID_LRB_SECONDARY,
 } from './types.ts';
 
 function createMockCollisionData(): LevelCollisionData {
@@ -353,5 +357,109 @@ test('findWall traverses chunk layout for right and left wall detection', () => 
   findWallTwoBlocks(31, 4, 'primary', layout, chunks, collision, out, 'left');
   assert.equal(out.dist, -1);
   assert.equal(out.angle, 0x40);
+});
+
+// Test vectors CL-8, CL-9, CL-10 from docs/specs/level/collision.md:289-291
+
+test('CL-8: Block with only bit 12 (Path 1 Top-Solid)', () => {
+  const collision = createMockCollisionData();
+  const out: CollisionResult = { dist: 0, angle: 0x03 };
+  // Palavra do bloco com bit 12 ativo ($1000) e bits 13..15 zerados
+  const blockDesc = 1 | BLOCK_SOLID_TOP_PRIMARY;
+  const { layout, chunks } = createTwoBlockStack(0, blockDesc);
+
+  // Path 1: top_solid_bit = 12, lrb_solid_bit = 13
+  // 1. FindFloor detecta bloco sólido (dist normal = 0 ao nível de apoio)
+  findFloorTwoBlocks(4, 15, 12, layout, chunks, collision, out);
+  assert.equal(out.dist, 0, 'FindFloor detects solid floor on Path 1');
+  assert.equal(out.angle, 0);
+
+  // 2. FindCeiling considera bloco vazio (ar)
+  const { layout: ceilLayout, chunks: ceilChunks } = createTwoBlockStack(blockDesc, 0);
+  findCeiling(4, 16, 13, ceilLayout, ceilChunks, collision, out);
+  assert.equal(out.dist, 16, 'FindCeiling treats bit 12-only block as empty air');
+
+  // 3. FindWall considera bloco vazio (ar)
+  const wallChunks: ChunkTable = {
+    getBlockDesc: (chunkId, row, col) => (chunkId === 1 && col === 1 ? 3 | BLOCK_SOLID_TOP_PRIMARY : 0),
+  };
+  const wallLayout: LevelLayout = {
+    getChunkId: () => 1,
+  };
+  findWallTwoBlocks(15, 4, 13, wallLayout, wallChunks, collision, out, 'right');
+  assert.equal(out.dist, 16, 'FindWall treats bit 12-only block as empty air');
+
+  // 4. No Caminho 2 (top_solid_bit = 14, lrb_solid_bit = 15), o bloco é 100% ar em todas as rotinas
+  findFloorTwoBlocks(4, 15, 14, layout, chunks, collision, out);
+  assert.equal(out.dist, 16, 'Path 2 FindFloor treats block as air');
+
+  findCeiling(4, 16, 15, ceilLayout, ceilChunks, collision, out);
+  assert.equal(out.dist, 16, 'Path 2 FindCeiling treats block as air');
+
+  findWallTwoBlocks(15, 4, 15, wallLayout, wallChunks, collision, out, 'right');
+  assert.equal(out.dist, 16, 'Path 2 FindWall treats block as air');
+});
+
+test('CL-9: Block with only bit 13 (Path 1 LRB-Solid)', () => {
+  const collision = createMockCollisionData();
+  const out: CollisionResult = { dist: 0, angle: 0x03 };
+  // Palavra do bloco com bit 13 ativo ($2000) e bits 12, 14, 15 zerados
+  const blockDesc = 1 | BLOCK_SOLID_LRB_PRIMARY;
+  const { layout, chunks } = createTwoBlockStack(0, blockDesc);
+
+  // Path 1: top_solid_bit = 12, lrb_solid_bit = 13
+  // 1. FindFloor considera bloco vazio (não apoia os pés)
+  findFloorTwoBlocks(4, 15, 12, layout, chunks, collision, out);
+  assert.equal(out.dist, 16, 'FindFloor treats LRB-only block as air (no floor support)');
+
+  // 2. FindCeiling detecta colisão sólida de teto
+  const { layout: ceilLayout, chunks: ceilChunks } = createTwoBlockStack(blockDesc, 0);
+  findCeiling(4, 16, 13, ceilLayout, ceilChunks, collision, out);
+  assert.equal(out.dist, 0, 'FindCeiling detects solid ceiling with bit 13');
+
+  // 3. FindWall detecta colisão sólida de parede
+  const wallChunks: ChunkTable = {
+    getBlockDesc: (chunkId, row, col) => (chunkId === 1 && col === 1 ? 3 | BLOCK_SOLID_LRB_PRIMARY : 0),
+  };
+  const wallLayout: LevelLayout = {
+    getChunkId: () => 1,
+  };
+  findWallTwoBlocks(15, 4, 13, wallLayout, wallChunks, collision, out, 'right');
+  assert.equal(out.dist, 0, 'FindWall detects solid wall with bit 13');
+});
+
+test('CL-10: Block with bits 14 and 15 (Path 2 complete)', () => {
+  const collision = createMockCollisionData();
+  const out: CollisionResult = { dist: 0, angle: 0x03 };
+  // Palavra do bloco com bits 14 e 15 ativos ($C000) e bits 12 e 13 zerados
+  const blockDesc = 1 | BLOCK_SOLID_TOP_SECONDARY | BLOCK_SOLID_LRB_SECONDARY;
+  const { layout, chunks } = createTwoBlockStack(0, blockDesc);
+  const { layout: ceilLayout, chunks: ceilChunks } = createTwoBlockStack(blockDesc, 0);
+  const wallChunks: ChunkTable = {
+    getBlockDesc: (chunkId, row, col) => (chunkId === 1 && col === 1 ? 3 | BLOCK_SOLID_TOP_SECONDARY | BLOCK_SOLID_LRB_SECONDARY : 0),
+  };
+  const wallLayout: LevelLayout = {
+    getChunkId: () => 1,
+  };
+
+  // No Caminho 1 (top_solid_bit = 12, lrb_solid_bit = 13): 100% ar em todas as rotinas
+  findFloorTwoBlocks(4, 15, 12, layout, chunks, collision, out);
+  assert.equal(out.dist, 16, 'Path 1 Floor treats Path 2 block as air');
+
+  findCeiling(4, 16, 13, ceilLayout, ceilChunks, collision, out);
+  assert.equal(out.dist, 16, 'Path 1 Ceiling treats Path 2 block as air');
+
+  findWallTwoBlocks(15, 4, 13, wallLayout, wallChunks, collision, out, 'right');
+  assert.equal(out.dist, 16, 'Path 1 Wall treats Path 2 block as air');
+
+  // No Caminho 2 (top_solid_bit = 14, lrb_solid_bit = 15): 100% sólido em piso, parede e teto
+  findFloorTwoBlocks(4, 15, 14, layout, chunks, collision, out);
+  assert.equal(out.dist, 0, 'Path 2 Floor detects solid floor');
+
+  findCeiling(4, 16, 15, ceilLayout, ceilChunks, collision, out);
+  assert.equal(out.dist, 0, 'Path 2 Ceiling detects solid ceiling');
+
+  findWallTwoBlocks(15, 4, 15, wallLayout, wallChunks, collision, out, 'right');
+  assert.equal(out.dist, 0, 'Path 2 Wall detects solid wall');
 });
 

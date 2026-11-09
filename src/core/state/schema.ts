@@ -55,6 +55,7 @@ export const OFFSET_DECELERATION_P2 = 70;
 
 // Relative offsets within each player slot (+$xx from slot base)
 export const SLOT_OFFSET_ROUTINE = 0x05;
+export const SLOT_OFFSET_ART_TILE = 0x0a;
 export const SLOT_OFFSET_X_POS = 0x10;
 export const SLOT_OFFSET_Y_POS = 0x14;
 export const SLOT_OFFSET_X_VEL = 0x18;

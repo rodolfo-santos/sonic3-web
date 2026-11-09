@@ -74,9 +74,10 @@ test('loadAngelIslandAct1 extracts Main Jungle stage data from real ROM', () => 
   assert.equal(level.startPosition.y, 1050);
   assert.equal(level.cameraLimits.minX, 4872);
 
-  // 8. Animated palm tree foliage replaces placeholder editor tiles 0..23 (docs/specs/level/animated-tiles.md)
+  // 8. Animated palm tree foliage and waterfall tiles (docs/specs/level/animated-tiles.md)
   assert(level.animatedTiles !== undefined);
   assert.notEqual(level.tiles[742 * 64 + 9], 0x0d);
+  assert.notEqual(level.tiles[766 * 64], 0);
   const updated = level.updateAnimatedTiles(2, false);
   assert.equal(typeof updated, 'boolean');
   assert.equal(level.cameraLimits.maxX, 24576);

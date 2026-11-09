@@ -24,7 +24,7 @@ import {
 function evaluateBlockColumn(
   blockDesc: number,
   xInBlock: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   vMask: number,
   collision: LevelCollisionData,
   out: CollisionResult,
@@ -34,12 +34,18 @@ function evaluateBlockColumn(
     return 0;
   }
 
-  const solidMask = path === 'primary' ? BLOCK_SOLID_PRIMARY : BLOCK_SOLID_SECONDARY;
+  const solidMask =
+    typeof solid === 'number'
+      ? 1 << solid
+      : solid === 'secondary'
+        ? BLOCK_SOLID_SECONDARY
+        : BLOCK_SOLID_PRIMARY;
   if ((blockDesc & solidMask) === 0) {
     return 0;
   }
 
-  const solidTable = path === 'primary' ? collision.solidIndexPrimary : collision.solidIndexSecondary;
+  const isPrimary = typeof solid === 'number' ? solid < 14 : solid !== 'secondary';
+  const solidTable = isPrimary ? collision.solidIndexPrimary : collision.solidIndexSecondary;
   const shapeId = solidTable[blockId] ?? 0;
   if (shapeId === 0) {
     return 0;
@@ -95,7 +101,7 @@ function readBlockDescAt(
 function evaluateFloorSecondBlock(
   x: number,
   y2: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   vMask: number,
   layout: LevelLayout,
   chunks: ChunkTable,
@@ -104,7 +110,7 @@ function evaluateFloorSecondBlock(
 ): number {
   const blockDesc = readBlockDescAt(x, y2, layout, chunks);
   const yLocal = y2 & 0x0f;
-  const h = evaluateBlockColumn(blockDesc, x, path, vMask, collision, out);
+  const h = evaluateBlockColumn(blockDesc, x, solid, vMask, collision, out);
 
   if (h === 0) {
     return sub16(15, yLocal);
@@ -121,7 +127,7 @@ function evaluateFloorSecondBlock(
 function findFloorProbe(
   x: number,
   yProbe: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   stepY: number,
   vMask: number,
   layout: LevelLayout,
@@ -131,13 +137,13 @@ function findFloorProbe(
 ): void {
   const blockDesc = readBlockDescAt(x, yProbe, layout, chunks);
   const yLocal = yProbe & 0x0f;
-  const h = evaluateBlockColumn(blockDesc, x, path, vMask, collision, out);
+  const h = evaluateBlockColumn(blockDesc, x, solid, vMask, collision, out);
 
   if (h === 0) {
     const dist2 = evaluateFloorSecondBlock(
       x,
       add16(yProbe, stepY),
-      path,
+      solid,
       vMask,
       layout,
       chunks,
@@ -153,7 +159,7 @@ function findFloorProbe(
       const dist2 = evaluateFloorSecondBlock(
         x,
         sub16(yProbe, stepY),
-        path,
+        solid,
         vMask,
         layout,
         chunks,
@@ -172,7 +178,7 @@ function findFloorProbe(
     const dist2 = evaluateFloorSecondBlock(
       x,
       add16(yProbe, stepY),
-      path,
+      solid,
       vMask,
       layout,
       chunks,
@@ -184,7 +190,7 @@ function findFloorProbe(
     const dist2 = evaluateFloorSecondBlock(
       x,
       sub16(yProbe, stepY),
-      path,
+      solid,
       vMask,
       layout,
       chunks,
@@ -199,12 +205,12 @@ export function findFloorInBlock(
   blockDesc: number,
   xInBlock: number,
   yInBlock: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
   const yLocal = yInBlock & 0x0f;
-  const h = evaluateBlockColumn(blockDesc, xInBlock, path, 0, collision, out);
+  const h = evaluateBlockColumn(blockDesc, xInBlock, solid, 0, collision, out);
   if (h === 0) {
     out.dist = sub16(15, yLocal);
     return;
@@ -220,13 +226,13 @@ export function findFloorInBlock(
 export function findFloor(
   x: number,
   y: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   layout: LevelLayout,
   chunks: ChunkTable,
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
-  findFloorProbe(x, y, path, 16, 0, layout, chunks, collision, out);
+  findFloorProbe(x, y, solid, 16, 0, layout, chunks, collision, out);
 }
 
 // Two-block vertical floor probe (extension to block below when upper is empty,
@@ -234,23 +240,23 @@ export function findFloor(
 export function findFloorTwoBlocks(
   x: number,
   y: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   layout: LevelLayout,
   chunks: ChunkTable,
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
-  findFloorProbe(x, y, path, 16, 0, layout, chunks, collision, out);
+  findFloorProbe(x, y, solid, 16, 0, layout, chunks, collision, out);
 }
 
 export function findCeiling(
   x: number,
   y: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   layout: LevelLayout,
   chunks: ChunkTable,
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
-  findFloorProbe(x, y ^ 0x0f, path, -16, BLOCK_V_FLIP, layout, chunks, collision, out);
+  findFloorProbe(x, y ^ 0x0f, solid, -16, BLOCK_V_FLIP, layout, chunks, collision, out);
 }

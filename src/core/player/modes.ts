@@ -38,12 +38,12 @@ import { moveSpriteTestGravity, moveSpriteTestGravity2 } from './move-sprite.ts'
 import { playerRollRepel, playerSlopeRepel, playerSlopeResist } from './slope-resist.ts';
 
 export interface PlayerTerrainCollision {
-  findFloor(x: number, y: number, path: SolidPath, out: CollisionResult): void;
-  findCeiling(x: number, y: number, path: SolidPath, out: CollisionResult): void;
+  findFloor(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void;
+  findCeiling(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void;
   findWall(
     x: number,
     y: number,
-    path: SolidPath,
+    solid: SolidPath | number,
     out: CollisionResult,
     direction?: WallDirection,
   ): void;
@@ -70,8 +70,8 @@ const WALL_PUSH_RADIUS = 10;
 const MAX_SNAP_DISTANCE = 14;
 const SENTINEL_ANGLE = 0x03;
 
-function activeSolidPath(state: CoreState, slot: number): SolidPath {
-  return state.playerTopSolidBit(slot) === 0x0d ? 'secondary' : 'primary';
+export function activeSolidPath(state: CoreState, slot: number): SolidPath {
+  return state.playerTopSolidBit(slot) >= 14 ? 'secondary' : 'primary';
 }
 
 export function initPlayerState(
@@ -93,6 +93,7 @@ export function initPlayerState(
   state.setPlayerXRadius(slot, defaultXRadius);
   state.setPlayerTopSolidBit(slot, 0x0c);
   state.setPlayerLrbSolidBit(slot, 0x0d);
+  state.setPlayerArtTile(slot, 0x0000);
   state.setPlayerXPos(slot, pixelToPosition(startX));
   state.setPlayerYPos(slot, pixelToPosition(startY));
 
@@ -179,10 +180,10 @@ function measureCeilingClearance(
   const xRadius = state.playerXRadius(slot);
   const yRadius = state.playerYRadius(slot);
   const headY = sub16(y, yRadius);
-  const path = activeSolidPath(state, slot);
+  const lrbSolidBit = state.playerLrbSolidBit(slot);
 
-  terrain.findCeiling(sub16(x, xRadius), headY, path, _sensorSecondary);
-  terrain.findCeiling(add16(x, xRadius), headY, path, _sensorPrimary);
+  terrain.findCeiling(sub16(x, xRadius), headY, lrbSolidBit, _sensorSecondary);
+  terrain.findCeiling(add16(x, xRadius), headY, lrbSolidBit, _sensorPrimary);
 
   return _sensorSecondary.dist <= _sensorPrimary.dist ? _sensorSecondary.dist : _sensorPrimary.dist;
 }
@@ -208,13 +209,13 @@ export function checkGroundWallCollision(
   const nextY = positionToPixel(nextYPos);
   const angle = state.playerAngle(slot);
   const isFlat = (angle & 0x38) === 0;
-  const path = activeSolidPath(state, slot);
+  const lrbSolidBit = state.playerLrbSolidBit(slot);
 
   if (groundVel > 0) {
-    terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), nextY, path, _sensorWall, 'right');
+    terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), nextY, lrbSolidBit, _sensorWall, 'right');
     let dist = _sensorWall.dist;
     if (isFlat) {
-      terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), add16(nextY, 8), path, _sensorWall, 'right');
+      terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), add16(nextY, 8), lrbSolidBit, _sensorWall, 'right');
       if (_sensorWall.dist < dist) dist = _sensorWall.dist;
     }
     if (dist <= 0) {
@@ -229,10 +230,10 @@ export function checkGroundWallCollision(
       }
     }
   } else {
-    terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), nextY, path, _sensorWall, 'left');
+    terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), nextY, lrbSolidBit, _sensorWall, 'left');
     let dist = _sensorWall.dist;
     if (isFlat) {
-      terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), add16(nextY, 8), path, _sensorWall, 'left');
+      terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), add16(nextY, 8), lrbSolidBit, _sensorWall, 'left');
       if (_sensorWall.dist < dist) dist = _sensorWall.dist;
     }
     if (dist <= 0) {
@@ -376,7 +377,7 @@ export function playerAnglePos(
   const y = positionToPixel(state.playerYPos(slot));
   const xRadius = state.playerXRadius(slot);
   const yRadius = state.playerYRadius(slot);
-  const path = activeSolidPath(state, slot);
+  const topSolidBit = state.playerTopSolidBit(slot);
 
   _sensorPrimary.angle = SENTINEL_ANGLE;
   _sensorSecondary.angle = SENTINEL_ANGLE;
@@ -386,8 +387,8 @@ export function playerAnglePos(
   if (quadrant === 0x00) {
     // Mode Floor ($00): Primary = right foot, Secondary = left foot
     const feetY = add16(y, yRadius);
-    terrain.findFloor(add16(x, xRadius), feetY, path, _sensorPrimary);
-    terrain.findFloor(sub16(x, xRadius), feetY, path, _sensorSecondary);
+    terrain.findFloor(add16(x, xRadius), feetY, topSolidBit, _sensorPrimary);
+    terrain.findFloor(sub16(x, xRadius), feetY, topSolidBit, _sensorSecondary);
     state.setPlayerNextTilt(slot, _sensorPrimary.angle);
     state.setPlayerTilt(slot, _sensorSecondary.angle);
     const minDist = playerAngle(
@@ -405,8 +406,8 @@ export function playerAnglePos(
   if (quadrant === 0xc0) {
     // Mode Right Wall ($C0, Player_WalkVertR): Primary = upper, Secondary = lower
     const rightX = add16(x, yRadius);
-    terrain.findWall(rightX, sub16(y, xRadius), path, _sensorPrimary, 'right');
-    terrain.findWall(rightX, add16(y, xRadius), path, _sensorSecondary, 'right');
+    terrain.findWall(rightX, sub16(y, xRadius), topSolidBit, _sensorPrimary, 'right');
+    terrain.findWall(rightX, add16(y, xRadius), topSolidBit, _sensorSecondary, 'right');
     state.setPlayerNextTilt(slot, _sensorPrimary.angle);
     state.setPlayerTilt(slot, _sensorSecondary.angle);
     const minDist = playerAngle(
@@ -424,8 +425,8 @@ export function playerAnglePos(
   if (quadrant === 0x80) {
     // Mode Ceiling ($80, Player_WalkCeiling): Primary = right, Secondary = left
     const headY = sub16(y, yRadius);
-    terrain.findCeiling(add16(x, xRadius), headY, path, _sensorPrimary);
-    terrain.findCeiling(sub16(x, xRadius), headY, path, _sensorSecondary);
+    terrain.findCeiling(add16(x, xRadius), headY, topSolidBit, _sensorPrimary);
+    terrain.findCeiling(sub16(x, xRadius), headY, topSolidBit, _sensorSecondary);
     state.setPlayerNextTilt(slot, _sensorPrimary.angle);
     state.setPlayerTilt(slot, _sensorSecondary.angle);
     const minDist = playerAngle(
@@ -442,8 +443,8 @@ export function playerAnglePos(
 
   // Mode Left Wall ($40, Player_WalkVertL): Primary = upper, Secondary = lower
   const leftX = sub16(x, yRadius);
-  terrain.findWall(leftX, sub16(y, xRadius), path, _sensorPrimary, 'left');
-  terrain.findWall(leftX, add16(y, xRadius), path, _sensorSecondary, 'left');
+  terrain.findWall(leftX, sub16(y, xRadius), topSolidBit, _sensorPrimary, 'left');
+  terrain.findWall(leftX, add16(y, xRadius), topSolidBit, _sensorSecondary, 'left');
   state.setPlayerNextTilt(slot, _sensorPrimary.angle);
   state.setPlayerTilt(slot, _sensorSecondary.angle);
   const minDist = playerAngle(
@@ -466,7 +467,8 @@ export function sonicKnuxDoLevelCollision(
     return;
   }
 
-  const path = activeSolidPath(state, slot);
+  const lrbSolidBit = state.playerLrbSolidBit(slot);
+  const topSolidBit = state.playerTopSolidBit(slot);
   let x = positionToPixel(state.playerXPos(slot));
   const y = positionToPixel(state.playerYPos(slot));
   const xVel = state.playerXVel(slot);
@@ -474,9 +476,9 @@ export function sonicKnuxDoLevelCollision(
 
   // 1. Horizontal wall collision in air with dual-height sensors (center Y and upper Y - 8)
   const probeAirWall = (direction: 'right' | 'left', xCoord: number): number => {
-    terrain.findWall(xCoord, y, path, _sensorWall, direction);
+    terrain.findWall(xCoord, y, lrbSolidBit, _sensorWall, direction);
     let bestDist = _sensorWall.dist;
-    terrain.findWall(xCoord, sub16(y, 8), path, _sensorWall, direction);
+    terrain.findWall(xCoord, sub16(y, 8), lrbSolidBit, _sensorWall, direction);
     if (_sensorWall.dist < bestDist) {
       bestDist = _sensorWall.dist;
     }
@@ -506,8 +508,8 @@ export function sonicKnuxDoLevelCollision(
   // 2. Ceiling collision when moving upward (Player_HitCeiling, docs/specs/player/collision.md section 4.3)
   if (yVel < 0) {
     const headY = sub16(y, yRadius);
-    terrain.findCeiling(add16(x, xRadius), headY, path, _sensorPrimary);
-    terrain.findCeiling(sub16(x, xRadius), headY, path, _sensorSecondary);
+    terrain.findCeiling(add16(x, xRadius), headY, lrbSolidBit, _sensorPrimary);
+    terrain.findCeiling(sub16(x, xRadius), headY, lrbSolidBit, _sensorSecondary);
     const minCeilDist =
       _sensorSecondary.dist <= _sensorPrimary.dist ? _sensorSecondary.dist : _sensorPrimary.dist;
 
@@ -522,8 +524,8 @@ export function sonicKnuxDoLevelCollision(
   const feetY = add16(y, yRadius);
   _sensorPrimary.angle = SENTINEL_ANGLE;
   _sensorSecondary.angle = SENTINEL_ANGLE;
-  terrain.findFloor(add16(x, xRadius), feetY, path, _sensorPrimary);
-  terrain.findFloor(sub16(x, xRadius), feetY, path, _sensorSecondary);
+  terrain.findFloor(add16(x, xRadius), feetY, topSolidBit, _sensorPrimary);
+  terrain.findFloor(sub16(x, xRadius), feetY, topSolidBit, _sensorSecondary);
 
   // Reject ceiling angles ($60..$A0) from pretending to be floor when falling
   const isCeilingRange = (ang: number): boolean => {

@@ -25,7 +25,7 @@ import {
 function evaluateBlockRow(
   blockDesc: number,
   yInBlock: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   hMask: number,
   collision: LevelCollisionData,
   out: CollisionResult,
@@ -35,12 +35,18 @@ function evaluateBlockRow(
     return 0;
   }
 
-  const solidMask = path === 'primary' ? BLOCK_SOLID_PRIMARY : BLOCK_SOLID_SECONDARY;
+  const solidMask =
+    typeof solid === 'number'
+      ? 1 << solid
+      : solid === 'secondary'
+        ? BLOCK_SOLID_SECONDARY
+        : BLOCK_SOLID_PRIMARY;
   if ((blockDesc & solidMask) === 0) {
     return 0;
   }
 
-  const solidTable = path === 'primary' ? collision.solidIndexPrimary : collision.solidIndexSecondary;
+  const isPrimary = typeof solid === 'number' ? solid < 14 : solid !== 'secondary';
+  const solidTable = isPrimary ? collision.solidIndexPrimary : collision.solidIndexSecondary;
   const shapeId = solidTable[blockId] ?? 0;
   if (shapeId === 0) {
     return 0;
@@ -95,7 +101,7 @@ function readBlockDescAt(
 function evaluateWallSecondBlock(
   x2: number,
   y: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   hMask: number,
   layout: LevelLayout,
   chunks: ChunkTable,
@@ -104,7 +110,7 @@ function evaluateWallSecondBlock(
 ): number {
   const blockDesc = readBlockDescAt(x2, y, layout, chunks);
   const xLocal = x2 & 0x0f;
-  const w = evaluateBlockRow(blockDesc, y, path, hMask, collision, out);
+  const w = evaluateBlockRow(blockDesc, y, solid, hMask, collision, out);
 
   if (w === 0) {
     return sub16(15, xLocal);
@@ -121,7 +127,7 @@ function evaluateWallSecondBlock(
 function findWallProbe(
   xProbe: number,
   y: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   stepX: number,
   hMask: number,
   layout: LevelLayout,
@@ -131,13 +137,13 @@ function findWallProbe(
 ): void {
   const blockDesc = readBlockDescAt(xProbe, y, layout, chunks);
   const xLocal = xProbe & 0x0f;
-  const w = evaluateBlockRow(blockDesc, y, path, hMask, collision, out);
+  const w = evaluateBlockRow(blockDesc, y, solid, hMask, collision, out);
 
   if (w === 0) {
     const dist2 = evaluateWallSecondBlock(
       add16(xProbe, stepX),
       y,
-      path,
+      solid,
       hMask,
       layout,
       chunks,
@@ -153,7 +159,7 @@ function findWallProbe(
       const dist2 = evaluateWallSecondBlock(
         sub16(xProbe, stepX),
         y,
-        path,
+        solid,
         hMask,
         layout,
         chunks,
@@ -172,7 +178,7 @@ function findWallProbe(
     const dist2 = evaluateWallSecondBlock(
       add16(xProbe, stepX),
       y,
-      path,
+      solid,
       hMask,
       layout,
       chunks,
@@ -184,7 +190,7 @@ function findWallProbe(
     const dist2 = evaluateWallSecondBlock(
       sub16(xProbe, stepX),
       y,
-      path,
+      solid,
       hMask,
       layout,
       chunks,
@@ -199,12 +205,12 @@ export function findWallInBlock(
   blockDesc: number,
   xInBlock: number,
   yInBlock: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   collision: LevelCollisionData,
   out: CollisionResult,
 ): void {
   const xLocal = xInBlock & 0x0f;
-  const w = evaluateBlockRow(blockDesc, yInBlock, path, 0, collision, out);
+  const w = evaluateBlockRow(blockDesc, yInBlock, solid, 0, collision, out);
   if (w === 0) {
     out.dist = sub16(15, xLocal);
     return;
@@ -220,7 +226,7 @@ export function findWallInBlock(
 export function findWall(
   x: number,
   y: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   layout: LevelLayout,
   chunks: ChunkTable,
   collision: LevelCollisionData,
@@ -228,22 +234,22 @@ export function findWall(
   direction: WallDirection = 'right',
 ): void {
   if (direction === 'left') {
-    findWallProbe(x ^ 0x0f, y, path, -16, BLOCK_H_FLIP, layout, chunks, collision, out);
+    findWallProbe(x ^ 0x0f, y, solid, -16, BLOCK_H_FLIP, layout, chunks, collision, out);
     return;
   }
-  findWallProbe(x, y, path, 16, 0, layout, chunks, collision, out);
+  findWallProbe(x, y, solid, 16, 0, layout, chunks, collision, out);
 }
 
 // Two-block horizontal wall probe (supports 'right' and 'left' movement directions). Zero heap allocation (ADR-0016).
 export function findWallTwoBlocks(
   x: number,
   y: number,
-  path: SolidPath,
+  solid: SolidPath | number,
   layout: LevelLayout,
   chunks: ChunkTable,
   collision: LevelCollisionData,
   out: CollisionResult,
   direction: WallDirection = 'right',
 ): void {
-  findWall(x, y, path, layout, chunks, collision, out, direction);
+  findWall(x, y, solid, layout, chunks, collision, out, direction);
 }

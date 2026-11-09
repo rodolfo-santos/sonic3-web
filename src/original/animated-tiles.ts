@@ -1,17 +1,28 @@
-// Angel Island Zone Act 1 Animated Tiles (AnimateTiles_AIZ1, ArtUnc_AniAIZ1_0).
+// Angel Island Zone Act 1 Animated Tiles (AnimateTiles_AIZ1, ArtUnc_AniAIZ1_0, ArtUnc_AniAIZ1_1).
 // Clean-room specification: docs/specs/level/animated-tiles.md.
 // ADR-0010, ADR-0014, ADR-0019, ADR-0024.
 
 export const AIZ1_ANIMATED_TILES_ROM_OFFSET = 0x002a2940;
 export const AIZ1_ANIMATED_TILES_SIZE = 2304; // 72 tiles * 32 bytes (4bpp planar)
 
+export const AIZ1_ANIMATED_WATER_ROM_OFFSET = 0x002a3240;
+export const AIZ1_ANIMATED_WATER_SIZE = 1536; // 48 tiles (8 steps of 6 tiles * 32 bytes)
+export const AIZ1_ANIMATED_WATER_MIN_SIZE = 960; // 30 tiles * 32 bytes (5 unique visual frames, docs/specs/level/animated-tiles.md:56)
+
 export const AIZ1_ANIMATED_TILES_LEFT_TILE = 0x02e6; // 742 decimal (VRAM $5CC0)
 export const AIZ1_ANIMATED_TILES_RIGHT_TILE = 0x02f2; // 754 decimal (VRAM $5E40)
-export const AIZ1_ANIMATED_TILES_COUNT = 24; // 12 tiles left + 12 tiles right
+export const AIZ1_ANIMATED_WATER_TILE = 0x02fe; // 766 decimal (VRAM $5FC0)
+
+export const AIZ1_ANIMATED_TILES_COUNT = 24; // 12 tiles left + 12 tiles right (foliage)
+export const AIZ1_ANIMATED_WATER_COUNT = 6; // 6 tiles waterfall (766..771)
+export const AIZ1_ANIMATED_TILES_TOTAL_COUNT = 30; // 24 foliage + 6 waterfall = 30 contiguous tiles (742..771, VRAM $5CC0..$607F)
 
 export const TILES_PER_STRIP = 12;
+export const WATER_TILES_PER_STRIP = 6;
 export const BYTES_PER_4BPP_STRIP = TILES_PER_STRIP * 32; // 384 bytes
 export const BYTES_PER_UNPACKED_STRIP = TILES_PER_STRIP * 64; // 768 bytes
+export const BYTES_PER_4BPP_WATER_STRIP = WATER_TILES_PER_STRIP * 32; // 192 bytes
+export const BYTES_PER_UNPACKED_WATER_STRIP = WATER_TILES_PER_STRIP * 64; // 384 bytes
 
 export interface AnimatedTileStep {
   readonly visualFrame: number;
@@ -46,6 +57,19 @@ export const SCRIPT_2_STEPS: readonly AnimatedTileStep[] = [
   { visualFrame: 3, offsetBytes: 0x0480, durationFrames: 5 },
 ] as const;
 
+// Script 3: Waterfall (6 tiles starting at tile 766 / $02FE, VRAM $5FC0)
+// Total cycle: 8 + 4 + 4 + 4 + 8 + 4 + 4 + 4 = 40 frames
+export const SCRIPT_3_STEPS: readonly AnimatedTileStep[] = [
+  { visualFrame: 0, offsetBytes: 0x0000, durationFrames: 8 },
+  { visualFrame: 1, offsetBytes: 0x00c0, durationFrames: 4 },
+  { visualFrame: 2, offsetBytes: 0x0180, durationFrames: 4 },
+  { visualFrame: 3, offsetBytes: 0x0240, durationFrames: 4 },
+  { visualFrame: 4, offsetBytes: 0x0300, durationFrames: 8 },
+  { visualFrame: 3, offsetBytes: 0x0240, durationFrames: 4 },
+  { visualFrame: 2, offsetBytes: 0x0180, durationFrames: 4 },
+  { visualFrame: 1, offsetBytes: 0x00c0, durationFrames: 4 },
+] as const;
+
 /**
  * Unpacks a 4bpp tile slice into 1-byte-per-pixel format (64 bytes per tile).
  */
@@ -73,13 +97,16 @@ export function unpackTileSlice(
 
 export class AIZ1AnimatedTiles {
   private readonly artUnc: Uint8Array;
+  private readonly artUncWater: Uint8Array;
   private script1Step = 0;
   private script1Timer = 0;
   private script2Step = 0;
   private script2Timer = 0;
+  private script3Step = 0;
+  private script3Timer = 0;
   private activated = false;
 
-  constructor(artUncSlice?: Uint8Array) {
+  constructor(artUncSlice?: Uint8Array, artUncWaterSlice?: Uint8Array) {
     if (artUncSlice !== undefined && artUncSlice.length >= AIZ1_ANIMATED_TILES_SIZE) {
       this.artUnc = artUncSlice.subarray(0, AIZ1_ANIMATED_TILES_SIZE);
     } else {
@@ -89,6 +116,22 @@ export class AIZ1AnimatedTiles {
         this.artUnc[i] = (i & 0x0f) | ((i & 0x0f) << 4);
       }
     }
+
+    if (artUncWaterSlice !== undefined && artUncWaterSlice.length >= AIZ1_ANIMATED_WATER_MIN_SIZE) {
+      this.artUncWater = artUncWaterSlice.subarray(0, artUncWaterSlice.length);
+    } else if (
+      artUncSlice !== undefined &&
+      artUncSlice.length >= AIZ1_ANIMATED_TILES_SIZE + AIZ1_ANIMATED_WATER_MIN_SIZE
+    ) {
+      this.artUncWater = artUncSlice.subarray(AIZ1_ANIMATED_TILES_SIZE);
+    } else {
+      // Synthetic fallback water art pattern (clean-room test data)
+      this.artUncWater = new Uint8Array(AIZ1_ANIMATED_WATER_SIZE);
+      for (let i = 0; i < AIZ1_ANIMATED_WATER_SIZE; i++) {
+        this.artUncWater[i] = ((i + 1) & 0x0f) | (((i + 1) & 0x0f) << 4);
+      }
+    }
+
     this.reset();
   }
 
@@ -97,6 +140,8 @@ export class AIZ1AnimatedTiles {
     this.script1Timer = SCRIPT_1_STEPS[0]?.durationFrames ?? 79;
     this.script2Step = 0;
     this.script2Timer = SCRIPT_2_STEPS[0]?.durationFrames ?? 5;
+    this.script3Step = 0;
+    this.script3Timer = SCRIPT_3_STEPS[0]?.durationFrames ?? 8;
     this.activated = false;
   }
 
@@ -105,6 +150,8 @@ export class AIZ1AnimatedTiles {
     readonly script1Timer: number;
     readonly script2Step: number;
     readonly script2Timer: number;
+    readonly script3Step: number;
+    readonly script3Timer: number;
     readonly activated: boolean;
   } {
     return {
@@ -112,13 +159,16 @@ export class AIZ1AnimatedTiles {
       script1Timer: this.script1Timer,
       script2Step: this.script2Step,
       script2Timer: this.script2Timer,
+      script3Step: this.script3Step,
+      script3Timer: this.script3Timer,
       activated: this.activated,
     };
   }
 
   /**
-   * Applies the initial visual frames immediately to target tiles array (Step 0 for both strips).
-   * Overwrites static KosM placeholder digits 0..23 with authentic palm foliage graphics.
+   * Applies the initial visual frames immediately to target tiles array (Step 0 for all three scripts).
+   * Overwrites static KosM placeholder digits 0..23 with authentic palm foliage graphics and static
+   * waterfall tiles 766..771 with authentic waterfall frame 0 graphics.
    */
   applyInitialFrame(targetTiles: Uint8Array): void {
     const step1 = SCRIPT_1_STEPS[0]!;
@@ -138,11 +188,20 @@ export class AIZ1AnimatedTiles {
       AIZ1_ANIMATED_TILES_RIGHT_TILE,
       TILES_PER_STRIP,
     );
+
+    const step3 = SCRIPT_3_STEPS[0]!;
+    unpackTileSlice(
+      this.artUncWater,
+      step3.offsetBytes,
+      targetTiles,
+      AIZ1_ANIMATED_WATER_TILE,
+      WATER_TILES_PER_STRIP,
+    );
   }
 
   /**
    * Advances the animation by 1 frame.
-   * Specification: docs/specs/level/animated-tiles.md:87-124.
+   * Specification: docs/specs/level/animated-tiles.md:121-165.
    * Returns true if any tile slice was updated in targetTiles this frame.
    */
   update(
@@ -150,7 +209,7 @@ export class AIZ1AnimatedTiles {
     dynamicResizeRoutine = 2,
     bossFlag = false,
   ): boolean {
-    // 1. Guard conditions (docs/specs/level/animated-tiles.md:87-94)
+    // 1. Guard conditions (docs/specs/level/animated-tiles.md:123-135)
     if (bossFlag || dynamicResizeRoutine === 0) {
       return false;
     }
@@ -160,7 +219,7 @@ export class AIZ1AnimatedTiles {
     // First time activating
     if (!this.activated) {
       this.activated = true;
-      // Transfer both initial frames immediately
+      // Transfer all three initial frames immediately
       this.applyInitialFrame(targetTiles);
       return true;
     }
@@ -193,6 +252,22 @@ export class AIZ1AnimatedTiles {
         targetTiles,
         AIZ1_ANIMATED_TILES_RIGHT_TILE,
         TILES_PER_STRIP,
+      );
+      updated = true;
+    }
+
+    // 4. Script 3 (Waterfall, tile $02FE)
+    this.script3Timer--;
+    if (this.script3Timer < 0) {
+      this.script3Step = (this.script3Step + 1) % SCRIPT_3_STEPS.length;
+      const step = SCRIPT_3_STEPS[this.script3Step]!;
+      this.script3Timer = step.durationFrames;
+      unpackTileSlice(
+        this.artUncWater,
+        step.offsetBytes,
+        targetTiles,
+        AIZ1_ANIMATED_WATER_TILE,
+        WATER_TILES_PER_STRIP,
       );
       updated = true;
     }

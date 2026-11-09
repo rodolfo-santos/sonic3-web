@@ -19,8 +19,8 @@ import {
 } from '../src/core/state/types.ts';
 import { loadAngelIslandAct1, type AngelIslandAct1Level } from '../src/original/level.ts';
 import {
-  AIZ1_ANIMATED_TILES_COUNT,
   AIZ1_ANIMATED_TILES_LEFT_TILE,
+  AIZ1_ANIMATED_TILES_TOTAL_COUNT,
 } from '../src/original/animated-tiles.ts';
 import { RomError } from '../src/original/rom.ts';
 import {
@@ -484,11 +484,11 @@ function startGame(): void {
       // Step authentic physics and collision via src/core/player/modes.ts
       stepPlayerFrame(coreState, padMask, aiz1Level, 0);
 
-      // Step authentic animated tiles (palm tree foliage, docs/specs/level/animated-tiles.md)
+      // Step authentic animated tiles (palm tree foliage and waterfall, docs/specs/level/animated-tiles.md)
       const animatedUpdated = aiz1Level.updateAnimatedTiles(2, false);
       if (animatedUpdated) {
         const startByte = AIZ1_ANIMATED_TILES_LEFT_TILE * 64;
-        const endByte = (AIZ1_ANIMATED_TILES_LEFT_TILE + AIZ1_ANIMATED_TILES_COUNT) * 64;
+        const endByte = (AIZ1_ANIMATED_TILES_LEFT_TILE + AIZ1_ANIMATED_TILES_TOTAL_COUNT) * 64;
         combinedTiles.set(aiz1Level.tiles.subarray(startByte, endByte), startByte);
       }
 

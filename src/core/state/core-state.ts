@@ -43,6 +43,7 @@ import {
   SLOT_OFFSET_AIR_LEFT,
   SLOT_OFFSET_ANGLE,
   SLOT_OFFSET_ANIM,
+  SLOT_OFFSET_ART_TILE,
   SLOT_OFFSET_CHARACTER_ID,
   SLOT_OFFSET_DEFAULT_X_RADIUS,
   SLOT_OFFSET_DEFAULT_Y_RADIUS,
@@ -631,6 +632,13 @@ export class CoreState {
   }
   setPlayerLrbSolidBit(slot: number, value: number): void {
     this.view.setUint8(playerSlotBase(slot) + SLOT_OFFSET_LRB_SOLID_BIT, value);
+  }
+
+  playerArtTile(slot: number): number {
+    return this.view.getUint16(playerSlotBase(slot) + SLOT_OFFSET_ART_TILE, true);
+  }
+  setPlayerArtTile(slot: number, value: number): void {
+    this.view.setUint16(playerSlotBase(slot) + SLOT_OFFSET_ART_TILE, value, true);
   }
 
   superSonicKnuxFlag(slot: number): number {

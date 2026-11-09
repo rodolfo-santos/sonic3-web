@@ -67,6 +67,7 @@ test('CoreState reads and writes Player 1 and Player 2 slots matching RAM_MAP of
   state.setPlayerDefaultXRadius(0, 9);
   state.setPlayerYRadius(0, 14);
   state.setPlayerXRadius(0, 7);
+  state.setPlayerArtTile(0, 0x8100);
 
   assert.equal(state.playerCharacterId(0), CHARACTER_SONIC);
   assert.equal(state.playerXPos(0), 0x01008000);
@@ -81,6 +82,7 @@ test('CoreState reads and writes Player 1 and Player 2 slots matching RAM_MAP of
   assert.equal(state.playerDefaultXRadius(0), 9);
   assert.equal(state.playerYRadius(0), 14);
   assert.equal(state.playerXRadius(0), 7);
+  assert.equal(state.playerArtTile(0), 0x8100);
 
   // Player 2 (slot 1) should remain independent
   assert.equal(state.playerXPos(1), 0);
