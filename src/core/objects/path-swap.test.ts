@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { CollisionResult, SolidPath, WallDirection } from '../collision/index.ts';
+import { pixelToPosition } from '../fixed/index.ts';
+import {
+  initPlayerState,
+  playerAnglePos,
+  type PlayerTerrainCollision,
+} from '../player/modes.ts';
 import { CoreState } from '../state/core-state.ts';
+import { STATUS_IN_AIR } from '../state/types.ts';
 import {
   createPathSwap,
   PATH_SWAP_OBJECT_ID,
@@ -234,4 +242,208 @@ test('PathSwap tracks Player 1 and Player 2 sides independently', () => {
   assert.equal(obj.sideP2, 0);
   assert.equal(resP2.crossed, true);
   assert.equal(resP2.topSolidBit, 12);
+});
+
+test('Integration: 360-degree looping traversal with entry and exit Obj_PathSwap triggers', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 100, 500);
+  state.setPlayerGroundVel(0, 0x0800);
+  state.setPlayerXVel(0, 0x0800);
+  state.setPlayerStatus(0, 0);
+
+  // Pre-conditions on Path 1
+  assert.equal(
+    state.playerTopSolidBit(0),
+    PATH1_TOP_SOLID_BIT,
+    'P1 initial top_solid_bit is 12 (Path 1)',
+  );
+  assert.equal(
+    state.playerLrbSolidBit(0),
+    PATH1_LRB_SOLID_BIT,
+    'P1 initial lrb_solid_bit is 13 (Path 1)',
+  );
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0, 'Sonic starts on the ground');
+
+  // Looping 360° terrain mock:
+  // - Floor at Y = 519 is solid on both Path 1 and Path 2.
+  // - Inside the loop (X in [300, 500]):
+  //   - Right wall (quadrant $C0, angle $C0): solid ONLY when topSolidBit is Path 2 (bit 14).
+  //   - Ceiling (quadrant $80, angle $80): solid ONLY when topSolidBit is Path 2 (bit 14).
+  //   - Left wall (quadrant $40, angle $40): solid ONLY when topSolidBit is Path 2 (bit 14).
+  const isPath2 = (solid: SolidPath | number): boolean =>
+    solid === 14 || solid === 15 || solid === 'secondary';
+
+  const terrain: PlayerTerrainCollision = {
+    findFloor(x: number, y: number, _solid: SolidPath | number, out: CollisionResult): void {
+      void x;
+      // Floor height is 519 (500 + playerYRadius 19)
+      out.dist = 519 - y;
+      out.angle = 0;
+    },
+    findCeiling(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void {
+      void x;
+      void y;
+      if (isPath2(solid)) {
+        out.dist = 0;
+        out.angle = 0x80;
+      } else {
+        out.dist = 30; // Not solid / detached on Path 1
+        out.angle = 0;
+      }
+    },
+    findWall(
+      x: number,
+      y: number,
+      solid: SolidPath | number,
+      out: CollisionResult,
+      direction?: WallDirection,
+    ): void {
+      void x;
+      void y;
+      if (direction === 'right') {
+        if (isPath2(solid)) {
+          out.dist = 0;
+          out.angle = 0xc0;
+        } else {
+          out.dist = 30;
+          out.angle = 0;
+        }
+      } else if (direction === 'left') {
+        if (isPath2(solid)) {
+          out.dist = 0;
+          out.angle = 0x40;
+        } else {
+          out.dist = 30;
+          out.angle = 0;
+        }
+      } else {
+        out.dist = 16;
+        out.angle = 0;
+      }
+    },
+  };
+
+  // Two Obj_PathSwap triggers:
+  // 1. Entry trigger at X = 200, Y = 500:
+  //    Subtype $09: radius 64 (bits 1..0 = 1), horizontal (bit 2 = 0), bit 3 = 1 (positive dir -> Path 2)
+  const entryTrigger = createPathSwap(200, 500, 0x09, 4, 100, 500);
+  assert.equal(entryTrigger.sideP1, 0, 'Entry trigger initialized with Sonic on side 0');
+
+  // 2. Exit trigger at X = 600, Y = 500:
+  //    Subtype $01: radius 64 (bits 1..0 = 1), horizontal (bit 2 = 0), bit 3 = 0 (positive dir -> Path 1)
+  const exitTrigger = createPathSwap(600, 500, 0x01, 4, 100, 500);
+  assert.equal(exitTrigger.sideP1, 0, 'Exit trigger initialized with Sonic on side 0');
+
+  // Step 1: Sonic enters loop entry trigger (X = 200)
+  state.setPlayerXPos(0, pixelToPosition(210));
+  const entered = stepPathSwap(entryTrigger, state, 0);
+
+  assert.equal(entered, true, 'Sonic crosses entry trigger');
+  assert.equal(entryTrigger.sideP1, 1, 'Entry trigger side advances to 1');
+  assert.equal(
+    state.playerTopSolidBit(0),
+    PATH2_TOP_SOLID_BIT,
+    'top_solid_bit switched to 14 (Path 2)',
+  );
+  assert.equal(
+    state.playerLrbSolidBit(0),
+    PATH2_LRB_SOLID_BIT,
+    'lrb_solid_bit switched to 15 (Path 2)',
+  );
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0, 'Sonic remains grounded');
+
+  // Step 2: Sonic rides up Right Wall on Path 2 (angle $C0)
+  state.setPlayerXPos(0, pixelToPosition(380));
+  state.setPlayerYPos(0, pixelToPosition(420));
+  state.setPlayerAngle(0, 0xc0);
+  state.setPlayerYVel(0, -0x0800);
+  playerAnglePos(state, 0, terrain);
+
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0, 'Sonic adheres to right wall on Path 2');
+  assert.equal(state.playerAngle(0), 0xc0, 'Wall angle $C0 maintained');
+  assert.equal(state.playerTopSolidBit(0), 14, 'top_solid_bit remains 14');
+  assert.equal(state.playerLrbSolidBit(0), 15, 'lrb_solid_bit remains 15');
+
+  // Step 3: Sonic traverses Inverted Ceiling at apex on Path 2 (angle $80)
+  state.setPlayerXPos(0, pixelToPosition(350));
+  state.setPlayerYPos(0, pixelToPosition(300));
+  state.setPlayerAngle(0, 0x80);
+  state.setPlayerXVel(0, -0x0800);
+  playerAnglePos(state, 0, terrain);
+
+  assert.equal(
+    state.playerStatus(0) & STATUS_IN_AIR,
+    0,
+    'Sonic adheres to inverted ceiling on Path 2',
+  );
+  assert.equal(state.playerAngle(0), 0x80, 'Ceiling angle $80 maintained');
+  assert.equal(state.playerTopSolidBit(0), 14, 'top_solid_bit remains 14');
+  assert.equal(state.playerLrbSolidBit(0), 15, 'lrb_solid_bit remains 15');
+
+  // Step 4: Verification that Path 1 would fail on this same ceiling
+  const detachedState = new CoreState();
+  initPlayerState(detachedState, 0, 350, 300);
+  detachedState.setPlayerAngle(0, 0x80);
+  detachedState.setPlayerTopSolidBit(0, PATH1_TOP_SOLID_BIT); // 12
+  detachedState.setPlayerLrbSolidBit(0, PATH1_LRB_SOLID_BIT); // 13
+  playerAnglePos(detachedState, 0, terrain);
+  assert.notEqual(
+    detachedState.playerStatus(0) & STATUS_IN_AIR,
+    0,
+    'Path 1 without PathSwap detaches player into the air on ceiling',
+  );
+
+  // Step 5: Sonic rides down Left Wall on Path 2 (angle $40)
+  state.setPlayerXPos(0, pixelToPosition(320));
+  state.setPlayerYPos(0, pixelToPosition(420));
+  state.setPlayerAngle(0, 0x40);
+  state.setPlayerYVel(0, 0x0800);
+  playerAnglePos(state, 0, terrain);
+
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0, 'Sonic adheres to left wall on Path 2');
+  assert.equal(state.playerAngle(0), 0x40, 'Wall angle $40 maintained');
+  assert.equal(state.playerTopSolidBit(0), 14, 'top_solid_bit remains 14');
+  assert.equal(state.playerLrbSolidBit(0), 15, 'lrb_solid_bit remains 15');
+
+  // Step 6: Sonic exits loop curve and reaches floor before exit trigger (still on Path 2)
+  state.setPlayerXPos(0, pixelToPosition(580));
+  state.setPlayerYPos(0, pixelToPosition(500));
+  state.setPlayerAngle(0, 0x00);
+  state.setPlayerXVel(0, 0x0800);
+  playerAnglePos(state, 0, terrain);
+
+  assert.equal(
+    state.playerStatus(0) & STATUS_IN_AIR,
+    0,
+    'Sonic grounded on floor before exit trigger',
+  );
+  assert.equal(state.playerTopSolidBit(0), 14, 'top_solid_bit remains 14 before exit trigger');
+  assert.equal(state.playerLrbSolidBit(0), 15, 'lrb_solid_bit remains 15 before exit trigger');
+
+  // Step 7: Sonic crosses exit trigger (X = 600)
+  state.setPlayerXPos(0, pixelToPosition(610));
+  const exited = stepPathSwap(exitTrigger, state, 0);
+
+  assert.equal(exited, true, 'Sonic crosses exit trigger');
+  assert.equal(exitTrigger.sideP1, 1, 'Exit trigger side advances to 1');
+  assert.equal(
+    state.playerTopSolidBit(0),
+    PATH1_TOP_SOLID_BIT,
+    'top_solid_bit switched back to 12 (Path 1)',
+  );
+  assert.equal(
+    state.playerLrbSolidBit(0),
+    PATH1_LRB_SOLID_BIT,
+    'lrb_solid_bit switched back to 13 (Path 1)',
+  );
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0, 'Sonic remains grounded');
+
+  // Step 8: Sonic continues forward on Path 1 terrain
+  state.setPlayerXPos(0, pixelToPosition(650));
+  playerAnglePos(state, 0, terrain);
+
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0, 'Sonic remains grounded on Path 1');
+  assert.equal(state.playerTopSolidBit(0), 12, 'top_solid_bit confirmed 12 on flat terrain');
+  assert.equal(state.playerLrbSolidBit(0), 13, 'lrb_solid_bit confirmed 13 on flat terrain');
+  assert.equal(state.playerAngle(0), 0x00, 'Angle flat 0');
 });

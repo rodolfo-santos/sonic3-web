@@ -1,5 +1,11 @@
 import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
+import {
+  PATH_SWAP_OBJECT_ID,
+  createPathSwap,
+  stepPathSwap,
+  type PathSwapState,
+} from '../src/core/objects/index.ts';
 import { initPlayerState, stepPlayerFrame } from '../src/core/player/modes.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
 import {
@@ -321,6 +327,21 @@ function startGame(): void {
     aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
   );
 
+  let pathSwaps: PathSwapState[] = [];
+  function initPathSwaps(): void {
+    if (aiz1Level === undefined) {
+      pathSwaps = [];
+      return;
+    }
+    pathSwaps = aiz1Level.objects
+      .filter((obj) => obj.id === PATH_SWAP_OBJECT_ID)
+      .map((obj) => {
+        const renderFlags = (obj.hflip ? 1 : 0) | (obj.vflip ? 2 : 0) | 4;
+        return createPathSwap(obj.x, obj.y, obj.subtype, renderFlags, startX, startY);
+      });
+  }
+  initPathSwaps();
+
   restartGame = () => {
     if (!gameRunning) return;
     initPlayerState(
@@ -330,6 +351,7 @@ function startGame(): void {
       startY,
       aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
     );
+    initPathSwaps();
     accumulator = 0;
     lastTimestamp = undefined;
     isPaused = false;
@@ -483,6 +505,14 @@ function startGame(): void {
     if (aiz1Level !== undefined) {
       // Step authentic physics and collision via src/core/player/modes.ts
       stepPlayerFrame(coreState, padMask, aiz1Level, 0);
+
+      // Step authentic path swap triggers (docs/specs/objects/path-swap.md)
+      for (let i = 0; i < pathSwaps.length; i++) {
+        const ps = pathSwaps[i];
+        if (ps !== undefined) {
+          stepPathSwap(ps, coreState, 0);
+        }
+      }
 
       // Step authentic animated tiles (palm tree foliage and waterfall, docs/specs/level/animated-tiles.md)
       const animatedUpdated = aiz1Level.updateAnimatedTiles(2, false);
