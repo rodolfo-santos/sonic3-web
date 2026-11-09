@@ -3,8 +3,8 @@
 | Campo | Valor |
 |-------|-------|
 | Tarefa | D3 (c) (`docs/KICKOFF.md:170`, `docs/specs/INDEX.md:290`) |
-| Status | aprovada pela Gerente de Engenharia em 2026-10-24 |
-| Autor e data | Analista de Disassembly, 2026-10-19 |
+| Status | aprovada pela Gerente de Engenharia em 2026-10-24 (atualizada e aprovada em 2026-11-09) |
+| Autor e data | Analista de Disassembly, 2026-10-19 (atualizada em 2026-11-09) |
 | Subsistema | fase (layout espacial, chunks 128x128, blocos 16x16 e limites) |
 | Variáveis | nomes do `docs/specs/RAM_MAP.md` |
 
@@ -72,11 +72,12 @@ Cada chunk 128x128 contém 64 blocos de 16x16 em grade de 8 colunas por 8 linhas
 - As 64 palavras de 16 bits são ordenadas por linha da esquerda para a direita (linha 0 blocos 0..7, linha 1 blocos 8..15, ..., linha 7 blocos 56..63).
 - Cada palavra de 16 bits de um bloco no chunk codifica:
   - Bits 0..9 (`$03FF`): índice do bloco de 16x16 em `Block_table` (0 a 767).
-  - Bit 10 (`$0400`): espelhamento horizontal do bloco de 16x16 dentro do chunk.
-  - Bit 11 (`$0800`): espelhamento vertical do bloco de 16x16 dentro do chunk.
-  - Bit 12 (`$1000`): solidez do bloco para o caminho primário (topo e laterais).
-  - Bit 13 (`$2000`): solidez do bloco para o caminho secundário (topo e laterais).
-  - Bits 14..15: não utilizados na colisão do terreno.
+  - Bit 10 (`$0400`): espelhamento horizontal do bloco de 16x16 dentro do chunk (H-flip).
+  - Bit 11 (`$0800`): espelhamento vertical do bloco de 16x16 dentro do chunk (V-flip).
+  - Bit 12 (`$1000`): Caminho 1 — solidez de topo (Path 1 Top-Solid, testado por `top_solid_bit = $0C` / bit 12).
+  - Bit 13 (`$2000`): Caminho 1 — solidez lateral e fundo (Path 1 LRB-Solid: Left, Right, Bottom, testado por `lrb_solid_bit = $0D` / bit 13).
+  - Bit 14 (`$4000`): Caminho 2 — solidez de topo (Path 2 Top-Solid, testado por `top_solid_bit = $0E` / bit 14).
+  - Bit 15 (`$8000`): Caminho 2 — solidez lateral e fundo (Path 2 LRB-Solid: Left, Right, Bottom, testado por `lrb_solid_bit = $0F` / bit 15).
 
 ### 3. Formato do cabeçalho e corpo de layout (`Level_layout_header` em `$FF8000` e `Level_layout_main` em `$FF8008`)
 

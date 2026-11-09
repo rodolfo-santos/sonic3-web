@@ -3,8 +3,8 @@
 | Campo | Valor |
 |-------|-------|
 | Tarefa | D3 (c) (`docs/KICKOFF.md:170`, `docs/specs/INDEX.md:291`) |
-| Status | aprovada pela Gerente de Engenharia em 2026-10-24 (atualizada em 2026-11-06) |
-| Autor e data | Analista de Disassembly, 2026-11-06 |
+| Status | aprovada pela Gerente de Engenharia em 2026-10-24 (atualizada e aprovada em 2026-11-09) |
+| Autor e data | Analista de Disassembly, 2026-11-09 |
 | Subsistema | fase (colisão de terreno, extensão de 2º bloco e sensores duplos do jogador) |
 | Variáveis | nomes do `docs/specs/RAM_MAP.md` |
 
@@ -37,15 +37,15 @@ Especificar o modelo de colisão de terreno do Sonic 3 & Knuckles:
 - `Current_zone_and_act` (`$FFFE10`, 16 bits): zona e ato da fase.
 - Coordenadas do sensor em pixels inteiros: coordenada horizontal X e vertical Y.
 - Sensor ativo no objeto do jogador:
-  - `top_solid_bit` (`$FFB042`, 8 bits): bit testado para colisão de topo (`$0C` para primária, `$0D` para secundária).
-  - `lrb_solid_bit` (`$FFB043`, 8 bits): bit testado para colisão lateral/inferior.
+  - `top_solid_bit` (`$FFB042`, 8 bits): número exato do bit testado na palavra do bloco para colisão de topo (`$0C` = 12 para Caminho 1, `$0E` = 14 para Caminho 2).
+  - `lrb_solid_bit` (`$FFB043`, 8 bits): número exato do bit testado na palavra do bloco para colisão lateral e inferior (`$0D` = 13 para Caminho 1, `$0F` = 15 para Caminho 2).
 - Tabela `SolidIndexes` na ROM (`sonic3k.asm:200455@73de97c`).
 
 ## Saídas e efeitos
 
 - `Primary_collision_addr` (`$FFF7B4`, 32 bits): ponteiro para o mapa de colisão do caminho 1 da fase.
 - `Secondary_collision_addr` (`$FFF7B8`, 32 bits): ponteiro para o mapa de colisão do caminho 2 da fase.
-- `Collision_addr` (`$FFF796`, 32 bits): aponta para o mapa ativo selecionado pelo jogador (`Primary_collision_addr` ou `Secondary_collision_addr`).
+- `Collision_addr` (`$FFF796`, 32 bits): aponta para o mapa ativo selecionado pelo jogador (`Primary_collision_addr` se `top_solid_bit == $0C`, ou `Secondary_collision_addr` se `top_solid_bit == $0E`).
 - Em `FindFloor` e `FindWall`:
   - Distância com sinal até a superfície mais próxima: valor positivo se estiver no ar (espaço livre até o chão), zero se estiver exatamente sobre a superfície, ou valor negativo se estiver penetrando no terreno sólido.
   - Ângulo da superfície (`Primary_Angle` em `$FFF768` ou `Secondary_Angle` em `$FFF769`): atualizado com a inclinação exata da rampa (0 a 255).
@@ -124,7 +124,7 @@ Dadas as coordenadas globais de um sensor de colisão `(X, Y)`:
 
 ### 3. Avaliação de solidez vertical e extensão/regressão ao 2º bloco (`FindFloor`, `sonic3k.asm:19223-19401@73de97c`)
 
-A rotina `FindFloor` recebe a coordenada vertical do sensor `Y` (já com `Y ^= $0F` quando sonda teto para cima), a coordenada horizontal `X`, o bit de solidez a testar (bit 12 para caminho primário ou bit 13 para caminho secundário), o passo vertical para o próximo bloco na direção da sonda (`step_y`: `+16` pixels para piso abaixo, `-16` pixels para teto acima), a máscara de orientação vertical (`v_mask`: `$0000` para baixo, `$0800` para cima) e a variável receptora do ângulo de saída (`Primary_Angle` ou `Secondary_Angle`).
+A rotina `FindFloor` recebe a coordenada vertical do sensor `Y` (já com `Y ^= $0F` quando sonda teto para cima), a coordenada horizontal `X`, o bit de solidez a testar (`top_solid_bit`: bit 12 para Caminho 1 ou bit 14 para Caminho 2; `lrb_solid_bit`: bit 13 para Caminho 1 ou bit 15 para Caminho 2), o passo vertical para o próximo bloco na direção da sonda (`step_y`: `+16` pixels para piso abaixo, `-16` pixels para teto acima), a máscara de orientação vertical (`v_mask`: `$0000` para baixo, `$0800` para cima) e a variável receptora do ângulo de saída (`Primary_Angle` ou `Secondary_Angle`).
 
 #### 3.1. Avaliação do 1º bloco de 16x16 (sonda primária de piso, `sonic3k.asm:19250-19326@73de97c`)
 
@@ -209,58 +209,71 @@ Opera de forma simétrica a `FindFloor`, trocando os papéis de `X` e `Y`:
 - A inversão de sinal da largura `w = int8(HeightMapsRot[...])` testa o bit 10 (`((block_desc ^ h_mask) & $0400) != 0`, onde `h_mask = $0000` para a direita e `$0400` para a esquerda).
 - A distância horizontal dentro de um bloco com `0 < w < 16` é `dist = 15 - (w + (X & $0F))`, estendendo a `X + step_x` (`+ 16`) se vazio/`w == 0` e regredindo a `X - step_x` (`- 16`) se `w == 16`.
 
-### 5. Sensores duplos do jogador no solo e no ar (`Player_AnglePos`, `Player_Angle`, `Sonic_CheckFloor`, `CalcRoomInFront`)
+### 5. Sensores do jogador e atribuição de rotinas a `top_solid_bit` e `lrb_solid_bit`
 
-#### 5.1. Rastreamento de superfície no solo com sensores duplos (`Player_AnglePos`, `sonic3k.asm:18764-19148@73de97c`)
+No Mega Drive, as variáveis `top_solid_bit` e `lrb_solid_bit` não são flags booleanas, mas sim o **número do bit exato** (0 a 15) a ser testado na palavra de 16 bits do bloco no chunk (instrução de teste de bit em `sonic3k.asm:19256@73de97c` e `:19564@73de97c`):
+- **Caminho 1:** `top_solid_bit = $0C` (12 decimal, testa o bit 12), `lrb_solid_bit = $0D` (13 decimal, testa o bit 13).
+- **Caminho 2:** `top_solid_bit = $0E` (14 decimal, testa o bit 14), `lrb_solid_bit = $0F` (15 decimal, testa o bit 15).
+- **Seleção da tabela de colisão:** `Collision_addr` é selecionado pelo teste `top_solid_bit == $0C`: se for igual a `$0C`, aponta para `Primary_collision_addr`; se for `$0E`, aponta para `Secondary_collision_addr` (`sonic3k.asm:18765-18768@73de97c`, `:19718-19721@73de97c`, `:19876-19879@73de97c`, `:24076-24079@73de97c`).
+
+#### 5.1. Rastreamento de superfície no solo (`Player_AnglePos`, `sonic3k.asm:18764-19148@73de97c`)
 
 A cada quadro em que o jogador está no solo (`Move_Sonic_In_Gnd`), `Player_AnglePos` mantém o personagem colado ao terreno usando dois sensores simétricos espaçados por `player_x_radius` (em pé: `x_radius = 9`, `y_radius = 19`; rolando: `x_radius = 7`, `y_radius = 14`):
 
-1. **Seleção do plano de colisão e verificação de objeto (`sonic3k.asm:18765-18778@73de97c`):**
-   - Seleciona `Collision_addr = Primary_collision_addr` se `player_top_solid_bit == $0C`, ou `Secondary_collision_addr` caso contrário.
+1. **Seleção do plano de colisão e bit de teste (`sonic3k.asm:18765-18771@73de97c`):**
+   - Configura `Collision_addr = Primary_collision_addr` se `player_top_solid_bit == $0C`, ou `Secondary_collision_addr` caso contrário.
+   - Carrega o parâmetro de teste com `top_solid_bit` (`$0C` ou `$0E`).
    - Se o bit 3 de `player_status` (`Status_OnObj`, apoiado sobre objeto sólido) estiver ativo: zera `Primary_Angle = 0` e `Secondary_Angle = 0` e retorna imediatamente.
-2. **Inicialização de ângulos e despacho por quadrante (`sonic3k.asm:18780-18811@73de97c`):**
-   - Inicializa `Primary_Angle = $03` e `Secondary_Angle = $03` (valor ímpar sentinela para borda vazia).
-   - Classifica `angle = player_angle` em um dos 4 quadrantes de $90^\circ$ (`quadrant = ((angle + $20) & $C0)`, com ajuste de assimetria de 1 unidade em ângulos negativos conforme `sonic3k.asm:18784-18805@73de97c`):
-     - `quadrant == $00` (solo normal, $-45^\circ$ a $+45^\circ$, `$E0..$1F`): executa o modo piso (`sonic3k.asm:18812-18880@73de97c`):
-       - **Sensor primário (direito):** chama `FindFloor` em `(X = player_x_pos + player_x_radius, Y = player_y_pos + player_y_radius)` com `step_y = +$10`, `v_mask = $0000`, gravando o ângulo em `Primary_Angle` e obtendo a distância `dist_R`.
-       - **Sensor secundário (esquerdo):** chama `FindFloor` em `(X = player_x_pos - player_x_radius, Y = player_y_pos + player_y_radius)` com `step_y = +$10`, `v_mask = $0000`, gravando o ângulo em `Secondary_Angle` e obtendo a distância `dist_L`.
-     - `quadrant == $C0` (parede vertical direita, $225^\circ$ a $315^\circ$, `$A0..$DF`): executa `Player_WalkVertR` (`sonic3k.asm:18920-19004@73de97c`):
-       - **Sensor primário (superior):** `FindWall` em `(X = player_x_pos + player_y_radius, Y = player_y_pos - player_x_radius)`, `step_x = +$10`, `h_mask = $0000` -> `dist_1`, `Primary_Angle`.
-       - **Sensor secundário (inferior):** `FindWall` em `(X = player_x_pos + player_y_radius, Y = player_y_pos + player_x_radius)`, `step_x = +$10`, `h_mask = $0000` -> `dist_2`, `Secondary_Angle`.
-     - `quadrant == $80` (teto, $135^\circ$ a $225^\circ$, `$60..$9F`): executa `Player_WalkCeiling` (`sonic3k.asm:19007-19076@73de97c`):
-       - **Sensor primário (direito):** `FindFloor` em `(X = player_x_pos + player_x_radius, Y = (player_y_pos - player_y_radius) ^ $0F)`, `step_y = -$10`, `v_mask = $0800` -> `dist_1`, `Primary_Angle`.
-       - **Sensor secundário (esquerdo):** `FindFloor` em `(X = player_x_pos - player_x_radius, Y = (player_y_pos - player_y_radius) ^ $0F)`, `step_y = -$10`, `v_mask = $0800` -> `dist_2`, `Secondary_Angle`.
-     - `quadrant == $40` (parede vertical esquerda, $45^\circ$ a $135^\circ$, `$20..$5F`): executa `Player_WalkVertL` (`sonic3k.asm:19079-19148@73de97c`):
-       - **Sensor primário (superior):** `FindWall` em `(X = (player_x_pos - player_y_radius) ^ $0F, Y = player_y_pos - player_x_radius)`, `step_x = -$10`, `h_mask = $0400` -> `dist_1`, `Primary_Angle`.
-       - **Sensor secundário (inferior):** `FindWall` em `(X = (player_x_pos - player_y_radius) ^ $0F, Y = player_y_pos + player_x_radius)`, `step_x = -$10`, `h_mask = $0400` -> `dist_2`, `Secondary_Angle`.
+2. **Uso de `top_solid_bit` em TODOS os 4 quadrantes:**
+   - Como o jogador está caminhando continuamente pelo contorno da pista (inclusive em loopings de 360°), o terreno sob seus pés é sempre considerado a superfície de topo do caminho ativo. Por isso, `Player_AnglePos` usa `top_solid_bit` em todas as direções:
+     - `quadrant == $00` (solo normal, piso): `FindFloor` usa `top_solid_bit` (`$0C` ou `$0E`) nos dois sensores inferiores (`dist_R` e `dist_L`).
+     - `quadrant == $C0` (parede vertical direita, `Player_WalkVertR`): `FindWall` usa `top_solid_bit` (`$0C` ou `$0E`) nos dois sensores laterais (`dist_1` e `dist_2`).
+     - `quadrant == $80` (teto invertido, `Player_WalkCeiling`): `FindFloor` usa `top_solid_bit` (`$0C` ou `$0E`) com orientação invertida (`dist_1` e `dist_2`).
+     - `quadrant == $40` (parede vertical esquerda, `Player_WalkVertL`): `FindWall` usa `top_solid_bit` (`$0C` ou `$0E`) nos dois sensores laterais (`dist_1` e `dist_2`).
 3. **Escolha da menor distância e atualização do ângulo (`Player_Angle`, `sonic3k.asm:18886-18916@73de97c`):**
-   - Compara a distância do sensor primário `dist_1` com a do sensor secundário `dist_2`:
-     - Se `dist_2 <= dist_1`: escolhe o sensor secundário (`min_dist = dist_2`, `chosen_angle = Secondary_Angle`).
-     - Se `dist_2 > dist_1`: escolhe o sensor primário (`min_dist = dist_1`, `chosen_angle = Primary_Angle`).
-   - **Filtro de ângulo ímpar / degrau brusco (`sonic3k.asm:18896-18915@73de97c`):**
-     - Se o bit 0 de `chosen_angle` for `1` (flag de quina plana / vazio, como o valor inicial `$03`) **ou** se a diferença modular absoluta `abs(int8(chosen_angle - player_angle)) >= $20` ($45^\circ$):
-       - Força `player_angle = (player_angle + $20) & $C0` (arredonda para o múltiplo cardeal de $90^\circ$ do quadrante atual: `$00`, `$40`, `$80` ou `$C0`).
-     - Caso contrário, atualiza `player_angle = chosen_angle`.
-4. **Ajuste de posição perpendicular e teste de descolamento (`sonic3k.asm:18842-18880@73de97c`):**
-   - Se `min_dist == 0`: o jogador já está alinhado à superfície; retorna.
-   - Se `min_dist < 0` (penetração no terreno):
-     - Se `min_dist >= -14` (`-$0E`): corrige a coordenada perpendicular (`player_y_pos += min_dist` no piso, `-= min_dist` no teto, `player_x_pos += min_dist` na parede direita, `-= min_dist` na parede esquerda). (Se `min_dist < -14`, ignora a correção para não teleportar através de paredes grossas).
-   - Se `min_dist > 0` (espaço livre abaixo dos pés):
-     - Calcula a tolerância máxima de aderência ao solo `max_snap = min(14, abs(int8(vel_tangencial >> 8)) + 4)` (usando o byte inteiro de `player_x_vel` no piso/teto ou `player_y_vel` nas paredes; `sonic3k.asm:18856-18866@73de97c`).
-     - Se `player_stick_to_convex != 0` **ou** `min_dist <= max_snap`: cola o jogador na rampa somando/subtraindo `min_dist` na coordenada perpendicular.
-     - Se `min_dist > max_snap`: o jogador perdeu o chão (saiu de uma rampa ou borda); ativa `Status_InAir` (bit 1 de `player_status`), limpa `Status_Push` (bit 5) e define `player_prev_anim = 1`.
+   - Seleciona o sensor com menor distância (`min_dist = min(dist_1, dist_2)`).
+   - Se o bit 0 de `chosen_angle` for 1 (quina plana) ou se `abs(chosen_angle - player_angle) >= $20`, arredonda para o múltiplo de 90° do quadrante (`$00`, `$40`, `$80` ou `$C0`). Caso contrário, adota `player_angle = chosen_angle`.
+4. **Ajuste de posição perpendicular e snap:**
+   - Se `min_dist < 0`: corrige penetração (até -14 px).
+   - Se `min_dist > 0`: se `min_dist <= max_snap`, atrai o jogador à superfície; se `min_dist > max_snap`, descola para o ar (`Status_InAir = 1`).
 
-#### 5.2. Sensores duplos no ar (`Sonic_CheckFloor`, `sonic3k.asm:19875-19927@73de97c`) e sensor de parede (`CalcRoomInFront`, `:19715-19779@73de97c`)
+#### 5.2. Colisão no ar e aterrissagem (`SonicKnux_DoLevelCollision` e `Sonic_CheckFloor`)
 
-- **`Sonic_CheckFloor`:** dispara os mesmos dois sensores inferiores em `(player_x_pos + player_x_radius, player_y_pos + player_y_radius)` e `(player_x_pos - player_x_radius, player_y_pos + player_y_radius)` e retorna a distância mínima `min_dist = min(dist_R, dist_L)` e o ângulo correspondente (zerando o ângulo se o bit 0 for `1`). No modo aéreo (`Sonic_MdAir`), a aterrissagem ocorre quando `min_dist <= 0` e `player_y_vel >= 0` (com limite de penetração `min_dist >= -(player_y_vel >> 8) - 8`).
-- **`CalcRoomInFront` (`sonic3k.asm:19715-19779@73de97c`):** calcula a posição futura do jogador em 16.16 (`next_x = player_x_pos + (player_x_vel << 8)`, `next_y = player_y_pos + (player_y_vel << 8)`) e lança um único sensor `FindWall`/`FindFloor` na direção do movimento a `+10` pixels do centro (adicionando `+8` pixels a `Y` quando no chão plano `(angle & $38) == 0` para não colidir com pequenos degraus nos pés; `sonic3k.asm:19771-19774@73de97c`).
+1. **Colisão aérea (`SonicKnux_DoLevelCollision`, `sonic3k.asm:24075-24350@73de97c`):**
+   - Carrega `Collision_addr` e configura o parâmetro de teste inicialmente com `lrb_solid_bit` (`$0D` ou `$0F`) (`sonic3k.asm:24082@73de97c`).
+   - **Paredes no ar (`CheckLeftWallDist` e `CheckRightWallDist`):** testam `lrb_solid_bit` (13 ou 15). Se `dist < 0`, repele o jogador horizontalmente e zera `player_x_vel`.
+   - **Teto no ar (`Sonic_CheckCeiling`, `sonic3k.asm:24212@73de97c`):** testa `lrb_solid_bit` (13 ou 15). Se bater a cabeça no teto, anula a velocidade vertical ascendente (`player_y_vel = 0`).
+2. **Aterrissagem no solo (`Sonic_CheckFloor`, `sonic3k.asm:19875-19927@73de97c`):**
+   - Chamado a partir da rotina despachante de checagem de solo com gravidade (`sonic3k.asm:24167@73de97c`).
+   - Recarrega explicitamente `top_solid_bit` (`$0C` ou `$0E`) (`sonic3k.asm:19882@73de97c`).
+   - Lança os dois sensores inferiores. Se `min_dist <= 0` e `player_y_vel >= 0`, o jogador aterrissa, saindo do estado aéreo (`Status_InAir = 0`).
+
+#### 5.3. Detecção de paredes à frente no solo (`CalcRoomInFront`, `sonic3k.asm:19715-19779@73de97c`)
+
+- Executado a cada quadro em `Sonic_Move` para impedir que o jogador correndo no solo atravesse obstáculos verticais.
+- Carrega `Collision_addr` e define o parâmetro de teste com `lrb_solid_bit` (`$0D` ou `$0F`) (`sonic3k.asm:19724@73de97c`).
+- Lança uma sonda horizontal na direção do movimento a 10 pixels do centro.
+- **Importância crucial de sala limpa:** Como testa estritamente `lrb_solid_bit`, se um bloco de terreno tiver apenas solidez de topo (bit 12=1 e bit 13=0), `CalcRoomInFront` não o detectará como parede, permitindo que o jogador passe direto. Para que uma parede ou obstáculo bloqueie o movimento lateral, o bit 13 (Caminho 1) ou bit 15 (Caminho 2) deve estar marcado no bloco 16x16.
+
+#### 5.4. Vão livre sobre a cabeça (`CalcRoomOverHead` / `CheckCeiling`, `sonic3k.asm:19847-19865@73de97c`)
+
+- Carrega `lrb_solid_bit` (`$0D` ou `$0F`) (`sonic3k.asm:19854@73de97c`).
+- Plataformas que possuem apenas solidez superior (bit 12=1, bit 13=0) são tratadas como ar para a subida, permitindo atravessar a plataforma de baixo para cima durante o pulo.
+
+#### 5.5. Ejeção por baixa velocidade em aclives (`Player_SlopeRepel`, `sonic3k.asm:23947-23990@73de97c`)
+
+- Não lança sondas de colisão em blocos; opera sobre o ângulo da superfície já retornado por `Player_AnglePos` (que avaliou `top_solid_bit`).
+- Se `player_stick_to_convex == 0`, `move_lock == 0`, o ângulo indicar declive/parede acentuada (`(angle + $18) & $FF >= $30`) e o módulo da velocidade for insuficiente (`abs(ground_vel) < $0280`):
+  - Trava a entrada direcional por 30 quadros (`move_lock = 30`).
+  - Se o aclive for muito íngreme ou teto (`(angle + $30) & $FF >= $60`), desacopla o jogador para o ar (ativando o bit `Status_InAir` em `player_status`).
+  - Caso contrário, aplica empurrão morro abaixo somando ou subtraindo `$80` (128 subpixels/quadro) a `ground_vel`.
 
 ## Casos de borda
 
 - **Espelhamento vertical e horizontal de blocos:** o reuso de blocos 16x16 na memória é viabilizado pelos bits 10 (H-flip) e 11 (V-flip) na palavra do chunk. A inversão afeta simultaneamente o índice da coluna consultada no mapa de alturas e a orientação do ângulo de colisão.
 - **Preservação do ângulo do 1º bloco na regressão (`h == 16`):** quando a sonda do 1º bloco encontra uma coluna 100% cheia (`h == 16`), ela já gravou o ângulo do 1º bloco antes de avaliar o bloco superior (`Y - 16`). Se o bloco superior for vazio (bloco passável), retorna `15 - (Y & $0F)` (que subtraído de `16` dá `-(Y & $0F) - 1`, a penetração exata no 1º bloco) **sem sobrescrever o ângulo de saída**.
 - **Ângulos ímpares (quinas planas) e sentinela `$03`:** na tabela `AngleArray`, blocos planos de borda ou quina possuem valor ímpar (como `$01`, `$FF` ou o valor inicial `$03` de `Player_AnglePos`). O teste de bit 0 ímpar em `Player_Angle` e `Sonic_CheckFloor` detecta esses blocos e arredonda o ângulo do Sonic para o eixo cardeal mais próximo (`$00`, `$40`, `$80` ou `$C0`), permitindo que Sonic fique em pé com um único pé apoiado na quina de uma plataforma sem inclinar o corpo indevidamente.
-- **Alternância de caminhos (loopings e pontes):** sensores nos pés do jogador (`top_solid_bit`) alternam dinamicamente entre `$0C` (caminho primário) e `$0D` (caminho secundário) ao passar por gatilhos invisíveis antes e depois de loopings verticais.
+- **Alternância de caminhos (loopings e pontes):** gerenciada pelo objeto `Obj_PathSwap` (`docs/specs/objects/path-swap.md`), alternando os registradores `top_solid_bit` e `lrb_solid_bit` entre `$0C`/`$0D` (Caminho 1) e `$0E`/`$0F` (Caminho 2).
 
 ## Vetores de teste
 
@@ -273,6 +286,9 @@ A cada quadro em que o jogador está no solo (`Move_Sonic_In_Gnd`), `Player_Angl
 | CL-5 | Bloco espelhado horizontalmente | Mesmo bloco de 45°, com bit 10 ativo no chunk | Coluna 8 consulta `15 - 8 = 7` (altura 8); `angle = -$20 = $E0` | Inversão correta de coluna e ângulo com espelhamento horizontal. |
 | CL-6 | `Player_AnglePos` com dois sensores em rampa | `player_angle = $00`, `x_vel = $0200`, sensor direito retorna `dist_R = +3`, `Primary_Angle = $F0`; sensor esquerdo retorna `dist_L = +1`, `Secondary_Angle = $F4` | Escolhe `min_dist = +1` (`dist_L <= dist_R`), `player_angle = $F4` (`abs($F4 - $00) = 12 < $20`), `player_y_pos += 1` (`1 <= min(14, 2 + 4)`) | Seleção do sensor mais alto (`dist` menor) e aderência (`snap`) à rampa em `Player_AnglePos`. |
 | CL-7 | `Player_AnglePos` em quina com um pé no vazio | `player_angle = $10`, sensor direito no vazio (`dist_R = +20`, `Primary_Angle = $03`), sensor esquerdo na plataforma (`dist_L = 0`, `Secondary_Angle = $01` ímpar) | Escolhe `min_dist = 0`, detecta bit 0 ímpar em `Secondary_Angle = $01` -> arredonda `player_angle = ($10 + $20) & $C0 = $00` | Filtro de ângulo ímpar em `Player_Angle` mantendo Sonic nivelado em bordas de plataforma. |
+| CL-8 | Bloco com apenas bit 12 (Path 1 Top-Solid) | Palavra do bloco com bit 12 ativo (`$1000`) e bits 13..15 zerados. `top_solid_bit = 12`, `lrb_solid_bit = 13` | `FindFloor` detecta bloco sólido (`dist` normal); `FindWall` e `FindCeiling` consideram bloco vazio (ar, `dist = 15 - Y_local + 16`). No Caminho 2 (`top_solid_bit = 14`), o bloco é 100% ar em todas as direções | Plataforma de topo sólido passável por baixo e pelas laterais no Caminho 1. |
+| CL-9 | Bloco com apenas bit 13 (Path 1 LRB-Solid) | Palavra do bloco com bit 13 ativo (`$2000`) e bits 12, 14, 15 zerados. `top_solid_bit = 12`, `lrb_solid_bit = 13` | `FindFloor` considera bloco vazio (não apoia os pés); `FindWall` (`CalcRoomInFront`) e `FindCeiling` detectam colisão sólida de parede e teto | Parede/teto que não tem superfície de piso no topo para o Caminho 1. |
+| CL-10 | Bloco com bits 14 e 15 (Path 2 completo) | Palavra do bloco com bits 14 e 15 ativos (`$C000`) e bits 12 e 13 zerados | No Caminho 1 (`top_solid_bit = 12`, `lrb_solid_bit = 13`): 100% ar em todas as rotinas. No Caminho 2 (`top_solid_bit = 14`, `lrb_solid_bit = 15`): 100% sólido em piso, parede e teto | Superfície exclusiva do Caminho 2 (lado alternativo de looping ou túnel). |
 
 ## Replay de verificação
 

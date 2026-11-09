@@ -1,19 +1,21 @@
-# Tiles animados de cenário da Angel Island Ato 1 (`AnimateTiles_AIZ1`, `AnimateTiles_DoAniPLC`, `AniPLC_AIZ1`, `ArtUnc_AniAIZ1_0`)
+# Tiles animados de cenário da Angel Island Ato 1 (`AnimateTiles_AIZ1`, `AnimateTiles_DoAniPLC`, `AniPLC_AIZ1`, `ArtUnc_AniAIZ1_0`, `ArtUnc_AniAIZ1_1`)
 
 | Campo | Valor |
 |---|---|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D3 (c) — complemento de tiles animados da Angel Island (`docs/KICKOFF.md:169-172`, `docs/specs/INDEX.md`, seção 6.1) |
-| Status | aprovada pela Gerente de Engenharia em 2026-11-08 |
-| Atualizado em | 2026-11-08 |
-| Fontes | `s3.asm:46109-46116@73de97c`, `s3.asm:47208-47264@73de97c`, `s3.asm:47285-47317@73de97c`, `s3.asm:117843-117845@73de97c`, `s3.asm:32174-32188@73de97c`; `Lockon S3/LockOn Pointers.asm:254@73de97c`; `Split/s3.txt:64@73de97c`; `sonic3k.macros.asm:114-115@73de97c`, `sonic3k.macros.asm:154-174@73de97c` |
-| Escopo | Estrutura da arte não-comprimida `ArtUnc_AniAIZ1_0`, substituição dinâmica dos tiles de marcador numerados de 0 a 23 da folha estática, cálculo de endereços de VRAM, máquina de estados dos temporizadores em RAM e scripts de animação cíclica com durações heterogêneas |
+| Status | aprovada pela Gerente de Engenharia em 2026-11-09 |
+| Atualizado em | 2026-11-09 |
+| Fontes | `s3.asm:46109-46116@73de97c`, `s3.asm:47208-47264@73de97c`, `s3.asm:47285-47317@73de97c`, `s3.asm:117843-117848@73de97c`, `s3.asm:32174-32188@73de97c`; `Lockon S3/LockOn Pointers.asm:254@73de97c`; `Lockon S3/LockOn Data.asm:433@73de97c`; `Split/s3.txt:64@73de97c`; `sonic3k.macros.asm:114-115@73de97c`, `sonic3k.macros.asm:154-174@73de97c`; `sonic3k.asm:55632-55641@73de97c` |
+| Escopo | Estrutura das artes não-comprimidas `ArtUnc_AniAIZ1_0` (folhagem da palmeira) e `ArtUnc_AniAIZ1_1` (cascata de água), substituição dinâmica dos tiles marcadores numerados de 0 a 23 da folha estática e dos tiles de água 766 a 771, cálculo de endereços de VRAM, máquina de estados dos temporizadores em RAM e scripts de animação cíclica com durações heterogêneas |
 
 ---
 
-## 1. Localização e formato da arte na ROM (`ArtUnc_AniAIZ1_0`)
+## 1. Localização e formato da arte na ROM
 
-A arte das folhagens animadas da palmeira da Angel Island 1 reside em formato não-comprimido na seção da ROM de Sonic 3:
+A fase Angel Island Ato 1 utiliza duas folhas de padrões gráficos dinâmicos em formato não-comprimido:
+
+### 1.1. Folhagem da Palmeira (`ArtUnc_AniAIZ1_0`)
 
 | Propriedade | Valor | Fonte |
 |---|---|---|
@@ -29,9 +31,8 @@ A arte das folhagens animadas da palmeira da Angel Island 1 reside em formato n�
 | Dimensão de cada quadro espacial | `16 × 48` pixels (2 tiles de largura × 6 tiles de altura) | `s3.asm:47286@73de97c` |
 | Quantidade de quadros distintos | `6` quadros visuais únicos (`72 / 12 = 6`) | `s3.asm:47287-47295@73de97c` |
 
-### 1.1. Organização interna dos 6 quadros visuais
-
-Cada quadro de transferência consiste em uma fatia contínua de 12 tiles (384 bytes). A tabela de scripts referencia esses blocos pelo índice do primeiro tile da fatia (que é sempre um múltiplo de 12):
+#### Organização interna dos 6 quadros da folhagem
+Cada quadro consiste em uma fatia contínua de 12 tiles (384 bytes):
 
 | Índice do quadro | Tile base relativo | Faixa de tiles | Offset em bytes na arte (`ArtUnc_AniAIZ1_0`) | Postura visual da folhagem |
 |:---:|:---:|:---:|:---:|---|
@@ -44,7 +45,36 @@ Cada quadro de transferência consiste em uma fatia contínua de 12 tiles (384 b
 
 ---
 
-## 2. Destino em VRAM e substituição dos marcadores 0..23
+### 1.2. Cascata de Água (`ArtUnc_AniAIZ1_1`)
+
+| Propriedade | Valor | Fonte |
+|---|---|---|
+| Símbolo na disassembly | `ArtUnc_AniAIZ1_1` | `s3.asm:117846@73de97c`; `Lockon S3/LockOn Data.asm:433@73de97c` |
+| Arquivo de origem | `Levels/AIZ/Animated Tiles/Act1 1.unc` | `s3.asm:117847@73de97c` |
+| Offset na ROM de Sonic 3 isolado (2 MiB) | `0x000A3240` a `0x000A3600` | Imediatamente após `ArtUnc_AniAIZ1_0` |
+| Offset na ROM S3&K combinada (4 MiB) | `0x002A3240` a `0x002A3600` | Base Sonic 3 em `$200000` + offset relativo |
+| Tamanho total em bytes | `960` bytes (`$03C0`) | `s3.asm:47307@73de97c`, `sonic3k.asm:55632@73de97c` |
+| Formato gráfico | Tiles de 8×8 pixels não-comprimidos, 4 bits por pixel planar | `sonic3k.macros.asm:154-174@73de97c` |
+| Tamanho de cada tile de 8×8 | `32` bytes (`$0020`) | Padrão VDP do Mega Drive |
+| Total de tiles de 8×8 na arte | `30` tiles (`960 / 32 = 30`) | `s3.asm:47307@73de97c` |
+| Quantidade de tiles por transferência | `6` tiles (`$0006`), ou `192` bytes (`$00C0`) | `s3.asm:47307@73de97c` |
+| Dimensão de cada quadro espacial | `16 × 24` pixels (2 tiles de largura × 3 tiles de altura) | `s3.asm:47307@73de97c` |
+| Quantidade de quadros distintos | `5` quadros visuais únicos (`30 / 6 = 5`) | `s3.asm:47308-47315@73de97c` |
+
+#### Organização interna dos 5 quadros da cascata
+Cada quadro consiste em uma fatia contínua de 6 tiles (192 bytes):
+
+| Índice do quadro | Tile base relativo | Faixa de tiles | Offset em bytes na arte (`ArtUnc_AniAIZ1_1`) | Fase do fluxo d'água |
+|:---:|:---:|:---:|:---:|---|
+| 0 | `$00` (0) | 0 a 5 | `$0000` a `$00BF` | Crista inicial do fluxo |
+| 1 | `$06` (6) | 6 a 11 | `$00C0` a `$017F` | Deslocamento descendente 1 |
+| 2 | `$0C` (12) | 12 a 17 | `$0180` a `$023F` | Deslocamento intermediário 2 |
+| 3 | `$12` (18) | 18 a 23 | `$0240` a `$02FF` | Queda turbulenta 3 |
+| 4 | `$18` (24) | 24 a 29 | `$0300` a `$03BF` | Impacto na base e respingo 4 |
+
+---
+
+## 2. Destino em VRAM e substituição dos marcadores
 
 ### 2.1. Conversão de índice de tile para endereço de VRAM
 
@@ -54,31 +84,37 @@ $$\text{vram\_byte\_addr} = \text{tile\_id} \times 32 = \text{tile\_id} \ll 5$$
 
 ### 2.2. Faixas de destino na VRAM
 
-A tabela `AniPLC_AIZ1` declara dois scripts paralelos para animar duas colunas verticais adjacentes de $16 \times 48$ pixels da palmeira (`s3.asm:47286-47306@73de97c`):
+A tabela `AniPLC_AIZ1` declara três scripts paralelos para animar as duas colunas verticais da palmeira e a cascata de água (`s3.asm:47286-47317@73de97c`, `sonic3k.asm:55632-55641@73de97c`):
 
-1. **Faixa 1 (Script 1 — coluna da esquerda, 12 tiles):**
+1. **Faixa 1 (Script 1 — palmeira, coluna da esquerda, 12 tiles):**
    - Tile inicial: `$02E6` (742 em decimal).
    - Endereço em bytes na VRAM: `$02E6 * 32 = $5CC0`.
    - Extensão de tiles: `$02E6` a `$02F1` (742 a 753 em decimal).
    - Intervalo de bytes na VRAM: `$5CC0` a `$5E3F` (`384` bytes).
 
-2. **Faixa 2 (Script 2 — coluna da direita, 12 tiles):**
+2. **Faixa 2 (Script 2 — palmeira, coluna da direita, 12 tiles):**
    - Tile inicial: `$02F2` (754 em decimal).
    - Endereço em bytes na VRAM: `$02F2 * 32 = $5E40`.
    - Extensão de tiles: `$02F2` a `$02FD` (754 a 765 em decimal).
-   - Intervalo de bytes na VRAM: `$5E40` a `$5FFF` (`384` bytes).
+   - Intervalo de bytes na VRAM: `$5E40` a `$5FBF` (`384` bytes).
 
-3. **Faixa total contínua combinada:**
-   - Extensão contínua de tiles: `$02E6` a `$02FD` (exatamente 24 tiles).
-   - Extensão contínua de bytes na VRAM: `$5CC0` a `$5FFF` (total de `768` bytes).
+3. **Faixa 3 (Script 3 — cascata de água, 6 tiles):**
+   - Tile inicial: `$02FE` (766 em decimal).
+   - Endereço em bytes na VRAM: `$02FE * 32 = $5FC0`.
+   - Extensão de tiles: `$02FE` a `$0303` (766 a 771 em decimal).
+   - Intervalo de bytes na VRAM: `$5FC0` a `$607F` (`192` bytes).
 
-### 2.3. Relação com os marcadores 0..23 da folha estática
+4. **Faixa total contínua combinada:**
+   - Extensão contínua de tiles: `$02E6` a `$0303` (exatamente 30 tiles contíguos).
+   - Extensão contínua de bytes na VRAM: `$5CC0` a `$607F` (total de `960` bytes).
 
-Nos dados estáticos da fase carregados pelo descompressor Kosinski Moduled no início do nível (`Levels/AIZ/Tiles/Act 1 Primary.kosm` e `Secondary.kosm`), os tiles de índice `$02E6` a `$02FD` contêm deliberadamente gráficos de **caixas com números gravados de 0 a 23**:
+### 2.3. Relação com os marcadores 0..23 e tiles de água da folha estática
 
-- Esses blocos numerados são marcadores (*placeholders*) criados pelos artistas da Sega para delimitar no editor de níveis onde a arte dinâmica seria inserida.
-- O motor de jogo em execução sobrescreve esses 24 tiles a cada ciclo de animação via DMA.
-- Caso a rotina de animated tiles não seja executada, ou se o gatilho de introdução não for disparado, a tela exibe essas caixas numeradas no tronco da palmeira.
+Nos dados estáticos da fase carregados pelo descompressor Kosinski Moduled no início do nível (`Levels/AIZ/Tiles/Act 1 Primary.kosm` e `Secondary.kosm`):
+- Os tiles de índice `$02E6` a `$02FD` (24 tiles) contêm gráficos de **caixas com números gravados de 0 a 23**, marcadores criados pelos artistas para delimitar onde a folhagem dinâmica da palmeira seria injetada.
+- Os tiles de índice `$02FE` a `$0303` (6 tiles) contêm o padrão inicial de água estática da cascata.
+- O motor de jogo em execução sobrescreve esses 30 tiles a cada ciclo de animação via DMA.
+- Caso a rotina de animated tiles não seja executada, ou se o gatilho de introdução não for disparado, a tela exibe as caixas numeradas no tronco da palmeira e a cascata estática congelada.
 
 ---
 
@@ -101,6 +137,11 @@ A rotina de animação de tiles `AnimateTiles_AIZ1` é chamada a cada quadro pel
 
 Para cada script da lista de animações de nível, o sistema reserva 2 bytes sequenciais na RAM a partir do endereço base `Anim_Counters`:
 
+- **Script 1 (Palmeira esquerda):** offset `+0` (`duration_timer`) e offset `+1` (`frame_index`).
+- **Script 2 (Palmeira direita):** offset `+2` (`duration_timer`) e offset `+3` (`frame_index`).
+- **Script 3 (Cascata de água):** offset `+4` (`duration_timer`) e offset `+5` (`frame_index`).
+
+Campos de cada par:
 - **Byte 0 (`duration_timer`):** contador regressivo de quadros para troca do quadro atual.
 - **Byte 1 (`frame_index`):** índice do passo ativo dentro da sequência do script (base 0).
 
@@ -108,25 +149,25 @@ Para cada script da lista de animações de nível, o sistema reserva 2 bytes se
 
 A cada quadro do motor de jogo (frequência de 59,92 Hz / 60 Hz NTSC), para cada script ativo:
 
-1. Subtrai 1 do contador regressivo `duration_timer` no byte 0 de `Anim_Counters`.
-2. Se o resultado não gerar estouro negativo (contador $\ge 0$), o quadro visual atual permanece ativo e o script avança para o próximo da lista sem gerar transferência.
+1. Subtrai 1 do contador regressivo `duration_timer` no primeiro byte de seu par em `Anim_Counters`.
+2. Se o resultado não gerar estouro negativo (contador $\ge 0$), o quadro visual atual permanece ativo e o processador avança para o próximo script sem gerar transferência.
 3. Se o contador esgotar (resultado negativo, menor que 0):
-   a. Obtém o índice do passo atual `frame_index` no byte 1 de `Anim_Counters`.
+   a. Obtém o índice do passo atual `frame_index` no segundo byte do par em `Anim_Counters`.
    b. Se `frame_index` for maior ou igual ao número total de passos do script, redefine `frame_index = 0`.
-   c. Salva no byte 1 o valor de `frame_index + 1` (preparando o próximo avanço).
-   d. Lê a duração especificada na tabela do script para este passo e armazena em `duration_timer` (byte 0 de `Anim_Counters`).
-   e. Lê o identificador de tile base do passo na tabela, multiplica por 32 para obter o deslocamento em bytes dentro de `ArtUnc_AniAIZ1_0`.
+   c. Salva no segundo byte o valor de `frame_index + 1` (preparando o próximo avanço).
+   d. Lê a duração especificada na tabela do script para este passo e armazena em `duration_timer`.
+   e. Lê o identificador de tile base do passo na tabela, multiplica por 32 para obter o deslocamento em bytes dentro do bloco de arte correspondente (`ArtUnc_AniAIZ1_0` ou `ArtUnc_AniAIZ1_1`).
    f. Soma o deslocamento ao endereço base da arte na ROM para obter o ponteiro de origem de 24 bits.
-   g. Obtém o endereço de destino na VRAM configurado no cabeçalho do script (`$5CC0` para o Script 1; `$5E40` para o Script 2).
-   h. Configura o tamanho da transferência como 12 tiles (192 palavras de 16 bits = 384 bytes).
-   i. Enfileira a requisição na fila de transferências de DMA da VDP (`Add_To_DMA_Queue`) para execução durante o VBLANK.
+   g. Obtém o endereço de destino na VRAM configurado no cabeçalho do script (`$5CC0` para o Script 1; `$5E40` para o Script 2; `$5FC0` para o Script 3).
+   h. Configura o tamanho da transferência conforme a quantidade de tiles do script (12 tiles = 384 bytes para Scripts 1 e 2; 6 tiles = 192 bytes para o Script 3).
+   i. Enfileira a requisição na fila de transferências de DMA da VDP (`Add_To_DMA_Queue`) para execução durante o intervalo de apagamento vertical (VBLANK).
 4. Avança o ponteiro de script e o ponteiro de estado em `Anim_Counters` (+2 bytes) e repete até esgotar todos os scripts da lista.
 
 ---
 
 ## 4. Tabelas completas de passos e temporização
 
-### 4.1. Script 1 — Faixa da esquerda (VRAM `$02E6` / `$5CC0`, `s3.asm:47286-47296@73de97c`)
+### 4.1. Script 1 — Palmeira Esquerda (VRAM `$02E6` / `$5CC0`, `s3.asm:47286-47296@73de97c`)
 
 O Script 1 possui **9 passos** com durações individuais especificadas em quadros:
 
@@ -145,7 +186,7 @@ O Script 1 possui **9 passos** com durações individuais especificadas em quadr
 - **Duração total de um ciclo completo do Script 1:**
   $$79 + 5 + 5 + 5 + 79 + 3 + 3 + 1 + 1 = 181\text{ quadros (~3,02 segundos)}$$
 
-### 4.2. Script 2 — Faixa da direita (VRAM `$02F2` / `$5E40`, `s3.asm:47297-47306@73de97c`)
+### 4.2. Script 2 — Palmeira Direita (VRAM `$02F2` / `$5E40`, `s3.asm:47297-47306@73de97c`)
 
 O Script 2 possui **8 passos** com durações individuais especificadas em quadros:
 
@@ -163,11 +204,29 @@ O Script 2 possui **8 passos** com durações individuais especificadas em quadr
 - **Duração total de um ciclo completo do Script 2:**
   $$5 + 5 + 5 + 39 + 5 + 5 + 5 + 5 = 74\text{ quadros (~1,23 segundos)}$$
 
-### 4.3. Assincronismo dos ciclos
+### 4.3. Script 3 — Cascata de Água (VRAM `$02FE` / `$5FC0`, `s3.asm:47307-47316@73de97c`, `sonic3k.asm:55632-55641@73de97c`)
 
-Os períodos dos dois scripts (181 quadros e 74 quadros) são primos entre si ($\text{mdc}(181, 74) = 1$). O ciclo conjunto completo das duas colunas leva:
-$$181 \times 74 = 13.394\text{ quadros (~223,5 segundos, ou mais de 3,7 minutos)}$$
-Esse casamento numérico confere às folhagens um balanço estocástico natural sem repetição aparente pelo jogador.
+O Script 3 possui **8 passos** que animam a cascata com um ciclo de vai-e-vem fluido entre 5 quadros:
+
+| Passo | Quadro visual | Tile base relativo | Offset em bytes na ROM | Duração em quadros (contador + 1) | Tempo equivalente a 60 Hz | Fase do fluxo d'água |
+|:---:|:---:|:---:|:---:|:---:|:---:|---|
+| 0 | 0 | `$00` (0) | `$0000` (0) | 8 (timer 7) | ~0,13 segundos | Crista inicial em repouso |
+| 1 | 1 | `$06` (6) | `$00C0` (192) | 4 (timer 3) | ~0,07 segundos | Fluxo inicial acelerando |
+| 2 | 2 | `$0C` (12) | `$0180` (384) | 4 (timer 3) | ~0,07 segundos | Queda intermediária |
+| 3 | 3 | `$12` (18) | `$0240` (576) | 4 (timer 3) | ~0,07 segundos | Queda turbulenta |
+| 4 | 4 | `$18` (24) | `$0300` (768) | 8 (timer 7) | ~0,13 segundos | Impacto e espuma na base |
+| 5 | 3 | `$12` (18) | `$0240` (576) | 4 (timer 3) | ~0,07 segundos | Retorno turbulento |
+| 6 | 2 | `$0C` (12) | `$0180` (384) | 4 (timer 3) | ~0,07 segundos | Retorno intermediário |
+| 7 | 1 | `$06` (6) | `$00C0` (192) | 4 (timer 3) | ~0,07 segundos | Retorno inicial |
+
+- **Duração total de um ciclo completo do Script 3:**
+  $$8 + 4 + 4 + 4 + 8 + 4 + 4 + 4 = 40\text{ quadros (~0,67 segundos)}$$
+
+### 4.4. Assincronismo dos ciclos
+
+Os períodos dos três scripts (181, 74 e 40 quadros) combinam-se organicamente:
+- Palmeiras (Script 1 e 2): $\text{mdc}(181, 74) = 1$, gerando ciclo conjunto de $181 \times 74 = 13.394$ quadros (~3,7 minutos).
+- Cascata (Script 3): ciclo rápido de 40 quadros (~0,67 segundos) que corre em paralelo e descompassado das folhagens.
 
 ---
 
@@ -178,12 +237,13 @@ Os vetores abaixo utilizam valores numéricos exatos para validação bit a bit 
 ### Vetor AT-1: Bloqueio na introdução e liberação por evento
 - **Entrada:** `Boss_flag = 0`, `Dynamic_resize_routine = 0`.
 - **Ação:** Executa `AnimateTiles_AIZ1` por 10 quadros sucessivos.
-- **Resultado Esperado:** Nenhuma requisição de DMA é gerada; os buffers de VRAM `$5CC0` e `$5E40` permanecem intactos.
+- **Resultado Esperado:** Nenhuma requisição de DMA é gerada; os buffers de VRAM `$5CC0`, `$5E40` e `$5FC0` permanecem intactos.
 - **Entrada Modificada:** Altera `Dynamic_resize_routine = 2`.
 - **Ação:** Executa 1 quadro de `AnimateTiles_AIZ1`.
-- **Resultado Esperado:** Duas transferências são enfileiradas imediatamente na fila de DMA:
-  1. Origem: `base_ROM + $0780`, Destino VRAM: `$5CC0`, Tamanho: 384 bytes.
-  2. Origem: `base_ROM + $0300`, Destino VRAM: `$5E40`, Tamanho: 384 bytes.
+- **Resultado Esperado:** Três transferências são enfileiradas imediatamente na fila de DMA:
+  1. Origem: `base_ROM_AIZ0 + $0780`, Destino VRAM: `$5CC0`, Tamanho: 384 bytes (12 tiles).
+  2. Origem: `base_ROM_AIZ0 + $0300`, Destino VRAM: `$5E40`, Tamanho: 384 bytes (12 tiles).
+  3. Origem: `base_ROM_AIZ1 + $0000`, Destino VRAM: `$5FC0`, Tamanho: 192 bytes (6 tiles).
 
 ### Vetor AT-2: Progressão temporal do Script 1
 - **Estado Inicial:** Script 1 com `frame_index = 0`, `duration_timer = 79`.
@@ -193,7 +253,7 @@ Os vetores abaixo utilizam valores numéricos exatos para validação bit a bit 
 - **Resultado no quadro 80:**
   - `frame_index` avança para 1.
   - `duration_timer` é recarregado com 5.
-  - Transferência enfileirada: Origem `base_ROM + $0600`, Destino VRAM `$5CC0`, Tamanho 384 bytes.
+  - Transferência enfileirada: Origem `base_ROM_AIZ0 + $0600`, Destino VRAM `$5CC0`, Tamanho 384 bytes.
 
 ### Vetor AT-3: Progressão temporal do Script 2
 - **Estado Inicial:** Script 2 com `frame_index = 0`, `duration_timer = 5`.
@@ -201,7 +261,7 @@ Os vetores abaixo utilizam valores numéricos exatos para validação bit a bit 
 - **Resultado no quadro 6:**
   - `frame_index` avança para 1.
   - `duration_timer` é recarregado com 5.
-  - Transferência enfileirada: Origem `base_ROM + $0480`, Destino VRAM `$5E40`, Tamanho 384 bytes.
+  - Transferência enfileirada: Origem `base_ROM_AIZ0 + $0480`, Destino VRAM `$5E40`, Tamanho 384 bytes.
 
 ### Vetor AT-4: Reinício cíclico do Script 1
 - **Estado Inicial:** Script 1 atinge o final do passo 8 (`frame_index = 8`, `duration_timer = 0`).
@@ -209,11 +269,30 @@ Os vetores abaixo utilizam valores numéricos exatos para validação bit a bit 
 - **Resultado:**
   - `frame_index` retorna para 0 (módulo 9).
   - `duration_timer` é recarregado com 79 (`$4F`).
-  - Transferência enfileirada: Origem `base_ROM + $0780`, Destino VRAM `$5CC0`, Tamanho 384 bytes.
+  - Transferência enfileirada: Origem `base_ROM_AIZ0 + $0780`, Destino VRAM `$5CC0`, Tamanho 384 bytes.
 
 ### Vetor AT-5: Consistência de memória contígua da VRAM
-- **Ação:** Executa ambos os scripts até ambos realizarem pelo menos uma cópia.
+- **Ação:** Executa os três scripts até realizarem pelo menos uma cópia.
 - **Resultado:**
-  - Faixa 1 cobre exatamente a faixa de bytes `$5CC0` a `$5E3F` da VRAM.
-  - Faixa 2 cobre exatamente a faixa de bytes `$5E40` a `$5FFF` da VRAM.
-  - Não há sobreposição e nem lacunas entre as duas faixas (continuidade exata de 768 bytes).
+  - Faixa 1 cobre exatamente a faixa de bytes `$5CC0` a `$5E3F` da VRAM (384 bytes, tiles 742..753).
+  - Faixa 2 cobre exatamente a faixa de bytes `$5E40` a `$5FBF` da VRAM (384 bytes, tiles 754..765).
+  - Faixa 3 cobre exatamente a faixa de bytes `$5FC0` a `$607F` da VRAM (192 bytes, tiles 766..771).
+  - Não há sobreposição e nem lacunas entre as três faixas (continuidade exata de 960 bytes, 30 tiles contíguos de VRAM).
+
+### Vetor AT-6: Progressão temporal do Script 3 (Cascata)
+- **Estado Inicial:** Script 3 com `frame_index = 0`, `duration_timer = 8`.
+- **Execução:** Simula 7 quadros sucessivos.
+- **Resultado:** `duration_timer` decrementa até 1; nenhuma nova transferência é enfileirada para o Script 3.
+- **Execução:** Executa o quadro 8 e quadro 9.
+- **Resultado no quadro 9:**
+  - `frame_index` avança para 1.
+  - `duration_timer` é recarregado com 4.
+  - Transferência enfileirada: Origem `base_ROM_AIZ1 + $00C0` (192 em decimal), Destino VRAM `$5FC0`, Tamanho 192 bytes (6 tiles).
+
+### Vetor AT-7: Reinício cíclico do Script 3
+- **Estado Inicial:** Script 3 no final do passo 7 (`frame_index = 7`, `duration_timer = 0`).
+- **Execução:** Executa 1 quadro de atualização.
+- **Resultado:**
+  - `frame_index` retorna para 0 (módulo 8).
+  - `duration_timer` é recarregado com 8.
+  - Transferência enfileirada: Origem `base_ROM_AIZ1 + $0000`, Destino VRAM `$5FC0`, Tamanho 192 bytes.
