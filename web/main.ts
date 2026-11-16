@@ -3,6 +3,8 @@ import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
 import {
   MAX_ATTRACTED_RINGS,
+  MAX_BOUNCING_RINGS,
+  MAX_STAGE_BUBBLES,
   OBJECT_ID_AIZ1_TREE,
   OBJECT_ID_BLOOMINATOR,
   OBJECT_ID_COLLAPSING_PLATFORM,
@@ -29,6 +31,7 @@ import {
   resetRingManagerState,
   resetStageObjectsState,
   stepAttractedRings,
+  stepBouncingRings,
   stepPathSwap,
   stepStageObjects,
   testRingCollisions,
@@ -37,7 +40,7 @@ import {
   type StageObjectEntry,
   type StageObjectsState,
 } from '../src/core/objects/index.ts';
-import { initPlayerState, stepPlayerFrame } from '../src/core/player/modes.ts';
+import { initPlayerState, respawnPlayerAtCheckpoint, stepPlayerFrame } from '../src/core/player/modes.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
 import {
   PAD_BUTTON_A,
@@ -48,11 +51,16 @@ import {
   PAD_RIGHT,
   PAD_START,
   PAD_UP,
+  STATUS2_BUBBLE_SHIELD,
+  STATUS2_FIRE_SHIELD,
+  STATUS2_INVINCIBLE,
+  STATUS2_LIGHTNING_SHIELD,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
   STATUS_PUSHING,
   STATUS_ROLLING,
   STATUS_ROLL_JUMP,
+  STATUS_UNDERWATER,
 } from '../src/core/state/types.ts';
 import { loadAngelIslandAct1, type AngelIslandAct1Level } from '../src/original/level.ts';
 import {
@@ -78,6 +86,7 @@ import { createSyntheticScene } from '../src/render/synthetic-scene.ts';
 import { Aiz1BgmPlayer } from './audio/bgm-player.ts';
 import { loadRom, verifyRomBytes } from './rom/load.ts';
 import { CanvasPresenter } from './video/canvas.ts';
+import type { AirBubbleSprite, BannerKind, ShieldEffectKind } from './video/effects.ts';
 
 const platformStatus = document.querySelector<HTMLElement>('[data-testid="platform-status"]');
 if (platformStatus !== null) platformStatus.textContent = 'Local platform ready.';
@@ -118,7 +127,15 @@ const gameToolbar = document.querySelector<HTMLElement>('#game-toolbar');
 const restartButton = document.querySelector<HTMLButtonElement>('#restart-game');
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause-game');
 const muteButton = document.querySelector<HTMLButtonElement>('#mute-game');
+const hudScore = document.querySelector<HTMLElement>('#hud-score');
+const hudTime = document.querySelector<HTMLElement>('#hud-time');
 const hudRings = document.querySelector<HTMLElement>('#hud-rings');
+const hudLives = document.querySelector<HTMLElement>('#hud-lives');
+const hudShield = document.querySelector<HTMLElement>('#hud-shield');
+const hudShieldItem = document.querySelector<HTMLElement>('#hud-shield-item');
+const hudAir = document.querySelector<HTMLElement>('#hud-air');
+const hudAirItem = document.querySelector<HTMLElement>('#hud-air-item');
+const hudAirFill = document.querySelector<HTMLElement>('#hud-air-fill');
 const hudPos = document.querySelector<HTMLElement>('#hud-pos');
 const hudGVel = document.querySelector<HTMLElement>('#hud-gvel');
 const hudCam = document.querySelector<HTMLElement>('#hud-cam');
@@ -418,8 +435,60 @@ function startGame(): void {
         return createPathSwap(obj.x, obj.y, obj.subtype, renderFlags, startX, startY);
       });
   }
+  function updateHud(playerPixelX: number, playerPixelY: number, camX: number, camY: number): void {
+    if (hudScore !== null) {
+      hudScore.textContent = String(coreState.score * 10).padStart(6, '0');
+    }
+    if (hudTime !== null) {
+      hudTime.textContent = `${coreState.timerMinute}:${String(coreState.timerSecond).padStart(2, '0')}`;
+    }
+    if (hudRings !== null) {
+      hudRings.textContent = String(coreState.ringCount);
+      hudRings.parentElement?.setAttribute('data-low', coreState.ringCount === 0 ? 'true' : 'false');
+    }
+    if (hudLives !== null) {
+      hudLives.textContent = String(coreState.lifeCount);
+    }
+
+    const status2 = coreState.playerStatusSecondary(0);
+    let shieldLabel = 'Nenhum';
+    let shieldKind = 'none';
+    if ((status2 & STATUS2_INVINCIBLE) !== 0) {
+      shieldLabel = 'Invencível';
+      shieldKind = 'invincible';
+    } else if ((status2 & STATUS2_FIRE_SHIELD) !== 0) {
+      shieldLabel = 'Fogo';
+      shieldKind = 'fire';
+    } else if ((status2 & STATUS2_LIGHTNING_SHIELD) !== 0) {
+      shieldLabel = 'Raio';
+      shieldKind = 'lightning';
+    } else if ((status2 & STATUS2_BUBBLE_SHIELD) !== 0) {
+      shieldLabel = 'Bolha';
+      shieldKind = 'bubble';
+    }
+    if (hudShield !== null) hudShield.textContent = shieldLabel;
+    hudShieldItem?.setAttribute('data-shield', shieldKind);
+
+    const air = coreState.playerAirLeft(0);
+    const underwater = (coreState.playerStatus(0) & STATUS_UNDERWATER) !== 0;
+    if (hudAir !== null) hudAir.textContent = String(air);
+    hudAirItem?.setAttribute('data-underwater', underwater ? 'true' : 'false');
+    hudAirItem?.setAttribute('data-air-low', underwater && air <= 12 ? 'true' : 'false');
+    if (hudAirFill !== null) {
+      const pct = Math.max(0, Math.min(100, Math.round((air * 100) / 30)));
+      hudAirFill.style.width = `${pct}%`;
+    }
+
+    if (hudPos !== null) hudPos.textContent = `X: ${playerPixelX}, Y: ${playerPixelY}`;
+    if (hudGVel !== null) {
+      const gVel = coreState.playerGroundVel(0);
+      hudGVel.textContent = (gVel / 256).toFixed(1);
+    }
+    if (hudCam !== null) hudCam.textContent = `X: ${camX}, Y: ${camY}`;
+  }
+
   initObjectsAndRings();
-  if (hudRings !== null) hudRings.textContent = '0';
+  updateHud(startX, startY, coreState.cameraXPos, coreState.cameraYPos);
   bgmPlayer?.start();
 
   let animTick = 0;
@@ -437,7 +506,7 @@ function startGame(): void {
       aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
     );
     initObjectsAndRings();
-    if (hudRings !== null) hudRings.textContent = '0';
+    updateHud(startX, startY, coreState.cameraXPos, coreState.cameraYPos);
     idleFrames = 0;
     crouchLookFrames = 0;
     bgmPlayer?.restart();
@@ -489,6 +558,46 @@ function startGame(): void {
   }
 
   let scene: SceneFrame;
+
+  interface MutableBubbleSprite {
+    x: number;
+    y: number;
+    radius: number;
+    breathable: boolean;
+  }
+  interface MutableEffectsState {
+    waterScreenY: number | undefined;
+    shield: ShieldEffectKind;
+    invincible: boolean;
+    shieldActionActive: boolean;
+    facingLeft: boolean;
+    playerScreenX: number | undefined;
+    playerScreenY: number | undefined;
+    bubbles: AirBubbleSprite[];
+    countdownDigit: number | undefined;
+    banner: BannerKind;
+    tick: number;
+  }
+
+  const bubblePool: MutableBubbleSprite[] = [];
+  for (let i = 0; i < MAX_STAGE_BUBBLES; i++) {
+    bubblePool.push({ x: 0, y: 0, radius: 2, breathable: false });
+  }
+  const activeBubbles: AirBubbleSprite[] = [];
+  const effectsState: MutableEffectsState = {
+    waterScreenY: undefined,
+    shield: 'none',
+    invincible: false,
+    shieldActionActive: false,
+    facingLeft: false,
+    playerScreenX: undefined,
+    playerScreenY: undefined,
+    bubbles: activeBubbles,
+    countdownDigit: undefined,
+    banner: 'none',
+    tick: 0,
+  };
+  let hasActiveEffects = false;
 
   function emitStageObjectSprites(
     out: SpriteDefinition[],
@@ -931,10 +1040,19 @@ function startGame(): void {
     if (aiz1Level !== undefined) {
       const prevSpinDashFlag = coreState.playerSpinDashFlag(0);
       const prevSpinDashCounter = coreState.playerSpinDashCounter(0);
+      const prevDoubleJumpFlag = coreState.playerDoubleJumpFlag(0);
+      const prevInstaTimer = coreState.instaShieldTimer;
+      const prevRoutine = coreState.playerRoutine(0);
+      const prevRingCount = coreState.ringCount;
+      const prevLifeCount = coreState.lifeCount;
+      const prevWaterEntered = coreState.waterEnteredCounter;
+      const prevAirLeft = coreState.playerAirLeft(0);
+      const prevYVel = coreState.playerYVel(0);
       const prevRingSfx = ringManager.sfxRingCount;
       const prevObjRingSfx = stageObjects.ringSfxCount;
       const prevSpringSfx = stageObjects.springSfxCount;
       const prevPopSfx = stageObjects.popSfxCount;
+      const prevBubbleSfx = stageObjects.bubbleSfxCount;
 
       // Step authentic physics and collision via src/core/player/modes.ts
       stepPlayerFrame(coreState, padMask, aiz1Level, 0);
@@ -954,7 +1072,13 @@ function startGame(): void {
       loadRings(ringManager, aiz1Level.rings, camX);
       testRingCollisions(ringManager, aiz1Level.rings, coreState, 0);
       stepAttractedRings(ringManager, coreState, 0);
-      stepStageObjects(stageObjects, coreState, camX, camY, animTick, 0);
+      stepBouncingRings(ringManager, coreState, aiz1Level, 0);
+      stepStageObjects(stageObjects, coreState, camX, camY, animTick, 0, ringManager, aiz1Level);
+
+      if (coreState.restartLevelFlag !== 0 && coreState.lifeCount > 0) {
+        respawnPlayerAtCheckpoint(coreState, 0, aiz1Level.cameraLimits);
+        initObjectsAndRings();
+      }
 
       // Step authentic animated tiles (palm tree foliage and waterfall, docs/specs/level/animated-tiles.md)
       const animatedUpdated = aiz1Level.updateAnimatedTiles(2, false);
@@ -983,6 +1107,58 @@ function startGame(): void {
       if (stageObjects.popSfxCount > prevPopSfx) {
         bgmPlayer?.playPopSfx();
       }
+      if (stageObjects.bubbleSfxCount > prevBubbleSfx) {
+        bgmPlayer?.playBreatheSfx();
+      }
+
+      const nextStatus2 = coreState.playerStatusSecondary(0);
+      const nextDoubleJumpFlag = coreState.playerDoubleJumpFlag(0);
+      if (prevDoubleJumpFlag === 0 && nextDoubleJumpFlag === 1) {
+        if ((nextStatus2 & STATUS2_FIRE_SHIELD) !== 0) {
+          bgmPlayer?.playFireDashSfx();
+        } else if ((nextStatus2 & STATUS2_LIGHTNING_SHIELD) !== 0) {
+          bgmPlayer?.playLightningJumpSfx();
+        } else if ((nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0) {
+          bgmPlayer?.playBubbleBounceSfx();
+        }
+      }
+      if (prevInstaTimer === 0 && coreState.instaShieldTimer > 0) {
+        bgmPlayer?.playInstaShieldSfx();
+      }
+      if (
+        (nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0 &&
+        prevDoubleJumpFlag === 1 &&
+        nextDoubleJumpFlag === 0 &&
+        coreState.playerJumping(0) === 1 &&
+        prevYVel > 0 &&
+        coreState.playerYVel(0) < 0
+      ) {
+        bgmPlayer?.playBubbleBounceSfx();
+      }
+
+      const nextRoutine = coreState.playerRoutine(0);
+      if (prevRoutine < 4 && nextRoutine === 4) {
+        if (prevRingCount > 0 && coreState.ringCount === 0) {
+          bgmPlayer?.playRingLossSfx();
+        } else {
+          bgmPlayer?.playHurtSfx();
+        }
+      } else if (prevRoutine < 6 && nextRoutine === 6) {
+        bgmPlayer?.playDeathSfx();
+      } else if (prevRoutine < 8 && nextRoutine === 8 && (coreState.deathSfxKind === 3 || coreState.drownSubPhase === 1)) {
+        bgmPlayer?.playDrownSfx();
+      }
+
+      if (coreState.waterEnteredCounter !== prevWaterEntered) {
+        bgmPlayer?.playSplashSfx();
+      }
+      const nextAirLeft = coreState.playerAirLeft(0);
+      if (nextAirLeft < prevAirLeft && (nextAirLeft === 25 || nextAirLeft === 20 || nextAirLeft === 15)) {
+        bgmPlayer?.playAirDingSfx();
+      }
+      if (coreState.lifeCount > prevLifeCount) {
+        bgmPlayer?.playExtraLifeJingle();
+      }
 
       const playerPixelX = positionToPixel(coreState.playerXPos(0));
       const playerPixelY = positionToPixel(coreState.playerYPos(0));
@@ -997,14 +1173,8 @@ function startGame(): void {
       const camX_BG = camX >= 0x1300 ? (((camX - 0x1300) * 7) >> 4) : 0;
       aiz1Level.populatePlaneWindow(planeB, camX_BG, camY_BG, 'bg');
 
-      // Update real-time metrics in HUD
-      if (hudRings !== null) hudRings.textContent = String(coreState.ringCount);
-      if (hudPos !== null) hudPos.textContent = `X: ${playerPixelX}, Y: ${playerPixelY}`;
-      if (hudGVel !== null) {
-        const gVel = coreState.playerGroundVel(0);
-        hudGVel.textContent = (gVel / 256).toFixed(1);
-      }
-      if (hudCam !== null) hudCam.textContent = `X: ${camX}, Y: ${camY}`;
+      // Update real-time metrics and classic Sonic 3 HUD
+      updateHud(playerPixelX, playerPixelY, camX, camY);
 
       // Assemble scene sprites in strict hardware priority order (max 80 pieces):
       // 1. Foreground plants -> 2. Sonic -> 3. Stage objects -> 4. Rings
@@ -1033,8 +1203,11 @@ function startGame(): void {
         }
       }
 
+      const invulnBlinkHidden =
+        coreState.playerInvulnerabilityTimer(0) > 0 &&
+        ((coreState.playerInvulnerabilityTimer(0) >> 2) & 1) === 1;
       const active = selectSonicFrame(facingLeft);
-      if (active !== undefined) {
+      if (active !== undefined && !invulnBlinkHidden) {
         combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
         const sonicSprites = buildSonicSprites(
           active.frame,
@@ -1119,7 +1292,81 @@ function startGame(): void {
             );
           }
         }
+
+        if (ringManager.bouncingCount > 0) {
+          const bounceBlinkHidden =
+            ringManager.ringSpillAnimCounter < 64 && ((ringManager.ringSpillAnimCounter >> 2) & 1) === 1;
+          if (!bounceBlinkHidden) {
+            const bounceFrame = ringManager.ringSpillAnimFrame & 3;
+            for (let b = 0; b < MAX_BOUNCING_RINGS && sprites.length < 80; b++) {
+              if ((ringManager.bouncingActive[b] ?? 0) === 0) continue;
+              const bx = positionToPixel(ringManager.bouncingXPos[b] ?? 0);
+              const by = positionToPixel(ringManager.bouncingYPos[b] ?? 0);
+              appendMappedSprites(
+                sprites,
+                objectAssets.ring[bounceFrame],
+                bx - camX,
+                by - camY,
+                AIZ1_OBJECT_ART_TILES.RING,
+                1,
+                false,
+                false,
+                false,
+                80,
+              );
+            }
+          }
+        }
       }
+
+      // Populate pre-allocated overlay state for water, shields, bubbles, drowning countdown, and banners
+      activeBubbles.length = 0;
+      if (stageObjects.bubbleCount > 0) {
+        for (let b = 0; b < MAX_STAGE_BUBBLES; b++) {
+          if ((stageObjects.bubbleActive[b] ?? 0) === 0) continue;
+          const slotBubble = bubblePool[b];
+          if (slotBubble === undefined) continue;
+          const subtype = stageObjects.bubbleSubtype[b] ?? 0;
+          const breathable = (stageObjects.bubbleBreathable[b] ?? 0) !== 0;
+          slotBubble.x = positionToPixel(stageObjects.bubbleXPos[b] ?? 0) - camX;
+          slotBubble.y = positionToPixel(stageObjects.bubbleYPos[b] ?? 0) - camY;
+          slotBubble.breathable = breathable;
+          slotBubble.radius = breathable ? 6 : subtype === 1 ? 4 : 2;
+          activeBubbles.push(slotBubble);
+        }
+      }
+
+      let activeShield: ShieldEffectKind = 'none';
+      if ((nextStatus2 & STATUS2_FIRE_SHIELD) !== 0) {
+        activeShield = 'fire';
+      } else if ((nextStatus2 & STATUS2_LIGHTNING_SHIELD) !== 0) {
+        activeShield = 'lightning';
+      } else if ((nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0) {
+        activeShield = 'bubble';
+      } else if (coreState.instaShieldTimer > 0) {
+        activeShield = 'insta';
+      }
+
+      const drownDigit = coreState.drownCountdownNumber;
+      effectsState.waterScreenY = coreState.waterLevel > 0 ? coreState.waterLevel - camY : undefined;
+      effectsState.shield = activeShield;
+      effectsState.invincible = (nextStatus2 & STATUS2_INVINCIBLE) !== 0;
+      effectsState.shieldActionActive =
+        activeShield === 'insta'
+          ? coreState.instaShieldTimer > 0
+          : activeShield !== 'none' && nextDoubleJumpFlag === 1;
+      effectsState.facingLeft = facingLeft;
+      effectsState.playerScreenX = playerPixelX - camX;
+      effectsState.playerScreenY = playerPixelY - camY;
+      effectsState.countdownDigit = drownDigit >= 0 && drownDigit <= 5 ? drownDigit : undefined;
+      effectsState.banner =
+        nextRoutine === 8 && coreState.lifeCount === 0
+          ? 'game-over'
+          : nextRoutine === 8 && coreState.lifeCount > 0 && coreState.routineTimer <= 60
+            ? 'respawn'
+            : 'none';
+      effectsState.tick = animTick;
+      hasActiveEffects = true;
 
       scene = {
         tiles: combinedTiles,
@@ -1143,12 +1390,8 @@ function startGame(): void {
         planeB.hscroll[y] = (-(camX >> 2) + ((y >> 2) & 0x7f));
       }
 
-      if (hudPos !== null) hudPos.textContent = `X: ${playerPixelX}, Y: ${playerPixelY}`;
-      if (hudGVel !== null) {
-        const gVel = coreState.playerGroundVel(0);
-        hudGVel.textContent = (gVel / 256).toFixed(1);
-      }
-      if (hudCam !== null) hudCam.textContent = `X: ${camX}, Y: 0`;
+      updateHud(playerPixelX, playerPixelY, camX, 0);
+      hasActiveEffects = false;
 
       const syntheticSprites: SpriteDefinition[] = [
         {
@@ -1207,7 +1450,7 @@ function startGame(): void {
     }
 
     if (stepped) {
-      presenter.present(scene);
+      presenter.present(scene, hasActiveEffects ? effectsState : undefined);
     }
 
     rafId = requestAnimationFrame(tick);

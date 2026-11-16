@@ -113,3 +113,31 @@ test('STATE_FIELDS covers all lockstep RAM_MAP fields with valid offsets and siz
     assert.equal(typeof field.signed, 'boolean');
   }
 });
+
+test('CoreState reads and writes score, extra life, chain bonus, water, respawn, and drown countdown fields (bytes 220..239)', () => {
+  const state = new CoreState();
+  state.score = 123456;
+  state.nextExtraLifeScore = 10000;
+  state.chainBonusCounter = 6;
+  state.waterLevel = 1120;
+  state.savedXPos = 5024;
+  state.savedYPos = 1050;
+  state.extraLifeFlags = 0x06;
+  state.timeOverFlag = 1;
+  state.restartLevelFlag = 1;
+  state.drownCountdownNumber = -1;
+
+  assert.equal(state.score, 123456);
+  assert.equal(state.nextExtraLifeScore, 10000);
+  assert.equal(state.chainBonusCounter, 6);
+  assert.equal(state.waterLevel, 1120);
+  assert.equal(state.savedXPos, 5024);
+  assert.equal(state.savedYPos, 1050);
+  assert.equal(state.extraLifeFlags, 0x06);
+  assert.equal(state.timeOverFlag, 1);
+  assert.equal(state.restartLevelFlag, 1);
+  assert.equal(state.drownCountdownNumber, -1);
+
+  state.drownCountdownNumber = 5;
+  assert.equal(state.drownCountdownNumber, 5);
+});

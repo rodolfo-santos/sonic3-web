@@ -41,6 +41,7 @@ export {
   getSine,
   getCosine,
   getSineCosine,
+  getArcTan,
 } from './fixed.ts';
 export type { SineCosine } from './fixed.ts';
 

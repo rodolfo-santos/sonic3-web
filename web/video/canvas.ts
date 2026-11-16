@@ -3,6 +3,7 @@
 
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type SceneFrame } from '../../src/core/frame/scene.ts';
 import { SoftwareRenderer } from '../../src/render/renderer.ts';
+import { applyFrameEffects, type FrameEffectsState } from './effects.ts';
 
 export interface IntegerScale {
   readonly factor: number;
@@ -60,8 +61,11 @@ export class CanvasPresenter {
   /**
    * Renders the scene into the framebuffer and presents it onto the canvas with zero allocations.
    */
-  present(scene: SceneFrame): void {
+  present(scene: SceneFrame, effects?: FrameEffectsState): void {
     this.renderer.render(scene, this.framebuffer);
+    if (effects !== undefined) {
+      applyFrameEffects(this.framebuffer, effects);
+    }
     this.ctx.putImageData(this.imageData, 0, 0);
   }
 

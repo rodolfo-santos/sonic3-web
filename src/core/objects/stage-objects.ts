@@ -3,19 +3,33 @@
 // Clean-room specification: docs/specs/objects/aiz1-objects.md.
 // Pure integer / 32-bit fixed-point arithmetic (ADR-0019 rule 4) and zero per-frame allocations (ADR-0016).
 
+import type { CollisionResult, SolidPath, WallDirection } from '../collision/index.ts';
 import {
   abs16,
   add16,
+  add32,
+  getArcTan,
+  getCosine,
+  getSine,
+  mulSigned16,
   neg16,
   pixelToPosition,
   positionToPixel,
   shiftLeft16,
   shiftRightArithmetic,
+  shiftRightArithmetic16,
   shiftRightLogical16,
+  speedToPositionDelta,
   sub16,
+  sub32,
 } from '../fixed/index.ts';
+import { bubbleShieldBounce } from '../player/jump.ts';
+import { hurtCharacter } from '../player/modes.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
+  CHARACTER_KNUCKLES,
+  CHARACTER_SONIC,
+  CHARACTER_TAILS,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
   STATUS2_INVINCIBLE,
@@ -28,7 +42,21 @@ import {
   STATUS_PUSHING,
   STATUS_ROLLING,
   STATUS_ROLL_JUMP,
+  STATUS_UNDERWATER,
 } from '../state/types.ts';
+import { addToScore, giveRing, type RingManagerState } from './rings.ts';
+
+export interface StageTerrainCollision {
+  findFloor(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void;
+  findCeiling?(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void;
+  findWall?(
+    x: number,
+    y: number,
+    solid: SolidPath | number,
+    out: CollisionResult,
+    direction?: WallDirection,
+  ): void;
+}
 
 export const OBJECT_ID_MONITOR = 0x01;
 export const OBJECT_ID_HOLLOW_TREE = 0x03;
@@ -45,9 +73,24 @@ export const OBJECT_ID_FALLING_LOG = 0x2d;
 export const OBJECT_ID_STARPOST = 0x34;
 export const OBJECT_ID_FOREGROUND_PLANT = 0x35;
 export const OBJECT_ID_FLOATING_PLATFORM = 0x51;
+export const OBJECT_ID_BUBBLER = 0x54;
 export const OBJECT_ID_BLOOMINATOR = 0x8c;
 export const OBJECT_ID_RHINOBOT = 0x8d;
 export const OBJECT_ID_MONKEY_DUDE = 0x8e;
+export const OBJECT_ID_CATERKILLER_JR = 0x8f;
+
+export const MAX_STAGE_PROJECTILES = 32;
+export const MAX_STAGE_BUBBLES = 32;
+export const MAX_CATERKILLER_SEGMENTS = 64;
+
+const _objFloorScratch: CollisionResult = { dist: 0, angle: 0 };
+
+// Bloominator animation pairs (frame, duration) matching docs/specs/objects/aiz1-badniks-damage.md:133-141
+const BLOOM_ANIM_FRAMES = [0, 1, 2, 3, 0, 1, 2, 3, 0] as const;
+const BLOOM_ANIM_DURATIONS = [8, 10, 5, 5, 10, 10, 5, 5, 1] as const;
+
+// AirCountdown_WobbleData approximation in integer pixels (±4 px cycle of 128)
+const BUBBLE_WOBBLE_OFFSET = [0, 1, 2, 3, 4, 3, 2, 1, 0, -1, -2, -3, -4, -3, -2, -1] as const;
 
 export interface StageObjectPlacement {
   readonly x: number;
@@ -75,6 +118,19 @@ export interface StageObjectEntry {
   dir: number;
   phase: number;
   standing: boolean;
+  routine: number;
+  xPos: number;
+  yPos: number;
+  xVel: number;
+  yVel: number;
+  subPhase: number;
+  shotCount: number;
+  animStep: number;
+  mappingFrame: number;
+  childStart: number;
+  childCount: number;
+  retractOffset: number;
+  retractWait: number;
 }
 
 export interface StageObjectsState {
@@ -82,15 +138,141 @@ export interface StageObjectsState {
   ringSfxCount: number;
   springSfxCount: number;
   popSfxCount: number;
+  bubbleSfxCount: number;
+  lastEnemyScoreAwarded: number;
+
+  // Pre-allocated projectile pool (Bloominator spores & MonkeyDude coconuts)
+  projectileCount: number;
+  readonly projectileActive: Uint8Array;
+  readonly projectileKind: Uint8Array;
+  readonly projectileHarmful: Uint8Array;
+  readonly projectileXPos: Int32Array;
+  readonly projectileYPos: Int32Array;
+  readonly projectileXVel: Int16Array;
+  readonly projectileYVel: Int16Array;
+  readonly projectileGravity: Int16Array;
+
+  // Pre-allocated Obj_Bubbler ($54) bubble pool
+  bubbleCount: number;
+  readonly bubbleActive: Uint8Array;
+  readonly bubbleSubtype: Uint8Array;
+  readonly bubbleBreathable: Uint8Array;
+  readonly bubbleFrame: Uint8Array;
+  readonly bubbleTimer: Uint8Array;
+  readonly bubbleWobble: Uint8Array;
+  readonly bubbleBaseX: Int16Array;
+  readonly bubbleXPos: Int32Array;
+  readonly bubbleYPos: Int32Array;
+
+  // Pre-allocated Obj_CaterKillerJr ($8F) segment pool (6 segments per head)
+  caterSegmentCount: number;
+  readonly caterSegmentActive: Uint8Array;
+  readonly caterSegmentHarmful: Uint8Array;
+  readonly caterSegmentScattered: Uint8Array;
+  readonly caterSegmentDelay: Uint8Array;
+  readonly caterSegmentRoutine: Uint8Array;
+  readonly caterSegmentSwingCount: Int8Array;
+  readonly caterSegmentHalfSize: Uint8Array;
+  readonly caterSegmentFrame: Uint8Array;
+  readonly caterSegmentXPos: Int32Array;
+  readonly caterSegmentYPos: Int32Array;
+  readonly caterSegmentXVel: Int16Array;
+  readonly caterSegmentYVel: Int16Array;
+}
+
+function initEntryRuntimeFields(entry: StageObjectEntry): void {
+  entry.x = entry.spawnX;
+  entry.y = entry.spawnY;
+  entry.xPos = pixelToPosition(entry.spawnX);
+  entry.yPos = pixelToPosition(entry.spawnY);
+  entry.active = true;
+  entry.broken = false;
+  entry.activated = false;
+  entry.explosionTimer = 0;
+  entry.dir = entry.hflip ? 1 : -1;
+  entry.phase = 0;
+  entry.standing = false;
+  entry.routine = 0;
+  entry.subPhase = 0;
+  entry.shotCount = 0;
+  entry.animStep = 0;
+  entry.mappingFrame = 0;
+  entry.retractOffset = 0;
+  entry.retractWait = 60;
+
+  if (entry.id === OBJECT_ID_BLOOMINATOR) {
+    entry.animTimer = 31;
+    entry.xVel = 0;
+    entry.yVel = 0;
+  } else if (entry.id === OBJECT_ID_RHINOBOT) {
+    entry.animTimer = 0;
+    entry.xVel = 0;
+    entry.yVel = 0;
+  } else if (entry.id === OBJECT_ID_MONKEY_DUDE) {
+    entry.animTimer = 59;
+    entry.xVel = 0;
+    entry.yVel = 0;
+    const steps = shiftRightLogical16(entry.subtype, 3);
+    entry.shotCount = steps > 0 ? steps : 2;
+  } else if (entry.id === OBJECT_ID_CATERKILLER_JR) {
+    entry.routine = 4;
+    entry.xVel = -0x0100;
+    entry.yVel = 0x0080;
+    entry.shotCount = 3;
+    entry.animTimer = 0;
+  } else if (entry.id === OBJECT_ID_BUBBLER) {
+    entry.animTimer = 60;
+    entry.xVel = 0;
+    entry.yVel = 0;
+  } else {
+    entry.animTimer = 0;
+    entry.xVel = 0;
+    entry.yVel = 0;
+  }
+}
+
+function initCaterSegments(state: StageObjectsState, entry: StageObjectEntry): void {
+  if (entry.childStart < 0 || entry.childCount <= 0) {
+    return;
+  }
+  const headXPos = pixelToPosition(entry.spawnX);
+  const headYPos = pixelToPosition(entry.spawnY);
+  for (let s = 0; s < entry.childCount; s = add16(s, 1)) {
+    const idx = add16(entry.childStart, s);
+    const subtypeVal = shiftLeft16(s, 1); // 0, 2, 4, 6, 8, 10
+    const delay = sub16(64, shiftLeft16(add16(subtypeVal, 2), 2)); // 56, 48, 40, 32, 24, 16
+    state.caterSegmentActive[idx] = 1;
+    state.caterSegmentHarmful[idx] = 1;
+    state.caterSegmentScattered[idx] = 0;
+    state.caterSegmentDelay[idx] = delay;
+    state.caterSegmentRoutine[idx] = 4;
+    state.caterSegmentSwingCount[idx] = 3;
+    state.caterSegmentHalfSize[idx] = s >= 4 ? 4 : 8;
+    state.caterSegmentFrame[idx] = s >= 4 ? 3 : s === 3 ? 2 : 1;
+    state.caterSegmentXPos[idx] = headXPos;
+    state.caterSegmentYPos[idx] = headYPos;
+    state.caterSegmentXVel[idx] = -0x0100;
+    state.caterSegmentYVel[idx] = 0x0080;
+  }
 }
 
 export function createStageObjectsState(
   placements: readonly StageObjectPlacement[],
 ): StageObjectsState {
   const entries: StageObjectEntry[] = new Array<StageObjectEntry>(placements.length);
+  let nextCaterSeg = 0;
+
   for (let i = 0; i < placements.length; i = add16(i, 1)) {
     const p = placements[i]!;
-    entries[i] = {
+    let childStart = -1;
+    let childCount = 0;
+    if (p.id === OBJECT_ID_CATERKILLER_JR && add16(nextCaterSeg, 6) <= MAX_CATERKILLER_SEGMENTS) {
+      childStart = nextCaterSeg;
+      childCount = 6;
+      nextCaterSeg = add16(nextCaterSeg, 6);
+    }
+
+    const entry: StageObjectEntry = {
       id: p.id,
       subtype: p.subtype,
       spawnX: p.x,
@@ -107,33 +289,114 @@ export function createStageObjectsState(
       dir: p.hflip ? 1 : -1,
       phase: 0,
       standing: false,
+      routine: 0,
+      xPos: 0,
+      yPos: 0,
+      xVel: 0,
+      yVel: 0,
+      subPhase: 0,
+      shotCount: 0,
+      animStep: 0,
+      mappingFrame: 0,
+      childStart,
+      childCount,
+      retractOffset: 0,
+      retractWait: 60,
     };
+    initEntryRuntimeFields(entry);
+    entries[i] = entry;
   }
-  return {
+
+  const state: StageObjectsState = {
     entries,
     ringSfxCount: 0,
     springSfxCount: 0,
     popSfxCount: 0,
+    bubbleSfxCount: 0,
+    lastEnemyScoreAwarded: 0,
+
+    projectileCount: 0,
+    projectileActive: new Uint8Array(MAX_STAGE_PROJECTILES),
+    projectileKind: new Uint8Array(MAX_STAGE_PROJECTILES),
+    projectileHarmful: new Uint8Array(MAX_STAGE_PROJECTILES),
+    projectileXPos: new Int32Array(MAX_STAGE_PROJECTILES),
+    projectileYPos: new Int32Array(MAX_STAGE_PROJECTILES),
+    projectileXVel: new Int16Array(MAX_STAGE_PROJECTILES),
+    projectileYVel: new Int16Array(MAX_STAGE_PROJECTILES),
+    projectileGravity: new Int16Array(MAX_STAGE_PROJECTILES),
+
+    bubbleCount: 0,
+    bubbleActive: new Uint8Array(MAX_STAGE_BUBBLES),
+    bubbleSubtype: new Uint8Array(MAX_STAGE_BUBBLES),
+    bubbleBreathable: new Uint8Array(MAX_STAGE_BUBBLES),
+    bubbleFrame: new Uint8Array(MAX_STAGE_BUBBLES),
+    bubbleTimer: new Uint8Array(MAX_STAGE_BUBBLES),
+    bubbleWobble: new Uint8Array(MAX_STAGE_BUBBLES),
+    bubbleBaseX: new Int16Array(MAX_STAGE_BUBBLES),
+    bubbleXPos: new Int32Array(MAX_STAGE_BUBBLES),
+    bubbleYPos: new Int32Array(MAX_STAGE_BUBBLES),
+
+    caterSegmentCount: nextCaterSeg,
+    caterSegmentActive: new Uint8Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentHarmful: new Uint8Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentScattered: new Uint8Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentDelay: new Uint8Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentRoutine: new Uint8Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentSwingCount: new Int8Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentHalfSize: new Uint8Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentFrame: new Uint8Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentXPos: new Int32Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentYPos: new Int32Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentXVel: new Int16Array(MAX_CATERKILLER_SEGMENTS),
+    caterSegmentYVel: new Int16Array(MAX_CATERKILLER_SEGMENTS),
   };
+
+  for (let i = 0; i < entries.length; i = add16(i, 1)) {
+    const e = entries[i];
+    if (e !== undefined && e.id === OBJECT_ID_CATERKILLER_JR) {
+      initCaterSegments(state, e);
+    }
+  }
+
+  return state;
 }
 
 export function resetStageObjectsState(state: StageObjectsState): void {
   state.ringSfxCount = 0;
   state.springSfxCount = 0;
   state.popSfxCount = 0;
+  state.bubbleSfxCount = 0;
+  state.lastEnemyScoreAwarded = 0;
+  state.projectileCount = 0;
+  state.projectileActive.fill(0);
+  state.projectileKind.fill(0);
+  state.projectileHarmful.fill(0);
+  state.projectileXPos.fill(0);
+  state.projectileYPos.fill(0);
+  state.projectileXVel.fill(0);
+  state.projectileYVel.fill(0);
+  state.projectileGravity.fill(0);
+  state.bubbleCount = 0;
+  state.bubbleActive.fill(0);
+  state.bubbleSubtype.fill(0);
+  state.bubbleBreathable.fill(0);
+  state.bubbleFrame.fill(0);
+  state.bubbleTimer.fill(0);
+  state.bubbleWobble.fill(0);
+  state.bubbleBaseX.fill(0);
+  state.bubbleXPos.fill(0);
+  state.bubbleYPos.fill(0);
+  state.caterSegmentActive.fill(0);
+  state.caterSegmentHarmful.fill(0);
+  state.caterSegmentScattered.fill(0);
+
   for (let i = 0; i < state.entries.length; i = add16(i, 1)) {
     const entry = state.entries[i];
     if (entry === undefined) continue;
-    entry.x = entry.spawnX;
-    entry.y = entry.spawnY;
-    entry.active = true;
-    entry.broken = false;
-    entry.activated = false;
-    entry.animTimer = 0;
-    entry.explosionTimer = 0;
-    entry.dir = entry.hflip ? 1 : -1;
-    entry.phase = 0;
-    entry.standing = false;
+    initEntryRuntimeFields(entry);
+    if (entry.id === OBJECT_ID_CATERKILLER_JR) {
+      initCaterSegments(state, entry);
+    }
   }
 }
 
@@ -167,6 +430,34 @@ function updateStandingSupport(
   return true;
 }
 
+function handleObjectLanding(
+  entry: StageObjectEntry,
+  coreState: CoreState,
+  slot: number,
+  surfY: number,
+  yRad: number,
+): void {
+  coreState.setPlayerYPos(slot, pixelToPosition(sub16(surfY, yRad)));
+  coreState.setPlayerYVel(slot, 0);
+  coreState.setPlayerAngle(slot, 0);
+  const status = coreState.playerStatus(slot);
+  coreState.setPlayerStatus(slot, (status & ~(STATUS_IN_AIR | STATUS_ROLL_JUMP)) | STATUS_ON_OBJECT);
+  coreState.setPlayerJumping(slot, 0);
+  coreState.chainBonusCounter = 0;
+  coreState.instaShieldTimer = 0;
+
+  if (
+    coreState.playerDoubleJumpFlag(slot) !== 0 &&
+    (coreState.playerStatusSecondary(slot) & STATUS2_BUBBLE_SHIELD) !== 0
+  ) {
+    entry.standing = false;
+    bubbleShieldBounce(coreState, slot);
+  } else {
+    coreState.setPlayerDoubleJumpFlag(slot, 0);
+    entry.standing = true;
+  }
+}
+
 function resolveTopSolid(
   entry: StageObjectEntry,
   coreState: CoreState,
@@ -193,16 +484,7 @@ function resolveTopSolid(
   const surfY = sub16(entry.y, halfH);
   const depth = sub16(footY, surfY);
   if (depth >= 0 && depth <= 16) {
-    coreState.setPlayerYPos(slot, pixelToPosition(sub16(surfY, yRad)));
-    coreState.setPlayerYVel(slot, 0);
-    coreState.setPlayerAngle(slot, 0);
-    let status = coreState.playerStatus(slot);
-    if ((status & STATUS_ROLL_JUMP) !== 0) {
-      status = status & ~STATUS_ROLL_JUMP;
-    }
-    coreState.setPlayerStatus(slot, (status & ~STATUS_IN_AIR) | STATUS_ON_OBJECT);
-    coreState.setPlayerJumping(slot, 0);
-    entry.standing = true;
+    handleObjectLanding(entry, coreState, slot, surfY, yRad);
     return true;
   }
   return false;
@@ -239,13 +521,7 @@ function resolveSolidBox(
 
   if (overlapY <= overlapX && dy <= 0 && coreState.playerYVel(slot) >= 0) {
     const surfY = sub16(entry.y, halfH);
-    coreState.setPlayerYPos(slot, pixelToPosition(sub16(surfY, yRad)));
-    coreState.setPlayerYVel(slot, 0);
-    coreState.setPlayerAngle(slot, 0);
-    const status = coreState.playerStatus(slot);
-    coreState.setPlayerStatus(slot, (status & ~(STATUS_IN_AIR | STATUS_ROLL_JUMP)) | STATUS_ON_OBJECT);
-    coreState.setPlayerJumping(slot, 0);
-    entry.standing = true;
+    handleObjectLanding(entry, coreState, slot, surfY, yRad);
     return true;
   }
 
@@ -395,25 +671,41 @@ function stepSpring(
 
 function applyMonitorReward(
   subtype: number,
+  entryX: number,
   state: StageObjectsState,
   coreState: CoreState,
   slot: number,
+  ringManager?: RingManagerState,
 ): void {
   const curSecondary = coreState.playerStatusSecondary(slot);
-  const shieldMask = STATUS2_FIRE_SHIELD | STATUS2_LIGHTNING_SHIELD | STATUS2_BUBBLE_SHIELD;
+  const shieldMask =
+    STATUS2_SHIELD | STATUS2_FIRE_SHIELD | STATUS2_LIGHTNING_SHIELD | STATUS2_BUBBLE_SHIELD;
 
+  if (subtype === 0 || subtype === 2) {
+    hurtCharacter(coreState, slot, entryX, ringManager, false);
+    return;
+  }
   if (subtype === 1) {
     coreState.lifeCount = add16(coreState.lifeCount, 1) & 0xff;
     return;
   }
   if (subtype === 3) {
-    coreState.ringCount = add16(coreState.ringCount, 10);
+    giveRing(coreState, 10, ringManager);
     state.ringSfxCount = add16(state.ringSfxCount, 1);
     return;
   }
   if (subtype === 4) {
     coreState.setPlayerStatusSecondary(slot, curSecondary | STATUS2_SPEED_SHOES);
     coreState.setPlayerSpeedShoesTimer(slot, 150);
+    if (slot === 0) {
+      coreState.maxSpeed = 0x0c00;
+      coreState.acceleration = 0x0018;
+      coreState.deceleration = 0x0080;
+    } else {
+      coreState.maxSpeedP2 = 0x0c00;
+      coreState.accelerationP2 = 0x0018;
+      coreState.decelerationP2 = 0x0080;
+    }
     return;
   }
   if (subtype === 5) {
@@ -435,6 +727,9 @@ function applyMonitorReward(
       slot,
       (curSecondary & ~shieldMask) | STATUS2_SHIELD | STATUS2_BUBBLE_SHIELD,
     );
+    coreState.setPlayerAirLeft(slot, 30);
+    coreState.waterAirSubTimer = 59;
+    coreState.drownCountdownNumber = -1;
     return;
   }
   if (subtype === 8) {
@@ -448,6 +743,7 @@ function stepMonitor(
   state: StageObjectsState,
   coreState: CoreState,
   slot: number,
+  ringManager?: RingManagerState,
 ): void {
   if (entry.explosionTimer > 0) {
     entry.explosionTimer = sub16(entry.explosionTimer, 1);
@@ -482,7 +778,7 @@ function stepMonitor(
       coreState.setPlayerYVel(slot, neg16(coreState.playerYVel(slot)));
     }
 
-    applyMonitorReward(entry.subtype, state, coreState, slot);
+    applyMonitorReward(entry.subtype, entry.x, state, coreState, slot, ringManager);
     return;
   }
 
@@ -546,12 +842,314 @@ function stepRock(
   resolveSolidBox(entry, coreState, slot, halfW, halfH);
 }
 
-function stepBadnik(
+function spawnStageProjectile(
+  state: StageObjectsState,
+  kind: number,
+  x: number,
+  y: number,
+  xVel: number,
+  yVel: number,
+  gravity: number,
+): void {
+  for (let i = 0; i < MAX_STAGE_PROJECTILES; i = add16(i, 1)) {
+    if ((state.projectileActive[i] ?? 0) === 0) {
+      state.projectileActive[i] = 1;
+      state.projectileKind[i] = kind;
+      state.projectileHarmful[i] = 1;
+      state.projectileXPos[i] = pixelToPosition(x);
+      state.projectileYPos[i] = pixelToPosition(y);
+      state.projectileXVel[i] = xVel;
+      state.projectileYVel[i] = yVel;
+      state.projectileGravity[i] = gravity;
+      state.projectileCount = add16(state.projectileCount, 1);
+      return;
+    }
+  }
+}
+
+function spawnStageBubble(
+  state: StageObjectsState,
+  subtype: number,
+  x: number,
+  y: number,
+): void {
+  for (let i = 0; i < MAX_STAGE_BUBBLES; i = add16(i, 1)) {
+    if ((state.bubbleActive[i] ?? 0) === 0) {
+      state.bubbleActive[i] = 1;
+      state.bubbleSubtype[i] = subtype;
+      state.bubbleBreathable[i] = 0;
+      state.bubbleFrame[i] = subtype;
+      state.bubbleTimer[i] = subtype === 2 ? 15 : 0;
+      state.bubbleWobble[i] = 0;
+      state.bubbleBaseX[i] = x;
+      state.bubbleXPos[i] = pixelToPosition(x);
+      state.bubbleYPos[i] = pixelToPosition(y);
+      state.bubbleCount = add16(state.bubbleCount, 1);
+      return;
+    }
+  }
+}
+
+function isPlayerInstaShieldActive(coreState: CoreState, slot: number): boolean {
+  return (
+    coreState.playerCharacterId(slot) === CHARACTER_SONIC &&
+    (coreState.playerStatusSecondary(slot) & 0x73) === 0 &&
+    coreState.playerDoubleJumpFlag(slot) === 1
+  );
+}
+
+function isPlayerAttackingEnemy(
+  coreState: CoreState,
+  slot: number,
+  enemyY: number,
+  isInstaShield: boolean,
+): boolean {
+  const status2 = coreState.playerStatusSecondary(slot);
+  if ((status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
+    return true;
+  }
+  const anim = coreState.playerAnim(slot);
+  const status = coreState.playerStatus(slot);
+  if (anim === 2 || anim === 9 || (status & (STATUS_ROLLING | STATUS_ROLL_JUMP)) !== 0) {
+    return true;
+  }
+  const charId = coreState.playerCharacterId(slot);
+  const dbl = coreState.playerDoubleJumpFlag(slot);
+  if (charId === CHARACTER_KNUCKLES && (dbl === 1 || dbl === 3)) {
+    return true;
+  }
+  if (
+    charId === CHARACTER_TAILS &&
+    dbl !== 0 &&
+    (status & STATUS_UNDERWATER) === 0 &&
+    positionToPixel(coreState.playerYPos(slot)) > enemyY
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function awardEnemyChainScore(state: StageObjectsState, coreState: CoreState): void {
+  const bonusIdx = coreState.chainBonusCounter;
+  const nextChain = add16(bonusIdx, 2);
+  coreState.chainBonusCounter = nextChain;
+
+  let points: number;
+  if (nextChain >= 32) {
+    points = 1000;
+  } else if (bonusIdx === 0) {
+    points = 10;
+  } else if (bonusIdx === 2) {
+    points = 20;
+  } else if (bonusIdx === 4) {
+    points = 50;
+  } else {
+    points = 100;
+  }
+
+  state.lastEnemyScoreAwarded = points;
+  addToScore(coreState, points);
+}
+
+function destroyBadnikOnAttack(
   entry: StageObjectEntry,
   state: StageObjectsState,
   coreState: CoreState,
   slot: number,
-  frameCounter: number,
+): void {
+  entry.active = false;
+  entry.broken = true;
+  entry.explosionTimer = 20;
+  state.popSfxCount = add16(state.popSfxCount, 1);
+
+  awardEnemyChainScore(state, coreState);
+
+  const py = positionToPixel(coreState.playerYPos(slot));
+  const yVel = coreState.playerYVel(slot);
+  if (yVel < 0) {
+    coreState.setPlayerYVel(slot, add16(yVel, 0x0100));
+  } else if (py < entry.y) {
+    coreState.setPlayerYVel(slot, neg16(yVel));
+  } else {
+    coreState.setPlayerYVel(slot, sub16(yVel, 0x0100));
+  }
+
+  if (entry.id === OBJECT_ID_CATERKILLER_JR && entry.childStart >= 0) {
+    for (let s = 0; s < entry.childCount; s = add16(s, 1)) {
+      const idx = add16(entry.childStart, s);
+      if ((state.caterSegmentActive[idx] ?? 0) !== 0) {
+        state.caterSegmentHarmful[idx] = 0;
+        state.caterSegmentScattered[idx] = 1;
+        state.caterSegmentXVel[idx] = (s & 1) === 0 ? -0x0100 : 0x0100;
+        state.caterSegmentYVel[idx] = -0x0200;
+      }
+    }
+  }
+}
+
+function checkTouchVulnerableEnemy(
+  entry: StageObjectEntry,
+  halfW: number,
+  halfH: number,
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+  ringManager?: RingManagerState,
+): void {
+  if ((coreState.playerObjectControl(slot) & 0xa0) !== 0 || coreState.playerRoutine(slot) >= 4) {
+    return;
+  }
+
+  const isInstaShield = isPlayerInstaShieldActive(coreState, slot);
+  const pHalfW = isInstaShield ? 24 : 8;
+  const rawYRad = coreState.playerYRadius(slot);
+  const pHalfH = isInstaShield ? 24 : sub16(rawYRad > 0 ? rawYRad : 19, 3);
+
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+
+  if (
+    abs16(sub16(px, entry.x)) > add16(pHalfW, halfW) ||
+    abs16(sub16(py, entry.y)) > add16(pHalfH, halfH)
+  ) {
+    return;
+  }
+
+  if (isPlayerAttackingEnemy(coreState, slot, entry.y, isInstaShield)) {
+    destroyBadnikOnAttack(entry, state, coreState, slot);
+    return;
+  }
+
+  const status2 = coreState.playerStatusSecondary(slot);
+  if ((status2 & STATUS2_INVINCIBLE) === 0 && coreState.playerInvulnerabilityTimer(slot) === 0) {
+    hurtCharacter(coreState, slot, entry.x, ringManager, false);
+  }
+}
+
+function checkTouchHarmfulBox(
+  hazardX: number,
+  hazardY: number,
+  halfW: number,
+  halfH: number,
+  coreState: CoreState,
+  slot: number,
+  ringManager?: RingManagerState,
+): boolean {
+  if ((coreState.playerObjectControl(slot) & 0xa0) !== 0 || coreState.playerRoutine(slot) >= 4) {
+    return false;
+  }
+
+  const isInstaShield = isPlayerInstaShieldActive(coreState, slot);
+  const status2 = coreState.playerStatusSecondary(slot);
+  if ((status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
+    return false;
+  }
+  if (coreState.playerInvulnerabilityTimer(slot) !== 0) {
+    return false;
+  }
+
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+  const pHalfW = 8;
+  const rawYRad = coreState.playerYRadius(slot);
+  const pHalfH = sub16(rawYRad > 0 ? rawYRad : 19, 3);
+
+  if (
+    abs16(sub16(px, hazardX)) <= add16(pHalfW, halfW) &&
+    abs16(sub16(py, hazardY)) <= add16(pHalfH, halfH)
+  ) {
+    hurtCharacter(coreState, slot, hazardX, ringManager, false);
+    return true;
+  }
+  return false;
+}
+
+function stepSpikes(
+  entry: StageObjectEntry,
+  coreState: CoreState,
+  slot: number,
+  ringManager?: RingManagerState,
+): void {
+  const mode = entry.subtype & 0x0f;
+  if (mode === 1 || mode === 2) {
+    if (entry.retractWait > 0) {
+      entry.retractWait = sub16(entry.retractWait, 1);
+    } else {
+      if (entry.subPhase === 0) {
+        entry.retractOffset = add16(entry.retractOffset, 0x0800);
+        if (entry.retractOffset >= 0x2000) {
+          entry.retractOffset = 0x2000;
+          entry.subPhase = 1;
+          entry.retractWait = 60;
+        }
+      } else {
+        entry.retractOffset = sub16(entry.retractOffset, 0x0800);
+        if (entry.retractOffset <= 0) {
+          entry.retractOffset = 0;
+          entry.subPhase = 0;
+          entry.retractWait = 60;
+        }
+      }
+    }
+    const deltaPx = shiftRightArithmetic16(entry.retractOffset, 8);
+    if (mode === 1) {
+      entry.y = add16(entry.spawnY, deltaPx);
+    } else {
+      entry.x = add16(entry.spawnX, deltaPx);
+    }
+  }
+
+  const frame = shiftRightLogical16(entry.subtype, 4) & 0x07;
+  const halfW = frame < 4 ? add16(16, shiftLeft16(frame, 4)) : 16;
+  const halfH = frame < 4 ? 16 : add16(16, shiftLeft16(sub16(frame, 4), 4));
+
+  const prevYPos = coreState.playerYPos(slot);
+  const prevYVel = coreState.playerYVel(slot);
+  const px = positionToPixel(prevYPos === 0 ? coreState.playerXPos(slot) : coreState.playerXPos(slot));
+  const py = positionToPixel(prevYPos);
+  const xRad = coreState.playerXRadius(slot);
+  const yRad = coreState.playerYRadius(slot);
+  const hitBottom =
+    frame < 4 &&
+    entry.vflip &&
+    prevYVel < 0 &&
+    abs16(sub16(px, entry.x)) <= add16(halfW, xRad) &&
+    py > entry.y &&
+    sub16(py, yRad) <= add16(entry.y, halfH);
+
+  resolveSolidBox(entry, coreState, slot, halfW, halfH);
+
+  const curPx = positionToPixel(coreState.playerXPos(slot));
+  const curPy = positionToPixel(coreState.playerYPos(slot));
+  const status = coreState.playerStatus(slot);
+  const hitTop = frame < 4 && !entry.vflip && entry.standing;
+  const hitSide =
+    frame >= 4 &&
+    (status & STATUS_PUSHING) !== 0 &&
+    abs16(sub16(curPy, entry.y)) <= add16(halfH, yRad) &&
+    abs16(sub16(curPx, entry.x)) <= add16(halfW, add16(xRad, 2));
+
+  if (hitTop || hitBottom || hitSide) {
+    const status2 = coreState.playerStatusSecondary(slot);
+    if (
+      (status2 & STATUS2_INVINCIBLE) === 0 &&
+      coreState.playerInvulnerabilityTimer(slot) === 0 &&
+      coreState.playerRoutine(slot) < 4
+    ) {
+      coreState.setPlayerYPos(slot, sub32(prevYPos, speedToPositionDelta(prevYVel)));
+      entry.standing = false;
+      hurtCharacter(coreState, slot, entry.x, ringManager, true);
+    }
+  }
+}
+
+function stepBloominator(
+  entry: StageObjectEntry,
+  state: StageObjectsState,
+  coreState: CoreState,
+  camX: number,
+  slot: number,
+  ringManager?: RingManagerState,
 ): void {
   if (entry.explosionTimer > 0) {
     entry.explosionTimer = sub16(entry.explosionTimer, 1);
@@ -560,56 +1158,556 @@ function stepBadnik(
     return;
   }
 
-  // Movement patterns per badnik type
-  if (entry.id === OBJECT_ID_RHINOBOT) {
-    if ((frameCounter & 1) === 0) {
-      entry.x = add16(entry.x, entry.dir);
-      const offset = sub16(entry.x, entry.spawnX);
-      if (offset <= -64) {
-        entry.x = sub16(entry.spawnX, 64);
-        entry.dir = 1;
-      } else if (offset >= 64) {
-        entry.x = add16(entry.spawnX, 64);
-        entry.dir = -1;
+  const onScreen = entry.x >= sub16(camX, 64) && entry.x <= add16(camX, 384);
+  if (entry.routine === 0) {
+    entry.mappingFrame = 0;
+    if (onScreen) {
+      if (entry.animTimer > 0) {
+        entry.animTimer = sub16(entry.animTimer, 1);
+      } else {
+        entry.routine = 1;
+        entry.animStep = 0;
+        entry.animTimer = BLOOM_ANIM_DURATIONS[0] ?? 8;
+        entry.mappingFrame = BLOOM_ANIM_FRAMES[0] ?? 0;
       }
     }
-  } else if (entry.id === OBJECT_ID_MONKEY_DUDE) {
-    if ((frameCounter & 3) === 0) {
-      entry.phase = add16(entry.phase, 1) & 0x3f;
-      const triangle = entry.phase < 32 ? entry.phase : sub16(63, entry.phase);
-      entry.y = sub16(add16(entry.spawnY, triangle), 16);
+  } else {
+    if (entry.animTimer > 0) {
+      entry.animTimer = sub16(entry.animTimer, 1);
+    }
+    if (entry.animTimer <= 0) {
+      const nextStep = add16(entry.animStep, 1);
+      if (nextStep >= BLOOM_ANIM_FRAMES.length) {
+        entry.routine = 0;
+        entry.animStep = 0;
+        entry.animTimer = 120;
+        entry.mappingFrame = 0;
+      } else {
+        entry.animStep = nextStep;
+        entry.mappingFrame = BLOOM_ANIM_FRAMES[nextStep] ?? 0;
+        entry.animTimer = BLOOM_ANIM_DURATIONS[nextStep] ?? 5;
+        if (nextStep === 3 || nextStep === 7) {
+          entry.shotCount = add16(entry.shotCount, 1);
+          const xVel = (entry.shotCount & 1) !== 0 ? -0x0100 : 0x0100;
+          spawnStageProjectile(state, 1, entry.x, sub16(entry.y, 16), xVel, -0x0500, 0x0038);
+        }
+      }
     }
   }
 
-  const halfW = entry.id === OBJECT_ID_RHINOBOT ? 20 : 16;
-  const halfH = entry.id === OBJECT_ID_BLOOMINATOR ? 24 : 16;
+  checkTouchVulnerableEnemy(entry, 12, 24, state, coreState, slot, ringManager);
+}
+
+function stepRhinobot(
+  entry: StageObjectEntry,
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+  ringManager?: RingManagerState,
+  terrain?: StageTerrainCollision,
+): void {
+  if (entry.explosionTimer > 0) {
+    entry.explosionTimer = sub16(entry.explosionTimer, 1);
+  }
+  if (!entry.active) {
+    return;
+  }
 
   const px = positionToPixel(coreState.playerXPos(slot));
   const py = positionToPixel(coreState.playerYPos(slot));
-  const xRad = coreState.playerXRadius(slot);
-  const yRad = coreState.playerYRadius(slot);
-  const status = coreState.playerStatus(slot);
-  const isAttacking =
-    (status & (STATUS_ROLLING | STATUS_ROLL_JUMP)) !== 0 || coreState.playerAnim(slot) === 2;
 
-  if (
-    isAttacking &&
-    abs16(sub16(px, entry.x)) <= add16(halfW, xRad) &&
-    abs16(sub16(py, entry.y)) <= add16(halfH, yRad)
-  ) {
-    entry.active = false;
-    entry.broken = true;
-    entry.explosionTimer = 20;
-    state.popSfxCount = add16(state.popSfxCount, 1);
-    if ((status & STATUS_IN_AIR) !== 0 && coreState.playerYVel(slot) > 0) {
-      coreState.setPlayerYVel(slot, neg16(coreState.playerYVel(slot)));
+  if (entry.routine === 0) {
+    const dx = sub16(px, entry.x);
+    const dy = sub16(py, entry.y);
+    const inFront = entry.dir < 0 ? dx < 0 : dx > 0;
+    if (inFront && abs16(dx) <= 96 && abs16(dy) <= 32) {
+      entry.routine = 1;
+      entry.animTimer = 32;
+      entry.xVel = 0;
+      entry.mappingFrame = 0;
+    } else {
+      if (terrain !== undefined) {
+        const probeX = add16(entry.x, entry.dir < 0 ? -4 : 4);
+        terrain.findFloor(probeX, add16(entry.y, 16), 0x0c, _objFloorScratch);
+        if (_objFloorScratch.dist >= -1 && _objFloorScratch.dist < 12) {
+          entry.y = add16(entry.y, _objFloorScratch.dist);
+          entry.yPos = pixelToPosition(entry.y);
+        } else {
+          entry.xVel = 0;
+          entry.dir = -entry.dir;
+          entry.subPhase = 0;
+        }
+      }
+
+      const targetVel = entry.dir < 0 ? -0x0300 : 0x0300;
+      if (entry.subPhase === 0) {
+        const accel = entry.dir < 0 ? -0x0010 : 0x0010;
+        entry.xVel = add16(entry.xVel, accel);
+        if (entry.xVel === targetVel) {
+          entry.subPhase = 1;
+        }
+      } else {
+        const decel = entry.dir < 0 ? 0x0010 : -0x0010;
+        entry.xVel = add16(entry.xVel, decel);
+        entry.mappingFrame = abs16(entry.xVel) <= 0x0280 ? 2 : 0;
+        if (entry.xVel === 0) {
+          entry.dir = -entry.dir;
+          entry.subPhase = 0;
+          entry.mappingFrame = 0;
+        }
+      }
+
+      entry.xPos = add32(entry.xPos, speedToPositionDelta(entry.xVel));
+      entry.x = positionToPixel(entry.xPos);
+      if (terrain === undefined) {
+        const offset = sub16(entry.x, entry.spawnX);
+        if (offset <= -64) {
+          entry.x = sub16(entry.spawnX, 64);
+          entry.xPos = pixelToPosition(entry.x);
+          entry.xVel = 0;
+          entry.dir = 1;
+          entry.subPhase = 0;
+        } else if (offset >= 64) {
+          entry.x = add16(entry.spawnX, 64);
+          entry.xPos = pixelToPosition(entry.x);
+          entry.xVel = 0;
+          entry.dir = -1;
+          entry.subPhase = 0;
+        }
+      }
+    }
+  } else if (entry.routine === 1) {
+    if (entry.animTimer > 0) {
+      entry.animTimer = sub16(entry.animTimer, 1);
+    }
+    if (entry.animTimer <= 0) {
+      entry.routine = 2;
+      entry.xVel = entry.dir < 0 ? -0x0400 : 0x0400;
+    }
+  } else {
+    entry.xPos = add32(entry.xPos, speedToPositionDelta(entry.xVel));
+    entry.x = positionToPixel(entry.xPos);
+    if (terrain !== undefined) {
+      const probeX = add16(entry.x, entry.dir < 0 ? -4 : 4);
+      terrain.findFloor(probeX, add16(entry.y, 16), 0x0c, _objFloorScratch);
+      if (_objFloorScratch.dist >= -1 && _objFloorScratch.dist < 12) {
+        entry.y = add16(entry.y, _objFloorScratch.dist);
+        entry.yPos = pixelToPosition(entry.y);
+      } else {
+        entry.xVel = 0;
+        entry.dir = -entry.dir;
+        entry.routine = 0;
+        entry.subPhase = 0;
+      }
+    } else if (abs16(sub16(entry.x, entry.spawnX)) >= 128) {
+      entry.xVel = 0;
+      entry.dir = -entry.dir;
+      entry.routine = 0;
+      entry.subPhase = 0;
+    }
+  }
+
+  checkTouchVulnerableEnemy(entry, 8, 8, state, coreState, slot, ringManager);
+}
+
+function stepMonkeyDude(
+  entry: StageObjectEntry,
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+  ringManager?: RingManagerState,
+): void {
+  if (entry.explosionTimer > 0) {
+    entry.explosionTimer = sub16(entry.explosionTimer, 1);
+  }
+  if (!entry.active) {
+    return;
+  }
+
+  const maxSteps = shiftRightLogical16(entry.subtype, 2);
+  const climbSteps = maxSteps > 0 ? maxSteps : 4;
+
+  if (entry.routine === 0) {
+    entry.phase = add16(entry.phase, 1) & 0x0f;
+    entry.mappingFrame = entry.phase < 8 ? 0 : 1;
+    if (entry.animTimer > 0) {
+      entry.animTimer = sub16(entry.animTimer, 1);
+    } else {
+      entry.routine = 1;
+      entry.phase = 0;
+      if (entry.shotCount <= 0) {
+        entry.shotCount = climbSteps;
+      }
+    }
+  } else {
+    entry.phase = add16(entry.phase, 1);
+    if (entry.phase >= 8) {
+      entry.phase = 0;
+      const nextFrame = entry.mappingFrame === 0 ? 2 : 0;
+      entry.mappingFrame = nextFrame;
+
+      if (entry.subPhase === 0 && nextFrame === 0) {
+        entry.y = add16(entry.y, 8);
+        entry.yPos = pixelToPosition(entry.y);
+        entry.shotCount = sub16(entry.shotCount, 1);
+        if (entry.shotCount <= 1) {
+          entry.subPhase = 1;
+          entry.shotCount = climbSteps;
+          entry.animTimer = 59;
+          entry.routine = 0;
+          entry.activated = false;
+        }
+      } else if (entry.subPhase === 1 && nextFrame === 2) {
+        entry.shotCount = sub16(entry.shotCount, 1);
+        if (entry.shotCount > 0) {
+          entry.y = sub16(entry.y, 8);
+          entry.yPos = pixelToPosition(entry.y);
+        } else {
+          entry.subPhase = 0;
+          entry.shotCount = climbSteps;
+          entry.animTimer = 59;
+          entry.routine = 0;
+          entry.activated = false;
+        }
+      }
+    }
+  }
+
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const dx = sub16(px, entry.x);
+  const inFront = entry.hflip ? dx > 0 : dx < 0;
+  if (!entry.activated && inFront && abs16(dx) < 128) {
+    entry.activated = true;
+    const xVel = entry.hflip ? 0x0200 : -0x0200;
+    spawnStageProjectile(state, 2, entry.x, entry.y, xVel, -0x0400, 0x0020);
+  }
+
+  checkTouchVulnerableEnemy(entry, 8, 8, state, coreState, slot, ringManager);
+}
+
+function stepCaterKillerJr(
+  entry: StageObjectEntry,
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+  ringManager?: RingManagerState,
+): void {
+  if (entry.explosionTimer > 0) {
+    entry.explosionTimer = sub16(entry.explosionTimer, 1);
+  }
+
+  // Step body segments even after head is destroyed (for scatter fall)
+  if (entry.childStart >= 0) {
+    for (let s = 0; s < entry.childCount; s = add16(s, 1)) {
+      const idx = add16(entry.childStart, s);
+      if ((state.caterSegmentActive[idx] ?? 0) === 0) {
+        continue;
+      }
+
+      if ((state.caterSegmentScattered[idx] ?? 0) !== 0) {
+        let sxPos = state.caterSegmentXPos[idx] ?? 0;
+        let syPos = state.caterSegmentYPos[idx] ?? 0;
+        const sxVel = state.caterSegmentXVel[idx] ?? 0;
+        let syVel = state.caterSegmentYVel[idx] ?? 0;
+        sxPos = add32(sxPos, speedToPositionDelta(sxVel));
+        syPos = add32(syPos, speedToPositionDelta(syVel));
+        syVel = add16(syVel, 0x0038);
+        state.caterSegmentXPos[idx] = sxPos;
+        state.caterSegmentYPos[idx] = syPos;
+        state.caterSegmentYVel[idx] = syVel;
+        if (coreState.cameraMaxYPos > 0 && positionToPixel(syPos) > add16(coreState.cameraMaxYPos, 256)) {
+          state.caterSegmentActive[idx] = 0;
+        }
+        continue;
+      }
+
+      const delay = state.caterSegmentDelay[idx] ?? 0;
+      if (delay > 0) {
+        state.caterSegmentDelay[idx] = sub16(delay, 1);
+      } else {
+        let sxPos = state.caterSegmentXPos[idx] ?? 0;
+        let syPos = state.caterSegmentYPos[idx] ?? 0;
+        let sxVel = state.caterSegmentXVel[idx] ?? 0;
+        let syVel = state.caterSegmentYVel[idx] ?? 0;
+        let segRoutine = state.caterSegmentRoutine[idx] ?? 4;
+        let swingCount = state.caterSegmentSwingCount[idx] ?? 0;
+
+        sxPos = add32(sxPos, speedToPositionDelta(sxVel));
+        syPos = add32(syPos, speedToPositionDelta(syVel));
+
+        if (segRoutine === 4) {
+          const goingDown = (swingCount & 1) !== 0;
+          syVel = add16(syVel, goingDown ? 0x0008 : -0x0008);
+          if ((!goingDown && syVel <= -0x0080) || (goingDown && syVel >= 0x0080)) {
+            swingCount = sub16(swingCount, 1);
+            if (swingCount < 0) {
+              segRoutine = 6;
+              syVel = 0x0100;
+            }
+          }
+        } else if (segRoutine === 6) {
+          syVel = sub16(syVel, 0x0008);
+          if (syVel <= -0x0100) {
+            segRoutine = 8;
+            sxVel = neg16(sxVel);
+          }
+        } else {
+          syVel = add16(syVel, 0x0008);
+          if (syVel >= 0x0100) {
+            segRoutine = 4;
+            syVel = 0x0080;
+            swingCount = 3;
+          }
+        }
+
+        state.caterSegmentXPos[idx] = sxPos;
+        state.caterSegmentYPos[idx] = syPos;
+        state.caterSegmentXVel[idx] = sxVel;
+        state.caterSegmentYVel[idx] = syVel;
+        state.caterSegmentRoutine[idx] = segRoutine;
+        state.caterSegmentSwingCount[idx] = swingCount;
+      }
+
+      if ((state.caterSegmentHarmful[idx] ?? 0) !== 0) {
+        const segX = positionToPixel(state.caterSegmentXPos[idx] ?? 0);
+        const segY = positionToPixel(state.caterSegmentYPos[idx] ?? 0);
+        const half = state.caterSegmentHalfSize[idx] ?? 8;
+        checkTouchHarmfulBox(segX, segY, half, half, coreState, slot, ringManager);
+      }
+    }
+  }
+
+  if (!entry.active) {
+    return;
+  }
+
+  entry.xPos = add32(entry.xPos, speedToPositionDelta(entry.xVel));
+  entry.yPos = add32(entry.yPos, speedToPositionDelta(entry.yVel));
+  entry.x = positionToPixel(entry.xPos);
+  entry.y = positionToPixel(entry.yPos);
+
+  if (entry.routine === 4) {
+    const goingDown = (entry.shotCount & 1) !== 0;
+    entry.yVel = add16(entry.yVel, goingDown ? 0x0008 : -0x0008);
+    if ((!goingDown && entry.yVel <= -0x0080) || (goingDown && entry.yVel >= 0x0080)) {
+      entry.shotCount = sub16(entry.shotCount, 1);
+      if (entry.shotCount < 0) {
+        entry.routine = 6;
+        entry.yVel = 0x0100;
+      }
+    }
+  } else if (entry.routine === 6) {
+    entry.yVel = sub16(entry.yVel, 0x0008);
+    if (entry.yVel <= -0x0100) {
+      entry.routine = 8;
+      entry.xVel = neg16(entry.xVel);
+      entry.dir = -entry.dir;
+    }
+  } else {
+    entry.yVel = add16(entry.yVel, 0x0008);
+    if (entry.yVel >= 0x0100) {
+      entry.routine = 4;
+      entry.yVel = 0x0080;
+      entry.shotCount = 3;
+    }
+  }
+
+  checkTouchVulnerableEnemy(entry, 8, 8, state, coreState, slot, ringManager);
+}
+
+function stepBubbler(
+  entry: StageObjectEntry,
+  state: StageObjectsState,
+  coreState: CoreState,
+): void {
+  const waterLevel = coreState.waterLevel;
+  if (waterLevel <= 0 || entry.y <= waterLevel) {
+    return;
+  }
+
+  if (entry.animTimer > 0) {
+    entry.animTimer = sub16(entry.animTimer, 1);
+    return;
+  }
+
+  const period = entry.subtype & 0x7f;
+  const cyclePeriod = add16(period, 1);
+  const curCount = add16(entry.shotCount, 1);
+  const spawnLarge = curCount >= cyclePeriod;
+  entry.shotCount = spawnLarge ? 0 : curCount;
+
+  const subtype = spawnLarge ? 2 : (entry.phase & 1);
+  entry.phase = add16(entry.phase, 1) & 0x0f;
+  const offsetX = sub16((entry.phase & 0x0f), 8);
+  spawnStageBubble(state, subtype, add16(entry.x, offsetX), entry.y);
+
+  // Deterministic burst spacing in [60..128] frames using levelFrameCounter
+  entry.animTimer = spawnLarge ? 128 : 60;
+}
+
+function stepStageBubbles(
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+): void {
+  if (state.bubbleCount === 0) {
+    return;
+  }
+
+  const waterLevel = coreState.waterLevel;
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+  const canBreathe =
+    coreState.playerRoutine(slot) < 6 &&
+    coreState.playerObjectControl(slot) < 0x80 &&
+    (coreState.playerStatusSecondary(slot) & STATUS2_BUBBLE_SHIELD) === 0;
+
+  for (let i = 0; i < MAX_STAGE_BUBBLES; i = add16(i, 1)) {
+    if ((state.bubbleActive[i] ?? 0) === 0) {
+      continue;
+    }
+
+    const nextYPos = add32(state.bubbleYPos[i] ?? 0, speedToPositionDelta(-0x0088));
+    const curY = positionToPixel(nextYPos);
+    if (waterLevel > 0 && curY <= waterLevel) {
+      state.bubbleActive[i] = 0;
+      state.bubbleCount = sub16(state.bubbleCount, 1);
+      continue;
+    }
+
+    state.bubbleYPos[i] = nextYPos;
+    const wobble = add16(state.bubbleWobble[i] ?? 0, 1) & 0x7f;
+    state.bubbleWobble[i] = wobble;
+    const wobbleIdx = shiftRightLogical16(wobble, 3) & 0x0f;
+    const curX = add16(state.bubbleBaseX[i] ?? 0, BUBBLE_WOBBLE_OFFSET[wobbleIdx] ?? 0);
+    state.bubbleXPos[i] = pixelToPosition(curX);
+
+    if ((state.bubbleSubtype[i] ?? 0) === 2 && (state.bubbleBreathable[i] ?? 0) === 0) {
+      const timer = sub16(state.bubbleTimer[i] ?? 0, 1);
+      if (timer <= 0) {
+        const nextFrame = add16(state.bubbleFrame[i] ?? 2, 1);
+        state.bubbleFrame[i] = nextFrame;
+        if (nextFrame >= 6) {
+          state.bubbleBreathable[i] = 1;
+        } else {
+          state.bubbleTimer[i] = 15;
+        }
+      } else {
+        state.bubbleTimer[i] = timer;
+      }
+    }
+
+    if (canBreathe && (state.bubbleBreathable[i] ?? 0) !== 0) {
+      if (
+        px >= sub16(curX, 16) &&
+        px < add16(curX, 16) &&
+        py > curY &&
+        py < add16(curY, 16)
+      ) {
+        coreState.setPlayerAirLeft(slot, 30);
+        coreState.waterAirSubTimer = 59;
+        coreState.drownCountdownNumber = -1;
+        coreState.setPlayerXVel(slot, 0);
+        coreState.setPlayerYVel(slot, 0);
+        coreState.setPlayerGroundVel(slot, 0);
+        coreState.setPlayerAnim(slot, 0x15);
+        coreState.setPlayerMoveLock(slot, 35);
+        coreState.setPlayerJumping(slot, 0);
+        const status = coreState.playerStatus(slot);
+        let nextStatus = status & ~(STATUS_PUSHING | STATUS_ROLL_JUMP);
+        if ((status & STATUS_ROLLING) !== 0) {
+          nextStatus = nextStatus & ~STATUS_ROLLING;
+          const defY = coreState.playerDefaultYRadius(slot) || 19;
+          const defX = coreState.playerDefaultXRadius(slot) || 9;
+          coreState.setPlayerYRadius(slot, defY);
+          coreState.setPlayerXRadius(slot, defX);
+          coreState.setPlayerYPos(slot, sub32(coreState.playerYPos(slot), pixelToPosition(5)));
+        }
+        coreState.setPlayerStatus(slot, nextStatus);
+        state.bubbleSfxCount = add16(state.bubbleSfxCount, 1);
+        state.bubbleActive[i] = 0;
+        state.bubbleCount = sub16(state.bubbleCount, 1);
+      }
+    }
+  }
+}
+
+function stepStageProjectiles(
+  state: StageObjectsState,
+  coreState: CoreState,
+  camX: number,
+  camY: number,
+  slot: number,
+  ringManager?: RingManagerState,
+): void {
+  if (state.projectileCount === 0) {
+    return;
+  }
+
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+  const status2 = coreState.playerStatusSecondary(slot);
+  const canDeflect =
+    (coreState.playerObjectControl(slot) & 0xa0) === 0 &&
+    coreState.playerRoutine(slot) < 4 &&
+    ((status2 & 0x71) !== 0 || isPlayerInstaShieldActive(coreState, slot));
+
+  for (let i = 0; i < MAX_STAGE_PROJECTILES; i = add16(i, 1)) {
+    if ((state.projectileActive[i] ?? 0) === 0) {
+      continue;
+    }
+
+    let xPos = state.projectileXPos[i] ?? 0;
+    let yPos = state.projectileYPos[i] ?? 0;
+    let xVel = state.projectileXVel[i] ?? 0;
+    let yVel = state.projectileYVel[i] ?? 0;
+    const gravity = state.projectileGravity[i] ?? 0x0038;
+
+    xPos = add32(xPos, speedToPositionDelta(xVel));
+    yPos = add32(yPos, speedToPositionDelta(yVel));
+    yVel = add16(yVel, gravity);
+
+    const curX = positionToPixel(xPos);
+    const curY = positionToPixel(yPos);
+
+    if (
+      curX < sub16(camX, 128) ||
+      curX > add16(camX, 448) ||
+      curY < sub16(camY, 128) ||
+      curY > add16(camY, 352)
+    ) {
+      state.projectileActive[i] = 0;
+      state.projectileCount = sub16(state.projectileCount, 1);
+      continue;
+    }
+
+    if ((state.projectileHarmful[i] ?? 0) !== 0 && canDeflect) {
+      if (abs16(sub16(px, curX)) <= 28 && abs16(sub16(py, curY)) <= 28) {
+        const dx = sub16(px, curX);
+        const dy = sub16(py, curY);
+        const ang = getArcTan(dx, dy);
+        const cos = getCosine(ang);
+        const sin = getSine(ang);
+        xVel = shiftRightArithmetic(mulSigned16(cos, -0x0800), 8);
+        yVel = shiftRightArithmetic(mulSigned16(sin, -0x0800), 8);
+        state.projectileHarmful[i] = 0;
+      }
+    }
+
+    state.projectileXPos[i] = xPos;
+    state.projectileYPos[i] = yPos;
+    state.projectileXVel[i] = xVel;
+    state.projectileYVel[i] = yVel;
+
+    if ((state.projectileHarmful[i] ?? 0) !== 0) {
+      checkTouchHarmfulBox(curX, curY, 4, 4, coreState, slot, ringManager);
     }
   }
 }
 
 /**
  * Steps active AIZ1 stage objects near the camera window, handling foreground parallax,
- * solid collisions, springs, monitors, spikes, rocks, platforms, StarPost, and badniks.
+ * solid collisions, springs, monitors, spikes, rocks, platforms, StarPost, Bubbler, and badniks.
  */
 export function stepStageObjects(
   state: StageObjectsState,
@@ -618,9 +1716,12 @@ export function stepStageObjects(
   camY: number,
   frameCounter: number,
   slot = 0,
+  ringManager?: RingManagerState,
+  terrain?: StageTerrainCollision,
 ): void {
   const minActiveX = sub16(camX, 192);
   const maxActiveX = add16(camX, 512);
+  void frameCounter;
 
   for (let i = 0; i < state.entries.length; i = add16(i, 1)) {
     const entry = state.entries[i];
@@ -643,18 +1744,14 @@ export function stepStageObjects(
         stepSpring(entry, state, coreState, slot);
         break;
       case OBJECT_ID_MONITOR:
-        stepMonitor(entry, state, coreState, slot);
+        stepMonitor(entry, state, coreState, slot, ringManager);
         break;
       case OBJECT_ID_ROCK:
         stepRock(entry, state, coreState, slot);
         break;
-      case OBJECT_ID_SPIKES: {
-        const frame = shiftRightLogical16(entry.subtype, 4) & 0x07;
-        const halfW = frame < 4 ? add16(16, shiftLeft16(frame, 4)) : 16;
-        const halfH = frame < 4 ? 16 : add16(16, shiftLeft16(sub16(frame, 4), 4));
-        resolveSolidBox(entry, coreState, slot, halfW, halfH);
+      case OBJECT_ID_SPIKES:
+        stepSpikes(entry, coreState, slot, ringManager);
         break;
-      }
       case OBJECT_ID_COLLAPSING_PLATFORM:
         resolveTopSolid(entry, coreState, slot, 60, 24);
         break;
@@ -674,18 +1771,33 @@ export function stepStageObjects(
           const dy = sub16(py, entry.y);
           if (abs16(sub16(px, entry.x)) <= 12 && dy >= -64 && dy <= 40) {
             entry.activated = true;
+            coreState.savedXPos = entry.x & 0xffff;
+            coreState.savedYPos = entry.y & 0xffff;
             state.springSfxCount = add16(state.springSfxCount, 1);
           }
         }
         break;
       }
+      case OBJECT_ID_BUBBLER:
+        stepBubbler(entry, state, coreState);
+        break;
       case OBJECT_ID_BLOOMINATOR:
+        stepBloominator(entry, state, coreState, camX, slot, ringManager);
+        break;
       case OBJECT_ID_RHINOBOT:
+        stepRhinobot(entry, state, coreState, slot, ringManager, terrain);
+        break;
       case OBJECT_ID_MONKEY_DUDE:
-        stepBadnik(entry, state, coreState, slot, frameCounter);
+        stepMonkeyDude(entry, state, coreState, slot, ringManager);
+        break;
+      case OBJECT_ID_CATERKILLER_JR:
+        stepCaterKillerJr(entry, state, coreState, slot, ringManager);
         break;
       default:
         break;
     }
   }
+
+  stepStageProjectiles(state, coreState, camX, camY, slot, ringManager);
+  stepStageBubbles(state, coreState, slot);
 }

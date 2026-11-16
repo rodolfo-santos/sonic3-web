@@ -53,6 +53,25 @@ export const OFFSET_MAX_SPEED_P2 = 66;
 export const OFFSET_ACCELERATION_P2 = 68;
 export const OFFSET_DECELERATION_P2 = 70;
 
+// Gameplay, score, water, respawn, and drown countdown offsets (bytes 220..239)
+export const OFFSET_SCORE = 220;
+export const OFFSET_NEXT_EXTRA_LIFE_SCORE = 224;
+export const OFFSET_CHAIN_BONUS_COUNTER = 228;
+export const OFFSET_WATER_LEVEL = 230;
+export const OFFSET_SAVED_X_POS = 232;
+export const OFFSET_SAVED_Y_POS = 234;
+export const OFFSET_EXTRA_LIFE_FLAGS = 236;
+export const OFFSET_TIME_OVER_FLAG = 237;
+export const OFFSET_RESTART_LEVEL_FLAG = 238;
+export const OFFSET_DROWN_COUNTDOWN_NUMBER = 239;
+export const OFFSET_H_SCROLL_FRAME_OFFSET = 240;
+export const OFFSET_INSTA_SHIELD_TIMER = 242;
+export const OFFSET_WATER_AIR_SUB_TIMER = 243;
+export const OFFSET_ROUTINE_TIMER = 244;
+export const OFFSET_DROWN_SUB_PHASE = 246;
+export const OFFSET_WATER_ENTERED_COUNTER = 247;
+export const OFFSET_DEATH_SFX_KIND = 248;
+
 // Relative offsets within each player slot (+$xx from slot base)
 export const SLOT_OFFSET_ROUTINE = 0x05;
 export const SLOT_OFFSET_ART_TILE = 0x0a;
@@ -184,4 +203,23 @@ export const STATE_FIELDS: readonly StateField[] = [
   { name: 'player_default_x_radius', offset: OFFSET_PLAYER_SLOT_0 + SLOT_OFFSET_DEFAULT_X_RADIUS, size: 1, signed: false },
   { name: 'player_top_solid_bit', offset: OFFSET_PLAYER_SLOT_0 + SLOT_OFFSET_TOP_SOLID_BIT, size: 1, signed: false },
   { name: 'player_lrb_solid_bit', offset: OFFSET_PLAYER_SLOT_0 + SLOT_OFFSET_LRB_SOLID_BIT, size: 1, signed: false },
+
+  // Gameplay, score, water, respawn, and drown countdown (bytes 220..239)
+  { name: 'score', offset: OFFSET_SCORE, size: 4, signed: false },
+  { name: 'next_extra_life_score', offset: OFFSET_NEXT_EXTRA_LIFE_SCORE, size: 4, signed: false },
+  { name: 'chain_bonus_counter', offset: OFFSET_CHAIN_BONUS_COUNTER, size: 2, signed: false },
+  { name: 'water_level', offset: OFFSET_WATER_LEVEL, size: 2, signed: true },
+  { name: 'saved_x_pos', offset: OFFSET_SAVED_X_POS, size: 2, signed: false },
+  { name: 'saved_y_pos', offset: OFFSET_SAVED_Y_POS, size: 2, signed: false },
+  { name: 'extra_life_flags', offset: OFFSET_EXTRA_LIFE_FLAGS, size: 1, signed: false },
+  { name: 'time_over_flag', offset: OFFSET_TIME_OVER_FLAG, size: 1, signed: false },
+  { name: 'restart_level_flag', offset: OFFSET_RESTART_LEVEL_FLAG, size: 1, signed: false },
+  { name: 'drown_countdown_number', offset: OFFSET_DROWN_COUNTDOWN_NUMBER, size: 1, signed: true },
+  { name: 'h_scroll_frame_offset', offset: OFFSET_H_SCROLL_FRAME_OFFSET, size: 2, signed: false },
+  { name: 'insta_shield_timer', offset: OFFSET_INSTA_SHIELD_TIMER, size: 1, signed: false },
+  { name: 'water_air_sub_timer', offset: OFFSET_WATER_AIR_SUB_TIMER, size: 1, signed: false },
+  { name: 'routine_timer', offset: OFFSET_ROUTINE_TIMER, size: 2, signed: false },
+  { name: 'drown_sub_phase', offset: OFFSET_DROWN_SUB_PHASE, size: 1, signed: false },
+  { name: 'water_entered_counter', offset: OFFSET_WATER_ENTERED_COUNTER, size: 1, signed: false },
+  { name: 'death_sfx_kind', offset: OFFSET_DEATH_SFX_KIND, size: 1, signed: false },
 ];

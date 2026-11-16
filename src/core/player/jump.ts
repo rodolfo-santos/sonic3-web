@@ -22,6 +22,11 @@ import {
   CTRL_ACTION_BUTTONS,
   CTRL_LEFT,
   CTRL_RIGHT,
+  STATUS2_BUBBLE_SHIELD,
+  STATUS2_FIRE_SHIELD,
+  STATUS2_INVINCIBLE,
+  STATUS2_LIGHTNING_SHIELD,
+  STATUS2_SHIELD,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
   STATUS_PUSHING,
@@ -45,6 +50,14 @@ const ROLL_Y_RADIUS = 14;
 const ROLL_X_RADIUS = 7;
 const CAMERA_DEFAULT_DISTANCE_FROM_TOP = 0x0060; // 96 pixels
 const AIR_DRAG_UNSIGNED_THRESHOLD = 0xfc00; // -$0400 in unsigned 16-bit
+
+const FIRE_DASH_VEL = 0x0800;
+const FIRE_DASH_SCROLL_DELAY = 0x2000;
+const LIGHTNING_JUMP_VEL = -0x0580;
+const BUBBLE_DIVE_VEL = 0x0800;
+const BUBBLE_BOUNCE_NORMAL = 0x0780;
+const BUBBLE_BOUNCE_UNDERWATER = 0x0400;
+const INSTA_SHIELD_ACTIVE_FRAMES = 6;
 
 export function sonicJump(state: CoreState, slot: number, ceilingDist = 16): boolean {
   if ((state.ctrl1PressedLogical & CTRL_ACTION_BUTTONS) === 0) {
@@ -104,14 +117,107 @@ export function sonicJump(state: CoreState, slot: number, ceilingDist = 16): boo
   return true;
 }
 
+// Shield aerial moves and Insta-Shield (Sonic_ShieldMoves, docs/specs/player/shields-powerups.md:131-218).
+export function sonicShieldMoves(state: CoreState, slot: number): boolean {
+  const status = state.playerStatus(slot);
+  if ((status & STATUS_IN_AIR) === 0) {
+    return false;
+  }
+  if (state.playerJumping(slot) === 0 || state.playerDoubleJumpFlag(slot) !== 0) {
+    return false;
+  }
+  if ((state.ctrl1PressedLogical & CTRL_ACTION_BUTTONS) === 0) {
+    return false;
+  }
+
+  state.setPlayerStatus(slot, status & ~STATUS_ROLL_JUMP);
+
+  const status2 = state.playerStatusSecondary(slot);
+  if (state.superSonicKnuxFlag(slot) !== 0 || (status2 & STATUS2_INVINCIBLE) !== 0) {
+    return false;
+  }
+
+  if (state.playerCharacterId(slot) !== CHARACTER_SONIC) {
+    return false;
+  }
+
+  if ((status2 & STATUS2_FIRE_SHIELD) !== 0) {
+    state.setPlayerDoubleJumpFlag(slot, 1);
+    const facingLeft = (status & STATUS_FACING_LEFT) !== 0;
+    const dashVel = facingLeft ? -FIRE_DASH_VEL : FIRE_DASH_VEL;
+    state.setPlayerXVel(slot, dashVel);
+    state.setPlayerGroundVel(slot, dashVel);
+    state.setPlayerYVel(slot, 0);
+    state.hScrollFrameOffset = FIRE_DASH_SCROLL_DELAY;
+    return true;
+  }
+
+  if ((status2 & STATUS2_LIGHTNING_SHIELD) !== 0) {
+    state.setPlayerDoubleJumpFlag(slot, 1);
+    state.setPlayerYVel(slot, LIGHTNING_JUMP_VEL);
+    state.setPlayerJumping(slot, 0);
+    return true;
+  }
+
+  if ((status2 & STATUS2_BUBBLE_SHIELD) !== 0) {
+    state.setPlayerDoubleJumpFlag(slot, 1);
+    state.setPlayerXVel(slot, 0);
+    state.setPlayerGroundVel(slot, 0);
+    state.setPlayerYVel(slot, BUBBLE_DIVE_VEL);
+    return true;
+  }
+
+  if ((status2 & STATUS2_SHIELD) === 0) {
+    state.setPlayerDoubleJumpFlag(slot, 1);
+    state.instaShieldTimer = INSTA_SHIELD_ACTIVE_FRAMES;
+    return true;
+  }
+
+  return false;
+}
+
+// Bubble Shield elastic bounce upon touching floor (BubbleShield_Bounce, docs/specs/player/shields-powerups.md:192-203).
+export function bubbleShieldBounce(state: CoreState, slot: number): void {
+  const status = state.playerStatus(slot);
+  const underwater = (status & STATUS_UNDERWATER) !== 0;
+  const bounceStrength = underwater ? BUBBLE_BOUNCE_UNDERWATER : BUBBLE_BOUNCE_NORMAL;
+
+  const normalAngle = wrapU8(sub16(state.playerAngle(slot), 0x40));
+  const cos = getCosine(normalAngle);
+  const sin = getSine(normalAngle);
+  const deltaX = shiftRightArithmetic(mulSigned16(bounceStrength, cos), 8);
+  const deltaY = shiftRightArithmetic(mulSigned16(bounceStrength, sin), 8);
+
+  state.setPlayerXVel(slot, add16(state.playerXVel(slot), deltaX));
+  state.setPlayerYVel(slot, add16(state.playerYVel(slot), deltaY));
+
+  state.setPlayerStatus(slot, (status | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_PUSHING);
+  state.setPlayerJumping(slot, 1);
+  state.setPlayerStickToConvex(slot, 0);
+  state.setPlayerYRadius(slot, ROLL_Y_RADIUS);
+  state.setPlayerXRadius(slot, ROLL_X_RADIUS);
+  state.setPlayerAnim(slot, 2);
+
+  let dy = sub16(state.playerDefaultYRadius(slot), ROLL_Y_RADIUS);
+  if (state.reverseGravityFlag !== 0) {
+    dy = neg16(dy);
+  }
+  state.setPlayerYPos(slot, add32(state.playerYPos(slot), shiftLeft32(dy, 16)));
+  state.setPlayerDoubleJumpFlag(slot, 0);
+}
+
 export function sonicJumpHeight(state: CoreState, slot: number): void {
   const yVel = state.playerYVel(slot);
   if (state.playerJumping(slot) !== 0) {
     const underwater = (state.playerStatus(slot) & STATUS_UNDERWATER) !== 0;
     const releaseCap = underwater ? JUMP_RELEASE_CAP_UNDERWATER : JUMP_RELEASE_CAP_NORMAL;
-    if (yVel < releaseCap && (state.ctrl1HeldLogical & CTRL_ACTION_BUTTONS) === 0) {
-      state.setPlayerYVel(slot, releaseCap);
+    if (yVel < releaseCap) {
+      if ((state.ctrl1HeldLogical & CTRL_ACTION_BUTTONS) === 0) {
+        state.setPlayerYVel(slot, releaseCap);
+      }
+      return;
     }
+    sonicShieldMoves(state, slot);
   } else if (state.playerSpinDashFlag(slot) === 0) {
     if (yVel < UPWARD_VELOCITY_CEILING) {
       state.setPlayerYVel(slot, UPWARD_VELOCITY_CEILING);

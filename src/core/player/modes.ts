@@ -12,6 +12,7 @@ import {
   shiftLeft16,
   shiftLeft32,
   shiftRightArithmetic,
+  shiftRightArithmetic16,
   speedToPositionDelta,
   sub16,
   sub32,
@@ -19,6 +20,7 @@ import {
   wrapU8,
 } from '../fixed/index.ts';
 import { updateController } from '../frame/input.ts';
+import { spillRings, type RingManagerState } from '../objects/rings.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_SONIC,
@@ -26,6 +28,12 @@ import {
   CTRL_ACTION_BUTTONS,
   CTRL_DOWN,
   SPINDASH_FORCED_ROLL,
+  STATUS2_BUBBLE_SHIELD,
+  STATUS2_FIRE_SHIELD,
+  STATUS2_INVINCIBLE,
+  STATUS2_LIGHTNING_SHIELD,
+  STATUS2_SHIELD,
+  STATUS2_SPEED_SHOES,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
   STATUS_ON_OBJECT,
@@ -35,7 +43,13 @@ import {
   STATUS_UNDERWATER,
 } from '../state/types.ts';
 import { sonicKnuxRoll, sonicMove, sonicRollSpeed } from './ground-movement.ts';
-import { playerJumpAngle, sonicChgJumpDir, sonicJump, sonicJumpHeight } from './jump.ts';
+import {
+  bubbleShieldBounce,
+  playerJumpAngle,
+  sonicChgJumpDir,
+  sonicJump,
+  sonicJumpHeight,
+} from './jump.ts';
 import { moveSpriteTestGravity, moveSpriteTestGravity2 } from './move-sprite.ts';
 import { playerRollRepel, playerSlopeRepel, playerSlopeResist } from './slope-resist.ts';
 import { sonicKnuxSpindash } from './spindash.ts';
@@ -99,8 +113,20 @@ export function initPlayerState(
   state.setPlayerArtTile(slot, 0x0000);
   state.setPlayerXPos(slot, pixelToPosition(startX));
   state.setPlayerYPos(slot, pixelToPosition(startY));
+  state.setPlayerAirLeft(slot, 30);
 
   if (slot === 0) {
+    if (state.lifeCount === 0) {
+      state.lifeCount = 3;
+    }
+    state.nextExtraLifeScore = 5000;
+    if (state.waterLevel === 0) {
+      state.waterLevel = 1120;
+    }
+    state.savedXPos = startX & 0xffff;
+    state.savedYPos = startY & 0xffff;
+    state.drownCountdownNumber = -1;
+    state.waterAirSubTimer = 59;
     state.maxSpeed = DEFAULT_MAX_SPEED;
     state.acceleration = DEFAULT_ACCELERATION;
     state.deceleration = DEFAULT_DECELERATION;
@@ -601,6 +627,17 @@ export function sonicKnuxDoLevelCollision(
       state.setPlayerYVel(slot, 0);
       state.setPlayerGroundVel(slot, state.playerXVel(slot));
     }
+
+    state.chainBonusCounter = 0;
+    state.instaShieldTimer = 0;
+    if (
+      state.playerDoubleJumpFlag(slot) !== 0 &&
+      (state.playerStatusSecondary(slot) & STATUS2_BUBBLE_SHIELD) !== 0
+    ) {
+      bubbleShieldBounce(state, slot);
+    } else {
+      state.setPlayerDoubleJumpFlag(slot, 0);
+    }
   }
 }
 
@@ -689,11 +726,456 @@ export function sonicMdJump(
   sonicMdAir(state, slot, terrain);
 }
 
+// Kills the character immediately (Kill_Character, docs/specs/objects/aiz1-badniks-damage.md:335-349).
+export function killCharacter(
+  state: CoreState,
+  slot = 0,
+  isSpikes = false,
+): void {
+  state.setPlayerStatusSecondary(slot, 0);
+  state.setPlayerRoutine(slot, 6);
+  state.drownSubPhase = 0;
+  state.chainBonusCounter = 0;
+  state.setPlayerDoubleJumpFlag(slot, 0);
+  state.instaShieldTimer = 0;
+  state.setPlayerJumping(slot, 0);
+  state.setPlayerSpinDashFlag(slot, 0);
+
+  const status = state.playerStatus(slot);
+  state.setPlayerStatus(
+    slot,
+    (status & ~(STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_ON_OBJECT | STATUS_PUSHING)) |
+      STATUS_IN_AIR,
+  );
+  state.setPlayerYVel(slot, -0x0700);
+  state.setPlayerXVel(slot, 0);
+  state.setPlayerGroundVel(slot, 0);
+  state.setPlayerAnim(slot, 0x18);
+  state.setPlayerArtTile(slot, state.playerArtTile(slot) | 0x8000);
+  state.deathSfxKind = isSpikes ? 2 : 1;
+}
+
+// Applies damage to player: absorbs shield, spills rings, or kills character (HurtCharacter,
+// docs/specs/objects/aiz1-badniks-damage.md:290-308).
+export function hurtCharacter(
+  state: CoreState,
+  slot: number,
+  hazardX: number,
+  ringManager?: RingManagerState,
+  isSpikes = false,
+): boolean {
+  if (state.playerRoutine(slot) >= 4) {
+    return false;
+  }
+
+  const status2 = state.playerStatusSecondary(slot);
+  if ((status2 & STATUS2_SHIELD) !== 0) {
+    state.setPlayerStatusSecondary(slot, status2 & 0x8e);
+    state.deathSfxKind = isSpikes ? 2 : 4;
+  } else if (state.ringCount > 0) {
+    if (ringManager !== undefined) {
+      spillRings(ringManager, state, slot);
+    } else {
+      state.ringCount = 0;
+      state.extraLifeFlags = 0;
+    }
+    state.deathSfxKind = 1;
+  } else {
+    killCharacter(state, slot, isSpikes);
+    return true;
+  }
+
+  state.setPlayerRoutine(slot, 4);
+  state.chainBonusCounter = 0;
+  state.setPlayerDoubleJumpFlag(slot, 0);
+  state.instaShieldTimer = 0;
+  state.setPlayerJumping(slot, 0);
+  state.setPlayerSpinDashFlag(slot, 0);
+
+  const status = state.playerStatus(slot);
+  const underwater = (status & STATUS_UNDERWATER) !== 0;
+  state.setPlayerStatus(
+    slot,
+    (status & ~(STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_ON_OBJECT | STATUS_PUSHING)) |
+      STATUS_IN_AIR,
+  );
+  if (state.playerDefaultYRadius(slot) > 0) {
+    state.setPlayerYRadius(slot, state.playerDefaultYRadius(slot));
+    state.setPlayerXRadius(slot, state.playerDefaultXRadius(slot));
+  }
+
+  let xVel = underwater ? -0x0100 : -0x0200;
+  const yVel = underwater ? -0x0200 : -0x0400;
+  if (positionToPixel(state.playerXPos(slot)) >= hazardX) {
+    xVel = neg16(xVel);
+  }
+
+  state.setPlayerXVel(slot, xVel);
+  state.setPlayerYVel(slot, yVel);
+  state.setPlayerGroundVel(slot, 0);
+  state.setPlayerAnim(slot, 0x1a);
+  state.setPlayerInvulnerabilityTimer(slot, 120);
+  return true;
+}
+
+// Handles water surface entry/exit transitions and underwater speed parameters
+// (Sonic_Water, docs/specs/player/water-drowning.md:111-156).
+export function sonicWater(state: CoreState, slot = 0): void {
+  if (state.waterLevel <= 0) {
+    return;
+  }
+
+  const py = positionToPixel(state.playerYPos(slot));
+  const status = state.playerStatus(slot);
+  const isSuper = state.superSonicKnuxFlag(slot) !== 0;
+
+  if (py > state.waterLevel) {
+    if ((status & STATUS_UNDERWATER) !== 0) {
+      return;
+    }
+    state.setPlayerStatus(slot, status | STATUS_UNDERWATER);
+    state.waterEnteredCounter = add16(state.waterEnteredCounter, 1) & 0xff;
+    state.setPlayerAirLeft(slot, 30);
+    state.waterAirSubTimer = 59;
+    state.drownCountdownNumber = -1;
+
+    const status2 = state.playerStatusSecondary(slot);
+    if ((status2 & (STATUS2_FIRE_SHIELD | STATUS2_LIGHTNING_SHIELD)) !== 0) {
+      state.setPlayerStatusSecondary(slot, status2 & 0x8e);
+    }
+
+    const maxSpd = isSuper ? 0x0500 : 0x0300;
+    const accel = isSuper ? 0x0018 : 0x0006;
+    const decel = isSuper ? 0x0080 : 0x0040;
+    if (slot === 0) {
+      state.maxSpeed = maxSpd;
+      state.acceleration = accel;
+      state.deceleration = decel;
+    } else {
+      state.maxSpeedP2 = maxSpd;
+      state.accelerationP2 = accel;
+      state.decelerationP2 = decel;
+    }
+
+    if (state.playerObjectControl(slot) === 0) {
+      state.setPlayerXVel(slot, shiftRightArithmetic16(state.playerXVel(slot), 1));
+      state.setPlayerYVel(slot, shiftRightArithmetic16(state.playerYVel(slot), 2));
+    }
+    return;
+  }
+
+  if ((status & STATUS_UNDERWATER) === 0) {
+    return;
+  }
+
+  state.setPlayerStatus(slot, status & ~STATUS_UNDERWATER);
+  state.waterEnteredCounter = add16(state.waterEnteredCounter, 1) & 0xff;
+  state.setPlayerAirLeft(slot, 30);
+  state.waterAirSubTimer = 59;
+  state.drownCountdownNumber = -1;
+
+  const maxSpd = isSuper ? 0x0a00 : DEFAULT_MAX_SPEED;
+  const accel = isSuper ? 0x0030 : DEFAULT_ACCELERATION;
+  const decel = isSuper ? 0x0100 : DEFAULT_DECELERATION;
+  if (slot === 0) {
+    state.maxSpeed = maxSpd;
+    state.acceleration = accel;
+    state.deceleration = decel;
+  } else {
+    state.maxSpeedP2 = maxSpd;
+    state.accelerationP2 = accel;
+    state.decelerationP2 = decel;
+  }
+
+  if (state.playerRoutine(slot) !== 4 && state.playerObjectControl(slot) === 0) {
+    const curYVel = state.playerYVel(slot);
+    if (curYVel < 0 && curYVel >= -0x0400) {
+      let doubled = shiftLeft16(curYVel, 1);
+      if (doubled < -0x0400) {
+        doubled = -0x0400;
+      }
+      state.setPlayerYVel(slot, doubled);
+    }
+  }
+}
+
+// Triggers drowning death state (Sonic_Drowned, docs/specs/player/water-drowning.md:183-199).
+export function sonicDrowned(state: CoreState, slot = 0): void {
+  state.setPlayerRoutine(slot, 8);
+  state.drownSubPhase = 1;
+  state.routineTimer = 120;
+  state.setPlayerObjectControl(slot, 0x81);
+  state.setPlayerAirLeft(slot, 30);
+  state.waterAirSubTimer = 59;
+  state.drownCountdownNumber = -1;
+  state.setPlayerStatusSecondary(slot, 0);
+  state.chainBonusCounter = 0;
+  state.setPlayerDoubleJumpFlag(slot, 0);
+  state.instaShieldTimer = 0;
+  state.setPlayerJumping(slot, 0);
+  state.setPlayerSpinDashFlag(slot, 0);
+  state.setPlayerAnim(slot, 0x17);
+  state.setPlayerStatus(
+    slot,
+    (state.playerStatus(slot) &
+      ~(STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_ON_OBJECT | STATUS_PUSHING)) |
+      STATUS_IN_AIR,
+  );
+  state.setPlayerArtTile(slot, state.playerArtTile(slot) | 0x8000);
+  state.setPlayerXVel(slot, 0);
+  state.setPlayerYVel(slot, 0);
+  state.setPlayerGroundVel(slot, 0);
+  state.deathSfxKind = 3;
+}
+
+// Steps underwater oxygen countdown every 60 frames and updates drownCountdownNumber 5..0
+// (AirCountdown_Countdown, docs/specs/player/water-drowning.md:168-182).
+export function stepAirCountdown(state: CoreState, slot = 0): void {
+  if (state.playerRoutine(slot) >= 6) {
+    return;
+  }
+  if ((state.playerStatus(slot) & STATUS_UNDERWATER) === 0) {
+    return;
+  }
+  if ((state.playerStatusSecondary(slot) & STATUS2_BUBBLE_SHIELD) !== 0) {
+    return;
+  }
+
+  const subTimer = state.waterAirSubTimer;
+  if (subTimer > 0) {
+    state.waterAirSubTimer = sub16(subTimer, 1);
+    return;
+  }
+
+  state.waterAirSubTimer = 59;
+  const air = state.playerAirLeft(slot);
+  if (air === 0) {
+    sonicDrowned(state, slot);
+    return;
+  }
+
+  const nextAir = sub16(air, 1);
+  state.setPlayerAirLeft(slot, nextAir);
+  if (nextAir <= 11 && (nextAir & 1) === 1) {
+    state.drownCountdownNumber = shiftRightArithmetic16(nextAir, 1);
+  }
+}
+
+// Decrements invulnerability, Insta-Shield, Invincibility, and Speed Shoes timers
+// (Sonic_Display, docs/specs/player/shields-powerups.md:222-238).
+export function stepPlayerTimers(state: CoreState, slot = 0): void {
+  const invuln = state.playerInvulnerabilityTimer(slot);
+  if (invuln > 0) {
+    state.setPlayerInvulnerabilityTimer(slot, sub16(invuln, 1));
+  }
+
+  const insta = state.instaShieldTimer;
+  if (insta > 0) {
+    const nextInsta = sub16(insta, 1);
+    state.instaShieldTimer = nextInsta;
+    if (nextInsta === 0 && state.playerDoubleJumpFlag(slot) === 1) {
+      state.setPlayerDoubleJumpFlag(slot, 2);
+    }
+  }
+
+  if ((state.levelFrameCounter & 7) !== 0) {
+    return;
+  }
+
+  const status2 = state.playerStatusSecondary(slot);
+  if ((status2 & STATUS2_INVINCIBLE) !== 0) {
+    const invTimer = state.playerInvincibilityTimer(slot);
+    if (invTimer > 0) {
+      const nextInv = sub16(invTimer, 1);
+      state.setPlayerInvincibilityTimer(slot, nextInv);
+      if (nextInv === 0) {
+        state.setPlayerStatusSecondary(slot, state.playerStatusSecondary(slot) & ~STATUS2_INVINCIBLE);
+      }
+    }
+  }
+
+  if ((state.playerStatusSecondary(slot) & STATUS2_SPEED_SHOES) !== 0) {
+    const shoeTimer = state.playerSpeedShoesTimer(slot);
+    if (shoeTimer > 0) {
+      const nextShoe = sub16(shoeTimer, 1);
+      state.setPlayerSpeedShoesTimer(slot, nextShoe);
+      if (nextShoe === 0) {
+        state.setPlayerStatusSecondary(
+          slot,
+          state.playerStatusSecondary(slot) & ~STATUS2_SPEED_SHOES,
+        );
+        const isSuper = state.superSonicKnuxFlag(slot) !== 0;
+        const maxSpd = isSuper ? 0x0a00 : DEFAULT_MAX_SPEED;
+        const accel = isSuper ? 0x0030 : DEFAULT_ACCELERATION;
+        const decel = isSuper ? 0x0100 : DEFAULT_DECELERATION;
+        if (slot === 0) {
+          state.maxSpeed = maxSpd;
+          state.acceleration = accel;
+          state.deceleration = decel;
+        } else {
+          state.maxSpeedP2 = maxSpd;
+          state.accelerationP2 = accel;
+          state.decelerationP2 = decel;
+        }
+      }
+    }
+  }
+}
+
+function stepLevelClock(state: CoreState, slot: number): void {
+  if (state.playerRoutine(slot) >= 6 || state.gamePaused !== 0 || state.timeOverFlag !== 0) {
+    return;
+  }
+  const nextFrame = add16(state.timerFrame, 1);
+  if (nextFrame < 60) {
+    state.timerFrame = nextFrame;
+    return;
+  }
+  state.timerFrame = 0;
+  const nextSecond = add16(state.timerSecond, 1);
+  if (nextSecond < 60) {
+    state.timerSecond = nextSecond;
+    return;
+  }
+  state.timerSecond = 0;
+  const nextMinute = add16(state.timerMinute, 1);
+  if (nextMinute >= 10) {
+    state.timerMinute = 9;
+    state.timerSecond = 59;
+    state.timerFrame = 59;
+    state.timeOverFlag = 1;
+    killCharacter(state, slot, false);
+    return;
+  }
+  state.timerMinute = nextMinute;
+}
+
+// Respawns player at saved checkpoint coordinates after death/drowning.
+export function respawnPlayerAtCheckpoint(
+  state: CoreState,
+  slot = 0,
+  cameraBounds?: CameraBounds,
+): void {
+  const respawnX = state.savedXPos;
+  const respawnY = state.savedYPos;
+  state.setPlayerRoutine(slot, 2);
+  state.setPlayerObjectControl(slot, 0);
+  state.setPlayerStatus(slot, 0);
+  state.setPlayerStatusSecondary(slot, 0);
+  state.setPlayerXVel(slot, 0);
+  state.setPlayerYVel(slot, 0);
+  state.setPlayerGroundVel(slot, 0);
+  state.setPlayerAngle(slot, 0);
+  state.setPlayerAnim(slot, 0);
+  state.setPlayerJumping(slot, 0);
+  state.setPlayerDoubleJumpFlag(slot, 0);
+  state.setPlayerSpinDashFlag(slot, 0);
+  state.setPlayerInvulnerabilityTimer(slot, 0);
+  state.setPlayerInvincibilityTimer(slot, 0);
+  state.setPlayerSpeedShoesTimer(slot, 0);
+  state.setPlayerArtTile(slot, state.playerArtTile(slot) & 0x7fff);
+  state.instaShieldTimer = 0;
+  state.drownSubPhase = 0;
+  state.routineTimer = 0;
+  state.restartLevelFlag = 0;
+  state.timeOverFlag = 0;
+  state.ringCount = 0;
+  state.extraLifeFlags = 0;
+  state.chainBonusCounter = 0;
+  state.timerMinute = 0;
+  state.timerSecond = 0;
+  state.timerFrame = 0;
+  initPlayerState(state, slot, respawnX, respawnY, cameraBounds);
+}
+
+export function sonicMdHurt(
+  state: CoreState,
+  slot: number,
+  terrain?: PlayerTerrainCollision,
+): void {
+  moveSpriteTestGravity2(state, slot);
+  const hurtGravity = (state.playerStatus(slot) & STATUS_UNDERWATER) !== 0 ? 0x0010 : 0x0030;
+  state.setPlayerYVel(slot, add16(state.playerYVel(slot), hurtGravity));
+
+  if (
+    state.cameraMaxYPos > 0 &&
+    positionToPixel(state.playerYPos(slot)) > add16(state.cameraMaxYPos, 0x00e0)
+  ) {
+    killCharacter(state, slot, false);
+    return;
+  }
+
+  sonicKnuxDoLevelCollision(state, slot, terrain);
+  if ((state.playerStatus(slot) & STATUS_IN_AIR) === 0) {
+    state.setPlayerXVel(slot, 0);
+    state.setPlayerYVel(slot, 0);
+    state.setPlayerGroundVel(slot, 0);
+    state.setPlayerObjectControl(slot, 0);
+    state.setPlayerSpinDashFlag(slot, 0);
+    state.setPlayerAnim(slot, 0);
+    state.setPlayerRoutine(slot, 2);
+    state.setPlayerInvulnerabilityTimer(slot, 120);
+  }
+}
+
+export function sonicMdDeath(state: CoreState, slot: number): void {
+  moveSpriteTestGravity(state, slot);
+  if (positionToPixel(state.playerYPos(slot)) > add16(state.cameraYPos, 256)) {
+    state.setPlayerRoutine(slot, 8);
+    state.drownSubPhase = 0;
+    if (state.lifeCount > 0) {
+      state.lifeCount = sub16(state.lifeCount, 1) & 0xff;
+    }
+    state.routineTimer = 60;
+  }
+}
+
+export function sonicMdDeadWait(state: CoreState, slot: number): void {
+  if (state.drownSubPhase === 1) {
+    moveSpriteTestGravity2(state, slot);
+    state.setPlayerYVel(slot, add16(state.playerYVel(slot), 0x0010));
+    if (state.routineTimer > 0) {
+      state.routineTimer = sub16(state.routineTimer, 1);
+    }
+    if (state.routineTimer === 0) {
+      state.drownSubPhase = 0;
+      if (state.lifeCount > 0) {
+        state.lifeCount = sub16(state.lifeCount, 1) & 0xff;
+      }
+      if (state.lifeCount > 0 && state.timeOverFlag === 0) {
+        state.restartLevelFlag = 1;
+      }
+    }
+    return;
+  }
+
+  if (state.lifeCount > 0 && state.timeOverFlag === 0 && state.routineTimer > 0) {
+    state.routineTimer = sub16(state.routineTimer, 1);
+    if (state.routineTimer === 0) {
+      state.restartLevelFlag = 1;
+    }
+  }
+}
+
 export function stepPlayerMode(
   state: CoreState,
   slot: number,
   terrain?: PlayerTerrainCollision,
 ): void {
+  const routine = state.playerRoutine(slot);
+  if (routine === 4) {
+    sonicMdHurt(state, slot, terrain);
+    return;
+  }
+  if (routine === 6) {
+    sonicMdDeath(state, slot);
+    return;
+  }
+  if (routine === 8) {
+    sonicMdDeadWait(state, slot);
+    return;
+  }
+
   const modeBits = state.playerStatus(slot) & 0x06;
   switch (modeBits) {
     case 0x00:
@@ -733,6 +1215,9 @@ export function moveCameraX(
     const bytesBack = add16(shiftLeft16(offsetFrames, 2), 4);
     const histIndex = (history.posTableIndex - bytesBack) & 0xff;
     playerX = (history.posTable[histIndex] ?? 0) & 0x7fff;
+  } else if (history === undefined && state.hScrollFrameOffset !== 0) {
+    state.hScrollFrameOffset = sub16(state.hScrollFrameOffset, 0x0100);
+    return 0;
   }
 
   const playerScreenX = sub16(playerX, state.cameraXPos);
@@ -839,8 +1324,16 @@ export function stepPlayerFrame(
   slot = 0,
 ): void {
   updateController(state, padMask);
+  stepPlayerTimers(state, slot);
+  stepLevelClock(state, slot);
+  if (state.playerRoutine(slot) < 6) {
+    sonicWater(state, slot);
+    stepAirCountdown(state, slot);
+  }
   stepPlayerMode(state, slot, terrain);
-  updateCamera(state, slot);
+  if (state.playerRoutine(slot) < 6) {
+    updateCamera(state, slot);
+  }
   state.levelFrameCounter = add16(state.levelFrameCounter, 1);
 }
 

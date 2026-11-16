@@ -99,7 +99,7 @@ test('Obj_Monitor acts solid when walking, breaks when rolling and awards rings/
 
 test('Badnik is destroyed with explosion when hit while rolling', () => {
   const core = new CoreState();
-  initPlayerState(core, 0, 1000, 500);
+  initPlayerState(core, 0, 1000, 490);
   core.setPlayerStatus(0, STATUS_ROLLING | STATUS_IN_AIR);
   core.setPlayerYVel(0, 0x0300);
   core.setPlayerAnim(0, 2);

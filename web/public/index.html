@@ -22,10 +22,37 @@
           <button id="mute-game" type="button" class="btn-tool">🔊 Som</button>
         </div>
         <div id="game-hud" class="game-hud" aria-live="off">
-          <span class="hud-item"><strong>Anéis:</strong> <span id="hud-rings">0</span></span>
-          <span class="hud-item"><strong>Pos:</strong> <span id="hud-pos">X: 0, Y: 0</span></span>
-          <span class="hud-item"><strong>G-Vel:</strong> <span id="hud-gvel">0.0</span></span>
-          <span class="hud-item"><strong>Cam:</strong> <span id="hud-cam">X: 0, Y: 0</span></span>
+          <div class="hud-row hud-classic">
+            <span class="hud-item hud-score"><strong>Score:</strong> <span id="hud-score">000000</span></span>
+            <span class="hud-item hud-time"><strong>Tempo:</strong> <span id="hud-time">0:00</span></span>
+            <span class="hud-item hud-rings"><strong>Anéis:</strong> <span id="hud-rings">0</span></span>
+            <span class="hud-item hud-lives">
+              <svg class="hud-sonic-icon" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="4" y="1" width="7" height="2" fill="#0057fc" />
+                <rect x="2" y="3" width="10" height="3" fill="#0057fc" />
+                <rect x="1" y="6" width="11" height="3" fill="#0057fc" />
+                <rect x="2" y="9" width="5" height="2" fill="#0057fc" />
+                <rect x="8" y="4" width="3" height="4" fill="#fcfcfc" />
+                <rect x="11" y="4" width="2" height="4" fill="#fcfcfc" />
+                <rect x="9" y="5" width="1" height="2" fill="#000000" />
+                <rect x="12" y="5" width="1" height="2" fill="#000000" />
+                <rect x="7" y="8" width="7" height="4" fill="#fc906c" />
+                <rect x="13" y="7" width="2" height="2" fill="#000000" />
+                <rect x="5" y="12" width="7" height="2" fill="#0057fc" />
+              </svg>
+              <strong>Vidas:</strong> <span id="hud-lives">3</span>
+            </span>
+            <span class="hud-item hud-shield" id="hud-shield-item" data-shield="none"><strong>Escudo:</strong> <span id="hud-shield">Nenhum</span></span>
+            <span class="hud-item hud-air" id="hud-air-item" data-underwater="false">
+              <strong>Ar:</strong> <span id="hud-air">30</span>
+              <span class="hud-air-meter" aria-hidden="true"><span id="hud-air-fill" class="hud-air-fill"></span></span>
+            </span>
+          </div>
+          <div class="hud-row hud-telemetry">
+            <span class="hud-item hud-telemetry-item"><strong>Pos:</strong> <span id="hud-pos">X: 0, Y: 0</span></span>
+            <span class="hud-item hud-telemetry-item"><strong>G-Vel:</strong> <span id="hud-gvel">0.0</span></span>
+            <span class="hud-item hud-telemetry-item"><strong>Cam:</strong> <span id="hud-cam">X: 0, Y: 0</span></span>
+          </div>
         </div>
       </div>
       <div class="start-container">

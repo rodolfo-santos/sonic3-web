@@ -13,6 +13,7 @@ import {
   OFFSET_CAMERA_MIN_Y_POS,
   OFFSET_CAMERA_X_POS,
   OFFSET_CAMERA_Y_POS,
+  OFFSET_CHAIN_BONUS_COUNTER,
   OFFSET_CTRL_1_HELD,
   OFFSET_CTRL_1_HELD_LOGICAL,
   OFFSET_CTRL_1_LOCKED,
@@ -20,26 +21,42 @@ import {
   OFFSET_CTRL_1_PRESSED_LOGICAL,
   OFFSET_CURRENT_ACT,
   OFFSET_CURRENT_ZONE,
+  OFFSET_DEATH_SFX_KIND,
   OFFSET_DECELERATION,
   OFFSET_DECELERATION_P2,
   OFFSET_DISTANCE_FROM_TOP,
+  OFFSET_DROWN_COUNTDOWN_NUMBER,
+  OFFSET_DROWN_SUB_PHASE,
+  OFFSET_EXTRA_LIFE_FLAGS,
   OFFSET_GAME_MODE,
   OFFSET_GAME_PAUSED,
   OFFSET_GRAPHICS_FLAGS,
+  OFFSET_H_SCROLL_FRAME_OFFSET,
   OFFSET_INIT_MARKER,
+  OFFSET_INSTA_SHIELD_TIMER,
   OFFSET_LEVEL_FRAME_COUNTER,
   OFFSET_LEVEL_STARTED_FLAG,
   OFFSET_LIFE_COUNT,
   OFFSET_MAX_SPEED,
   OFFSET_MAX_SPEED_P2,
+  OFFSET_NEXT_EXTRA_LIFE_SCORE,
   OFFSET_PLAYER_MODE,
+  OFFSET_RESTART_LEVEL_FLAG,
   OFFSET_REVERSE_GRAVITY_FLAG,
   OFFSET_RING_COUNT,
   OFFSET_RNG_SEED,
+  OFFSET_ROUTINE_TIMER,
+  OFFSET_SAVED_X_POS,
+  OFFSET_SAVED_Y_POS,
+  OFFSET_SCORE,
   OFFSET_SK_ALONE_FLAG,
+  OFFSET_TIME_OVER_FLAG,
   OFFSET_TIMER_FRAME,
   OFFSET_TIMER_MINUTE,
   OFFSET_TIMER_SECOND,
+  OFFSET_WATER_AIR_SUB_TIMER,
+  OFFSET_WATER_ENTERED_COUNTER,
+  OFFSET_WATER_LEVEL,
   SLOT_OFFSET_AIR_LEFT,
   SLOT_OFFSET_ANGLE,
   SLOT_OFFSET_ANIM,
@@ -653,5 +670,125 @@ export class CoreState {
   }
   setSuperTailsFlag(slot: number, value: number): void {
     this.view.setUint8(playerSlotBase(slot) + SLOT_OFFSET_SUPER_TAILS_FLAG, value);
+  }
+
+  // Score, chain bonus, water level, checkpoint respawn, and drown countdown
+  get score(): number {
+    return this.view.getUint32(OFFSET_SCORE, true);
+  }
+  set score(value: number) {
+    this.view.setUint32(OFFSET_SCORE, value, true);
+  }
+
+  get nextExtraLifeScore(): number {
+    return this.view.getUint32(OFFSET_NEXT_EXTRA_LIFE_SCORE, true);
+  }
+  set nextExtraLifeScore(value: number) {
+    this.view.setUint32(OFFSET_NEXT_EXTRA_LIFE_SCORE, value, true);
+  }
+
+  get chainBonusCounter(): number {
+    return this.view.getUint16(OFFSET_CHAIN_BONUS_COUNTER, true);
+  }
+  set chainBonusCounter(value: number) {
+    this.view.setUint16(OFFSET_CHAIN_BONUS_COUNTER, value, true);
+  }
+
+  get waterLevel(): number {
+    return this.view.getInt16(OFFSET_WATER_LEVEL, true);
+  }
+  set waterLevel(value: number) {
+    this.view.setInt16(OFFSET_WATER_LEVEL, value, true);
+  }
+
+  get savedXPos(): number {
+    return this.view.getUint16(OFFSET_SAVED_X_POS, true);
+  }
+  set savedXPos(value: number) {
+    this.view.setUint16(OFFSET_SAVED_X_POS, value, true);
+  }
+
+  get savedYPos(): number {
+    return this.view.getUint16(OFFSET_SAVED_Y_POS, true);
+  }
+  set savedYPos(value: number) {
+    this.view.setUint16(OFFSET_SAVED_Y_POS, value, true);
+  }
+
+  get extraLifeFlags(): number {
+    return this.view.getUint8(OFFSET_EXTRA_LIFE_FLAGS);
+  }
+  set extraLifeFlags(value: number) {
+    this.view.setUint8(OFFSET_EXTRA_LIFE_FLAGS, value);
+  }
+
+  get timeOverFlag(): number {
+    return this.view.getUint8(OFFSET_TIME_OVER_FLAG);
+  }
+  set timeOverFlag(value: number) {
+    this.view.setUint8(OFFSET_TIME_OVER_FLAG, value);
+  }
+
+  get restartLevelFlag(): number {
+    return this.view.getUint8(OFFSET_RESTART_LEVEL_FLAG);
+  }
+  set restartLevelFlag(value: number) {
+    this.view.setUint8(OFFSET_RESTART_LEVEL_FLAG, value);
+  }
+
+  get drownCountdownNumber(): number {
+    return this.view.getInt8(OFFSET_DROWN_COUNTDOWN_NUMBER);
+  }
+  set drownCountdownNumber(value: number) {
+    this.view.setInt8(OFFSET_DROWN_COUNTDOWN_NUMBER, value);
+  }
+
+  get hScrollFrameOffset(): number {
+    return this.view.getUint16(OFFSET_H_SCROLL_FRAME_OFFSET, true);
+  }
+  set hScrollFrameOffset(value: number) {
+    this.view.setUint16(OFFSET_H_SCROLL_FRAME_OFFSET, value, true);
+  }
+
+  get instaShieldTimer(): number {
+    return this.view.getUint8(OFFSET_INSTA_SHIELD_TIMER);
+  }
+  set instaShieldTimer(value: number) {
+    this.view.setUint8(OFFSET_INSTA_SHIELD_TIMER, value);
+  }
+
+  get waterAirSubTimer(): number {
+    return this.view.getUint8(OFFSET_WATER_AIR_SUB_TIMER);
+  }
+  set waterAirSubTimer(value: number) {
+    this.view.setUint8(OFFSET_WATER_AIR_SUB_TIMER, value);
+  }
+
+  get routineTimer(): number {
+    return this.view.getUint16(OFFSET_ROUTINE_TIMER, true);
+  }
+  set routineTimer(value: number) {
+    this.view.setUint16(OFFSET_ROUTINE_TIMER, value, true);
+  }
+
+  get drownSubPhase(): number {
+    return this.view.getUint8(OFFSET_DROWN_SUB_PHASE);
+  }
+  set drownSubPhase(value: number) {
+    this.view.setUint8(OFFSET_DROWN_SUB_PHASE, value);
+  }
+
+  get waterEnteredCounter(): number {
+    return this.view.getUint8(OFFSET_WATER_ENTERED_COUNTER);
+  }
+  set waterEnteredCounter(value: number) {
+    this.view.setUint8(OFFSET_WATER_ENTERED_COUNTER, value);
+  }
+
+  get deathSfxKind(): number {
+    return this.view.getUint8(OFFSET_DEATH_SFX_KIND);
+  }
+  set deathSfxKind(value: number) {
+    this.view.setUint8(OFFSET_DEATH_SFX_KIND, value);
   }
 }

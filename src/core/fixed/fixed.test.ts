@@ -43,6 +43,7 @@ import {
   getSine,
   getCosine,
   getSineCosine,
+  getArcTan,
 } from './fixed.ts';
 
 // Reference with BigInt: reduces exact value to requested bit width in two's complement.
@@ -258,4 +259,12 @@ test('getSine and getCosine match Mega Drive 8.8 fixed-point lookup table and sp
   // Modulo-256 wrapping
   assert.equal(getSine(256 + 0x10), 98);
   assert.equal(getSine(-0x20), getSine(0xe0));
+
+  // getArcTan matches cardinal and diagonal 8-bit angles
+  assert.equal(getArcTan(10, 0), 0x00);
+  assert.equal(getArcTan(0, 10), 0x40);
+  assert.equal(getArcTan(-10, 0), 0x80);
+  assert.equal(getArcTan(0, -10), 0xc0);
+  assert.equal(getArcTan(10, 10), 0x20);
+  assert.equal(getArcTan(0, 0), 0x00);
 });

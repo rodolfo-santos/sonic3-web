@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D2 (`docs/KICKOFF.md:163-165`) |
-| Atualizado em | 2026-11-09 |
+| Atualizado em | 2026-11-16 |
 | Fonte | clone parcial da skdisasm no commit `73de97c`, conferido em `docs/specs/SOURCES.md` |
 | Responde | pergunta 4 de `docs/research/sonic3-internals.md:242` ("qual a fração real de rotinas sem nome?") |
 
@@ -308,6 +308,9 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | e | `SonicKnux_Spindash`, `Sonic_Duck`, `Sonic_LookUp` | 23681, 22645, 22673 | 21274, 20420, 20406 | física do jogador | aprovada | `docs/specs/player/spindash.md` | agachar, olhar para cima, câmera vertical, carga, decaimento e disparo do Spin Dash |
 | e | `Player_LevelBound` | 23204 | 20918 | física do jogador | aprovada | `docs/specs/player/level-bound.md` | limites preditivos da fase (Camera_min_X_pos + 16, Camera_max_X_pos + 296), parada de velocidade e plano de morte |
 | c | `Snd_AIZ1`, `TempoWait` | — | 118068 | áudio | implementada | `docs/specs/audio/smps-aiz1.md` | sequenciador SMPS e formato de faixas DAC/FM/PSG da música da Angel Island Ato 1 (`$2C8000`) |
+| c | `Obj_Bloominator`, `Obj_Rhinobot`, `Obj_MonkeyDude`, `Obj_CaterKillerJr`, `Obj_Spikes`, `TouchResponse`, `HurtCharacter`, `Kill_Character`, `Obj_Bouncing_Ring`, `GiveRing`, `HUD_AddToScore` | 182360, 182458, 182783, 183410, 20646, 21101 | 155966, 156064, 156389, 157016, 18612, 19001 | objetos / dano | especificada | `docs/specs/objects/aiz1-badniks-damage.md` | badniks e espinhos da AIZ1, colisão AABB, recuo de dano, perda/quique de anéis, morte, score em cadeia e 1-UP |
+| e | `Obj_Monitor`, `Sonic_ShieldMoves`, `Sonic_FireShield`, `Sonic_LightningShield`, `Sonic_BubbleShield`, `Sonic_InstaShield`, `BubbleShield_Bounce`, `Obj_Invincibility`, `Obj_Attracted_Ring` | 40482, 23432, 24436, 33791, 35750 | 33648, 21109, 22103, 27367, 29254 | jogador / poderes | especificada | `docs/specs/player/shields-powerups.md` | monitores subtipos 1..8, Fire Dash, Lightning Double Jump + atração magnética, Bubble Bounce, Insta-Shield, Invencibilidade e Speed Shoes |
+| e | `Sonic_Water`, `CheckLevelForWater`, `DynamicWaterHeight_AIZ1`, `Obj_AirCountdown`, `Player_ResetAirTimer`, `Sonic_Drowned`, `Obj_Bubbler` | 22239, 9787, 33311, 24732, 64486 | 20033, 7550, 26887, 22399, 55456 | jogador / água | especificada | `docs/specs/player/water-drowning.md` | transição de água, física subaquática, gerador de bolhas respiráveis, contagem regressiva de oxigênio e afogamento |
 
 Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
 

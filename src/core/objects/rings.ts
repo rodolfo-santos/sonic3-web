@@ -1,18 +1,38 @@
 // Level ring and dynamic object lifecycle management (Load_Rings, Test_Ring_Collisions, Load_Sprites).
 // Matches docs/specs/level/objects.md (sonic3k.asm:18254-18570, 37433-37650@73de97c).
 // Pure 32-bit fixed-point / integer arithmetic (ADR-0019) and zero heap allocations in the frame loop (ADR-0016).
+import type { CollisionResult, SolidPath, WallDirection } from '../collision/index.ts';
 import {
   abs16,
   add16,
   add32,
+  getCosine,
+  getSine,
+  neg16,
   pixelToPosition,
   positionToPixel,
   shiftLeft16,
   shiftLeft32,
+  shiftRightArithmetic16,
+  shiftRightLogical16,
+  speedToPositionDelta,
   sub16,
+  wrap16,
 } from '../fixed/index.ts';
 import type { CoreState } from '../state/core-state.ts';
 import { STATUS2_LIGHTNING_SHIELD } from '../state/types.ts';
+
+export interface RingTerrainCollision {
+  findFloor(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void;
+  findCeiling?(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void;
+  findWall?(
+    x: number,
+    y: number,
+    solid: SolidPath | number,
+    out: CollisionResult,
+    direction?: WallDirection,
+  ): void;
+}
 
 export const END_OF_LIST_X = 0xffff;
 
@@ -28,10 +48,22 @@ export const RING_SPARKLE_STEP_FRAMES = 6;
 export const RING_SPARKLE_TOTAL_FRAMES = 24; // 4 steps x 6 frames = 24 frames
 export const RING_INVULNERABILITY_LOCKOUT = 90; // >= 90 frames post-hit blocks collection
 export const EXTRA_LIFE_RING_THRESHOLD = 100;
+export const EXTRA_LIFE_RING_THRESHOLD_2 = 200;
+export const MAX_RING_COUNT = 999;
+export const MAX_SCORE_TENS = 999999;
+export const EXTRA_LIFE_SCORE_STEP = 5000;
 
-// Magnetic ring acceleration in 8.8 subpixels/frame^2
-export const ATTRACTED_RING_ACCEL_STRONG = 0x0030; // 48 subpixels/frame^2 when moving away
-export const ATTRACTED_RING_ACCEL_WEAK = 0x0018; // 24 subpixels/frame^2 when moving toward
+// Magnetic ring acceleration in 8.8 subpixels/frame^2 (docs/specs/player/shields-powerups.md:80-81)
+export const ATTRACTED_RING_ACCEL_STRONG = 0x00c0; // 192 subpixels/frame^2 when moving away (4x)
+export const ATTRACTED_RING_ACCEL_WEAK = 0x0030; // 48 subpixels/frame^2 when moving toward (base)
+
+// Bouncing rings (Obj_Bouncing_Ring, docs/specs/objects/aiz1-badniks-damage.md:108-110, 316-333)
+export const MAX_BOUNCING_RINGS = 32;
+export const BOUNCING_RING_LIFETIME = 255;
+export const BOUNCING_RING_GRAVITY = 0x0018;
+export const BOUNCING_RING_HALF_SIZE = 6;
+
+const _ringFloorScratch: CollisionResult = { dist: 0, angle: 0 };
 
 // Dynamic object sliding window offsets relative to Camera_X_pos (docs/specs/level/objects.md:83-85)
 export const OBJECT_WINDOW_BACK_OFFSET = 0x0080; // -128 pixels
@@ -85,6 +117,15 @@ export interface RingManagerState {
   readonly attractedXVel: Int16Array;
   readonly attractedYVel: Int16Array;
 
+  bouncingCount: number;
+  ringSpillAnimCounter: number;
+  ringSpillAnimFrame: number;
+  readonly bouncingActive: Uint8Array;
+  readonly bouncingXPos: Int32Array;
+  readonly bouncingYPos: Int32Array;
+  readonly bouncingXVel: Int16Array;
+  readonly bouncingYVel: Int16Array;
+
   sfxRingCount: number;
   sfxRingChannel: number;
 }
@@ -129,6 +170,15 @@ export function createRingManagerState(): RingManagerState {
     attractedXVel: new Int16Array(MAX_ATTRACTED_RINGS),
     attractedYVel: new Int16Array(MAX_ATTRACTED_RINGS),
 
+    bouncingCount: 0,
+    ringSpillAnimCounter: 0,
+    ringSpillAnimFrame: 0,
+    bouncingActive: new Uint8Array(MAX_BOUNCING_RINGS),
+    bouncingXPos: new Int32Array(MAX_BOUNCING_RINGS),
+    bouncingYPos: new Int32Array(MAX_BOUNCING_RINGS),
+    bouncingXVel: new Int16Array(MAX_BOUNCING_RINGS),
+    bouncingYVel: new Int16Array(MAX_BOUNCING_RINGS),
+
     sfxRingCount: 0,
     sfxRingChannel: 0,
   };
@@ -151,6 +201,14 @@ export function resetRingManagerState(manager: RingManagerState): void {
   manager.attractedYPos.fill(0);
   manager.attractedXVel.fill(0);
   manager.attractedYVel.fill(0);
+  manager.bouncingCount = 0;
+  manager.ringSpillAnimCounter = 0;
+  manager.ringSpillAnimFrame = 0;
+  manager.bouncingActive.fill(0);
+  manager.bouncingXPos.fill(0);
+  manager.bouncingYPos.fill(0);
+  manager.bouncingXVel.fill(0);
+  manager.bouncingYVel.fill(0);
   manager.sfxRingCount = 0;
   manager.sfxRingChannel = 0;
 }
@@ -327,6 +385,52 @@ function enqueueRingConsumption(manager: RingManagerState, ringIndex: number): v
   manager.consumptionCount = add16(idx, 1);
 }
 
+// Awards rings (capped at 999) and grants 1-UP at 100 and 200 rings via Extra_life_flags
+// (GiveRing, docs/specs/objects/aiz1-badniks-damage.md:359-364).
+export function giveRing(
+  state: CoreState,
+  amount = 1,
+  manager?: RingManagerState,
+): void {
+  const curRings = state.ringCount;
+  if (curRings < MAX_RING_COUNT) {
+    let nextRings = add16(curRings, amount);
+    if (nextRings > MAX_RING_COUNT) {
+      nextRings = MAX_RING_COUNT;
+    }
+    state.ringCount = nextRings;
+
+    if (nextRings >= EXTRA_LIFE_RING_THRESHOLD && (state.extraLifeFlags & 0x02) === 0) {
+      state.extraLifeFlags = state.extraLifeFlags | 0x02;
+      state.lifeCount = add16(state.lifeCount, 1) & 0xff;
+    }
+    if (nextRings >= EXTRA_LIFE_RING_THRESHOLD_2 && (state.extraLifeFlags & 0x04) === 0) {
+      state.extraLifeFlags = state.extraLifeFlags | 0x04;
+      state.lifeCount = add16(state.lifeCount, 1) & 0xff;
+    }
+  }
+
+  if (manager !== undefined) {
+    manager.sfxRingCount = add16(manager.sfxRingCount, 1);
+    manager.sfxRingChannel = (manager.sfxRingChannel ^ 1) & 1;
+  }
+}
+
+// Adds tens of points to Score (capped at 999999) and grants 1-UP every 50,000 pts
+// (HUD_AddToScore, docs/specs/objects/aiz1-badniks-damage.md:354-358).
+export function addToScore(state: CoreState, tensOfPoints: number): void {
+  let nextScore = add32(state.score, tensOfPoints);
+  if (nextScore > MAX_SCORE_TENS) {
+    nextScore = MAX_SCORE_TENS;
+  }
+  state.score = nextScore;
+
+  while (state.nextExtraLifeScore > 0 && state.score >= state.nextExtraLifeScore) {
+    state.nextExtraLifeScore = add32(state.nextExtraLifeScore, EXTRA_LIFE_SCORE_STEP);
+    state.lifeCount = add16(state.lifeCount, 1) & 0xff;
+  }
+}
+
 function collectSingleRing(
   manager: RingManagerState,
   ringIndex: number,
@@ -334,15 +438,7 @@ function collectSingleRing(
 ): void {
   manager.ringStatusTable[ringIndex] = RING_STATUS_COLLECTED;
   enqueueRingConsumption(manager, ringIndex);
-
-  const nextRings = add16(state.ringCount, 1);
-  state.ringCount = nextRings;
-  if (nextRings === EXTRA_LIFE_RING_THRESHOLD || nextRings === 200) {
-    state.lifeCount = add16(state.lifeCount, 1) & 0xff;
-  }
-
-  manager.sfxRingCount = add16(manager.sfxRingCount, 1);
-  manager.sfxRingChannel = (manager.sfxRingChannel ^ 1) & 1;
+  giveRing(state, 1, manager);
 }
 
 function spawnAttractedRing(
@@ -476,6 +572,177 @@ export function testRingCollisions(
   return collectedNow;
 }
 
+function spawnBouncingRingRaw(
+  manager: RingManagerState,
+  xPos: number,
+  yPos: number,
+  xVel: number,
+  yVel: number,
+): boolean {
+  for (let i = 0; i < MAX_BOUNCING_RINGS; i = add16(i, 1)) {
+    if ((manager.bouncingActive[i] ?? 0) === 0) {
+      manager.bouncingActive[i] = 1;
+      manager.bouncingXPos[i] = xPos;
+      manager.bouncingYPos[i] = yPos;
+      manager.bouncingXVel[i] = xVel;
+      manager.bouncingYVel[i] = yVel;
+      manager.bouncingCount = add16(manager.bouncingCount, 1);
+      return true;
+    }
+  }
+  return false;
+}
+
+// Spills up to 32 bouncing rings symmetrically around the player on hit and zeroes ringCount/extraLifeFlags
+// (Obj_Bouncing_Ring init, docs/specs/objects/aiz1-badniks-damage.md:318-325).
+export function spillRings(
+  manager: RingManagerState,
+  state: CoreState,
+  slot = 0,
+): number {
+  const ringCount = state.ringCount;
+  if (ringCount <= 0) {
+    return 0;
+  }
+
+  const count = ringCount > MAX_BOUNCING_RINGS ? MAX_BOUNCING_RINGS : ringCount;
+  state.ringCount = 0;
+  state.extraLifeFlags = 0;
+  manager.ringSpillAnimCounter = BOUNCING_RING_LIFETIME;
+  manager.ringSpillAnimFrame = 0;
+  manager.bouncingActive.fill(0);
+  manager.bouncingCount = 0;
+
+  const pxPos = state.playerXPos(slot);
+  const pyPos = state.playerYPos(slot);
+
+  let d4 = 0x0288;
+  let prevXVel = 0;
+  let prevYVel = 0;
+  let spawned = 0;
+
+  for (let i = 0; i < count; i = add16(i, 1)) {
+    let xVel: number;
+    let yVel: number;
+
+    if ((i & 1) === 0) {
+      const angle = d4 & 0xff;
+      const shift = shiftRightArithmetic16(d4, 8);
+      const sin = getSine(angle);
+      const cos = getCosine(angle);
+
+      xVel = shiftLeft16(sin, shift);
+      yVel = shiftLeft16(cos, shift);
+
+      const nextLow = add16(angle, 0x10);
+      if (nextLow >= 0x0100) {
+        d4 = wrap16(sub16((d4 & 0xff00) | (nextLow & 0xff), 0x0080));
+      } else {
+        d4 = (d4 & 0xff00) | nextLow;
+      }
+
+      xVel = neg16(xVel);
+      d4 = neg16(d4);
+      prevXVel = xVel;
+      prevYVel = yVel;
+    } else {
+      xVel = neg16(prevXVel);
+      yVel = prevYVel;
+      d4 = neg16(d4);
+    }
+
+    if (spawnBouncingRingRaw(manager, pxPos, pyPos, xVel, yVel)) {
+      spawned = add16(spawned, 1);
+    }
+  }
+
+  manager.sfxRingCount = add16(manager.sfxRingCount, 1);
+  return spawned;
+}
+
+// Steps bouncing rings with +$0018 gravity, 75% floor bounce every 8 frames, 255-frame lifetime,
+// and re-collection once invulnerability drops below 90 (docs/specs/objects/aiz1-badniks-damage.md:326-333).
+export function stepBouncingRings(
+  manager: RingManagerState,
+  state: CoreState,
+  terrain?: RingTerrainCollision,
+  slot = 0,
+): void {
+  if (manager.bouncingCount === 0 && manager.ringSpillAnimCounter === 0) {
+    return;
+  }
+
+  if (manager.ringSpillAnimCounter > 0) {
+    manager.ringSpillAnimCounter = sub16(manager.ringSpillAnimCounter, 1);
+    manager.ringSpillAnimFrame = shiftRightLogical16(sub16(BOUNCING_RING_LIFETIME, manager.ringSpillAnimCounter), 2) & 0x03;
+  }
+
+  if (manager.ringSpillAnimCounter === 0) {
+    manager.bouncingActive.fill(0);
+    manager.bouncingCount = 0;
+    return;
+  }
+
+  const playerX = positionToPixel(state.playerXPos(slot));
+  const playerY = positionToPixel(state.playerYPos(slot));
+  const rawYRad = state.playerYRadius(slot);
+  const playerHalfW = 8;
+  const playerHalfH = sub16(rawYRad > 0 ? rawYRad : 19, 3);
+  const canCollect =
+    state.playerRoutine(slot) < 6 &&
+    state.playerInvulnerabilityTimer(slot) < RING_INVULNERABILITY_LOCKOUT;
+  const maxBottomY = state.cameraMaxYPos > 0 ? add16(state.cameraMaxYPos, 224) : 0x7fff;
+  const frameCounter = state.levelFrameCounter;
+
+  for (let i = 0; i < MAX_BOUNCING_RINGS; i = add16(i, 1)) {
+    if ((manager.bouncingActive[i] ?? 0) === 0) {
+      continue;
+    }
+
+    let xPos = manager.bouncingXPos[i] ?? 0;
+    let yPos = manager.bouncingYPos[i] ?? 0;
+    const xVel = manager.bouncingXVel[i] ?? 0;
+    let yVel = manager.bouncingYVel[i] ?? 0;
+
+    xPos = add32(xPos, speedToPositionDelta(xVel));
+    yPos = add32(yPos, speedToPositionDelta(yVel));
+    yVel = add16(yVel, BOUNCING_RING_GRAVITY);
+
+    if (yVel >= 0 && ((add16(frameCounter, i)) & 7) === 0 && terrain !== undefined) {
+      const rx = positionToPixel(xPos);
+      const ry = positionToPixel(yPos);
+      terrain.findFloor(rx, add16(ry, 8), 0x0c, _ringFloorScratch);
+      if (_ringFloorScratch.dist < 0) {
+        yPos = add32(yPos, pixelToPosition(_ringFloorScratch.dist));
+        yVel = neg16(sub16(yVel, shiftRightArithmetic16(yVel, 2)));
+      }
+    }
+
+    const finalY = positionToPixel(yPos);
+    if (finalY > maxBottomY) {
+      manager.bouncingActive[i] = 0;
+      manager.bouncingCount = sub16(manager.bouncingCount, 1);
+      continue;
+    }
+
+    manager.bouncingXPos[i] = xPos;
+    manager.bouncingYPos[i] = yPos;
+    manager.bouncingYVel[i] = yVel;
+
+    if (canCollect) {
+      const finalX = positionToPixel(xPos);
+      if (
+        abs16(sub16(finalX, playerX)) <= add16(playerHalfW, BOUNCING_RING_HALF_SIZE) &&
+        abs16(sub16(finalY, playerY)) <= add16(playerHalfH, BOUNCING_RING_HALF_SIZE)
+      ) {
+        manager.bouncingActive[i] = 0;
+        manager.bouncingCount = sub16(manager.bouncingCount, 1);
+        giveRing(state, 1, manager);
+      }
+    }
+  }
+}
+
 // Advances magnetically attracted rings toward the player and collects them on contact.
 export function stepAttractedRings(
   manager: RingManagerState,
@@ -483,6 +750,31 @@ export function stepAttractedRings(
   slot = 0,
 ): void {
   if (manager.attractedCount === 0) {
+    return;
+  }
+
+  const hasLightningShield =
+    (state.playerStatusSecondary(slot) & STATUS_LTNG_SHIELD_MASK) !== 0;
+
+  if (!hasLightningShield) {
+    // Lost Lightning Shield: convert attracted rings into bouncing rings (shields-powerups.md:178)
+    if (manager.ringSpillAnimCounter === 0) {
+      manager.ringSpillAnimCounter = BOUNCING_RING_LIFETIME;
+    }
+    for (let i = 0; i < MAX_ATTRACTED_RINGS; i = add16(i, 1)) {
+      if ((manager.attractedActive[i] ?? 0) === 0) {
+        continue;
+      }
+      spawnBouncingRingRaw(
+        manager,
+        manager.attractedXPos[i] ?? 0,
+        manager.attractedYPos[i] ?? 0,
+        manager.attractedXVel[i] ?? 0,
+        manager.attractedYVel[i] ?? 0,
+      );
+      manager.attractedActive[i] = 0;
+    }
+    manager.attractedCount = 0;
     return;
   }
 
@@ -504,18 +796,18 @@ export function stepAttractedRings(
     let yVel = manager.attractedYVel[i] ?? 0;
 
     if (ringX >= playerX) {
-      const accelX = xVel >= 0 ? ATTRACTED_RING_ACCEL_STRONG : ATTRACTED_RING_ACCEL_WEAK;
+      const accelX = xVel > 0 ? ATTRACTED_RING_ACCEL_STRONG : ATTRACTED_RING_ACCEL_WEAK;
       xVel = sub16(xVel, accelX);
     } else {
-      const accelX = xVel <= 0 ? ATTRACTED_RING_ACCEL_STRONG : ATTRACTED_RING_ACCEL_WEAK;
+      const accelX = xVel < 0 ? ATTRACTED_RING_ACCEL_STRONG : ATTRACTED_RING_ACCEL_WEAK;
       xVel = add16(xVel, accelX);
     }
 
     if (ringY >= playerY) {
-      const accelY = yVel >= 0 ? ATTRACTED_RING_ACCEL_STRONG : ATTRACTED_RING_ACCEL_WEAK;
+      const accelY = yVel > 0 ? ATTRACTED_RING_ACCEL_STRONG : ATTRACTED_RING_ACCEL_WEAK;
       yVel = sub16(yVel, accelY);
     } else {
-      const accelY = yVel <= 0 ? ATTRACTED_RING_ACCEL_STRONG : ATTRACTED_RING_ACCEL_WEAK;
+      const accelY = yVel < 0 ? ATTRACTED_RING_ACCEL_STRONG : ATTRACTED_RING_ACCEL_WEAK;
       yVel = add16(yVel, accelY);
     }
 

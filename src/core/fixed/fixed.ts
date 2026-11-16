@@ -234,3 +234,12 @@ export function getSineCosine(angle: number): SineCosine {
     cos: SINE_TABLE[(norm + 0x40) & 0xff] ?? 0,
   };
 }
+
+// Returns 8-bit circle angle (0..255) corresponding to atan2(dy, dx), matching CalcAngle/GetArcTan.
+export function getArcTan(dx: number, dy: number): number {
+  if (dx === 0 && dy === 0) {
+    return 0;
+  }
+  const rad = Math.atan2(dy, dx);
+  return Math.round((rad * 256) / (2 * Math.PI)) & 0xff;
+}
