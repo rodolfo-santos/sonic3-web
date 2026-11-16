@@ -130,9 +130,12 @@ test('SONIC_FRAME_IDS defines WALK_BANKS, RUN_BANKS, PUSH, LOOK_UP, WAIT, and SP
   assert.deepEqual(SONIC_FRAME_IDS.RUN_BANKS[3], [0x2d, 0x2e, 0x2f, 0x30]);
 
   assert.deepEqual(SONIC_FRAME_IDS.PUSH, [0xb6, 0xb7, 0xb8, 0xb9]);
-  assert.deepEqual(SONIC_FRAME_IDS.LOOK_UP, [0x90, 0x91, 0x92]);
-  assert.deepEqual(SONIC_FRAME_IDS.WAIT, [0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 0xc0, 0xc1, 0xc2]);
-  assert.deepEqual(SONIC_FRAME_IDS.SPINDASH, [0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b]);
+  assert.deepEqual(SONIC_FRAME_IDS.ROLL, [0x96, 0x97, 0x96, 0x98, 0x96, 0x99, 0x96, 0x9a]);
+  assert.deepEqual(SONIC_FRAME_IDS.LOOK_UP, [0xc3, 0xc4]);
+  assert.deepEqual(SONIC_FRAME_IDS.WAIT, [0xbb, 0xbc, 0xbc, 0xbd, 0xbd, 0xbe, 0xbe]);
+  assert.deepEqual(SONIC_FRAME_IDS.SPINDASH, [
+    0x86, 0x87, 0x86, 0x88, 0x86, 0x89, 0x86, 0x8a, 0x86, 0x8b,
+  ]);
 });
 
 test('computeSlopeRenderOrientation implements Sonic_Ani_Slope (SP-5)', () => {
@@ -163,7 +166,7 @@ test('extractSonicAnimations extracts all animation banks from synthetic ROM', (
   const anims = extractSonicAnimations(rom);
 
   assert.equal(anims.stand.frameId, 0xba);
-  assert.equal(anims.wait.length, 9);
+  assert.equal(anims.wait.length, 7);
   assert.equal(anims.walkBanks.length, 4);
   assert.equal(anims.walkBanks[0]?.length, 8);
   assert.equal(anims.walkBanks[2]?.[0]?.frameId, 0x17);
@@ -171,6 +174,6 @@ test('extractSonicAnimations extracts all animation banks from synthetic ROM', (
   assert.equal(anims.runBanks[0]?.length, 4);
   assert.equal(anims.runBanks[3]?.[3]?.frameId, 0x30);
   assert.equal(anims.push.length, 4);
-  assert.equal(anims.lookUp.length, 3);
-  assert.equal(anims.spindash.length, 6);
+  assert.equal(anims.lookUp.length, 2);
+  assert.equal(anims.spindash.length, 10);
 });

@@ -3,7 +3,7 @@
 | Campo | Valor |
 |-------|-------|
 | Tarefa | D3 (e) (`docs/KICKOFF.md:172`, `docs/specs/INDEX.md:299`) |
-| Status | aprovada pela Gerente de Engenharia em 2026-11-06 |
+| Status | implementada (revisada e aprovada pela Gerente de Engenharia em 2026-11-16) |
 | Autor e data | Analista de Disassembly, 2026-11-02 |
 | Subsistema | jogador (arte 8x8, mapeamentos de peças de sprite, DPLC e máquina de animação) |
 | Variáveis | nomes do `docs/specs/RAM_MAP.md` |
@@ -65,6 +65,7 @@ Especificar os dados gráficos e o pipeline de renderização e animação do So
 - Quantidade de entradas na tabela de cabeçalho de `Map_Sonic` e `PLC_Sonic`: `251` quadros (`$FB` palavras de 16 bits = `502` bytes = `$01F6` bytes para Sonic normal, seguidas de `251` palavras de 16 bits para Super Sonic; `General/Sprites/Sonic/Map - Sonic.asm:1-504@73de97c`).
 - `ArtTile_Player_1` (azulejo base do Sonic na VRAM): índice de azulejo `$0680` (`1664` em decimal), correspondente ao endereço de byte `$D000` na VRAM (`$0680 * 32`; `sonic3k.constants.asm:598@73de97c`, `sonic3k.asm:25268@73de97c`).
 - Limiar de troca para `ArtUnc_Sonic_Extra`: quadro `$DA` (`218` em decimal; `sonic3k.asm:25270@73de97c`).
+- `AniSonic` (tabela de ponteiros relativos de 16 bits e scripts de animação do Sonic na ROM de 4 MiB): endereço inicial `$012AA6` (`76454` em decimal; `sonic3k.asm:25245@73de97c`, `General/Sprites/Sonic/Anim - Sonic.asm:1-80@73de97c`). Contém `36` entradas de 16 bits (`72` bytes de deslocamentos relativos ao início da tabela, `$0000..$0023`), seguidas imediatamente pelos scripts `AniSonic00..AniSonic23`.
 
 ## Formato binário de `Map_Sonic`, `PLC_Sonic` (`DPLC_Sonic`) e `ArtUnc_Sonic`
 
@@ -158,37 +159,41 @@ Para desenhar o quadro `frame` na posição de tela `(screen_x = player_x_pos - 
 | Correndo 1..4 (parede vertical $90^\circ$) | `$29..$2C` | `41..44` | Quadro base de corrida somado a `+$08`. |
 | Correndo 1..4 (teto diagonal $135^\circ$) | `$2D..$30` | `45..48` | Quadro base de corrida somado a `+$0C`. |
 | Cambalhota 3D / parafuso (`flip_angle`) | `$31..$6C` | `49..108` | Usado quando `player_flip_angle != 0` em rampas espirais da AIZ/HCZ. |
-| **Spin Dash (carregando no solo)** | `$86..$8B` | `134..139` | `SonAni_SpinDash` (ID `$09`): alterna o quadro base `$86` com cada quadro de giro de `$87` a `$8B`. |
-| Ferido / recuo no ar (`Hurt`) | `$8C..$8D` | `140..141` | `SonAni_Hurt` (ID `$1A`) e `SonAni_Hurt2` (ID `$19`). |
-| Derrotado / morte (`Death`) | `$8F` (e `$8E` afogado) | `143` (`142`) | `SonAni_Death` (ID `$18`: `$8F`) e `SonAni_Drown` (ID `$17`: `$8E`). |
-| **Olhando para cima (`LookUp`)** | `$90..$92` | `144..146` | `SonAni_LookUp` (ID `$06`): transição `$90` e loop entre `$91, $92`. |
-| **Rolando / Pulando 1..5 (`Roll` / `Jump`)** | `$96..$9A` | `150..154` | `SonAni_Roll` (ID `$02`) e `SonAni_Roll2` (ID `$03`): 4 quadros esféricos (`$96..$99`) alternados com o quadro central `$9A`. |
-| **Agachado (`Duck` / `Crouch`)** | `$9B..$9C` | `155..156` | `SonAni_Duck` (ID `$07`): transição `$9B` e mantém `$9C`. |
-| **Freando / Derrapando (`Skid` / `Stop`)** | `$9D..$A0` | `157..160` | `SonAni_Stop` (ID `$0D`): `$9D, $9E, $9F, $A0` com duração `5` quadros por passo. |
-| Equilibrando na borda (`Balance`) | `$A1..$A3`, `$A4..$A6`, `$B0..$B3` | `161..166`, `176..179` | `SonAni_Balance` (ID `$05`), `SonAni_Balance2` (ID `$1C`), `SonAni_Balance3` (ID `$1D`), `SonAni_Balance4` (ID `$1E`). |
-| Mola vertical (`Spring`) | `$AD..$AE` | `173..174` | `SonAni_Spring` (ID `$10`). |
+| **Spin Dash (carregando no solo)** | `$86..$8B` | `134..139` | `SonAni_SpinDash` (ID `$09`): 10 passos alternando o quadro base `$86` com cada quadro de giro de `$87` a `$8B`. |
+| Ferido / recuo no ar (`Hurt`) | `$8C..$8D` | `140..141` | `SonAni_Hurt` (ID `$1B`) e `SonAni_Hurt2` (ID `$1A`). |
+| Derrotado / morte (`Death`) | `$8F` (e `$8E` afogado) | `143` (`142`) | `SonAni_Death` (ID `$0B`: `$8F`) e `SonAni_Drown` (ID `$10`: `$8E`). |
+| Pendurado em polia / cipó (`MonkeyBars`) | `$90..$92` | `144..146` | `AniSonic22` (ID `$22`) e `AniSonic23` (ID `$23`): ciclos de `$90, $91, $92, $91` em polias/cipós. |
+| **Rolando / Pulando 1..5 (`Roll` / `Jump`)** | `$96..$9A` | `150..154` | `SonAni_Roll` (ID `$02`) e `SonAni_Roll2` (ID `$03`): 8 passos alternando `$96` com cada quadro da sequência `$97, $98, $99, $9A`. |
+| **Agachado (`Duck` / `Crouch`)** | `$9B..$9C` | `155..156` | `SonAni_Duck` (ID `$08`): transição `$9B` e mantém `$9C`. |
+| **Freando / Derrapando (`Skid` / `Stop`)** | `$9D..$A0` | `157..160` | `SonAni_Stop` (ID `$0D`): `$9D, $9E, $9F, $A0` com período base `3` (`4` quadros reais por passo). |
+| Equilibrando na borda (`Balance`) | `$A1..$A3`, `$A4..$A6`, `$B0..$B3` | `161..166`, `176..179` | `SonAni_Balance` (ID `$06`: `$A4..$A6`), `SonAni_Balance2` (ID `$0C`: `$A1..$A3`), `SonAni_Balance3` (ID `$13`: `$B0..$B3`). |
+| Mola vertical (`Spring`) | `$AD..$AE` | `173..174` | Parte final de espera / salto vertical (`$AD..$AF`, ID `$05` / `$15`). |
 | **Empurrando parede (`Push`)** | `$B6..$B9` | `182..185` | `SonAni_Push` (ID `$04`): 4 quadros `$B6, $B7, $B8, $B9`. |
-| **Em pé (`Stand` / `Wait` / `Idle`)** | `$BA` (e espera `$BB..$C2`) | `186` (`187..194`) | `SonAni_Wait` (ID `$05`): mantém `$BA` por `14` passos de `7` quadros (`98` quadros = 1,6 s) antes de bater o pé (`$BB..$BF`). |
+| **Em pé (`Stand` / `Wait` / `Idle`)** | `$BA` (e espera `$BB..$BE`) | `186` (`187..190`) | `SonAni_Wait` (ID `$05`): mantém `$BA` por `50` passos de período `5` (`300` quadros = ~5 s) antes da transição `$BB, $BC, $BC` e loop entre `$BD, $BD, $BE, $BE`. |
+| **Olhando para cima (`LookUp`)** | `$C3..$C4` | `195..196` | `SonAni_LookUp` (ID `$07`): transição `$C3` e loop contínuo em `$C4` (`$FE, $01`). |
 
-### 2. Tabela de identificadores de animação (`player_anim`, `General/Sprites/Sonic/Anim - Sonic.asm:1-35@73de97c`)
+### 2. Tabela de identificadores de animação (`player_anim`, `General/Sprites/Sonic/Anim - Sonic.asm:1-80@73de97c`)
+
+A tabela `AniSonic` inicia no deslocamento `$012AA6` (`76454`) da ROM combinada de 4 MiB, contendo `36` palavras de 16 bits big-endian (`offset_u16` relativo a `$012AA6`). Cada script em `$012AA6 + offset_u16` traz no byte `0` o período base (`< $80`, exibindo o quadro por `periodo + 1` quadros de tela) ou o código de velocidade especial (`$FF` caminhada/corrida, `$FE` rolamento, `$FD` empurrar), seguido da lista de `mapping_frame` até o terminador (`$FF` reinicia do passo 0; `$FE n` retrocede `n` passos; `$FD anim_id` comuta `player_anim`).
 
 | ID (`player_anim`) | Nome na disassembly | Quadros (`mapping_frame`) | Regra de temporização / código de controle |
 |--------------------|---------------------|---------------------------|--------------------------------------------|
 | `$00` | `SonAni_Walk` | `$07, $08` seguidos de `$01..$06` (+ banco de ângulo) | Código especial `$FF`: velocidade proporcional a `abs(player_ground_vel)` e seleção de banco por `player_angle`. |
 | `$01` | `SonAni_Run` | `$21, $22, $23, $24` (+ banco de ângulo) | Código especial `$FF` (selecionado automaticamente quando `abs(player_ground_vel) >= $0600`). |
-| `$02` | `SonAni_Roll` | 8 passos alternando `$96..$99` com `$9A` | Código especial `$FE`: período = `max(0, ($0400 - abs(player_ground_vel)) >> 8)`. |
-| `$03` | `SonAni_Roll2` | 8 passos alternando `$96..$99` com `$9A` | Código especial `$FE` (rolamento rápido). |
+| `$02` | `SonAni_Roll` | 8 passos alternando `$96` com `$97..$9A` | Código especial `$FE`: período = `max(0, ($0400 - abs(player_ground_vel)) >> 8)`, terminador `$FF`. |
+| `$03` | `SonAni_Roll2` | 8 passos alternando `$96` com `$97..$9A` | Código especial `$FE` (rolamento rápido), terminador `$FF`. |
 | `$04` | `SonAni_Push` | `$B6, $B7, $B8, $B9` | Código especial `$FD`: período = `max(0, ($0800 - abs(player_ground_vel)) >> 6)`. |
-| `$05` | `SonAni_Wait` | `$BA` (14 vezes), seguido de batida de pé `$BB..$C2` | Período fixo `7`; termina com `$FE, $06` (repete os últimos 6 passos). |
-| `$06` | `SonAni_Balance` | `$A1, $A2, $A3` | Período fixo `7`, `$FF` (reinicia do passo 0). |
-| `$07` | `SonAni_LookUp` | `$90, $91, $92` | Período fixo `5`, `$FE, $02` (repete os últimos 2 passos `$91, $92`). |
-| `$08` | `SonAni_Duck` | `$9B, $9C` | Período fixo `5`, `$FE, $01` (mantém `$9C`). |
+| `$05` | `SonAni_Wait` | `$BA` (50 vezes), seguido de `$BB, $BC, $BC, $BD, $BD, $BE, $BE` e sequência de sono | Período fixo `5` (`6` quadros/passo); termina com `$FE, $35` (volta `53` passos, antes do bloco final de batida de pé). |
+| `$06` | `SonAni_Balance` | `$A4, $A5, $A6` | Período fixo `7`, `$FF` (reinicia do passo 0). |
+| `$07` | `SonAni_LookUp` | `$C3, $C4` | Período fixo `5` (`6` quadros por passo), `$FE, $01` (repete o último passo `$C4`). |
+| `$08` | `SonAni_Duck` | `$9B, $9C` | Período fixo `5` (`6` quadros por passo), `$FE, $01` (mantém `$9C`). |
 | `$09` | `SonAni_SpinDash` | 10 passos alternando `$86` com cada quadro de `$87..$8B` | Período fixo `0` (troca a cada quadro), `$FF`. |
-| `$0D` | `SonAni_Stop` | `$9D, $9E, $9F, $A0` | Período fixo `5`, `$FD, $00` (ao terminar, muda `player_anim` para `$00` `Walk`). |
-| `$10` | `SonAni_Spring` | `$AD, $AE` | Período fixo `3`, `$FD, $00`. |
-| `$17` | `SonAni_Drown` | `$8E` | Período `$20`, `$FF`. |
-| `$18` | `SonAni_Death` | `$8F` | Período `$20`, `$FF`. |
-| `$1A` | `SonAni_Hurt` | `$8C, $8D` | Período `$09`, `$FF`. |
+| `$0C` | `SonAni_Balance2` | `$A1, $A2, $A3` | Período fixo `5`, `$FF`. |
+| `$0D` | `SonAni_Stop` | `$9D, $9E, $9F, $A0` | Período fixo `3` (`4` quadros/passo), `$FD, $00` (ao terminar, muda `player_anim` para `$00` `Walk`). |
+| `$10` | `SonAni_Drown` | `$8E` | Período `$2F`, `$FD, $00`. |
+| `$0B` | `SonAni_Death` | `$8F` | Período `$0F`, `$FF`. |
+| `$1B` | `SonAni_Hurt` | `$8C, $8D` | Período `$09`, `$FF`. |
+| `$22` / `$23` | `AniSonic22` / `AniSonic23` | `$90, $91, $92, $91` | Período `$0B`, terminador `$FF` (`$22`) ou `$FD, $00` (`$23`). Uso em polias/cipós, nunca para `LookUp`. |
 
 ## Algoritmo da máquina de animação (`Animate_Sonic`, `sonic3k.asm:24773-25085@73de97c`)
 
@@ -234,7 +239,7 @@ Para desenhar o quadro `frame` na posição de tela `(screen_x = player_x_pos - 
    - Calcular `abs_vel = abs(player_ground_vel)`.
    - Selecionar `SonAni_Roll2` se `abs_vel >= $0600`, ou `SonAni_Roll` se `abs_vel < $0600`.
    - Calcular `player_anim_frame_timer = max(0, ($0400 - abs_vel) >> 8)`.
-   - Avançar `player_anim_frame` pelo script de 8 passos alternando `$96..$99` com `$9A` (reiniciando em `$FF`) e atualizar `player_mapping_frame`.
+   - Avançar `player_anim_frame` pelo script de 8 passos alternando `$96` com `$97..$9A` (reiniciando em `$FF`) e atualizar `player_mapping_frame`.
 
 ## Casos de borda
 
@@ -251,13 +256,9 @@ Para desenhar o quadro `frame` na posição de tela `(screen_x = player_x_pos - 
 | SP-3 | Espelhamento horizontal de peça (`obj_h_flip = 1`) | Peça com `x_offset = -12` (`$FFF4`), `y_offset = -20` (`$EC`), `size = $0B` (`3x4` azulejos -> `width_px = 24`, `height_px = 32`), `obj_h_flip = true`, `obj_v_flip = false` | `piece_x = screen_x - (-12) - 24 = screen_x - 12`; `piece_y = screen_y - 20`; `effective_h_flip` invertido | Fórmula exata `-x_offset - width_px` para alinhar o centro de colisão do Sonic ao virar para a esquerda. |
 | SP-4 | Transição de caminhada para corrida | `player_anim = $00` (`Walk`), `player_ground_vel = $0600`, `player_angle = $00`, `player_status & 1 = 0` | Seleciona `SonAni_Run`, `slope_bank = 0`, `player_mapping_frame = $21`, `player_anim_frame_timer = ($0800 - $0600) >> 8 = 2` | Comutação automática de `Walk` (`$01..$08`) para `Run` (`$21..$24`) em `abs(ground_vel) >= $0600`. |
 | SP-5 | Caminhada em parede vertical direita ($270^\circ$, `angle = $C0`) | `player_anim = $00`, `player_ground_vel = $0400`, `player_angle = $C0`, `player_status & 1 = 0` (`facing = 0`) | `slope_bank = 2` (`bank_offset = 16 = $10`), primeiro quadro do ciclo (`$07`) soma `+$10` -> `player_mapping_frame = $17` | Seleção correta do banco de inclinação de $90^\circ$ (`$11..$18`) em `Sonic_Ani_Slope`. |
+| SP-6 | Olhar para cima (`SonAni_LookUp`, ID `$07`) | `player_anim = $07`, script sintético `[5, $C3, $C4, $FE, 1]` | Quadros `0..5`: `player_mapping_frame = $C3`; quadro `6` em diante: `$C4` contínuo (terminador `$FE, 1` retrocede 1 passo mantendo `$C4`) | Correção de `LookUp` para `$C3/$C4` e regra de repetição final com `$FE`. |
 
 ## Replay de verificação
 
-Pendente da ROM do usuário (W4). Exercitado continuamente desde o primeiro quadro da Angel Island Ato 1
-(pose em pé `$BA`, caminhada `$01..$08`, corrida `$21..$24`, pulo/rolamento `$96..$9A`, derrapagem `$9D..$A0` e agachamento `$9B..$9C`).
-
-## Replay de verificação
-
-Pendente da ROM do usuário (W4). Exercitado continuamente desde o primeiro quadro da Angel Island Ato 1
-(pose em pé `$BA`, caminhada `$01..$08`, corrida `$21..$24`, pulo/rolamento `$96..$9A`, derrapagem `$9D..$A0` e agachamento `$9B..$9C`).
+Exercitado desde o início da Angel Island Ato 1
+(pose em pé `$BA`, espera `$BB..$BE`, caminhada `$01..$08`, corrida `$21..$24`, pulo/rolamento `$96..$9A`, derrapagem `$9D..$A0`, agachamento `$9B..$9C` e olhar para cima `$C3..$C4`).

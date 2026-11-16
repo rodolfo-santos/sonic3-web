@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
+import {
+  AIZ1_MUSIC_BANK_SIZE,
+  AIZ1_MUSIC_ROM_OFFSET,
+  SmpsSequencer,
+} from '../../src/audio/index.ts';
 import { positionToPixel } from '../../src/core/fixed/index.ts';
 import type { PlaneDefinition } from '../../src/core/frame/scene.ts';
 import { initPlayerState, stepPlayerFrame } from '../../src/core/player/modes.ts';
 import { CoreState } from '../../src/core/state/core-state.ts';
 import { PAD_RIGHT, STATUS_IN_AIR } from '../../src/core/state/types.ts';
 import { loadAngelIslandAct1 } from '../../src/original/level.ts';
+import { extractSonicAnimations } from '../../src/original/sonic-sprites.ts';
 
 function findRealRom(): Uint8Array | undefined {
   const candidates = [
@@ -196,4 +202,54 @@ test('stepPlayerFrame cliff drop and high-speed landing in AIZ1 converts air vel
   assert.ok(finalX > 6800, `Sonic advanced right across lower terrain (final X=${finalX})`);
   assert.ok(finalY >= 1045 && finalY <= 1055, `Sonic running on lower terrain surface (final Y=${finalY})`);
 });
+
+test('extractSonicAnimations extracts authentic lookUp frames ($C3, $C4) from ROM', () => {
+  const rom = findRealRom();
+  if (!rom) return;
+
+  const anims = extractSonicAnimations(rom);
+  assert.equal(anims.lookUp.length, 2, 'lookUp animation must contain exactly 2 frames ($C3, $C4)');
+  assert.equal(anims.lookUp[0]?.frameId, 0xc3);
+  assert.equal(anims.lookUp[1]?.frameId, 0xc4);
+  assert.ok((anims.lookUp[0]?.pieces.length ?? 0) > 0, 'lookUp frame $C3 must have sprite pieces');
+  assert.ok((anims.lookUp[1]?.pieces.length ?? 0) > 0, 'lookUp frame $C4 must have sprite pieces');
+  assert.ok((anims.lookUp[0]?.tileCount ?? 0) > 0, 'lookUp frame $C3 must have non-empty tiles');
+  assert.ok((anims.lookUp[1]?.tileCount ?? 0) > 0, 'lookUp frame $C4 must have non-empty tiles');
+});
+
+test('SmpsSequencer steps real ROM Snd_AIZ1 for 2000 frames across all 9 tracks', () => {
+  const rom = findRealRom();
+  if (!rom) return;
+
+  const bank = rom.subarray(AIZ1_MUSIC_ROM_OFFSET, AIZ1_MUSIC_ROM_OFFSET + AIZ1_MUSIC_BANK_SIZE);
+  const seq = new SmpsSequencer(bank);
+
+  assert.equal(seq.tracks.length, 9, 'Snd_AIZ1 must expose 6 FM/DAC + 3 PSG tracks');
+  assert.equal(seq.initialTempoMod, 0x1f);
+
+  let noteTriggers = 0;
+  let dacTriggers = 0;
+
+  for (let frame = 0; frame < 2000; frame++) {
+    seq.stepFrame();
+    for (const t of seq.tracks) {
+      if (t.retriggered) {
+        if (t.isDac) {
+          dacTriggers += 1;
+          assert.ok(t.dacSample >= 0x81 && t.dacSample <= 0xdf, `Valid DAC sample 0x${t.dacSample.toString(16)}`);
+        } else {
+          noteTriggers += 1;
+          assert.ok(t.frequencyHz > 20 && t.frequencyHz < 20000, `Valid pitched frequency ${t.frequencyHz} Hz on ${t.name}`);
+        }
+      }
+    }
+  }
+
+  for (const t of seq.tracks) {
+    assert.equal(t.stopped, false, `Track ${t.name} must remain looping and active after 2000 frames`);
+  }
+  assert.ok(noteTriggers > 100, `Expected >100 melodic triggers, got ${noteTriggers}`);
+  assert.ok(dacTriggers > 50, `Expected >50 DAC drum triggers, got ${dacTriggers}`);
+});
+
 

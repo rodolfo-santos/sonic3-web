@@ -1,3 +1,4 @@
+import { AIZ1_MUSIC_BANK_SIZE, AIZ1_MUSIC_ROM_OFFSET } from '../src/audio/index.ts';
 import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
 import {
@@ -37,6 +38,7 @@ import {
   type SonicSpriteFrame,
 } from '../src/original/sonic-sprites.ts';
 import { createSyntheticScene } from '../src/render/synthetic-scene.ts';
+import { Aiz1BgmPlayer } from './audio/bgm-player.ts';
 import { loadRom, verifyRomBytes } from './rom/load.ts';
 import { CanvasPresenter } from './video/canvas.ts';
 
@@ -78,6 +80,7 @@ const romTabNote = document.querySelector<HTMLElement>('#rom-tab-note');
 const gameToolbar = document.querySelector<HTMLElement>('#game-toolbar');
 const restartButton = document.querySelector<HTMLButtonElement>('#restart-game');
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause-game');
+const muteButton = document.querySelector<HTMLButtonElement>('#mute-game');
 const hudPos = document.querySelector<HTMLElement>('#hud-pos');
 const hudGVel = document.querySelector<HTMLElement>('#hud-gvel');
 const hudCam = document.querySelector<HTMLElement>('#hud-cam');
@@ -93,6 +96,7 @@ let aiz1Level: AngelIslandAct1Level | undefined;
 
 // Cached Sonic animation set extracted from ROM
 let sonicAnims: SonicAnimationSet | undefined;
+let bgmPlayer: Aiz1BgmPlayer | undefined;
 let isPaused = false;
 let restartGame: (() => void) | undefined;
 let togglePause: (() => void) | undefined;
@@ -105,6 +109,14 @@ if (restartButton !== null) {
 if (pauseButton !== null) {
   pauseButton.addEventListener('click', () => {
     togglePause?.();
+  });
+}
+if (muteButton !== null) {
+  muteButton.addEventListener('click', () => {
+    if (bgmPlayer === undefined) return;
+    const muted = bgmPlayer.toggleMute();
+    muteButton.textContent = muted ? '🔇 Mudo' : '🔊 Som';
+    canvas?.focus();
   });
 }
 
@@ -129,10 +141,14 @@ function releaseRom(): void {
   accumulator = 0;
   lastTimestamp = undefined;
 
+  bgmPlayer?.stop();
+  bgmPlayer = undefined;
+
   document.body.classList.remove('game-active');
   mainContainer?.classList.remove('game-active');
   if (gameToolbar !== null) gameToolbar.hidden = true;
   if (pauseButton !== null) pauseButton.textContent = '⏸ Pausar';
+  if (muteButton !== null) muteButton.textContent = '🔊 Som';
   presenter?.applyScale(window.innerWidth, window.innerHeight, window.devicePixelRatio);
 
   verifiedRom?.fill(0);
@@ -162,9 +178,16 @@ function cancelCurrent(): void {
 
 function onRomReady(image: Uint8Array): void {
   verifiedRom = image;
+  bgmPlayer?.stop();
+  bgmPlayer = undefined;
   try {
     aiz1Level = loadAngelIslandAct1(image);
     sonicAnims = extractSonicAnimations(image);
+    if (image.byteLength >= AIZ1_MUSIC_ROM_OFFSET + AIZ1_MUSIC_BANK_SIZE) {
+      bgmPlayer = new Aiz1BgmPlayer(
+        image.subarray(AIZ1_MUSIC_ROM_OFFSET, AIZ1_MUSIC_ROM_OFFSET + AIZ1_MUSIC_BANK_SIZE),
+      );
+    }
   } catch {
     // Falls back to synthetic level if ROM slice is invalid
   }
@@ -254,6 +277,9 @@ document.addEventListener('visibilitychange', () => {
     padMask = 0;
     lastTimestamp = undefined;
     accumulator = 0;
+    bgmPlayer?.setPaused(true);
+  } else if (gameRunning && !isPaused) {
+    bgmPlayer?.setPaused(false);
   }
 });
 window.addEventListener('blur', () => {
@@ -341,6 +367,11 @@ function startGame(): void {
       });
   }
   initPathSwaps();
+  bgmPlayer?.start();
+
+  let animTick = 0;
+  let idleFrames = 0;
+  let crouchLookFrames = 0;
 
   restartGame = () => {
     if (!gameRunning) return;
@@ -352,6 +383,10 @@ function startGame(): void {
       aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
     );
     initPathSwaps();
+    idleFrames = 0;
+    crouchLookFrames = 0;
+    bgmPlayer?.restart();
+    bgmPlayer?.setPaused(false);
     accumulator = 0;
     lastTimestamp = undefined;
     isPaused = false;
@@ -362,6 +397,7 @@ function startGame(): void {
   togglePause = () => {
     if (!gameRunning) return;
     isPaused = !isPaused;
+    bgmPlayer?.setPaused(isPaused);
     if (isPaused) {
       if (pauseButton !== null) pauseButton.textContent = '▶ Continuar';
     } else {
@@ -394,8 +430,6 @@ function startGame(): void {
   combinedTiles.set(levelTiles, 0);
 
   let scene: SceneFrame;
-  let animTick = 0;
-  let idleFrames = 0;
 
   function selectSonicFrame(facingLeft: boolean): {
     readonly frame: SonicSpriteFrame;
@@ -416,6 +450,7 @@ function startGame(): void {
     // Spin dash charging ($86..$8B)
     if (spinDash && sonicAnims.spindash.length > 0) {
       idleFrames = 0;
+      crouchLookFrames = 0;
       const idx = animTick % sonicAnims.spindash.length;
       return { frame: sonicAnims.spindash[idx] ?? stand, hFlip: facingLeft, vFlip: false };
     }
@@ -423,6 +458,7 @@ function startGame(): void {
     // Airborne or rolling ($96..$9A)
     if (rolling || (inAir && (statusFlags & STATUS_ROLL_JUMP) !== 0)) {
       idleFrames = 0;
+      crouchLookFrames = 0;
       if (sonicAnims.roll.length > 0) {
         const idx = Math.floor(animTick / 2) % sonicAnims.roll.length;
         return { frame: sonicAnims.roll[idx] ?? stand, hFlip: facingLeft, vFlip: false };
@@ -430,6 +466,7 @@ function startGame(): void {
     }
     if (inAir) {
       idleFrames = 0;
+      crouchLookFrames = 0;
       if (sonicAnims.walk.length > 0) {
         const idx = Math.floor(animTick / 4) % sonicAnims.walk.length;
         return { frame: sonicAnims.walk[idx] ?? stand, hFlip: facingLeft, vFlip: false };
@@ -439,30 +476,39 @@ function startGame(): void {
     // Pushing wall ($B6..$B9)
     if (pushing && sonicAnims.push.length > 0) {
       idleFrames = 0;
+      crouchLookFrames = 0;
       const idx = Math.floor(animTick / 8) % sonicAnims.push.length;
       return { frame: sonicAnims.push[idx] ?? stand, hFlip: facingLeft, vFlip: false };
     }
 
     // On ground stationary
     if (absGVel === 0) {
-      if ((padMask & PAD_DOWN) !== 0 && sonicAnims.duck.length > 1) {
+      if ((padMask & PAD_DOWN) !== 0 && sonicAnims.duck.length > 0) {
         idleFrames = 0;
-        return { frame: sonicAnims.duck[1] ?? stand, hFlip: facingLeft, vFlip: false };
+        const frameIdx = crouchLookFrames < 6 ? 0 : Math.min(1, sonicAnims.duck.length - 1);
+        crouchLookFrames += 1;
+        return { frame: sonicAnims.duck[frameIdx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
-      if ((padMask & PAD_UP) !== 0 && sonicAnims.lookUp.length > 1) {
+      if ((padMask & PAD_UP) !== 0 && sonicAnims.lookUp.length > 0) {
         idleFrames = 0;
-        return { frame: sonicAnims.lookUp[1] ?? stand, hFlip: facingLeft, vFlip: false };
+        const frameIdx = crouchLookFrames < 6 ? 0 : Math.min(1, sonicAnims.lookUp.length - 1);
+        crouchLookFrames += 1;
+        return { frame: sonicAnims.lookUp[frameIdx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
+      crouchLookFrames = 0;
       idleFrames++;
-      // After 180 frames (~3s) idle, play WAIT animation ($BA..$C2)
-      if (idleFrames >= 180 && sonicAnims.wait.length > 0) {
-        const waitIdx = Math.floor((idleFrames - 180) / 8) % sonicAnims.wait.length;
+      // After 300 frames (~5s) idle, play WAIT animation ($BB..$BE) matching AniSonic05
+      if (idleFrames >= 300 && sonicAnims.wait.length > 0) {
+        const step = Math.floor((idleFrames - 300) / 6);
+        const waitIdx =
+          step < 3 ? step : 3 + ((step - 3) % Math.max(1, sonicAnims.wait.length - 3));
         return { frame: sonicAnims.wait[waitIdx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
       return { frame: stand, hFlip: facingLeft, vFlip: false };
     }
 
     idleFrames = 0;
+    crouchLookFrames = 0;
 
     // Skidding: fast opposite direction held ($9D..$A0)
     if (
@@ -521,6 +567,9 @@ function startGame(): void {
         const endByte = (AIZ1_ANIMATED_TILES_LEFT_TILE + AIZ1_ANIMATED_TILES_TOTAL_COUNT) * 64;
         combinedTiles.set(aiz1Level.tiles.subarray(startByte, endByte), startByte);
       }
+
+      // Step authentic SMPS background music sequencer (docs/specs/audio/smps-aiz1.md)
+      bgmPlayer?.stepFrame();
 
       const playerPixelX = positionToPixel(coreState.playerXPos(0));
       const playerPixelY = positionToPixel(coreState.playerYPos(0));

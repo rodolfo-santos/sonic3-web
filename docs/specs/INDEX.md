@@ -303,10 +303,11 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | e | `Player_SlopeResist` | 23861 | 21433 | física do jogador | aprovada | `docs/specs/player/slope-resist.md` | rampas andando, rolando e descolamento |
 | e | `MoveSprite`, `MoveSprite2` | 36072, 36093 | 29564, 29585 | movimento de objeto | aprovada | `docs/specs/player/move-sprite.md` | integração 8.8 para 16.16 e gravidade invertida |
 | e | `Sonic_MdNormal`, `Sonic_MdAir` | 22328, 22385 | 20122, 20150 | física do jogador | aprovada | `docs/specs/player/modes.md` | despacho de modos de controle por quadro |
-| e | `ArtUnc_Sonic`, `Map_Sonic`, `PLC_Sonic`, `Sonic_Load_PLC`, `Animate_Sonic` | 201527, 24773, 25251 | 118393, 22440, 22918 | jogador | aprovada | `docs/specs/player/sprites.md` | arte 8x8, mapeamento de peças, DPLC e scripts de animação |
+| e | `ArtUnc_Sonic`, `Map_Sonic`, `PLC_Sonic`, `Sonic_Load_PLC`, `Animate_Sonic` | 201527, 24773, 25251 | 118393, 22440, 22918 | jogador | implementada | `docs/specs/player/sprites.md` | arte 8x8, mapeamento de peças, DPLC e scripts de animação (`LookUp = $C3..$C4`) |
 | e | `Player_AnglePos`, `Player_Angle`, `Sonic_CheckFloor`, `SonicKnux_DoLevelCollision`, `CalcRoomInFront` | 18764, 18886, 19875, 24075, 19715 | 17000, 17122, 17935, 21647, 17775 | colisão do jogador | aprovada | `docs/specs/player/collision.md` | sensores duplos, 4 quadrantes cardeais, filtro de quina de 45°, snap, aterrissagem e push |
 | e | `SonicKnux_Spindash`, `Sonic_Duck`, `Sonic_LookUp` | 23681, 22645, 22673 | 21274, 20420, 20406 | física do jogador | aprovada | `docs/specs/player/spindash.md` | agachar, olhar para cima, câmera vertical, carga, decaimento e disparo do Spin Dash |
 | e | `Player_LevelBound` | 23204 | 20918 | física do jogador | aprovada | `docs/specs/player/level-bound.md` | limites preditivos da fase (Camera_min_X_pos + 16, Camera_max_X_pos + 296), parada de velocidade e plano de morte |
+| c | `Snd_AIZ1`, `TempoWait` | — | 118068 | áudio | implementada | `docs/specs/audio/smps-aiz1.md` | sequenciador SMPS e formato de faixas DAC/FM/PSG da música da Angel Island Ato 1 (`$2C8000`) |
 
 Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
 
