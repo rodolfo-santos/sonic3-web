@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D3 (e) — física complementar do jogador (`docs/KICKOFF.md:169-172`, `docs/specs/INDEX.md`, seção 6.1) |
-| Status | aprovada pela Gerente de Engenharia em 2026-11-07 |
+| Status | implementada em src/core/player/spindash.ts |
 | Atualizado em | 2026-11-07 |
 | Fontes | `sonic3k.asm:22328-22369@73de97c`, `sonic3k.asm:22645-22712@73de97c`, `sonic3k.asm:23681-23850@73de97c`, `sonic3k.asm:38404-38540@73de97c`; `s3.asm:20122-20146@73de97c`, `s3.asm:20406-20445@73de97c`, `s3.asm:21274-21423@73de97c`; `sonic3k.constants.asm:67-72@73de97c`, `sonic3k.constants.asm:380-385@73de97c` |
 | Escopo | Comportamento exato de agachar (`Sonic_Duck`), olhar para cima (`Sonic_LookUp`), deslocamento vertical da câmera (`Distance_from_top`), carga, decaimento e disparo do Spin Dash (`SonicKnux_Spindash`) e atraso horizontal da câmera (`H_scroll_frame_offset`) |

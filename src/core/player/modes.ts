@@ -23,6 +23,8 @@ import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_SONIC,
   CHARACTER_TAILS,
+  CTRL_ACTION_BUTTONS,
+  CTRL_DOWN,
   SPINDASH_FORCED_ROLL,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
@@ -36,6 +38,7 @@ import { sonicKnuxRoll, sonicMove, sonicRollSpeed } from './ground-movement.ts';
 import { playerJumpAngle, sonicChgJumpDir, sonicJump, sonicJumpHeight } from './jump.ts';
 import { moveSpriteTestGravity, moveSpriteTestGravity2 } from './move-sprite.ts';
 import { playerRollRepel, playerSlopeRepel, playerSlopeResist } from './slope-resist.ts';
+import { sonicKnuxSpindash } from './spindash.ts';
 
 export interface PlayerTerrainCollision {
   findFloor(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void;
@@ -606,6 +609,23 @@ export function sonicMdNormal(
   slot: number,
   terrain?: PlayerTerrainCollision,
 ): void {
+  if (
+    state.playerGroundVel(slot) === 0 &&
+    ((add16(state.playerAngle(slot), 0x20) & 0xc0) === 0) &&
+    (state.ctrl1HeldLogical & CTRL_DOWN) !== 0 &&
+    (state.ctrl1PressedLogical & CTRL_ACTION_BUTTONS) !== 0 &&
+    (state.playerAnim(slot) === 0 || state.playerAnim(slot) === 5)
+  ) {
+    state.setPlayerAnim(slot, 8);
+  }
+
+  if (sonicKnuxSpindash(state, slot)) {
+    playerLevelBound(state, slot);
+    playerAnglePos(state, slot, terrain);
+    playerSlopeRepel(state, slot);
+    return;
+  }
+
   const ceilingDist = measureCeilingClearance(state, slot, terrain);
   if (sonicJump(state, slot, ceilingDist)) {
     // Early exit: neither Sonic_Move nor MoveSprite runs on the jump frame (docs/specs/player/modes.md:62)

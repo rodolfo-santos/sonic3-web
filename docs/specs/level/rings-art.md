@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D3 (c) — complemento de arte e animação de anéis da Angel Island (`docs/KICKOFF.md:169-172`, `docs/specs/INDEX.md`, seção 6.1) |
-| Status | aprovada pela Gerente de Engenharia em 2026-11-07 |
+| Status | implementada em src/original/level-objects.ts e web/main.ts |
 | Atualizado em | 2026-11-07 |
 | Fontes | `sonic3k.asm:9709-9731@73de97c`, `sonic3k.asm:18254-18760@73de97c`, `sonic3k.asm:35460-35939@73de97c`, `sonic3k.asm:199729-199768@73de97c`, `sonic3k.asm:202140-202141@73de97c`; `s3.asm:7468-7490@73de97c`; `General/Sprites/Ring/Map - Ring.asm:1-27@73de97c`, `General/Sprites/Ring/Anim - Ring Sparkle.asm:1-4@73de97c`, `General/Sprites/Ring/Anim - Ring.asm:1-3@73de97c`; `sonic3k.constants.asm:355@73de97c`, `sonic3k.constants.asm:879-885@73de97c`, `sonic3k.constants.asm:1435-1436@73de97c`; `Split/sk.txt:378@73de97c` |
 | Escopo | Endereços exatos na ROM combinada de 4 MiB, layout de tiles em VRAM (`ArtTile_Ring`), formatos de `CMap_Ring` e `Map_Ring` (quadros `0..3` girando e `4..7` de brilho/coleta), linha de paleta 1 e temporização global (`Rings_frame_timer`, `Rings_frame` e tabela de consumo) |

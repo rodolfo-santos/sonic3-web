@@ -408,4 +408,97 @@ export class Aiz1BgmPlayer {
       noise.stop(now + 0.08);
     }
   }
+
+  playRingSfx(stereoLeft = false): void {
+    const ctx = this.ctx;
+    const master = this.masterGain;
+    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
+      return;
+    }
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(987.77, now); // B5
+    osc.frequency.setValueAtTime(1318.51, now + 0.045); // E6
+    env.gain.setValueAtTime(0.28, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(env);
+    if (typeof ctx.createStereoPanner === 'function') {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = stereoLeft ? -0.45 : 0.45;
+      env.connect(panner);
+      panner.connect(master);
+    } else {
+      env.connect(master);
+    }
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  playSpinDashSfx(chargeCounter = 0): void {
+    const ctx = this.ctx;
+    const master = this.masterGain;
+    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
+      return;
+    }
+    const now = ctx.currentTime;
+    const step = (chargeCounter >> 9) & 0x07;
+    const startHz = 220 + step * 55;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(startHz, now);
+    osc.frequency.exponentialRampToValueAtTime(startHz * 1.6, now + 0.07);
+    env.gain.setValueAtTime(0.18, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(env);
+    env.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
+  playSpringSfx(): void {
+    const ctx = this.ctx;
+    const master = this.masterGain;
+    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
+      return;
+    }
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(1120, now + 0.14);
+    env.gain.setValueAtTime(0.3, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(env);
+    env.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
+  playPopSfx(): void {
+    const ctx = this.ctx;
+    const master = this.masterGain;
+    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
+      return;
+    }
+    const now = ctx.currentTime;
+    if (this.noiseBuffer !== undefined) {
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1400;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.32, now);
+      env.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      noise.connect(lp);
+      lp.connect(env);
+      env.connect(master);
+      noise.start(now);
+      noise.stop(now + 0.13);
+    }
+  }
 }

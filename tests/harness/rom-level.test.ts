@@ -12,6 +12,11 @@ import { initPlayerState, stepPlayerFrame } from '../../src/core/player/modes.ts
 import { CoreState } from '../../src/core/state/core-state.ts';
 import { PAD_RIGHT, STATUS_IN_AIR } from '../../src/core/state/types.ts';
 import { loadAngelIslandAct1 } from '../../src/original/level.ts';
+import {
+  AIZ1_OBJECT_ART_TILES,
+  VRAM_TOTAL_TILES,
+  extractAiz1ObjectAssets,
+} from '../../src/original/level-objects.ts';
 import { extractSonicAnimations } from '../../src/original/sonic-sprites.ts';
 
 function findRealRom(): Uint8Array | undefined {
@@ -250,6 +255,53 @@ test('SmpsSequencer steps real ROM Snd_AIZ1 for 2000 frames across all 9 tracks'
   }
   assert.ok(noteTriggers > 100, `Expected >100 melodic triggers, got ${noteTriggers}`);
   assert.ok(dacTriggers > 50, `Expected >50 DAC drum triggers, got ${dacTriggers}`);
+});
+
+test('extractAiz1ObjectAssets loads Ring and AIZ1 object VRAM art and ROM mappings', () => {
+  const rom = findRealRom();
+  if (!rom) return;
+
+  const level = loadAngelIslandAct1(rom);
+  const assets = extractAiz1ObjectAssets(rom, level.tiles);
+
+  assert.equal(assets.vramTiles.length, VRAM_TOTAL_TILES * 64);
+  assert.equal(assets.ring.length, 8);
+  assert.equal(assets.monitor.length, 12);
+  assert.equal(assets.springRed.length, 11);
+  assert.equal(assets.springYellow.length, 11);
+  assert.equal(assets.spikes.length, 8);
+  assert.equal(assets.rock.length, 7);
+  assert.equal(assets.foregroundPlant.length, 2);
+  assert.equal(assets.rhinobot.length, 4);
+  assert.equal(assets.bloominator.length, 5);
+  assert.equal(assets.monkeyDude.length, 6);
+
+  const hasNonZeroTile = (tileIdx: number): boolean => {
+    const start = tileIdx * 64;
+    for (let i = 0; i < 64; i++) {
+      if ((assets.vramTiles[start + i] ?? 0) !== 0) return true;
+    }
+    return false;
+  };
+
+  assert.ok(hasNonZeroTile(AIZ1_OBJECT_ART_TILES.RING), 'Ring art must be populated at $06BC');
+  assert.ok(hasNonZeroTile(AIZ1_OBJECT_ART_TILES.MONITORS), 'Monitor art must be populated at $04C4');
+  assert.ok(
+    hasNonZeroTile(AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 0x10),
+    'Vertical spring art must be populated at $04A4',
+  );
+  assert.ok(
+    hasNonZeroTile(AIZ1_OBJECT_ART_TILES.AIZ_MISC_1 + 0x64),
+    'AIZForegroundPlant foliage art must be populated at $0333+$64',
+  );
+  assert.ok(
+    (assets.foregroundPlant[0]?.pieces.length ?? 0) === 8,
+    'ForegroundPlant frame 0 must have 8 sprite pieces',
+  );
+  assert.ok(
+    (assets.ring[0]?.pieces.length ?? 0) === 1,
+    'Ring frame 0 must have 1 sprite piece',
+  );
 });
 
 

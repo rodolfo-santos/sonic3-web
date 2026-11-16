@@ -37,8 +37,8 @@ export const STATUS2_LIGHTNING_SHIELD = 1 << 5; // bit 5: lightning shield
 export const STATUS2_BUBBLE_SHIELD = 1 << 6; // bit 6: bubble shield
 export const STATUS2_SLIDE_OR_CONTROL_LOCK = 1 << 7; // bit 7: forced slide / external lock
 
-// player_spin_dash_flag bits (RAM_MAP.md:245-252, sonic3k.constants.asm:71@73de97c)
-export const SPINDASH_CHARGING = 1 << 1; // bit 1: spin dash charging
+// player_spin_dash_flag bits (RAM_MAP.md:245-252, sonic3k.constants.asm:71@73de97c, docs/specs/player/spindash.md:46)
+export const SPINDASH_CHARGING = 1 << 0; // bit 0: spin dash charging
 export const SPINDASH_FORCED_ROLL = 1 << 7; // bit 7: forced roll tunnel
 
 // Controller RAM bits (RAM_MAP.md:88-140, sonic3k.constants.asm:153-160@73de97c)

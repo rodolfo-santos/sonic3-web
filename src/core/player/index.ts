@@ -32,3 +32,4 @@ export {
   moveSpriteTestGravity2,
 } from './move-sprite.ts';
 export { playerRollRepel, playerSlopeRepel, playerSlopeResist } from './slope-resist.ts';
+export { sonicKnuxSpindash } from './spindash.ts';

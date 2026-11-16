@@ -2,10 +2,40 @@ import { AIZ1_MUSIC_BANK_SIZE, AIZ1_MUSIC_ROM_OFFSET } from '../src/audio/index.
 import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
 import {
+  MAX_ATTRACTED_RINGS,
+  OBJECT_ID_AIZ1_TREE,
+  OBJECT_ID_BLOOMINATOR,
+  OBJECT_ID_COLLAPSING_PLATFORM,
+  OBJECT_ID_CORK_FLOOR,
+  OBJECT_ID_FALLING_LOG,
+  OBJECT_ID_FLOATING_PLATFORM,
+  OBJECT_ID_FOREGROUND_PLANT,
+  OBJECT_ID_GIANT_RIDE_VINE,
+  OBJECT_ID_MONITOR,
+  OBJECT_ID_MONKEY_DUDE,
+  OBJECT_ID_RHINOBOT,
+  OBJECT_ID_RIDE_VINE,
+  OBJECT_ID_ROCK,
+  OBJECT_ID_SPIKES,
+  OBJECT_ID_SPRING,
+  OBJECT_ID_STARPOST,
+  OBJECT_ID_ZIPLINE_PEG,
   PATH_SWAP_OBJECT_ID,
+  RING_STATUS_UNCOLLECTED,
   createPathSwap,
+  createRingManagerState,
+  createStageObjectsState,
+  loadRings,
+  resetRingManagerState,
+  resetStageObjectsState,
+  stepAttractedRings,
   stepPathSwap,
+  stepStageObjects,
+  testRingCollisions,
   type PathSwapState,
+  type RingManagerState,
+  type StageObjectEntry,
+  type StageObjectsState,
 } from '../src/core/objects/index.ts';
 import { initPlayerState, stepPlayerFrame } from '../src/core/player/modes.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
@@ -25,6 +55,13 @@ import {
   STATUS_ROLL_JUMP,
 } from '../src/core/state/types.ts';
 import { loadAngelIslandAct1, type AngelIslandAct1Level } from '../src/original/level.ts';
+import {
+  AIZ1_OBJECT_ART_TILES,
+  VRAM_TOTAL_TILES,
+  appendMappedSprites,
+  extractAiz1ObjectAssets,
+  type Aiz1ObjectAssets,
+} from '../src/original/level-objects.ts';
 import {
   AIZ1_ANIMATED_TILES_LEFT_TILE,
   AIZ1_ANIMATED_TILES_TOTAL_COUNT,
@@ -81,6 +118,7 @@ const gameToolbar = document.querySelector<HTMLElement>('#game-toolbar');
 const restartButton = document.querySelector<HTMLButtonElement>('#restart-game');
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause-game');
 const muteButton = document.querySelector<HTMLButtonElement>('#mute-game');
+const hudRings = document.querySelector<HTMLElement>('#hud-rings');
 const hudPos = document.querySelector<HTMLElement>('#hud-pos');
 const hudGVel = document.querySelector<HTMLElement>('#hud-gvel');
 const hudCam = document.querySelector<HTMLElement>('#hud-cam');
@@ -93,6 +131,7 @@ let controller: AbortController | undefined;
 // ROM bytes remain private to this module, in memory only. No URL, storage, log or global exposure.
 let verifiedRom: Uint8Array | undefined;
 let aiz1Level: AngelIslandAct1Level | undefined;
+let objectAssets: Aiz1ObjectAssets | undefined;
 
 // Cached Sonic animation set extracted from ROM
 let sonicAnims: SonicAnimationSet | undefined;
@@ -154,6 +193,7 @@ function releaseRom(): void {
   verifiedRom?.fill(0);
   verifiedRom = undefined;
   aiz1Level = undefined;
+  objectAssets = undefined;
   sonicAnims = undefined;
   restartGame = undefined;
   togglePause = undefined;
@@ -182,6 +222,7 @@ function onRomReady(image: Uint8Array): void {
   bgmPlayer = undefined;
   try {
     aiz1Level = loadAngelIslandAct1(image);
+    objectAssets = extractAiz1ObjectAssets(image, aiz1Level.tiles);
     sonicAnims = extractSonicAnimations(image);
     if (image.byteLength >= AIZ1_MUSIC_ROM_OFFSET + AIZ1_MUSIC_BANK_SIZE) {
       bgmPlayer = new Aiz1BgmPlayer(
@@ -354,7 +395,18 @@ function startGame(): void {
   );
 
   let pathSwaps: PathSwapState[] = [];
-  function initPathSwaps(): void {
+  const ringManager: RingManagerState = createRingManagerState();
+  const stageObjects: StageObjectsState = createStageObjectsState(
+    aiz1Level !== undefined ? aiz1Level.objects : [],
+  );
+
+  function initObjectsAndRings(): void {
+    resetRingManagerState(ringManager);
+    // Ring index 0 in AIZ1_Rings ROM table is a (0,0) sentinel header entry
+    if (aiz1Level !== undefined && aiz1Level.rings[0]?.x === 0 && aiz1Level.rings[0]?.y === 0) {
+      ringManager.ringStatusTable[0] = 255;
+    }
+    resetStageObjectsState(stageObjects);
     if (aiz1Level === undefined) {
       pathSwaps = [];
       return;
@@ -366,7 +418,8 @@ function startGame(): void {
         return createPathSwap(obj.x, obj.y, obj.subtype, renderFlags, startX, startY);
       });
   }
-  initPathSwaps();
+  initObjectsAndRings();
+  if (hudRings !== null) hudRings.textContent = '0';
   bgmPlayer?.start();
 
   let animTick = 0;
@@ -375,6 +428,7 @@ function startGame(): void {
 
   restartGame = () => {
     if (!gameRunning) return;
+    coreState.reset();
     initPlayerState(
       coreState,
       0,
@@ -382,7 +436,8 @@ function startGame(): void {
       startY,
       aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
     );
-    initPathSwaps();
+    initObjectsAndRings();
+    if (hudRings !== null) hudRings.textContent = '0';
     idleFrames = 0;
     crouchLookFrames = 0;
     bgmPlayer?.restart();
@@ -423,13 +478,338 @@ function startGame(): void {
     vscroll: new Int16Array(20),
   };
 
-  // Combined tile buffer: level tiles + space for active Sonic sprite tiles (up to 32 tiles)
+  // Full 2048-tile Mega Drive VRAM tile buffer: level + object PLC art + active Sonic tiles at $0680
   const levelTiles = aiz1Level !== undefined ? aiz1Level.tiles : new Uint8Array(64 * 64);
-  const SONIC_BASE_TILE = levelTiles.length >> 6;
-  const combinedTiles = new Uint8Array(levelTiles.length + (32 * 64));
-  combinedTiles.set(levelTiles, 0);
+  const SONIC_BASE_TILE = AIZ1_OBJECT_ART_TILES.PLAYER_1;
+  const combinedTiles = new Uint8Array(VRAM_TOTAL_TILES * 64);
+  if (objectAssets !== undefined) {
+    combinedTiles.set(objectAssets.vramTiles, 0);
+  } else {
+    combinedTiles.set(levelTiles.subarray(0, Math.min(levelTiles.length, combinedTiles.length)), 0);
+  }
 
   let scene: SceneFrame;
+
+  function emitStageObjectSprites(
+    out: SpriteDefinition[],
+    entry: StageObjectEntry,
+    camX: number,
+    camY: number,
+    assets: Aiz1ObjectAssets,
+  ): void {
+    const sx = entry.x - camX;
+    const sy = entry.y - camY;
+    if (sx < -96 || sx > 416 || sy < -96 || sy > 320) {
+      return;
+    }
+
+    if (entry.explosionTimer > 0) {
+      const expIdx = Math.min(4, Math.floor((20 - entry.explosionTimer) / 4));
+      appendMappedSprites(
+        out,
+        assets.explosion[expIdx],
+        sx,
+        sy,
+        AIZ1_OBJECT_ART_TILES.EXPLOSION,
+        0,
+        true,
+        false,
+        false,
+        80,
+      );
+    }
+
+    switch (entry.id) {
+      case OBJECT_ID_MONITOR: {
+        let frameIdx = 11;
+        if (!entry.broken) {
+          const iconIdx = Math.min(10, Math.max(1, entry.subtype + 1));
+          const step = Math.floor(animTick / 2) % 6;
+          frameIdx = step === 0 ? 0 : step === 3 ? 1 : iconIdx;
+        }
+        appendMappedSprites(
+          out,
+          assets.monitor[frameIdx],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.MONITORS,
+          0,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_SPRING: {
+        const dir = (entry.subtype >> 4) & 0x07;
+        const isYellow = (entry.subtype & 0x02) !== 0;
+        const frames = isYellow ? assets.springYellow : assets.springRed;
+        let frameIdx: number;
+        let baseTile = AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 0x10;
+        let vFlip = entry.vflip;
+        if (dir === 1) {
+          baseTile = AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 0x20;
+          frameIdx = entry.animTimer > 7 ? 4 : entry.animTimer > 0 ? 5 : 3;
+        } else if (dir === 2) {
+          frameIdx = 6;
+          vFlip = !entry.vflip;
+        } else {
+          frameIdx = entry.animTimer > 7 ? 1 : entry.animTimer > 0 ? 2 : 0;
+        }
+        appendMappedSprites(
+          out,
+          frames[frameIdx],
+          sx,
+          sy,
+          baseTile,
+          0,
+          false,
+          entry.hflip,
+          vFlip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_SPIKES: {
+        const frameIdx = (entry.subtype >> 4) & 0x07;
+        const baseTile =
+          frameIdx < 4
+            ? AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 8
+            : AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS;
+        appendMappedSprites(
+          out,
+          assets.spikes[frameIdx],
+          sx,
+          sy,
+          baseTile,
+          0,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_ROCK: {
+        if (entry.broken) break;
+        const frameIdx = (entry.subtype >> 4) & 0x07;
+        appendMappedSprites(
+          out,
+          assets.rock[frameIdx],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.AIZ_MISC_1,
+          1,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_COLLAPSING_PLATFORM: {
+        appendMappedSprites(
+          out,
+          assets.collapsingPlatform[entry.subtype & 0x03] ?? assets.collapsingPlatform[0],
+          sx,
+          sy,
+          0x0001,
+          2,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_FLOATING_PLATFORM: {
+        appendMappedSprites(
+          out,
+          assets.floatingPlatform[0],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.AIZ_FLOATING_PLATFORM,
+          2,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_CORK_FLOOR: {
+        appendMappedSprites(
+          out,
+          assets.corkFloor[0],
+          sx,
+          sy,
+          0x0001,
+          2,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_FALLING_LOG: {
+        appendMappedSprites(
+          out,
+          assets.fallingLog[0],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.AIZ_FALLING_LOG,
+          2,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_STARPOST: {
+        const frameIdx = entry.activated ? (((animTick >> 2) & 1) === 0 ? 1 : 4) : 0;
+        appendMappedSprites(
+          out,
+          assets.starPost[frameIdx],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.STARPOST + 8,
+          0,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_AIZ1_TREE: {
+        appendMappedSprites(
+          out,
+          assets.tree[0],
+          sx,
+          sy,
+          0x0001,
+          2,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_ZIPLINE_PEG: {
+        appendMappedSprites(
+          out,
+          assets.ziplinePeg[0],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.AIZ_SLIDE_ROPE,
+          2,
+          true,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_RIDE_VINE:
+      case OBJECT_ID_GIANT_RIDE_VINE: {
+        appendMappedSprites(
+          out,
+          assets.rideVine[0x21],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.AIZ_SWING_VINE,
+          0,
+          false,
+          false,
+          false,
+          80,
+        );
+        for (let seg = 1; seg <= 3; seg++) {
+          appendMappedSprites(
+            out,
+            assets.rideVine[0],
+            sx,
+            sy + (seg << 4),
+            AIZ1_OBJECT_ART_TILES.AIZ_SWING_VINE,
+            0,
+            false,
+            false,
+            false,
+            80,
+          );
+        }
+        appendMappedSprites(
+          out,
+          assets.rideVine[0x20],
+          sx,
+          sy + 64,
+          AIZ1_OBJECT_ART_TILES.AIZ_SWING_VINE,
+          0,
+          false,
+          false,
+          false,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_BLOOMINATOR: {
+        if (!entry.active) break;
+        const frameIdx = (animTick & 0x3f) < 16 ? ((animTick >> 2) & 3) : 0;
+        appendMappedSprites(
+          out,
+          assets.bloominator[frameIdx],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.BLOOMINATOR,
+          1,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_RHINOBOT: {
+        if (!entry.active) break;
+        appendMappedSprites(
+          out,
+          assets.rhinobot[0],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.RHINOBOT,
+          1,
+          false,
+          entry.dir > 0,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      case OBJECT_ID_MONKEY_DUDE: {
+        if (!entry.active) break;
+        const frameIdx = (animTick >> 3) & 1;
+        appendMappedSprites(
+          out,
+          assets.monkeyDude[frameIdx],
+          sx,
+          sy,
+          AIZ1_OBJECT_ART_TILES.MONKEY_DUDE,
+          1,
+          false,
+          entry.hflip,
+          entry.vflip,
+          80,
+        );
+        break;
+      }
+      default:
+        break;
+    }
+  }
 
   function selectSonicFrame(facingLeft: boolean): {
     readonly frame: SonicSpriteFrame;
@@ -549,6 +929,13 @@ function startGame(): void {
     animTick = (animTick + 1) & 0xffff;
 
     if (aiz1Level !== undefined) {
+      const prevSpinDashFlag = coreState.playerSpinDashFlag(0);
+      const prevSpinDashCounter = coreState.playerSpinDashCounter(0);
+      const prevRingSfx = ringManager.sfxRingCount;
+      const prevObjRingSfx = stageObjects.ringSfxCount;
+      const prevSpringSfx = stageObjects.springSfxCount;
+      const prevPopSfx = stageObjects.popSfxCount;
+
       // Step authentic physics and collision via src/core/player/modes.ts
       stepPlayerFrame(coreState, padMask, aiz1Level, 0);
 
@@ -560,6 +947,15 @@ function startGame(): void {
         }
       }
 
+      const camX = coreState.cameraXPos;
+      const camY = coreState.cameraYPos;
+
+      // Step rings and stage/scenery objects
+      loadRings(ringManager, aiz1Level.rings, camX);
+      testRingCollisions(ringManager, aiz1Level.rings, coreState, 0);
+      stepAttractedRings(ringManager, coreState, 0);
+      stepStageObjects(stageObjects, coreState, camX, camY, animTick, 0);
+
       // Step authentic animated tiles (palm tree foliage and waterfall, docs/specs/level/animated-tiles.md)
       const animatedUpdated = aiz1Level.updateAnimatedTiles(2, false);
       if (animatedUpdated) {
@@ -568,13 +964,28 @@ function startGame(): void {
         combinedTiles.set(aiz1Level.tiles.subarray(startByte, endByte), startByte);
       }
 
-      // Step authentic SMPS background music sequencer (docs/specs/audio/smps-aiz1.md)
+      // Step authentic SMPS background music sequencer and trigger SFX
       bgmPlayer?.stepFrame();
+      if (ringManager.sfxRingCount > prevRingSfx || stageObjects.ringSfxCount > prevObjRingSfx) {
+        bgmPlayer?.playRingSfx((ringManager.sfxRingChannel & 1) === 1);
+      }
+      const nextSpinDashFlag = coreState.playerSpinDashFlag(0);
+      const nextSpinDashCounter = coreState.playerSpinDashCounter(0);
+      if (
+        nextSpinDashFlag !== 0 &&
+        (prevSpinDashFlag === 0 || nextSpinDashCounter > prevSpinDashCounter)
+      ) {
+        bgmPlayer?.playSpinDashSfx(nextSpinDashCounter);
+      }
+      if (stageObjects.springSfxCount > prevSpringSfx) {
+        bgmPlayer?.playSpringSfx();
+      }
+      if (stageObjects.popSfxCount > prevPopSfx) {
+        bgmPlayer?.playPopSfx();
+      }
 
       const playerPixelX = positionToPixel(coreState.playerXPos(0));
       const playerPixelY = positionToPixel(coreState.playerYPos(0));
-      const camX = coreState.cameraXPos;
-      const camY = coreState.cameraYPos;
       const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
 
       // Update Foreground (Plane A) and Background (Plane B)
@@ -587,6 +998,7 @@ function startGame(): void {
       aiz1Level.populatePlaneWindow(planeB, camX_BG, camY_BG, 'bg');
 
       // Update real-time metrics in HUD
+      if (hudRings !== null) hudRings.textContent = String(coreState.ringCount);
       if (hudPos !== null) hudPos.textContent = `X: ${playerPixelX}, Y: ${playerPixelY}`;
       if (hudGVel !== null) {
         const gVel = coreState.playerGroundVel(0);
@@ -594,13 +1006,37 @@ function startGame(): void {
       }
       if (hudCam !== null) hudCam.textContent = `X: ${camX}, Y: ${camY}`;
 
-      // Extract and position real Sonic sprite pieces
-      const active = selectSonicFrame(facingLeft);
-      let sprites: SpriteDefinition[] = [];
+      // Assemble scene sprites in strict hardware priority order (max 80 pieces):
+      // 1. Foreground plants -> 2. Sonic -> 3. Stage objects -> 4. Rings
+      const sprites: SpriteDefinition[] = [];
 
+      if (objectAssets !== undefined) {
+        for (let i = 0; i < stageObjects.entries.length; i++) {
+          const entry = stageObjects.entries[i];
+          if (entry === undefined || entry.id !== OBJECT_ID_FOREGROUND_PLANT) continue;
+          const sx = entry.x - camX;
+          const sy = entry.y - camY;
+          if (sx < -64 || sx > 384 || sy < -80 || sy > 304) continue;
+          appendMappedSprites(
+            sprites,
+            objectAssets.foregroundPlant[entry.subtype & 1],
+            sx,
+            sy,
+            AIZ1_OBJECT_ART_TILES.AIZ_MISC_1,
+            2,
+            true,
+            entry.hflip,
+            entry.vflip,
+            48,
+          );
+          if (sprites.length >= 48) break;
+        }
+      }
+
+      const active = selectSonicFrame(facingLeft);
       if (active !== undefined) {
         combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
-        sprites = buildSonicSprites(
+        const sonicSprites = buildSonicSprites(
           active.frame,
           playerPixelX - camX,
           playerPixelY - camY,
@@ -608,6 +1044,81 @@ function startGame(): void {
           SONIC_BASE_TILE,
           active.vFlip,
         );
+        for (let i = 0; i < sonicSprites.length && sprites.length < 80; i++) {
+          const sp = sonicSprites[i];
+          if (sp !== undefined) sprites.push(sp);
+        }
+      }
+
+      if (objectAssets !== undefined) {
+        for (let i = 0; i < stageObjects.entries.length && sprites.length < 80; i++) {
+          const entry = stageObjects.entries[i];
+          if (entry === undefined || entry.id === OBJECT_ID_FOREGROUND_PLANT) continue;
+          emitStageObjectSprites(sprites, entry, camX, camY, objectAssets);
+        }
+
+        const ringSpinFrame = (animTick >> 3) & 3;
+        for (
+          let r = ringManager.ringStartIndex;
+          r < ringManager.ringEndIndex && sprites.length < 80;
+          r++
+        ) {
+          if ((ringManager.ringStatusTable[r] ?? 0) !== RING_STATUS_UNCOLLECTED) continue;
+          const ring = aiz1Level.rings[r];
+          if (ring === undefined || (ring.x === 0 && ring.y === 0)) continue;
+          appendMappedSprites(
+            sprites,
+            objectAssets.ring[ringSpinFrame],
+            ring.x - camX,
+            ring.y - camY,
+            AIZ1_OBJECT_ART_TILES.RING,
+            1,
+            false,
+            false,
+            false,
+            80,
+          );
+        }
+
+        for (let c = 0; c < ringManager.consumptionCount && sprites.length < 80; c++) {
+          const ringIdx = ringManager.consumptionRingIndex[c] ?? -1;
+          if (ringIdx < 0) continue;
+          const ring = aiz1Level.rings[ringIdx];
+          if (ring === undefined) continue;
+          const step = ringManager.consumptionStep[c] ?? 0;
+          appendMappedSprites(
+            sprites,
+            objectAssets.ring[4 + (step & 3)],
+            ring.x - camX,
+            ring.y - camY,
+            AIZ1_OBJECT_ART_TILES.RING,
+            1,
+            false,
+            false,
+            false,
+            80,
+          );
+        }
+
+        if (ringManager.attractedCount > 0) {
+          for (let a = 0; a < MAX_ATTRACTED_RINGS && sprites.length < 80; a++) {
+            if ((ringManager.attractedActive[a] ?? 0) === 0) continue;
+            const ax = positionToPixel(ringManager.attractedXPos[a] ?? 0);
+            const ay = positionToPixel(ringManager.attractedYPos[a] ?? 0);
+            appendMappedSprites(
+              sprites,
+              objectAssets.ring[ringSpinFrame],
+              ax - camX,
+              ay - camY,
+              AIZ1_OBJECT_ART_TILES.RING,
+              1,
+              false,
+              false,
+              false,
+              80,
+            );
+          }
+        }
       }
 
       scene = {
