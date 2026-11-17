@@ -132,8 +132,8 @@ export function parseLevelObjects(bytes: Uint8Array): LevelObjectPlacement[] {
     if (offset + 5 >= bytes.length) break;
     const yWord = ((bytes[offset + 2] ?? 0) << 8) | (bytes[offset + 3] ?? 0);
     const y = yWord & 0x0fff;
-    const hflip = (yWord & 0x1000) !== 0;
-    const vflip = (yWord & 0x2000) !== 0;
+    const hflip = (yWord & 0x2000) !== 0;
+    const vflip = (yWord & 0x4000) !== 0;
     const id = bytes[offset + 4] ?? 0;
     const subtype = bytes[offset + 5] ?? 0;
     objects.push({ x, y, id, subtype, hflip, vflip });

@@ -122,7 +122,7 @@ export function initPlayerState(
     }
     state.nextExtraLifeScore = 5000;
     if (state.waterLevel === 0) {
-      state.waterLevel = 1120;
+      state.waterLevel = 1284;
     }
     state.savedXPos = startX & 0xffff;
     state.savedYPos = startY & 0xffff;

@@ -688,8 +688,13 @@ function startGame(): void {
           baseTile = AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 0x20;
           frameIdx = entry.animTimer > 7 ? 4 : entry.animTimer > 0 ? 5 : 3;
         } else if (dir === 2) {
-          frameIdx = 6;
-          vFlip = !entry.vflip;
+          frameIdx = entry.animTimer > 7 ? 1 : entry.animTimer > 0 ? 2 : 6;
+          vFlip = true;
+        } else if (dir === 3) {
+          frameIdx = entry.animTimer > 7 ? 8 : entry.animTimer > 0 ? 9 : 7;
+        } else if (dir === 4) {
+          frameIdx = entry.animTimer > 7 ? 8 : entry.animTimer > 0 ? 9 : 10;
+          vFlip = true;
         } else {
           frameIdx = entry.animTimer > 7 ? 1 : entry.animTimer > 0 ? 2 : 0;
         }

@@ -119,7 +119,7 @@ test('CoreState reads and writes score, extra life, chain bonus, water, respawn,
   state.score = 123456;
   state.nextExtraLifeScore = 10000;
   state.chainBonusCounter = 6;
-  state.waterLevel = 1120;
+  state.waterLevel = 1284;
   state.savedXPos = 5024;
   state.savedYPos = 1050;
   state.extraLifeFlags = 0x06;
@@ -130,7 +130,7 @@ test('CoreState reads and writes score, extra life, chain bonus, water, respawn,
   assert.equal(state.score, 123456);
   assert.equal(state.nextExtraLifeScore, 10000);
   assert.equal(state.chainBonusCounter, 6);
-  assert.equal(state.waterLevel, 1120);
+  assert.equal(state.waterLevel, 1284);
   assert.equal(state.savedXPos, 5024);
   assert.equal(state.savedYPos, 1050);
   assert.equal(state.extraLifeFlags, 0x06);

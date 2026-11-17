@@ -160,20 +160,51 @@ test('loadAngelIslandAct1 extracts stage data from synthetic ROM', () => {
     id: 0x0d,
     subtype: 0x02,
     hflip: true,
-    vflip: true,
+    vflip: false,
   });
 });
 
-test('parseLevelObjects decodes 6-byte object entries and stops at $FFFF (OBJ-1)', () => {
-  // OBJ-1 (docs/specs/level/objects.md:148): 14 80 B3 E8 0D 02 followed by FF FF
-  const bytes = hex('14 80 B3 E8 0D 02 FF FF 12 34 56 78 01 02');
+test('parseLevelObjects decodes 6-byte object entries, flip bits 13/14 (discarding bit 12), and stops at $FFFF (OBJ-1)', () => {
+  // OBJ-1 (docs/specs/level/objects.md:148): 14 80 B3 E8 0D 02 ($B3E8 has bit 13 set, bit 12 set, bit 14 clear)
+  // Plus entries testing bit 12 only ($1100 -> neither flip), bit 14 only ($4100 -> vflip), and bits 13+14 ($6100 -> both)
+  const bytes = hex(
+    '14 80 B3 E8 0D 02 ' +
+      '15 00 11 00 07 10 ' +
+      '16 00 41 00 07 00 ' +
+      '17 00 61 00 07 10 ' +
+      'FF FF 12 34 56 78 01 02',
+  );
   const objects = parseLevelObjects(bytes);
-  assert.equal(objects.length, 1);
+  assert.equal(objects.length, 4);
   assert.deepEqual(objects[0], {
     x: 0x1480,
     y: 0x03e8,
     id: 0x0d,
     subtype: 0x02,
+    hflip: true,
+    vflip: false,
+  });
+  assert.deepEqual(objects[1], {
+    x: 0x1500,
+    y: 0x0100,
+    id: 0x07,
+    subtype: 0x10,
+    hflip: false,
+    vflip: false,
+  });
+  assert.deepEqual(objects[2], {
+    x: 0x1600,
+    y: 0x0100,
+    id: 0x07,
+    subtype: 0x00,
+    hflip: false,
+    vflip: true,
+  });
+  assert.deepEqual(objects[3], {
+    x: 0x1700,
+    y: 0x0100,
+    id: 0x07,
+    subtype: 0x10,
     hflip: true,
     vflip: true,
   });
