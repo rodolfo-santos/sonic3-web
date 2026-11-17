@@ -419,3 +419,16 @@ arquivos e repositório somente leitura, diretórios de sala limpa mascarados e 
 padrão do Docker; publica somente `127.0.0.1:8080` (`compose.yaml`). O build não roda nesse serviço.
 A configuração da rede e a ligação de porta são verificadas no Docker antes da entrega; o aceite
 visual no Chrome do Mac continua sendo uma validação distinta do Chromium em container.
+
+## 14. Correção metodológica da medição B4 (2026-11-17)
+
+- **Contexto:** na medição anterior de `tests/browser/rom.spec.ts:54-60`, o intervalo `< 1000 ms`
+  incluía a serialização e transferência de 4 MiB via IPC/CDP (`setInputFiles`) e o backoff de
+  polling de `expect(status).toHaveText(...)`, causando falhas intermitentes sob alta carga do Docker
+  Desktop no Mac (como já registrado em `docs/qa/proofs/2026-10-17-w2-rom.md:105-109`).
+- **Mudança aprovada (Gerente de Engenharia #2, 2026-11-17):** sem alterar `web/rom/load.ts` nem
+  afrouxar o limite de `< 1000 ms`, `tests/browser/rom.spec.ts` passou a registrar dentro da própria
+  página (`performance.now()` no listener de `change` em fase de captura até a mutação de
+  `[data-testid="rom-status"]` observada por `MutationObserver`) a latência real de rejeição
+  (`< 1000 ms`), acrescida da verificação explícita de responsividade pós-seleção via
+  `page.evaluate` (`< 1000 ms`, conforme o critério B4 de `docs/platform/TEST_PLAN.md:109`).

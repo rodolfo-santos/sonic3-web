@@ -188,8 +188,9 @@ export function bubbleShieldBounce(state: CoreState, slot: number): void {
   const deltaX = shiftRightArithmetic(mulSigned16(bounceStrength, cos), 8);
   const deltaY = shiftRightArithmetic(mulSigned16(bounceStrength, sin), 8);
 
-  state.setPlayerXVel(slot, add16(state.playerXVel(slot), deltaX));
-  state.setPlayerYVel(slot, add16(state.playerYVel(slot), deltaY));
+  state.setPlayerXVel(slot, deltaX);
+  state.setPlayerYVel(slot, deltaY);
+  state.setPlayerGroundVel(slot, 0);
 
   state.setPlayerStatus(slot, (status | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_PUSHING);
   state.setPlayerJumping(slot, 1);
@@ -233,7 +234,7 @@ export function sonicChgJumpDir(state: CoreState, slot: number): void {
   let status = state.playerStatus(slot);
   let xVel = state.playerXVel(slot);
 
-  if ((status & STATUS_ROLL_JUMP) === 0) {
+  if ((status & STATUS_ROLL_JUMP) === 0 && state.playerMoveLock(slot) === 0) {
     const ctrl = state.ctrl1HeldLogical;
     if ((ctrl & CTRL_LEFT) !== 0) {
       status = status | STATUS_FACING_LEFT;

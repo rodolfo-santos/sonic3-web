@@ -6,6 +6,7 @@ import {
   abs16,
   add16,
   add32,
+  getArcTan,
   neg16,
   pixelToPosition,
   positionToPixel,
@@ -161,37 +162,27 @@ export function initPlayerState(
 }
 
 export function playerLevelBound(state: CoreState, slot: number): void {
-  if (state.cameraMaxXPos === 0 && state.cameraMinXPos === 0) {
-    return;
-  }
+  if (state.cameraMaxXPos !== 0 || state.cameraMinXPos !== 0) {
+    const minPixelX = add16(state.cameraMinXPos, 16);
+    const maxPixelX = add16(state.cameraMaxXPos, 296);
+    const curPixelX = positionToPixel(state.playerXPos(slot));
 
-  const minPixelX = add16(state.cameraMinXPos, 16);
-  const maxPixelX = add16(state.cameraMaxXPos, 296);
-  const curPixelX = positionToPixel(state.playerXPos(slot));
-
-  if (curPixelX < minPixelX) {
-    state.setPlayerXPos(slot, pixelToPosition(minPixelX));
-    state.setPlayerXVel(slot, 0);
-    state.setPlayerGroundVel(slot, 0);
-  } else if (curPixelX > maxPixelX) {
-    state.setPlayerXPos(slot, pixelToPosition(maxPixelX));
-    state.setPlayerXVel(slot, 0);
-    state.setPlayerGroundVel(slot, 0);
+    if (curPixelX < minPixelX) {
+      state.setPlayerXPos(slot, pixelToPosition(minPixelX));
+      state.setPlayerXVel(slot, 0);
+      state.setPlayerGroundVel(slot, 0);
+    } else if (curPixelX > maxPixelX) {
+      state.setPlayerXPos(slot, pixelToPosition(maxPixelX));
+      state.setPlayerXVel(slot, 0);
+      state.setPlayerGroundVel(slot, 0);
+    }
   }
 
   if (state.cameraMaxYPos > 0) {
     const curPixelY = positionToPixel(state.playerYPos(slot));
-    const bottomBoundary = add16(add16(state.cameraMaxYPos, 224), 32);
+    const bottomBoundary = add16(state.cameraMaxYPos, 256);
     if (curPixelY > bottomBoundary) {
-      const resetX = add16(state.cameraMinXPos, 152);
-      const resetY = add16(state.cameraMinYPos, 152);
-      state.setPlayerXPos(slot, pixelToPosition(resetX));
-      state.setPlayerYPos(slot, pixelToPosition(resetY));
-      state.setPlayerXVel(slot, 0);
-      state.setPlayerYVel(slot, 0);
-      state.setPlayerGroundVel(slot, 0);
-      state.setPlayerAngle(slot, 0);
-      state.setPlayerStatus(slot, STATUS_IN_AIR);
+      killCharacter(state, slot, false);
     }
   }
 }
@@ -217,6 +208,22 @@ function measureCeilingClearance(
   return _sensorSecondary.dist <= _sensorPrimary.dist ? _sensorSecondary.dist : _sensorPrimary.dist;
 }
 
+// Asymmetric quadrant rounding used by CalcRoomInFront (sonic3k.asm:19725-19765@73de97c):
+// $00: [$E0..$20], $40: [$21..$5F], $80: [$60..$A0], $C0: [$A1..$DF].
+function classifyCalcRoomQuadrant(angle: number): number {
+  const a = angle & 0xff;
+  if (a <= 0x20 || a >= 0xe0) {
+    return 0x00;
+  }
+  if (a <= 0x5f) {
+    return 0x40;
+  }
+  if (a <= 0xa0) {
+    return 0x80;
+  }
+  return 0xc0;
+}
+
 // Predictive ground wall sensor (CalcRoomInFront / Sonic_Move, docs/specs/player/collision.md section 5).
 export function checkGroundWallCollision(
   state: CoreState,
@@ -226,55 +233,78 @@ export function checkGroundWallCollision(
   if (terrain === undefined) {
     return;
   }
+  if ((state.playerObjectControl(slot) & 0x40) !== 0) {
+    return;
+  }
 
   const groundVel = state.playerGroundVel(slot);
   if (groundVel === 0) {
     return;
   }
 
-  const nextXPos = add32(state.playerXPos(slot), speedToPositionDelta(state.playerXVel(slot)));
-  const nextYPos = add32(state.playerYPos(slot), speedToPositionDelta(state.playerYVel(slot)));
-  const nextX = positionToPixel(nextXPos);
-  const nextY = positionToPixel(nextYPos);
   const angle = state.playerAngle(slot);
-  const isFlat = (angle & 0x38) === 0;
+  // Ignore non-cardinal steep slopes/ceilings ($41..$7F and $81..$BF) where movement
+  // does not project frontal collision (sonic3k.asm:22755-22765@73de97c).
+  if ((angle & 0x3f) !== 0 && ((angle + 0x40) & 0x80) !== 0) {
+    return;
+  }
+
+  const d = wrapU8(groundVel > 0 ? sub16(angle, 0x40) : add16(angle, 0x40));
+  const qD = classifyCalcRoomQuadrant(d);
+
+  const xPredPos = add32(state.playerXPos(slot), speedToPositionDelta(state.playerXVel(slot)));
+  const effYVel =
+    state.reverseGravityFlag !== 0 ? neg16(state.playerYVel(slot)) : state.playerYVel(slot);
+  const yPredPos = add32(state.playerYPos(slot), speedToPositionDelta(effYVel));
+  const xPred = positionToPixel(xPredPos);
+  const yPred = positionToPixel(yPredPos);
   const lrbSolidBit = state.playerLrbSolidBit(slot);
 
-  if (groundVel > 0) {
-    terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), nextY, lrbSolidBit, _sensorWall, 'right');
-    let dist = _sensorWall.dist;
-    if (isFlat) {
-      terrain.findWall(add16(nextX, WALL_PUSH_RADIUS), add16(nextY, 8), lrbSolidBit, _sensorWall, 'right');
-      if (_sensorWall.dist < dist) dist = _sensorWall.dist;
+  if (qD === 0x00) {
+    terrain.findFloor(xPred, add16(yPred, WALL_PUSH_RADIUS), lrbSolidBit, _sensorWall);
+  } else if (qD === 0x80) {
+    terrain.findCeiling(xPred, sub16(yPred, WALL_PUSH_RADIUS), lrbSolidBit, _sensorWall);
+  } else if (qD === 0x40) {
+    const dy = (d & 0x38) === 0 ? 8 : 0;
+    terrain.findWall(sub16(xPred, WALL_PUSH_RADIUS), add16(yPred, dy), lrbSolidBit, _sensorWall, 'left');
+  } else {
+    const dy = (d & 0x38) === 0 ? 8 : 0;
+    terrain.findWall(add16(xPred, WALL_PUSH_RADIUS), add16(yPred, dy), lrbSolidBit, _sensorWall, 'right');
+  }
+
+  const dist = _sensorWall.dist;
+  const qPush = add16(d, 0x20) & 0xc0;
+
+  if (qPush === 0x00 || qPush === 0x80) {
+    if (dist >= 0) {
+      return;
     }
-    if (dist <= 0) {
-      const pen = shiftLeft16(dist, 8);
-      state.setPlayerGroundVel(slot, 0);
-      state.setPlayerXVel(slot, add16(state.playerXVel(slot), pen));
-      state.setPlayerXPos(slot, add32(nextXPos, shiftLeft32(dist, 16)));
-      state.setPlayerXVel(slot, 0);
-      state.setPlayerYVel(slot, 0);
-      if ((state.playerStatus(slot) & STATUS_FACING_LEFT) === 0) {
-        state.setPlayerStatus(slot, state.playerStatus(slot) | STATUS_PUSHING);
-      }
+    const pen = shiftLeft16(dist, 8);
+    if (qPush === 0x00) {
+      state.setPlayerYVel(slot, add16(state.playerYVel(slot), pen));
+    } else {
+      state.setPlayerYVel(slot, sub16(state.playerYVel(slot), pen));
+    }
+    return;
+  }
+
+  if (dist > 0) {
+    return;
+  }
+
+  if (qPush === 0x40) {
+    state.setPlayerGroundVel(slot, 0);
+    state.setPlayerXPos(slot, sub32(xPredPos, shiftLeft32(dist, 16)));
+    state.setPlayerXVel(slot, 0);
+    if ((state.playerStatus(slot) & STATUS_FACING_LEFT) !== 0) {
+      state.setPlayerStatus(slot, state.playerStatus(slot) | STATUS_PUSHING);
     }
   } else {
-    terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), nextY, lrbSolidBit, _sensorWall, 'left');
-    let dist = _sensorWall.dist;
-    if (isFlat) {
-      terrain.findWall(sub16(nextX, WALL_PUSH_RADIUS), add16(nextY, 8), lrbSolidBit, _sensorWall, 'left');
-      if (_sensorWall.dist < dist) dist = _sensorWall.dist;
-    }
-    if (dist <= 0) {
-      const pen = shiftLeft16(dist, 8);
-      state.setPlayerGroundVel(slot, 0);
-      state.setPlayerXVel(slot, sub16(state.playerXVel(slot), pen));
-      state.setPlayerXPos(slot, sub32(nextXPos, shiftLeft32(dist, 16)));
-      state.setPlayerXVel(slot, 0);
-      state.setPlayerYVel(slot, 0);
-      if ((state.playerStatus(slot) & STATUS_FACING_LEFT) !== 0) {
-        state.setPlayerStatus(slot, state.playerStatus(slot) | STATUS_PUSHING);
-      }
+    state.setPlayerGroundVel(slot, 0);
+    state.setPlayerXPos(slot, add32(xPredPos, shiftLeft32(dist, 16)));
+    state.setPlayerXVel(slot, 0);
+    if ((state.playerStatus(slot) & STATUS_FACING_LEFT) === 0) {
+      state.setPlayerStatus(slot, state.playerStatus(slot) | STATUS_PUSHING);
     }
   }
 }
@@ -487,84 +517,66 @@ export function playerAnglePos(
   applyPerpendicularSnap(state, slot, minDist, state.playerYVel(slot), 'x', -1);
 }
 
-export function sonicKnuxDoLevelCollision(
+function probeAirWall(
+  terrain: PlayerTerrainCollision,
+  lrbSolidBit: number,
+  direction: WallDirection,
+  xCoord: number,
+  y: number,
+): number {
+  terrain.findWall(xCoord, y, lrbSolidBit, _sensorWall, direction);
+  let bestDist = _sensorWall.dist;
+  terrain.findWall(xCoord, sub16(y, 8), lrbSolidBit, _sensorWall, direction);
+  if (_sensorWall.dist < bestDist) {
+    bestDist = _sensorWall.dist;
+  }
+  return bestDist;
+}
+
+function probeAirCeiling(
+  terrain: PlayerTerrainCollision,
+  lrbSolidBit: number,
+  x: number,
+  y: number,
+  xRadius: number,
+  yRadius: number,
+): number {
+  const headY = sub16(y, yRadius);
+  terrain.findCeiling(add16(x, xRadius), headY, lrbSolidBit, _sensorPrimary);
+  terrain.findCeiling(sub16(x, xRadius), headY, lrbSolidBit, _sensorSecondary);
+  return _sensorSecondary.dist <= _sensorPrimary.dist
+    ? _sensorSecondary.dist
+    : _sensorPrimary.dist;
+}
+
+function isCeilingAngleRange(ang: number): boolean {
+  const a = ang & 0xff;
+  return a >= 0x60 && a <= 0x9f;
+}
+
+function checkAirFloorLanding(
   state: CoreState,
   slot: number,
-  terrain?: PlayerTerrainCollision,
+  terrain: PlayerTerrainCollision,
+  x: number,
+  y: number,
 ): void {
-  if (terrain === undefined) {
-    return;
-  }
-
-  const lrbSolidBit = state.playerLrbSolidBit(slot);
   const topSolidBit = state.playerTopSolidBit(slot);
-  let x = positionToPixel(state.playerXPos(slot));
-  const y = positionToPixel(state.playerYPos(slot));
-  const xVel = state.playerXVel(slot);
-  const yVel = state.playerYVel(slot);
-
-  // 1. Horizontal wall collision in air with dual-height sensors (center Y and upper Y - 8)
-  const probeAirWall = (direction: 'right' | 'left', xCoord: number): number => {
-    terrain.findWall(xCoord, y, lrbSolidBit, _sensorWall, direction);
-    let bestDist = _sensorWall.dist;
-    terrain.findWall(xCoord, sub16(y, 8), lrbSolidBit, _sensorWall, direction);
-    if (_sensorWall.dist < bestDist) {
-      bestDist = _sensorWall.dist;
-    }
-    return bestDist;
-  };
-
-  if (xVel > 0 || (yVel >= 0 && xVel === 0)) {
-    const wallDist = probeAirWall('right', add16(x, WALL_PUSH_RADIUS));
-    if (wallDist < 0) {
-      state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(wallDist, 16)));
-      state.setPlayerXVel(slot, 0);
-      x = positionToPixel(state.playerXPos(slot));
-    }
-  }
-  if (xVel < 0 || (yVel >= 0 && xVel === 0)) {
-    const wallDist = probeAirWall('left', sub16(x, WALL_PUSH_RADIUS));
-    if (wallDist < 0) {
-      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(wallDist, 16)));
-      state.setPlayerXVel(slot, 0);
-      x = positionToPixel(state.playerXPos(slot));
-    }
-  }
-
   const xRadius = state.playerXRadius(slot);
   const yRadius = state.playerYRadius(slot);
+  const yVel = state.playerYVel(slot);
 
-  // 2. Ceiling collision when moving upward (Player_HitCeiling, docs/specs/player/collision.md section 4.3)
-  if (yVel < 0) {
-    const headY = sub16(y, yRadius);
-    terrain.findCeiling(add16(x, xRadius), headY, lrbSolidBit, _sensorPrimary);
-    terrain.findCeiling(sub16(x, xRadius), headY, lrbSolidBit, _sensorSecondary);
-    const minCeilDist =
-      _sensorSecondary.dist <= _sensorPrimary.dist ? _sensorSecondary.dist : _sensorPrimary.dist;
-
-    if (minCeilDist < 0 && minCeilDist > -20) {
-      state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
-      state.setPlayerYVel(slot, 0);
-    }
-    return;
-  }
-
-  // 3. Two-sensor floor landing check when moving downward or level (Sonic_CheckFloor, docs/specs/player/collision.md section 4.2)
   const feetY = add16(y, yRadius);
   _sensorPrimary.angle = SENTINEL_ANGLE;
   _sensorSecondary.angle = SENTINEL_ANGLE;
   terrain.findFloor(add16(x, xRadius), feetY, topSolidBit, _sensorPrimary);
   terrain.findFloor(sub16(x, xRadius), feetY, topSolidBit, _sensorSecondary);
 
-  // Reject ceiling angles ($60..$A0) from pretending to be floor when falling
-  const isCeilingRange = (ang: number): boolean => {
-    const a = ang & 0xff;
-    return a >= 0x60 && a <= 0xa0;
-  };
-  if (_sensorPrimary.dist < 0 && isCeilingRange(_sensorPrimary.angle)) {
+  // Reject ceiling angles ($60..$9F) from pretending to be floor when falling
+  if (_sensorPrimary.dist < 0 && isCeilingAngleRange(_sensorPrimary.angle)) {
     _sensorPrimary.dist = 31;
   }
-  if (_sensorSecondary.dist < 0 && isCeilingRange(_sensorSecondary.angle)) {
+  if (_sensorSecondary.dist < 0 && isCeilingAngleRange(_sensorSecondary.angle)) {
     _sensorSecondary.dist = 31;
   }
 
@@ -583,62 +595,171 @@ export function sonicKnuxDoLevelCollision(
     minDist < 0 &&
     (minDist >= tolerance || (maxDist >= tolerance && minDist >= sub16(tolerance, 8)));
 
-  if (canLand) {
-    // Snap feet to surface
-    let landedYPos = add32(state.playerYPos(slot), shiftLeft32(minDist, 16));
-
-    // Restore standing collision radii if player was rolling in air
-    const status = state.playerStatus(slot);
-    const defaultYRadius = state.playerDefaultYRadius(slot);
-    const defaultXRadius = state.playerDefaultXRadius(slot);
-    if ((status & STATUS_ROLLING) !== 0 && defaultYRadius > 0) {
-      let dy = sub16(defaultYRadius, yRadius);
-      if (state.reverseGravityFlag !== 0) {
-        dy = neg16(dy);
-      }
-      landedYPos = sub32(landedYPos, shiftLeft32(dy, 16));
-      state.setPlayerYRadius(slot, defaultYRadius);
-      state.setPlayerXRadius(slot, defaultXRadius);
-    }
-
-    state.setPlayerYPos(slot, landedYPos);
-    state.setPlayerAngle(slot, winAngle);
-    state.setPlayerStatus(
-      slot,
-      status & ~(STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_PUSHING),
-    );
-    state.setPlayerJumping(slot, 0);
-    state.setPlayerAnim(slot, 0);
-
-    // Convert airborne velocity to ground_vel according to landing slope (sonic3k.asm:24125-24158@73de97c)
-    if (((winAngle + 0x20) & 0x40) !== 0) {
-      // Steep slope ($20..$5F or $A0..$DF): zero x_vel, clamp y_vel to $0FC0, set ground_vel = ±y_vel
-      state.setPlayerXVel(slot, 0);
-      const clampedYVel = yVel > 0x0fc0 ? 0x0fc0 : yVel;
-      state.setPlayerYVel(slot, clampedYVel);
-      state.setPlayerGroundVel(slot, winAngle >= 0x80 ? neg16(clampedYVel) : clampedYVel);
-    } else if (((winAngle + 0x10) & 0x20) !== 0) {
-      // Moderate slope ($10..$1F or $E0..$EF): halve y_vel, set ground_vel = ±(y_vel >> 1)
-      const halfYVel = shiftRightArithmetic(yVel, 1);
-      state.setPlayerYVel(slot, halfYVel);
-      state.setPlayerGroundVel(slot, winAngle >= 0x80 ? neg16(halfYVel) : halfYVel);
-    } else {
-      // Flat floor or gentle slope ($00..$0F or $F0..$FF): zero y_vel, ground_vel = x_vel
-      state.setPlayerYVel(slot, 0);
-      state.setPlayerGroundVel(slot, state.playerXVel(slot));
-    }
-
-    state.chainBonusCounter = 0;
-    state.instaShieldTimer = 0;
-    if (
-      state.playerDoubleJumpFlag(slot) !== 0 &&
-      (state.playerStatusSecondary(slot) & STATUS2_BUBBLE_SHIELD) !== 0
-    ) {
-      bubbleShieldBounce(state, slot);
-    } else {
-      state.setPlayerDoubleJumpFlag(slot, 0);
-    }
+  if (!canLand) {
+    return;
   }
+
+  // Snap feet to surface
+  let landedYPos = add32(state.playerYPos(slot), shiftLeft32(minDist, 16));
+
+  // Restore standing collision radii if player was rolling in air
+  const status = state.playerStatus(slot);
+  const defaultYRadius = state.playerDefaultYRadius(slot);
+  const defaultXRadius = state.playerDefaultXRadius(slot);
+  if ((status & STATUS_ROLLING) !== 0 && defaultYRadius > 0) {
+    let dy = sub16(defaultYRadius, yRadius);
+    if (state.reverseGravityFlag !== 0) {
+      dy = neg16(dy);
+    }
+    landedYPos = sub32(landedYPos, shiftLeft32(dy, 16));
+    state.setPlayerYRadius(slot, defaultYRadius);
+    state.setPlayerXRadius(slot, defaultXRadius);
+  }
+
+  state.setPlayerYPos(slot, landedYPos);
+  state.setPlayerAngle(slot, winAngle);
+  state.setPlayerStatus(
+    slot,
+    status & ~(STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_PUSHING),
+  );
+  state.setPlayerJumping(slot, 0);
+  state.setPlayerAnim(slot, 0);
+
+  // Convert airborne velocity to ground_vel according to landing slope (sonic3k.asm:24125-24158@73de97c)
+  if (((winAngle + 0x20) & 0x40) !== 0) {
+    // Steep slope ($20..$5F or $A0..$DF): zero x_vel, clamp y_vel to $0FC0, set ground_vel = ±y_vel
+    state.setPlayerXVel(slot, 0);
+    const clampedYVel = yVel > 0x0fc0 ? 0x0fc0 : yVel;
+    state.setPlayerYVel(slot, clampedYVel);
+    state.setPlayerGroundVel(slot, winAngle >= 0x80 ? neg16(clampedYVel) : clampedYVel);
+  } else if (((winAngle + 0x10) & 0x20) !== 0) {
+    // Moderate slope ($10..$1F or $E0..$EF): halve y_vel, set ground_vel = ±(y_vel >> 1)
+    const halfYVel = shiftRightArithmetic(yVel, 1);
+    state.setPlayerYVel(slot, halfYVel);
+    state.setPlayerGroundVel(slot, winAngle >= 0x80 ? neg16(halfYVel) : halfYVel);
+  } else {
+    // Flat floor or gentle slope ($00..$0F or $F0..$FF): zero y_vel, ground_vel = x_vel
+    state.setPlayerYVel(slot, 0);
+    state.setPlayerGroundVel(slot, state.playerXVel(slot));
+  }
+
+  state.chainBonusCounter = 0;
+  state.instaShieldTimer = 0;
+  if (
+    state.playerDoubleJumpFlag(slot) !== 0 &&
+    (state.playerStatusSecondary(slot) & STATUS2_BUBBLE_SHIELD) !== 0
+  ) {
+    bubbleShieldBounce(state, slot);
+  } else {
+    state.setPlayerDoubleJumpFlag(slot, 0);
+  }
+}
+
+export function sonicKnuxDoLevelCollision(
+  state: CoreState,
+  slot: number,
+  terrain?: PlayerTerrainCollision,
+): void {
+  if (terrain === undefined) {
+    return;
+  }
+
+  const lrbSolidBit = state.playerLrbSolidBit(slot);
+  let x = positionToPixel(state.playerXPos(slot));
+  const y = positionToPixel(state.playerYPos(slot));
+  const xVel = state.playerXVel(slot);
+  const yVel = state.playerYVel(slot);
+  const xRadius = state.playerXRadius(slot);
+  const yRadius = state.playerYRadius(slot);
+
+  // Dispatch airborne sensors by velocity vector quadrant Q_air = (GetArcTan(xVel, yVel) - $20) & $C0
+  const moveAngle = getArcTan(xVel, yVel);
+  const qAir = sub16(moveAngle, 0x20) & 0xc0;
+
+  if (qAir === 0x00) {
+    // Moving downward: left wall, right wall, then floor
+    const leftDist = probeAirWall(terrain, lrbSolidBit, 'left', sub16(x, WALL_PUSH_RADIUS), y);
+    if (leftDist < 0) {
+      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(leftDist, 16)));
+      state.setPlayerXVel(slot, 0);
+      x = positionToPixel(state.playerXPos(slot));
+    }
+    const rightDist = probeAirWall(terrain, lrbSolidBit, 'right', add16(x, WALL_PUSH_RADIUS), y);
+    if (rightDist < 0) {
+      state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(rightDist, 16)));
+      state.setPlayerXVel(slot, 0);
+      x = positionToPixel(state.playerXPos(slot));
+    }
+    checkAirFloorLanding(state, slot, terrain, x, y);
+    return;
+  }
+
+  if (qAir === 0x40) {
+    // Moving left: left wall (transferring yVel to groundVel), then ceiling if yVel < 0 or floor if yVel >= 0
+    const leftDist = probeAirWall(terrain, lrbSolidBit, 'left', sub16(x, WALL_PUSH_RADIUS), y);
+    if (leftDist < 0) {
+      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(leftDist, 16)));
+      state.setPlayerXVel(slot, 0);
+      state.setPlayerGroundVel(slot, state.playerYVel(slot));
+      x = positionToPixel(state.playerXPos(slot));
+    }
+
+    if (state.playerYVel(slot) < 0) {
+      const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius);
+      if (minCeilDist < 0 && minCeilDist > -20) {
+        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+        state.setPlayerYVel(slot, 0);
+      }
+      return;
+    }
+
+    checkAirFloorLanding(state, slot, terrain, x, y);
+    return;
+  }
+
+  if (qAir === 0x80) {
+    // Moving upward: left wall, right wall, then ceiling
+    const leftDist = probeAirWall(terrain, lrbSolidBit, 'left', sub16(x, WALL_PUSH_RADIUS), y);
+    if (leftDist < 0) {
+      state.setPlayerXPos(slot, sub32(state.playerXPos(slot), shiftLeft32(leftDist, 16)));
+      state.setPlayerXVel(slot, 0);
+      x = positionToPixel(state.playerXPos(slot));
+    }
+    const rightDist = probeAirWall(terrain, lrbSolidBit, 'right', add16(x, WALL_PUSH_RADIUS), y);
+    if (rightDist < 0) {
+      state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(rightDist, 16)));
+      state.setPlayerXVel(slot, 0);
+      x = positionToPixel(state.playerXPos(slot));
+    }
+    const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius);
+    if (minCeilDist < 0 && minCeilDist > -20) {
+      state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+      if (state.playerYVel(slot) < 0) {
+        state.setPlayerYVel(slot, 0);
+      }
+    }
+    return;
+  }
+
+  // Q_air === 0xC0: Moving right: right wall (transferring yVel to groundVel), then ceiling if yVel < 0 or floor if yVel >= 0
+  const rightDist = probeAirWall(terrain, lrbSolidBit, 'right', add16(x, WALL_PUSH_RADIUS), y);
+  if (rightDist < 0) {
+    state.setPlayerXPos(slot, add32(state.playerXPos(slot), shiftLeft32(rightDist, 16)));
+    state.setPlayerXVel(slot, 0);
+    state.setPlayerGroundVel(slot, state.playerYVel(slot));
+    x = positionToPixel(state.playerXPos(slot));
+  }
+
+  if (state.playerYVel(slot) < 0) {
+    const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius);
+    if (minCeilDist < 0 && minCeilDist > -20) {
+      state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+      state.setPlayerYVel(slot, 0);
+    }
+    return;
+  }
+
+  checkAirFloorLanding(state, slot, terrain, x, y);
 }
 
 export function sonicMdNormal(
@@ -707,6 +828,10 @@ export function sonicMdAir(
 ): void {
   sonicJumpHeight(state, slot);
   sonicChgJumpDir(state, slot);
+  const moveLock = state.playerMoveLock(slot);
+  if (moveLock > 0) {
+    state.setPlayerMoveLock(slot, sub16(moveLock, 1));
+  }
   playerLevelBound(state, slot);
   moveSpriteTestGravity(state, slot);
 

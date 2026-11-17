@@ -603,10 +603,16 @@ function stepSpring(
       if (coreState.playerYVel(slot) >= 0) {
         coreState.setPlayerYPos(slot, pixelToPosition(sub16(topY, yRad)));
         coreState.setPlayerYVel(slot, neg16(strength));
+        if ((entry.subtype & 0x80) !== 0) {
+          coreState.setPlayerXVel(slot, 0);
+        }
         coreState.setPlayerYRadius(slot, coreState.playerDefaultYRadius(slot));
         coreState.setPlayerXRadius(slot, coreState.playerDefaultXRadius(slot));
+        coreState.setPlayerAngle(slot, 0);
         coreState.setPlayerSpinDashFlag(slot, 0);
         coreState.setPlayerJumping(slot, 0);
+        coreState.setPlayerDoubleJumpFlag(slot, 0);
+        coreState.setPlayerRoutine(slot, 2);
         coreState.setPlayerAnim(slot, 0x10);
         const curStatus = coreState.playerStatus(slot);
         coreState.setPlayerStatus(
@@ -632,7 +638,20 @@ function stepSpring(
       if (coreState.playerYVel(slot) < 0) {
         coreState.setPlayerYPos(slot, pixelToPosition(add16(botY, yRad)));
         coreState.setPlayerYVel(slot, strength);
+        if ((entry.subtype & 0x80) !== 0) {
+          coreState.setPlayerXVel(slot, 0);
+        }
+        coreState.setPlayerYRadius(slot, coreState.playerDefaultYRadius(slot));
+        coreState.setPlayerXRadius(slot, coreState.playerDefaultXRadius(slot));
         coreState.setPlayerSpinDashFlag(slot, 0);
+        coreState.setPlayerJumping(slot, 0);
+        coreState.setPlayerDoubleJumpFlag(slot, 0);
+        const curStatus = coreState.playerStatus(slot);
+        coreState.setPlayerStatus(
+          slot,
+          (curStatus | STATUS_IN_AIR) & ~(STATUS_ON_OBJECT | STATUS_PUSHING | STATUS_ROLLING | STATUS_ROLL_JUMP),
+        );
+        entry.standing = false;
         entry.animTimer = 10;
         state.springSfxCount = add16(state.springSfxCount, 1);
         return;
@@ -652,9 +671,19 @@ function stepSpring(
       const impulse = pushRight ? strength : neg16(strength);
       coreState.setPlayerGroundVel(slot, impulse);
       coreState.setPlayerXVel(slot, impulse);
+      if ((entry.subtype & 0x80) !== 0) {
+        coreState.setPlayerYVel(slot, 0);
+      }
+      coreState.setPlayerYRadius(slot, coreState.playerDefaultYRadius(slot));
+      coreState.setPlayerXRadius(slot, coreState.playerDefaultXRadius(slot));
       coreState.setPlayerSpinDashFlag(slot, 0);
+      coreState.setPlayerJumping(slot, 0);
+      coreState.setPlayerDoubleJumpFlag(slot, 0);
       coreState.setPlayerMoveLock(slot, 15);
-      let status = coreState.playerStatus(slot) & ~STATUS_PUSHING;
+      coreState.setPlayerAnim(slot, 0);
+      let status =
+        coreState.playerStatus(slot) &
+        ~(STATUS_PUSHING | STATUS_ROLLING | STATUS_ROLL_JUMP);
       if (pushRight) {
         status = status & ~STATUS_FACING_LEFT;
       } else {
@@ -666,6 +695,42 @@ function stepSpring(
       return;
     }
     resolveSolidBox(entry, coreState, slot, 8, 16);
+    return;
+  }
+
+  if (dir === 3 || dir === 4) {
+    // Diagonal spring (upward dir === 3, downward dir === 4)
+    const pushRight = !entry.hflip;
+    const dx = abs16(sub16(px, entry.x));
+    const dy = abs16(sub16(py, entry.y));
+    if (dx <= add16(20, xRad) && dy <= add16(20, yRad)) {
+      const xImpulse = pushRight ? strength : neg16(strength);
+      const yImpulse = dir === 3 ? neg16(strength) : strength;
+      coreState.setPlayerXVel(slot, xImpulse);
+      coreState.setPlayerYVel(slot, yImpulse);
+      coreState.setPlayerYRadius(slot, coreState.playerDefaultYRadius(slot));
+      coreState.setPlayerXRadius(slot, coreState.playerDefaultXRadius(slot));
+      coreState.setPlayerSpinDashFlag(slot, 0);
+      coreState.setPlayerJumping(slot, 0);
+      coreState.setPlayerDoubleJumpFlag(slot, 0);
+      if (dir === 3) {
+        coreState.setPlayerAnim(slot, 0x10);
+      }
+      let status =
+        (coreState.playerStatus(slot) | STATUS_IN_AIR) &
+        ~(STATUS_ON_OBJECT | STATUS_PUSHING | STATUS_ROLLING | STATUS_ROLL_JUMP);
+      if (pushRight) {
+        status = status & ~STATUS_FACING_LEFT;
+      } else {
+        status = status | STATUS_FACING_LEFT;
+      }
+      coreState.setPlayerStatus(slot, status);
+      entry.standing = false;
+      entry.animTimer = 10;
+      state.springSfxCount = add16(state.springSfxCount, 1);
+      return;
+    }
+    resolveSolidBox(entry, coreState, slot, 16, 16);
   }
 }
 
@@ -762,10 +827,19 @@ function stepMonitor(
   const isSpinAttack =
     (status & (STATUS_ROLLING | STATUS_ROLL_JUMP)) !== 0 || anim === 2;
 
+  const yVel = coreState.playerYVel(slot);
+  const hitFromBelow =
+    (status & STATUS_IN_AIR) !== 0 &&
+    yVel < 0 &&
+    py > entry.y &&
+    abs16(sub16(px, entry.x)) <= add16(25, xRad) &&
+    sub16(py, yRad) <= add16(entry.y, 16);
+
   if (
-    isSpinAttack &&
-    abs16(sub16(px, entry.x)) <= add16(15, xRad) &&
-    abs16(sub16(py, entry.y)) <= add16(16, yRad)
+    hitFromBelow ||
+    (isSpinAttack &&
+      abs16(sub16(px, entry.x)) <= add16(16, xRad) &&
+      abs16(sub16(py, entry.y)) <= add16(16, yRad))
   ) {
     entry.broken = true;
     entry.standing = false;
@@ -774,15 +848,15 @@ function stepMonitor(
 
     if ((status & STATUS_ON_OBJECT) !== 0) {
       coreState.setPlayerStatus(slot, (status & ~STATUS_ON_OBJECT) | STATUS_IN_AIR);
-    } else if ((status & STATUS_IN_AIR) !== 0 && coreState.playerYVel(slot) > 0) {
-      coreState.setPlayerYVel(slot, neg16(coreState.playerYVel(slot)));
+    } else if ((status & STATUS_IN_AIR) !== 0 && (yVel > 0 || py > entry.y)) {
+      coreState.setPlayerYVel(slot, neg16(yVel));
     }
 
     applyMonitorReward(entry.subtype, entry.x, state, coreState, slot, ringManager);
     return;
   }
 
-  resolveSolidBox(entry, coreState, slot, 15, 16);
+  resolveSolidBox(entry, coreState, slot, 25, 16);
 }
 
 function stepRock(

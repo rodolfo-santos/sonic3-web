@@ -911,14 +911,14 @@ test('Airborne overhang invariant: Sonic jumping into elevated overhang wall eje
   assert.equal(state.playerXVel(0), 0, 'xVel must be zeroed upon hitting overhang');
 });
 
-test('Bottomless pit invariant: player falling below cameraMaxYPos + 224 + 32 resets to safe respawn', () => {
+test('Bottomless pit invariant: player falling below cameraMaxYPos + 256 triggers Kill_Character', () => {
   const state = new CoreState();
   initPlayerState(state, 0, 500, 500);
   state.cameraMaxYPos = 912;
   state.cameraMinXPos = 0x0100;
   state.cameraMinYPos = 0x0200;
 
-  const pitY = 912 + 224 + 33;
+  const pitY = 912 + 257;
   state.setPlayerYPos(0, pitY << 16);
   state.setPlayerXPos(0, 500 << 16);
   state.setPlayerXVel(0, 0x0400);
@@ -926,13 +926,11 @@ test('Bottomless pit invariant: player falling below cameraMaxYPos + 224 + 32 re
 
   playerLevelBound(state, 0);
 
-  const expectedResetX = 0x0100 + 152;
-  const expectedResetY = 0x0200 + 152;
-  assert.equal(positionToPixel(state.playerXPos(0)), expectedResetX, 'X reset to cameraMinXPos + 152');
-  assert.equal(positionToPixel(state.playerYPos(0)), expectedResetY, 'Y reset to cameraMinYPos + 152');
-  assert.equal(state.playerXVel(0), 0, 'xVel zeroed on pit reset');
-  assert.equal(state.playerYVel(0), 0, 'yVel zeroed on pit reset');
-  assert.ok((state.playerStatus(0) & STATUS_IN_AIR) !== 0, 'player marked in air on pit reset');
+  assert.equal(state.playerRoutine(0), 6, 'triggers Kill_Character death routine');
+  assert.equal(state.playerXVel(0), 0, 'xVel zeroed on pit death');
+  assert.equal(state.playerYVel(0), -0x0700, 'yVel set to -$0700 death bounce');
+  assert.equal(state.playerGroundVel(0), 0, 'groundVel zeroed on pit death');
+  assert.ok((state.playerStatus(0) & STATUS_IN_AIR) !== 0, 'player marked in air on pit death');
 });
 
 test('CalcRoomInFront dynamically checks player_lrb_solid_bit: ignores top-solid-only platforms and stops at LRB walls', () => {

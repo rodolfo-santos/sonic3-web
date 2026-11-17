@@ -5,8 +5,10 @@ import {
   MAX_ATTRACTED_RINGS,
   MAX_BOUNCING_RINGS,
   MAX_STAGE_BUBBLES,
+  MAX_STAGE_PROJECTILES,
   OBJECT_ID_AIZ1_TREE,
   OBJECT_ID_BLOOMINATOR,
+  OBJECT_ID_CATERKILLER_JR,
   OBJECT_ID_COLLAPSING_PLATFORM,
   OBJECT_ID_CORK_FLOOR,
   OBJECT_ID_FALLING_LOG,
@@ -43,13 +45,9 @@ import {
 import { initPlayerState, respawnPlayerAtCheckpoint, stepPlayerFrame } from '../src/core/player/modes.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
 import {
-  PAD_BUTTON_A,
-  PAD_BUTTON_B,
-  PAD_BUTTON_C,
   PAD_DOWN,
   PAD_LEFT,
   PAD_RIGHT,
-  PAD_START,
   PAD_UP,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
@@ -84,6 +82,15 @@ import {
 } from '../src/original/sonic-sprites.ts';
 import { createSyntheticScene } from '../src/render/synthetic-scene.ts';
 import { Aiz1BgmPlayer } from './audio/bgm-player.ts';
+import {
+  KEY_MAP,
+  computeKeyboardPadMask,
+  readGamepadInput,
+  sanitizeSocd,
+  stepSonicAnimAccumulator,
+  type GamepadReadResult,
+  type SonicAnimAccumulator,
+} from './controls.ts';
 import { loadRom, verifyRomBytes } from './rom/load.ts';
 import { CanvasPresenter } from './video/canvas.ts';
 import type { AirBubbleSprite, BannerKind, ShieldEffectKind } from './video/effects.ts';
@@ -172,7 +179,10 @@ if (muteButton !== null) {
     if (bgmPlayer === undefined) return;
     const muted = bgmPlayer.toggleMute();
     muteButton.textContent = muted ? '🔇 Mudo' : '🔊 Som';
-    canvas?.focus();
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== canvas) {
+    document.activeElement.blur();
+  }
+  canvas?.focus();
   });
 }
 
@@ -180,6 +190,10 @@ if (muteButton !== null) {
 let gameRunning = false;
 let rafId: number | undefined;
 let padMask = 0;
+let activeInputMask = 0;
+let prevGamepadStartPressed = false;
+const pressedKeys = new Set<string>();
+const gamepadInput: GamepadReadResult = { padMask: 0, startPressed: false };
 let lastTimestamp: DOMHighResTimeStamp | undefined;
 let accumulator = 0;
 
@@ -193,7 +207,10 @@ function releaseRom(): void {
   }
   gameRunning = false;
   isPaused = false;
+  pressedKeys.clear();
   padMask = 0;
+  activeInputMask = 0;
+  prevGamepadStartPressed = false;
   accumulator = 0;
   lastTimestamp = undefined;
 
@@ -332,7 +349,9 @@ window.addEventListener('pagehide', () => {
 // Pause and reset inputs on tab hide or window blur
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    pressedKeys.clear();
     padMask = 0;
+    activeInputMask = 0;
     lastTimestamp = undefined;
     accumulator = 0;
     bgmPlayer?.setPaused(true);
@@ -341,29 +360,22 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('blur', () => {
+  pressedKeys.clear();
   padMask = 0;
+  activeInputMask = 0;
 });
 
-const KEY_MAP: Readonly<Record<string, number>> = {
-  ArrowUp: PAD_UP,
-  KeyW: PAD_UP,
-  ArrowDown: PAD_DOWN,
-  KeyS: PAD_DOWN,
-  ArrowLeft: PAD_LEFT,
-  KeyA: PAD_LEFT,
-  ArrowRight: PAD_RIGHT,
-  KeyD: PAD_RIGHT,
-  Space: PAD_BUTTON_A,
-  KeyZ: PAD_BUTTON_A,
-  KeyX: PAD_BUTTON_B,
-  KeyC: PAD_BUTTON_C,
-  Enter: PAD_START,
-};
-
 window.addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.altKey || event.metaKey) {
+    return;
+  }
   const bit = KEY_MAP[event.code];
   if (bit !== undefined) {
-    padMask |= bit;
+    if (event.code === 'Enter' && !event.repeat && gameRunning) {
+      togglePause?.();
+    }
+    pressedKeys.add(event.code);
+    padMask = computeKeyboardPadMask(pressedKeys);
     if (gameRunning) event.preventDefault();
   } else if (gameRunning && (event.code === 'Space' || event.key === ' ' || event.key.startsWith('Arrow'))) {
     event.preventDefault();
@@ -371,9 +383,9 @@ window.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('keyup', (event) => {
-  const bit = KEY_MAP[event.code];
-  if (bit !== undefined) {
-    padMask &= ~bit;
+  if (KEY_MAP[event.code] !== undefined) {
+    pressedKeys.delete(event.code);
+    padMask = computeKeyboardPadMask(pressedKeys);
     if (gameRunning) event.preventDefault();
   }
 });
@@ -396,6 +408,9 @@ function startGame(): void {
   }
   if (status !== null) {
     status.textContent = 'Angel Island Zone Ato 1 em execução! Use as setas para mover e espaço/Z/X/C para pular.';
+  }
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== canvas) {
+    document.activeElement.blur();
   }
   canvas?.focus();
 
@@ -494,6 +509,7 @@ function startGame(): void {
   let animTick = 0;
   let idleFrames = 0;
   let crouchLookFrames = 0;
+  const sonicAnimAcc: SonicAnimAccumulator = { mode: '', cursor: 0, timer: 0 };
 
   restartGame = () => {
     if (!gameRunning) return;
@@ -509,18 +525,26 @@ function startGame(): void {
     updateHud(startX, startY, coreState.cameraXPos, coreState.cameraYPos);
     idleFrames = 0;
     crouchLookFrames = 0;
+    sonicAnimAcc.mode = '';
+    sonicAnimAcc.cursor = 0;
+    sonicAnimAcc.timer = 0;
     bgmPlayer?.restart();
     bgmPlayer?.setPaused(false);
     accumulator = 0;
     lastTimestamp = undefined;
     isPaused = false;
+    coreState.gamePaused = 0;
     if (pauseButton !== null) pauseButton.textContent = '⏸ Pausar';
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== canvas) {
+      document.activeElement.blur();
+    }
     canvas?.focus();
   };
 
   togglePause = () => {
     if (!gameRunning) return;
     isPaused = !isPaused;
+    coreState.gamePaused = isPaused ? 1 : 0;
     bgmPlayer?.setPaused(isPaused);
     if (isPaused) {
       if (pauseButton !== null) pauseButton.textContent = '▶ Continuar';
@@ -528,6 +552,9 @@ function startGame(): void {
       lastTimestamp = undefined;
       accumulator = 0;
       if (pauseButton !== null) pauseButton.textContent = '⏸ Pausar';
+      if (document.activeElement instanceof HTMLElement && document.activeElement !== canvas) {
+        document.activeElement.blur();
+      }
       canvas?.focus();
     }
   };
@@ -867,7 +894,7 @@ function startGame(): void {
       }
       case OBJECT_ID_BLOOMINATOR: {
         if (!entry.active) break;
-        const frameIdx = (animTick & 0x3f) < 16 ? ((animTick >> 2) & 3) : 0;
+        const frameIdx = entry.mappingFrame < assets.bloominator.length ? entry.mappingFrame : 0;
         appendMappedSprites(
           out,
           assets.bloominator[frameIdx],
@@ -884,9 +911,15 @@ function startGame(): void {
       }
       case OBJECT_ID_RHINOBOT: {
         if (!entry.active) break;
+        let frameIdx = entry.mappingFrame;
+        if (frameIdx === 0 && (entry.routine === 2 || Math.abs(entry.xVel) > 0x0040)) {
+          const stepDiv = entry.routine === 2 ? 2 : 4;
+          frameIdx = Math.floor(animTick / stepDiv) & 1;
+        }
+        const rhinoFrame = assets.rhinobot[frameIdx] ?? assets.rhinobot[0];
         appendMappedSprites(
           out,
-          assets.rhinobot[0],
+          rhinoFrame,
           sx,
           sy,
           AIZ1_OBJECT_ART_TILES.RHINOBOT,
@@ -900,7 +933,7 @@ function startGame(): void {
       }
       case OBJECT_ID_MONKEY_DUDE: {
         if (!entry.active) break;
-        const frameIdx = (animTick >> 3) & 1;
+        const frameIdx = entry.mappingFrame < assets.monkeyDude.length ? entry.mappingFrame : 0;
         appendMappedSprites(
           out,
           assets.monkeyDude[frameIdx],
@@ -913,6 +946,77 @@ function startGame(): void {
           entry.vflip,
           80,
         );
+        break;
+      }
+      case OBJECT_ID_CATERKILLER_JR: {
+        if (entry.active) {
+          const headFrame = assets.bloominator[4];
+          if (headFrame !== undefined && headFrame.pieces.length > 0) {
+            appendMappedSprites(
+              out,
+              headFrame,
+              sx,
+              sy,
+              AIZ1_OBJECT_ART_TILES.BLOOMINATOR,
+              1,
+              false,
+              entry.dir > 0,
+              entry.vflip,
+              80,
+            );
+          } else {
+            out.push({
+              x: sx - 8,
+              y: sy - 8,
+              widthTiles: 2,
+              heightTiles: 2,
+              baseTileId: AIZ1_OBJECT_ART_TILES.AIZ_MISC_1,
+              palette: 1,
+              hflip: entry.dir > 0,
+              vflip: entry.vflip,
+              priority: false,
+            });
+          }
+        }
+        if (entry.childStart >= 0) {
+          const segFrame = assets.bloominator[4];
+          for (let s = 0; s < entry.childCount && out.length < 80; s++) {
+            const segIdx = entry.childStart + s;
+            if ((stageObjects.caterSegmentActive[segIdx] ?? 0) === 0) continue;
+            if ((stageObjects.caterSegmentScattered[segIdx] ?? 0) !== 0 && (animTick & 1) === 1) {
+              continue;
+            }
+            const segX = positionToPixel(stageObjects.caterSegmentXPos[segIdx] ?? 0) - camX;
+            const segY = positionToPixel(stageObjects.caterSegmentYPos[segIdx] ?? 0) - camY;
+            if (segX < -32 || segX > 352 || segY < -32 || segY > 256) continue;
+            if (segFrame !== undefined && segFrame.pieces.length > 0) {
+              appendMappedSprites(
+                out,
+                segFrame,
+                segX,
+                segY,
+                AIZ1_OBJECT_ART_TILES.BLOOMINATOR,
+                1,
+                false,
+                false,
+                false,
+                80,
+              );
+            } else {
+              out.push({
+                x: segX - 4,
+                y: segY - 4,
+                widthTiles: 1,
+                heightTiles: 1,
+                baseTileId: AIZ1_OBJECT_ART_TILES.AIZ_MISC_1,
+                palette: 1,
+                hflip: false,
+                vflip: false,
+                priority: false,
+              });
+            }
+          }
+        }
         break;
       }
       default:
@@ -940,16 +1044,17 @@ function startGame(): void {
     if (spinDash && sonicAnims.spindash.length > 0) {
       idleFrames = 0;
       crouchLookFrames = 0;
-      const idx = animTick % sonicAnims.spindash.length;
+      const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'spindash', sonicAnims.spindash.length, 0);
       return { frame: sonicAnims.spindash[idx] ?? stand, hFlip: facingLeft, vFlip: false };
     }
 
-    // Airborne or rolling ($96..$9A)
+    // Airborne or rolling ($96..$9A) with incremental speed-based timer
     if (rolling || (inAir && (statusFlags & STATUS_ROLL_JUMP) !== 0)) {
       idleFrames = 0;
       crouchLookFrames = 0;
       if (sonicAnims.roll.length > 0) {
-        const idx = Math.floor(animTick / 2) % sonicAnims.roll.length;
+        const rollTimer = Math.max(0, Math.floor((0x0400 - absGVel) / 0x0100));
+        const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'roll', sonicAnims.roll.length, rollTimer);
         return { frame: sonicAnims.roll[idx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
     }
@@ -957,7 +1062,7 @@ function startGame(): void {
       idleFrames = 0;
       crouchLookFrames = 0;
       if (sonicAnims.walk.length > 0) {
-        const idx = Math.floor(animTick / 4) % sonicAnims.walk.length;
+        const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'air', sonicAnims.walk.length, 3);
         return { frame: sonicAnims.walk[idx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
     }
@@ -966,20 +1071,23 @@ function startGame(): void {
     if (pushing && sonicAnims.push.length > 0) {
       idleFrames = 0;
       crouchLookFrames = 0;
-      const idx = Math.floor(animTick / 8) % sonicAnims.push.length;
+      const pushTimer = Math.max(0, Math.floor((0x0800 - absGVel) / 0x0040));
+      const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'push', sonicAnims.push.length, pushTimer);
       return { frame: sonicAnims.push[idx] ?? stand, hFlip: facingLeft, vFlip: false };
     }
 
     // On ground stationary
     if (absGVel === 0) {
-      if ((padMask & PAD_DOWN) !== 0 && sonicAnims.duck.length > 0) {
+      if ((activeInputMask & PAD_DOWN) !== 0 && sonicAnims.duck.length > 0) {
         idleFrames = 0;
+        sonicAnimAcc.mode = 'duck';
         const frameIdx = crouchLookFrames < 6 ? 0 : Math.min(1, sonicAnims.duck.length - 1);
         crouchLookFrames += 1;
         return { frame: sonicAnims.duck[frameIdx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
-      if ((padMask & PAD_UP) !== 0 && sonicAnims.lookUp.length > 0) {
+      if ((activeInputMask & PAD_UP) !== 0 && sonicAnims.lookUp.length > 0) {
         idleFrames = 0;
+        sonicAnimAcc.mode = 'lookup';
         const frameIdx = crouchLookFrames < 6 ? 0 : Math.min(1, sonicAnims.lookUp.length - 1);
         crouchLookFrames += 1;
         return { frame: sonicAnims.lookUp[frameIdx] ?? stand, hFlip: facingLeft, vFlip: false };
@@ -988,37 +1096,40 @@ function startGame(): void {
       idleFrames++;
       // After 300 frames (~5s) idle, play WAIT animation ($BB..$BE) matching AniSonic05
       if (idleFrames >= 300 && sonicAnims.wait.length > 0) {
+        sonicAnimAcc.mode = 'wait';
         const step = Math.floor((idleFrames - 300) / 6);
         const waitIdx =
           step < 3 ? step : 3 + ((step - 3) % Math.max(1, sonicAnims.wait.length - 3));
         return { frame: sonicAnims.wait[waitIdx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
+      sonicAnimAcc.mode = 'stand';
       return { frame: stand, hFlip: facingLeft, vFlip: false };
     }
 
     idleFrames = 0;
     crouchLookFrames = 0;
 
-    // Skidding: fast opposite direction held ($9D..$A0)
+    // Skidding: fast opposite direction held ($9D..$A0) matching SKID_THRESHOLD = $0400
     if (
-      (gVel > 0x0180 && (padMask & PAD_LEFT) !== 0) ||
-      (gVel < -0x0180 && (padMask & PAD_RIGHT) !== 0)
+      coreState.playerAnim(0) === 4 ||
+      (gVel >= 0x0400 && (activeInputMask & PAD_LEFT) !== 0) ||
+      (gVel <= -0x0400 && (activeInputMask & PAD_RIGHT) !== 0)
     ) {
       if (sonicAnims.skid.length > 0) {
-        const idx = Math.floor(animTick / 3) % sonicAnims.skid.length;
+        const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'skid', sonicAnims.skid.length, 3);
         return { frame: sonicAnims.skid[idx] ?? stand, hFlip: facingLeft, vFlip: false };
       }
     }
 
     // Slope orientation (Sonic_Ani_Slope, docs/specs/player/sprites.md:219-231)
     const slope = computeSlopeRenderOrientation(coreState.playerAngle(0), facingLeft);
+    const speedTimer = Math.max(0, Math.floor((0x0800 - absGVel) / 0x0100));
 
     // Running (ground velocity >= 6.0 px/frame, RUN_BANKS[slopeBank])
     if (absGVel >= 0x0600) {
       const runBank = sonicAnims.runBanks[slope.slopeBank] ?? sonicAnims.run;
       if (runBank.length > 0) {
-        const rate = Math.max(1, Math.floor((0x0800 - absGVel) / 0x0100));
-        const idx = Math.floor(animTick / rate) % runBank.length;
+        const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'run', runBank.length, speedTimer);
         return { frame: runBank[idx] ?? stand, hFlip: slope.hFlip, vFlip: slope.vFlip };
       }
     }
@@ -1026,8 +1137,7 @@ function startGame(): void {
     // Walking (WALK_BANKS[slopeBank])
     const walkBank = sonicAnims.walkBanks[slope.slopeBank] ?? sonicAnims.walk;
     if (walkBank.length > 0) {
-      const rate = Math.max(1, Math.floor((0x0800 - absGVel) / 0x0100));
-      const idx = Math.floor(animTick / rate) % walkBank.length;
+      const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'walk', walkBank.length, speedTimer);
       return { frame: walkBank[idx] ?? stand, hFlip: slope.hFlip, vFlip: slope.vFlip };
     }
 
@@ -1040,6 +1150,8 @@ function startGame(): void {
     if (aiz1Level !== undefined) {
       const prevSpinDashFlag = coreState.playerSpinDashFlag(0);
       const prevSpinDashCounter = coreState.playerSpinDashCounter(0);
+      const prevJumping = coreState.playerJumping(0);
+      const prevAnim = coreState.playerAnim(0);
       const prevDoubleJumpFlag = coreState.playerDoubleJumpFlag(0);
       const prevInstaTimer = coreState.instaShieldTimer;
       const prevRoutine = coreState.playerRoutine(0);
@@ -1055,7 +1167,7 @@ function startGame(): void {
       const prevBubbleSfx = stageObjects.bubbleSfxCount;
 
       // Step authentic physics and collision via src/core/player/modes.ts
-      stepPlayerFrame(coreState, padMask, aiz1Level, 0);
+      stepPlayerFrame(coreState, activeInputMask, aiz1Level, 0);
 
       // Step authentic path swap triggers (docs/specs/objects/path-swap.md)
       for (let i = 0; i < pathSwaps.length; i++) {
@@ -1100,6 +1212,14 @@ function startGame(): void {
         (prevSpinDashFlag === 0 || nextSpinDashCounter > prevSpinDashCounter)
       ) {
         bgmPlayer?.playSpinDashSfx(nextSpinDashCounter);
+      } else if (prevSpinDashFlag !== 0 && nextSpinDashFlag === 0 && coreState.playerRoutine(0) < 4) {
+        bgmPlayer?.sfx_Release();
+      }
+      if (prevJumping === 0 && coreState.playerJumping(0) === 1) {
+        bgmPlayer?.sfx_Jump();
+      }
+      if (prevAnim !== 4 && coreState.playerAnim(0) === 4) {
+        bgmPlayer?.sfx_Skid();
       }
       if (stageObjects.springSfxCount > prevSpringSfx) {
         bgmPlayer?.playSpringSfx();
@@ -1317,6 +1437,62 @@ function startGame(): void {
             }
           }
         }
+
+        if (stageObjects.projectileCount > 0) {
+          for (let p = 0; p < MAX_STAGE_PROJECTILES && sprites.length < 80; p++) {
+            if ((stageObjects.projectileActive[p] ?? 0) === 0) continue;
+            const px = positionToPixel(stageObjects.projectileXPos[p] ?? 0) - camX;
+            const py = positionToPixel(stageObjects.projectileYPos[p] ?? 0) - camY;
+            if (px < -16 || px > 336 || py < -16 || py > 240) continue;
+            const kind = stageObjects.projectileKind[p] ?? 0;
+            if (kind === 1) {
+              const sporeFrame = objectAssets.bloominator[4];
+              if (sporeFrame !== undefined && sporeFrame.pieces.length > 0) {
+                appendMappedSprites(
+                  sprites,
+                  sporeFrame,
+                  px,
+                  py,
+                  AIZ1_OBJECT_ART_TILES.BLOOMINATOR,
+                  1,
+                  false,
+                  false,
+                  false,
+                  80,
+                );
+                continue;
+              }
+            } else if (kind === 2) {
+              const coconutFrame = objectAssets.monkeyDude[5] ?? objectAssets.monkeyDude[4];
+              if (coconutFrame !== undefined && coconutFrame.pieces.length > 0) {
+                appendMappedSprites(
+                  sprites,
+                  coconutFrame,
+                  px,
+                  py,
+                  AIZ1_OBJECT_ART_TILES.MONKEY_DUDE,
+                  1,
+                  false,
+                  false,
+                  false,
+                  80,
+                );
+                continue;
+              }
+            }
+            sprites.push({
+              x: px - 4,
+              y: py - 4,
+              widthTiles: 1,
+              heightTiles: 1,
+              baseTileId: AIZ1_OBJECT_ART_TILES.AIZ_MISC_1,
+              palette: 1,
+              hflip: false,
+              vflip: false,
+              priority: false,
+            });
+          }
+        }
       }
 
       // Populate pre-allocated overlay state for water, shields, bubbles, drowning countdown, and banners
@@ -1379,7 +1555,7 @@ function startGame(): void {
       };
     } else {
       // Fallback synthetic scene loop
-      stepPlayerFrame(coreState, padMask, undefined, 0);
+      stepPlayerFrame(coreState, activeInputMask, undefined, 0);
       const playerPixelX = positionToPixel(coreState.playerXPos(0));
       const playerPixelY = positionToPixel(coreState.playerYPos(0));
       const camX = playerPixelX - 152;
@@ -1422,6 +1598,19 @@ function startGame(): void {
   // Fixed 59.922743 Hz accumulator loop (ADR-0024 D-L1)
   function tick(timestamp: DOMHighResTimeStamp): void {
     if (!gameRunning || presenter === undefined) return;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+      readGamepadInput(navigator.getGamepads(), gamepadInput);
+      if (gamepadInput.startPressed && !prevGamepadStartPressed) {
+        togglePause?.();
+      }
+      prevGamepadStartPressed = gamepadInput.startPressed;
+    } else {
+      gamepadInput.padMask = 0;
+      gamepadInput.startPressed = false;
+      prevGamepadStartPressed = false;
+    }
+    activeInputMask = sanitizeSocd(padMask | gamepadInput.padMask);
 
     if (isPaused) {
       lastTimestamp = timestamp;

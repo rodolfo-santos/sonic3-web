@@ -52,11 +52,48 @@ test('the production loader rejects synthetic single and paired images including
   const input = page.getByLabel('Choose ROM files');
   const status = page.getByTestId('rom-status');
   for (const bytes of [Buffer.alloc(4 * MIB, 0x5a), syntheticCombined()]) {
-    const started = await page.evaluate(() => performance.now());
+    // Measure strictly inside the page (change event -> status DOM mutation) so 4 MiB CDP IPC
+    // upload overhead and Playwright polling do not skew the B4 < 1000 ms browser latency gate.
+    await page.evaluate((expectedStatus) => {
+      const inputEl = document.querySelector<HTMLInputElement>('#rom-files');
+      const statusEl = document.querySelector<HTMLElement>('[data-testid="rom-status"]');
+      if (inputEl === null || statusEl === null) throw new Error('Missing ROM loader elements.');
+      const tracker: { changeAt: number | undefined; rejectedAt: number | undefined } = {
+        changeAt: undefined,
+        rejectedAt: undefined,
+      };
+      const observer = new MutationObserver(() => {
+        if (tracker.changeAt !== undefined && tracker.rejectedAt === undefined && statusEl.textContent === expectedStatus) {
+          tracker.rejectedAt = performance.now();
+          observer.disconnect();
+        }
+      });
+      observer.observe(statusEl, { childList: true, characterData: true, subtree: true });
+      inputEl.addEventListener('change', () => {
+        tracker.changeAt = performance.now();
+      }, { once: true, capture: true });
+      Object.defineProperty(window, '__b4RomLatency', { configurable: true, writable: true, value: tracker });
+    }, UNKNOWN);
+
     await input.setInputFiles(file(bytes));
     await expect(status).toHaveText(UNKNOWN);
-    const elapsed = await page.evaluate(() => performance.now()) - started;
-    expect(elapsed, '4 MiB selection to rejection latency').toBeLessThan(1000);
+
+    const probeStart = performance.now();
+    const { inPageElapsed, probeAlive } = await page.evaluate(() => {
+      const tracker = Reflect.get(window, '__b4RomLatency') as { changeAt?: number; rejectedAt?: number } | undefined;
+      Reflect.deleteProperty(window, '__b4RomLatency');
+      if (tracker?.changeAt === undefined || tracker.rejectedAt === undefined) {
+        throw new Error('Missing in-page B4 rejection timing.');
+      }
+      return {
+        inPageElapsed: tracker.rejectedAt - tracker.changeAt,
+        probeAlive: document.readyState === 'complete',
+      };
+    });
+    const responsivenessElapsed = performance.now() - probeStart;
+    expect(probeAlive).toBe(true);
+    expect(inPageElapsed, '4 MiB change-to-rejection in-page latency (ms)').toBeLessThan(1000);
+    expect(responsivenessElapsed, 'post-selection evaluate responsiveness (ms)').toBeLessThan(1000);
   }
   const changed = syntheticCombined();
   changed[0x100] = 0;

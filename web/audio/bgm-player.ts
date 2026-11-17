@@ -40,6 +40,7 @@ export class Aiz1BgmPlayer {
   private ctx: AudioContext | undefined;
   private masterGain: GainNode | undefined;
   private musicBus: GainNode | undefined;
+  private sfxBus: GainNode | undefined;
   private noiseBuffer: AudioBuffer | undefined;
   private readonly voices = new Map<number, PitchedVoiceNodes>();
 
@@ -65,11 +66,26 @@ export class Aiz1BgmPlayer {
         this.ctx = new AudioContext();
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = this.muted ? 0 : DEFAULT_MASTER_VOLUME;
-        this.masterGain.connect(this.ctx.destination);
+        if (typeof this.ctx.createDynamicsCompressor === 'function') {
+          const compressor = this.ctx.createDynamicsCompressor();
+          compressor.threshold.value = -10;
+          compressor.knee.value = 12;
+          compressor.ratio.value = 4;
+          compressor.attack.value = 0.003;
+          compressor.release.value = 0.12;
+          this.masterGain.connect(compressor);
+          compressor.connect(this.ctx.destination);
+        } else {
+          this.masterGain.connect(this.ctx.destination);
+        }
 
         this.musicBus = this.ctx.createGain();
         this.musicBus.gain.value = 1;
         this.musicBus.connect(this.masterGain);
+
+        this.sfxBus = this.ctx.createGain();
+        this.sfxBus.gain.value = 0.85;
+        this.sfxBus.connect(this.masterGain);
 
         this.noiseBuffer = this.createWhiteNoiseBuffer(this.ctx);
         this.initVoiceNodes(this.ctx, this.musicBus);
@@ -210,6 +226,7 @@ export class Aiz1BgmPlayer {
       this.ctx = undefined;
       this.masterGain = undefined;
       this.musicBus = undefined;
+      this.sfxBus = undefined;
       this.noiseBuffer = undefined;
       void ctxToClose.close().catch(() => {});
     }
@@ -410,18 +427,15 @@ export class Aiz1BgmPlayer {
   }
 
   playRingSfx(stereoLeft = false): void {
-    const ctx = this.ctx;
-    const master = this.masterGain;
-    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
-      return;
-    }
-    const now = ctx.currentTime;
+    const target = this.getSfxTarget();
+    if (target === undefined) return;
+    const { ctx, master, now } = target;
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(987.77, now); // B5
     osc.frequency.setValueAtTime(1318.51, now + 0.045); // E6
-    env.gain.setValueAtTime(0.28, now);
+    env.gain.setValueAtTime(0.2, now);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
     osc.connect(env);
     if (typeof ctx.createStereoPanner === 'function') {
@@ -437,77 +451,60 @@ export class Aiz1BgmPlayer {
   }
 
   playSpinDashSfx(chargeCounter = 0): void {
-    const ctx = this.ctx;
-    const master = this.masterGain;
-    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
-      return;
-    }
-    const now = ctx.currentTime;
+    const target = this.getSfxTarget();
+    if (target === undefined) return;
+    const { ctx, master, now } = target;
     const step = (chargeCounter >> 9) & 0x07;
     const startHz = 220 + step * 55;
-    const osc = ctx.createOscillator();
-    const env = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(startHz, now);
-    osc.frequency.exponentialRampToValueAtTime(startHz * 1.6, now + 0.07);
-    env.gain.setValueAtTime(0.18, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    osc.connect(env);
-    env.connect(master);
-    osc.start(now);
-    osc.stop(now + 0.09);
+    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.08, startHz, startHz * 1.6, 0.16);
   }
 
   playSpringSfx(): void {
-    const ctx = this.ctx;
-    const master = this.masterGain;
-    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
-      return;
-    }
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const env = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(280, now);
-    osc.frequency.exponentialRampToValueAtTime(1120, now + 0.14);
-    env.gain.setValueAtTime(0.3, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    osc.connect(env);
-    env.connect(master);
-    osc.start(now);
-    osc.stop(now + 0.19);
+    const target = this.getSfxTarget();
+    if (target === undefined) return;
+    const { ctx, master, now } = target;
+    this.scheduleSweepTone(ctx, master, 'triangle', now, 0.17, 280, 1120, 0.22);
   }
 
   playPopSfx(): void {
-    const ctx = this.ctx;
-    const master = this.masterGain;
-    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
-      return;
-    }
-    const now = ctx.currentTime;
-    if (this.noiseBuffer !== undefined) {
-      const noise = ctx.createBufferSource();
-      noise.buffer = this.noiseBuffer;
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 1400;
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.32, now);
-      env.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      noise.connect(lp);
-      lp.connect(env);
-      env.connect(master);
-      noise.start(now);
-      noise.stop(now + 0.13);
-    }
+    const target = this.getSfxTarget();
+    if (target === undefined) return;
+    const { ctx, master, now } = target;
+    this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.12, 1400, 900, 0.8, 0.22);
+  }
+
+  sfx_Jump(): void {
+    const target = this.getSfxTarget();
+    if (target === undefined) return;
+    const { ctx, master, now } = target;
+    // Classic Genesis PSG square upward pitch sweep
+    this.scheduleSweepTone(ctx, master, 'square', now, 0.13, 250, 640, 0.15);
+  }
+
+  sfx_Skid(): void {
+    const target = this.getSfxTarget();
+    if (target === undefined) return;
+    const { ctx, master, now } = target;
+    // Two-tone PSG tire screech
+    this.scheduleSweepTone(ctx, master, 'square', now, 0.08, 960, 720, 0.12);
+    this.scheduleSweepTone(ctx, master, 'square', now + 0.075, 0.09, 780, 560, 0.11);
+  }
+
+  sfx_Release(): void {
+    const target = this.getSfxTarget();
+    if (target === undefined) return;
+    const { ctx, master, now } = target;
+    // Punchy Spin Dash launch zip + filtered air burst
+    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.18, 320, 1280, 0.18);
+    this.scheduleNoiseSweep(ctx, master, 'bandpass', now, 0.16, 1100, 3200, 1.2, 0.15);
   }
 
   playHurtSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.18, 440, 125, 0.28);
-    this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.14, 1800, 320, 1.2, 0.26);
+    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.18, 440, 125, 0.2);
+    this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.14, 1800, 320, 1.2, 0.18);
   }
 
   playRingLossSfx(): void {
@@ -526,7 +523,7 @@ export class Aiz1BgmPlayer {
         panner.connect(master);
         dest = panner;
       }
-      this.scheduleSweepTone(ctx, dest, 'sine', start, 0.14, hz, hz * 0.99, 0.22);
+      this.scheduleSweepTone(ctx, dest, 'sine', start, 0.14, hz, hz * 0.99, 0.13);
     }
   }
 
@@ -534,80 +531,86 @@ export class Aiz1BgmPlayer {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.44, 523.25, 110, 0.26);
-    this.scheduleSweepTone(ctx, master, 'triangle', now, 0.44, 261.63, 55, 0.24);
+    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.44, 523.25, 110, 0.2);
+    this.scheduleSweepTone(ctx, master, 'triangle', now, 0.44, 261.63, 55, 0.18);
   }
 
   playSplashSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleNoiseSweep(ctx, master, 'bandpass', now, 0.24, 620, 2200, 1.4, 0.34);
-    this.scheduleSweepTone(ctx, master, 'sine', now + 0.02, 0.09, 580, 980, 0.16);
+    this.scheduleNoiseSweep(ctx, master, 'bandpass', now, 0.24, 620, 2200, 1.4, 0.22);
+    this.scheduleSweepTone(ctx, master, 'sine', now + 0.02, 0.09, 580, 980, 0.14);
   }
 
   playAirDingSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleSweepTone(ctx, master, 'sine', now, 0.06, 1046.5, 1046.5, 0.26);
-    this.scheduleSweepTone(ctx, master, 'sine', now + 0.065, 0.14, 1318.51, 1318.51, 0.26);
+    this.scheduleSweepTone(ctx, master, 'sine', now, 0.06, 1046.5, 1046.5, 0.2);
+    this.scheduleSweepTone(ctx, master, 'sine', now + 0.065, 0.14, 1318.51, 1318.51, 0.2);
   }
 
   playDrownSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.45, 520, 140, 1.5, 0.32);
-    this.scheduleSweepTone(ctx, master, 'triangle', now, 0.14, 240, 120, 0.26);
-    this.scheduleSweepTone(ctx, master, 'triangle', now + 0.14, 0.15, 190, 95, 0.24);
-    this.scheduleSweepTone(ctx, master, 'triangle', now + 0.29, 0.18, 150, 65, 0.22);
+    this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.45, 520, 140, 1.5, 0.2);
+    this.scheduleSweepTone(ctx, master, 'triangle', now, 0.14, 240, 120, 0.18);
+    this.scheduleSweepTone(ctx, master, 'triangle', now + 0.14, 0.15, 190, 95, 0.17);
+    this.scheduleSweepTone(ctx, master, 'triangle', now + 0.29, 0.18, 150, 65, 0.16);
   }
 
   playBreatheSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleSweepTone(ctx, master, 'sine', now, 0.09, 320, 1180, 0.28);
-    this.scheduleSweepTone(ctx, master, 'sine', now + 0.075, 0.14, 1396.91, 1396.91, 0.22);
+    this.scheduleSweepTone(ctx, master, 'sine', now, 0.09, 320, 1180, 0.2);
+    this.scheduleSweepTone(ctx, master, 'sine', now + 0.075, 0.14, 1396.91, 1396.91, 0.18);
   }
 
   playFireDashSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleNoiseSweep(ctx, master, 'bandpass', now, 0.26, 360, 1850, 1.3, 0.36);
-    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.2, 180, 72, 0.24);
+    this.scheduleNoiseSweep(ctx, master, 'bandpass', now, 0.26, 360, 1850, 1.3, 0.22);
+    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.2, 180, 72, 0.18);
   }
 
   playLightningJumpSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleSweepTone(ctx, master, 'square', now, 0.14, 520, 1680, 0.2);
-    this.scheduleNoiseSweep(ctx, master, 'highpass', now, 0.09, 4500, 2600, 0.8, 0.24);
+    this.scheduleSweepTone(ctx, master, 'square', now, 0.14, 520, 1680, 0.16);
+    this.scheduleNoiseSweep(ctx, master, 'highpass', now, 0.09, 4500, 2600, 0.8, 0.18);
   }
 
   playBubbleBounceSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleSweepTone(ctx, master, 'sine', now, 0.08, 210, 520, 0.28);
-    this.scheduleSweepTone(ctx, master, 'sine', now + 0.065, 0.11, 380, 760, 0.24);
+    this.scheduleSweepTone(ctx, master, 'sine', now, 0.08, 210, 520, 0.2);
+    this.scheduleSweepTone(ctx, master, 'sine', now + 0.065, 0.11, 380, 760, 0.18);
   }
 
   playInstaShieldSfx(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    this.scheduleNoiseSweep(ctx, master, 'highpass', now, 0.09, 2800, 6200, 1.0, 0.26);
-    this.scheduleSweepTone(ctx, master, 'triangle', now, 0.08, 980, 340, 0.22);
+    this.scheduleNoiseSweep(ctx, master, 'highpass', now, 0.09, 2800, 6200, 1.0, 0.18);
+    this.scheduleSweepTone(ctx, master, 'triangle', now, 0.08, 980, 340, 0.16);
   }
 
   playExtraLifeJingle(): void {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
+    // Duck music bus gently while the 1-UP fanfare plays
+    if (this.musicBus !== undefined && !this.paused && this.running) {
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setTargetAtTime(0.18, now, 0.02);
+      this.musicBus.gain.setTargetAtTime(1, now + 0.72, 0.08);
+    }
     const notes: readonly [number, number, number][] = [
       [0.0, 0.09, 659.25], // E5
       [0.09, 0.09, 783.99], // G5
@@ -620,18 +623,18 @@ export class Aiz1BgmPlayer {
       const note = notes[i];
       if (note === undefined) continue;
       const [offset, dur, hz] = note;
-      this.scheduleSweepTone(ctx, master, 'square', now + offset, dur, hz, hz, 0.16);
-      this.scheduleSweepTone(ctx, master, 'triangle', now + offset, dur, hz * 0.5, hz * 0.5, 0.18);
+      this.scheduleSweepTone(ctx, master, 'square', now + offset, dur, hz, hz, 0.14);
+      this.scheduleSweepTone(ctx, master, 'triangle', now + offset, dur, hz * 0.5, hz * 0.5, 0.16);
     }
   }
 
   private getSfxTarget(): { ctx: AudioContext; master: GainNode; now: number } | undefined {
     const ctx = this.ctx;
-    const master = this.masterGain;
-    if (ctx === undefined || master === undefined || ctx.state !== 'running') {
+    const dest = this.sfxBus ?? this.masterGain;
+    if (ctx === undefined || dest === undefined || ctx.state !== 'running') {
       return undefined;
     }
-    return { ctx, master, now: ctx.currentTime };
+    return { ctx, master: dest, now: ctx.currentTime };
   }
 
   private scheduleSweepTone(
