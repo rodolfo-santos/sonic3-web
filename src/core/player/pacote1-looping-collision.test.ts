@@ -15,6 +15,7 @@ import {
   STATUS2_SHIELD,
   STATUS_IN_AIR,
   STATUS_ON_OBJECT,
+  STATUS_PUSHING,
   STATUS_ROLLING,
   STATUS_ROLL_JUMP,
 } from '../state/types.ts';
@@ -153,6 +154,71 @@ test('Pacote 1.2: sonicKnuxDoLevelCollision uses Q_air via getArcTan and transfe
   assert.equal(floorCalled, false);
   assert.equal(leftState.playerYVel(0), 0);
   assert.equal(positionToPixel(leftState.playerYPos(0)), 202);
+});
+
+test('Pacote 2: Q_air === 0x80 attaches to curved loop ceiling ($20..$5F / $A0..$DF) and zeroes yVel on flat ceiling ($80)', () => {
+  const curvedTerrain = (ceilAngle: number): PlayerTerrainCollision => ({
+    findFloor(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0;
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = -3;
+      out.angle = ceilAngle;
+    },
+    findWall(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0;
+    },
+  });
+
+  // Right-side curved loop ceiling ($B0 -> bit 7 set -> groundVel = -yVel = +$0600)
+  const rightCurve = new CoreState();
+  initPlayerState(rightCurve, 0, 200, 200);
+  rightCurve.setPlayerStatus(0, STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_PUSHING);
+  rightCurve.setPlayerYRadius(0, 14);
+  rightCurve.setPlayerXRadius(0, 7);
+  rightCurve.setPlayerJumping(0, 1);
+  rightCurve.setPlayerDoubleJumpFlag(0, 1);
+  rightCurve.chainBonusCounter = 3;
+  rightCurve.instaShieldTimer = 4;
+  rightCurve.setPlayerXVel(0, 0);
+  rightCurve.setPlayerYVel(0, -0x0600); // Q_air === $80
+
+  sonicKnuxDoLevelCollision(rightCurve, 0, curvedTerrain(0xb0));
+
+  assert.equal(positionToPixel(rightCurve.playerYPos(0)), 203);
+  assert.equal(rightCurve.playerAngle(0), 0xb0);
+  assert.equal(rightCurve.playerGroundVel(0), 0x0600);
+  assert.equal(rightCurve.playerStatus(0) & (STATUS_IN_AIR | STATUS_PUSHING | STATUS_ROLL_JUMP), 0);
+  assert.equal(rightCurve.playerJumping(0), 0);
+  assert.equal(rightCurve.playerDoubleJumpFlag(0), 0);
+  assert.equal(rightCurve.chainBonusCounter, 0);
+  assert.equal(rightCurve.instaShieldTimer, 0);
+  assert.equal(rightCurve.playerAnim(0), 0);
+  assert.equal(rightCurve.playerYRadius(0), 19);
+  assert.equal(rightCurve.playerXRadius(0), 9);
+
+  // Left-side curved loop ceiling ($50 -> bit 7 clear -> groundVel = yVel = -$0600)
+  const leftCurve = new CoreState();
+  initPlayerState(leftCurve, 0, 200, 200);
+  leftCurve.setPlayerStatus(0, STATUS_IN_AIR);
+  leftCurve.setPlayerXVel(0, 0);
+  leftCurve.setPlayerYVel(0, -0x0600);
+  sonicKnuxDoLevelCollision(leftCurve, 0, curvedTerrain(0x50));
+  assert.equal(leftCurve.playerAngle(0), 0x50);
+  assert.equal(leftCurve.playerGroundVel(0), -0x0600);
+  assert.equal(leftCurve.playerStatus(0) & STATUS_IN_AIR, 0);
+
+  // Flat ceiling ($80): zeroes yVel and remains in air
+  const flatCeil = new CoreState();
+  initPlayerState(flatCeil, 0, 200, 200);
+  flatCeil.setPlayerStatus(0, STATUS_IN_AIR);
+  flatCeil.setPlayerXVel(0, 0);
+  flatCeil.setPlayerYVel(0, -0x0500);
+  sonicKnuxDoLevelCollision(flatCeil, 0, curvedTerrain(0x80));
+  assert.equal(flatCeil.playerYVel(0), 0);
+  assert.equal(flatCeil.playerStatus(0) & STATUS_IN_AIR, STATUS_IN_AIR);
 });
 
 test('Pacote 1.2b: Bubble Shield bounce on sloped landing zeroes prior velocity before rebounding', () => {

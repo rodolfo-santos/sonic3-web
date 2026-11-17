@@ -752,6 +752,7 @@ test('Anti-tunneling invariant: Sonic running right into solid wall at 1, 4, 8, 
     state.setPlayerXVel(0, spd << 8);
     state.ctrl1HeldLogical = CTRL_RIGHT;
 
+    let sawWallStop = false;
     for (let f = 0; f < 30; f++) {
       stepPlayerMode(state, 0, terrain);
       const px = positionToPixel(state.playerXPos(0));
@@ -759,14 +760,20 @@ test('Anti-tunneling invariant: Sonic running right into solid wall at 1, 4, 8, 
         px <= 290,
         `Speed ${spd} at frame ${f}: player penetrated wall (X=${px} > 290)`,
       );
+      if ((state.playerStatus(0) & STATUS_PUSHING) !== 0 && state.playerGroundVel(0) === 0) {
+        sawWallStop = true;
+      }
     }
 
     const finalX = positionToPixel(state.playerXPos(0));
     assert.equal(finalX, 290, `Speed ${spd}: player should stop firmly at X=290 against wall at X=300`);
-    assert.equal(state.playerGroundVel(0), 0, `Speed ${spd}: groundVel must be 0 after hitting wall`);
     assert.ok(
-      (state.playerStatus(0) & STATUS_PUSHING) !== 0,
-      `Speed ${spd}: STATUS_PUSHING must be set when pressing into right wall`,
+      sawWallStop,
+      `Speed ${spd}: real wall penetration (dist < 0) must zero groundVel and set STATUS_PUSHING`,
+    );
+    assert.ok(
+      state.playerGroundVel(0) >= 0 && state.playerGroundVel(0) < 0x0080,
+      `Speed ${spd}: groundVel stays bounded to subpixel creep at dist === 0 boundary (got ${state.playerGroundVel(0)})`,
     );
   }
 });
@@ -784,6 +791,7 @@ test('Anti-tunneling invariant: Sonic running left into solid wall at -1, -4, -8
     state.setPlayerStatus(0, STATUS_FACING_LEFT);
     state.ctrl1HeldLogical = CTRL_LEFT;
 
+    let sawWallStop = false;
     for (let f = 0; f < 30; f++) {
       stepPlayerMode(state, 0, terrain);
       const px = positionToPixel(state.playerXPos(0));
@@ -791,14 +799,20 @@ test('Anti-tunneling invariant: Sonic running left into solid wall at -1, -4, -8
         px >= 110,
         `Speed ${spd} at frame ${f}: player penetrated left wall (X=${px} < 110)`,
       );
+      if ((state.playerStatus(0) & STATUS_PUSHING) !== 0 && state.playerGroundVel(0) === 0) {
+        sawWallStop = true;
+      }
     }
 
     const finalX = positionToPixel(state.playerXPos(0));
     assert.equal(finalX, 110, `Speed ${spd}: player should stop firmly at X=110 against wall at X=100`);
-    assert.equal(state.playerGroundVel(0), 0, `Speed ${spd}: groundVel must be 0 after hitting left wall`);
     assert.ok(
-      (state.playerStatus(0) & STATUS_PUSHING) !== 0,
-      `Speed ${spd}: STATUS_PUSHING must be set when pressing into left wall`,
+      sawWallStop,
+      `Speed ${spd}: real wall penetration (dist < 0) must zero groundVel and set STATUS_PUSHING`,
+    );
+    assert.ok(
+      state.playerGroundVel(0) <= 0 && state.playerGroundVel(0) > -0x0080,
+      `Speed ${spd}: groundVel stays bounded to subpixel creep at dist === 0 boundary (got ${state.playerGroundVel(0)})`,
     );
   }
 });
@@ -956,9 +970,9 @@ test('CalcRoomInFront dynamically checks player_lrb_solid_bit: ignores top-solid
       wallTestedBit = solid;
       // If probing with bit 12 (top solid), it would think it's a wall.
       // But CalcRoomInFront MUST probe with lrb_solid_bit (13 or 15).
-      // Platform at X >= 115 is top-solid only (bit 12), not LRB-solid (bit 13).
-      if (solid === 12 && x >= 115) {
-        out.dist = 0;
+      // Platform at X >= 114 is top-solid only (bit 12), not LRB-solid (bit 13).
+      if (solid === 12 && x >= 114) {
+        out.dist = -1;
       } else {
         out.dist = 16; // free air
       }
@@ -971,14 +985,14 @@ test('CalcRoomInFront dynamically checks player_lrb_solid_bit: ignores top-solid
   assert.equal(state.playerGroundVel(0), 0x0400, 'Sonic runs through top-solid only platform horizontally');
   assert.equal(state.playerStatus(0) & STATUS_PUSHING, 0, 'Not pushing');
 
-  // Now change terrain to have solid wall on LRB bit 13
+  // Now change terrain to have solid wall on LRB bit 13 (real penetration dist < 0)
   const solidWallTerrain: PlayerTerrainCollision = {
     findFloor: selectiveTerrain.findFloor,
     findCeiling: selectiveTerrain.findCeiling,
     findWall(x, _y, solid, out): void {
       wallTestedBit = solid;
       if (solid === 13 && x >= 110) {
-        out.dist = 0; // Hits solid wall on bit 13
+        out.dist = -1; // Penetrates solid wall on bit 13
       } else {
         out.dist = 16;
       }

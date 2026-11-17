@@ -114,6 +114,18 @@ test('buildSonicSprites computes screen coordinates and handles horizontal flip 
   assert.equal(sVFlip.y, 112);
   assert.equal(sVFlip.hflip, false);
   assert.equal(sVFlip.vflip, true);
+  assert.equal(sVFlip.priority, true);
+
+  const lowPrioritySprites = buildSonicSprites(
+    spriteFrame,
+    screenX,
+    screenY,
+    false,
+    baseTileId,
+    false,
+    false,
+  );
+  assert.equal(lowPrioritySprites[0]!.priority, false);
 });
 
 test('SONIC_FRAME_IDS defines WALK_BANKS, RUN_BANKS, PUSH, LOOK_UP, WAIT, and SPINDASH', () => {

@@ -238,6 +238,7 @@ export function buildSonicSprites(
   facingLeft: boolean,
   baseTileId: number,
   objVFlip: boolean = false,
+  priority: boolean = true,
 ): SpriteDefinition[] {
   const result: SpriteDefinition[] = [];
   const pieces = frame.pieces;
@@ -279,7 +280,7 @@ export function buildSonicSprites(
       palette: p.palette,
       hflip: effectiveHFlip,
       vflip: effectiveVFlip,
-      priority: true,
+      priority,
     });
   }
 

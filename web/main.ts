@@ -1341,6 +1341,7 @@ function startGame(): void {
           active.hFlip,
           SONIC_BASE_TILE,
           active.vFlip,
+          (coreState.playerArtTile(0) & 0x8000) !== 0,
         );
         for (let i = 0; i < sonicSprites.length && sprites.length < 80; i++) {
           const sp = sonicSprites[i];

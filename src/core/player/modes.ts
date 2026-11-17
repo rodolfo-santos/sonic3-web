@@ -78,6 +78,7 @@ export interface CameraBounds {
 const _sensorPrimary: CollisionResult = { dist: 0, angle: 0 };
 const _sensorSecondary: CollisionResult = { dist: 0, angle: 0 };
 const _sensorWall: CollisionResult = { dist: 0, angle: 0 };
+const _sensorCeiling: CollisionResult = { dist: 0, angle: 0 };
 
 const DEFAULT_MAX_SPEED = 0x0600;
 const DEFAULT_ACCELERATION = 0x000c;
@@ -288,7 +289,7 @@ export function checkGroundWallCollision(
     return;
   }
 
-  if (dist > 0) {
+  if (dist >= 0) {
     return;
   }
 
@@ -542,11 +543,19 @@ function probeAirCeiling(
   yRadius: number,
 ): number {
   const headY = sub16(y, yRadius);
+  _sensorPrimary.angle = SENTINEL_ANGLE;
+  _sensorSecondary.angle = SENTINEL_ANGLE;
   terrain.findCeiling(add16(x, xRadius), headY, lrbSolidBit, _sensorPrimary);
   terrain.findCeiling(sub16(x, xRadius), headY, lrbSolidBit, _sensorSecondary);
-  return _sensorSecondary.dist <= _sensorPrimary.dist
-    ? _sensorSecondary.dist
-    : _sensorPrimary.dist;
+  const useSecondary = _sensorSecondary.dist <= _sensorPrimary.dist;
+  const minDist = useSecondary ? _sensorSecondary.dist : _sensorPrimary.dist;
+  let ceilAngle = wrapU8(useSecondary ? _sensorSecondary.angle : _sensorPrimary.angle);
+  if ((ceilAngle & 1) !== 0) {
+    ceilAngle = 0x80;
+  }
+  _sensorCeiling.dist = minDist;
+  _sensorCeiling.angle = ceilAngle;
+  return minDist;
 }
 
 function isCeilingAngleRange(ang: number): boolean {
@@ -733,9 +742,42 @@ export function sonicKnuxDoLevelCollision(
     }
     const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius);
     if (minCeilDist < 0 && minCeilDist > -20) {
-      state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
-      if (state.playerYVel(slot) < 0) {
-        state.setPlayerYVel(slot, 0);
+      const ceilAngle = _sensorCeiling.angle;
+      if (((ceilAngle + 0x20) & 0x40) !== 0) {
+        // Curved loop ceiling (0x20..0x5F or 0xA0..0xDF): attach to loop surface
+        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+        state.setPlayerAngle(slot, ceilAngle);
+        let gVel = state.playerYVel(slot);
+        if ((ceilAngle & 0x80) !== 0) {
+          gVel = neg16(gVel);
+        }
+        state.setPlayerGroundVel(slot, gVel);
+        const status = state.playerStatus(slot);
+        const spinDashFlag = state.playerSpinDashFlag(slot);
+        state.setPlayerStatus(
+          slot,
+          spinDashFlag === 0
+            ? status & ~(STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_PUSHING)
+            : status & ~(STATUS_IN_AIR | STATUS_ROLL_JUMP | STATUS_PUSHING),
+        );
+        state.setPlayerJumping(slot, 0);
+        state.setPlayerDoubleJumpFlag(slot, 0);
+        state.chainBonusCounter = 0;
+        state.instaShieldTimer = 0;
+        if (spinDashFlag === 0) {
+          state.setPlayerAnim(slot, 0);
+        }
+        const defaultYRadius = state.playerDefaultYRadius(slot);
+        const defaultXRadius = state.playerDefaultXRadius(slot);
+        if (defaultYRadius > 0) {
+          state.setPlayerYRadius(slot, defaultYRadius);
+          state.setPlayerXRadius(slot, defaultXRadius);
+        }
+      } else {
+        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+        if (state.playerYVel(slot) < 0) {
+          state.setPlayerYVel(slot, 0);
+        }
       }
     }
     return;
