@@ -809,9 +809,24 @@ function stepMonitor(
   coreState: CoreState,
   slot: number,
   ringManager?: RingManagerState,
+  terrain?: StageTerrainCollision,
 ): void {
   if (entry.explosionTimer > 0) {
     entry.explosionTimer = sub16(entry.explosionTimer, 1);
+  }
+  if (entry.subPhase === 1) {
+    entry.yPos = add32(entry.yPos, speedToPositionDelta(entry.yVel));
+    entry.y = positionToPixel(entry.yPos);
+    entry.yVel = add16(entry.yVel, 0x0038);
+    if (terrain !== undefined) {
+      terrain.findFloor(entry.x, add16(entry.y, 16), 0x0c, _objFloorScratch);
+      if (_objFloorScratch.dist <= 0) {
+        entry.y = add16(entry.y, _objFloorScratch.dist);
+        entry.yPos = pixelToPosition(entry.y);
+        entry.yVel = 0;
+        entry.subPhase = 0;
+      }
+    }
   }
   if (entry.broken) {
     return;
@@ -835,6 +850,15 @@ function stepMonitor(
     abs16(sub16(px, entry.x)) <= add16(25, xRad) &&
     sub16(py, yRad) <= add16(entry.y, 16);
 
+  if (hitFromBelow && !isSpinAttack) {
+    coreState.setPlayerYVel(slot, neg16(yVel));
+    entry.subPhase = 1;
+    entry.yPos = pixelToPosition(entry.y);
+    entry.yVel = -0x0180;
+    entry.standing = false;
+    return;
+  }
+
   if (
     hitFromBelow ||
     (isSpinAttack &&
@@ -857,6 +881,118 @@ function stepMonitor(
   }
 
   resolveSolidBox(entry, coreState, slot, 25, 16);
+}
+
+function stepCollapsingPlatform(
+  entry: StageObjectEntry,
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+): void {
+  if (entry.broken) {
+    return;
+  }
+  resolveTopSolid(entry, coreState, slot, 60, 24);
+  if (entry.standing && entry.animTimer === 0) {
+    entry.animTimer = 30;
+  }
+  if (entry.animTimer > 0) {
+    entry.animTimer = sub16(entry.animTimer, 1);
+    if (entry.animTimer === 0) {
+      const wasStanding = entry.standing;
+      entry.broken = true;
+      entry.standing = false;
+      state.popSfxCount = add16(state.popSfxCount, 1);
+      const status = coreState.playerStatus(slot);
+      if (wasStanding || (status & STATUS_ON_OBJECT) !== 0) {
+        coreState.setPlayerStatus(slot, (status & ~STATUS_ON_OBJECT) | STATUS_IN_AIR);
+      }
+    }
+  }
+}
+
+function stepFloatingPlatform(
+  entry: StageObjectEntry,
+  coreState: CoreState,
+  slot: number,
+  frameCounter: number,
+): void {
+  if (!entry.broken) {
+    const prevX = entry.x;
+    const angle = shiftLeft16(frameCounter, 1) & 0xff;
+    const offset = shiftRightArithmetic(mulSigned16(getSine(angle), 32), 8);
+    if ((entry.subtype & 1) === 0) {
+      entry.x = add16(entry.spawnX, offset);
+      entry.xPos = pixelToPosition(entry.x);
+    } else {
+      entry.y = add16(entry.spawnY, offset);
+      entry.yPos = pixelToPosition(entry.y);
+    }
+    if (entry.standing && (entry.subtype & 1) === 0) {
+      const dx = sub16(entry.x, prevX);
+      coreState.setPlayerXPos(slot, add32(coreState.playerXPos(slot), pixelToPosition(dx)));
+    }
+  }
+  resolveTopSolid(entry, coreState, slot, 32, 16);
+}
+
+function stepFallingLog(
+  entry: StageObjectEntry,
+  coreState: CoreState,
+  slot: number,
+): void {
+  const nextY = add16(entry.y, 2);
+  entry.y = nextY > add16(entry.spawnY, 128) ? entry.spawnY : nextY;
+  entry.yPos = pixelToPosition(entry.y);
+  resolveTopSolid(entry, coreState, slot, 24, 8);
+}
+
+function stepCorkFloor(
+  entry: StageObjectEntry,
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+): void {
+  if (entry.broken) {
+    return;
+  }
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+  const xRad = coreState.playerXRadius(slot);
+  const yRad = coreState.playerYRadius(slot);
+  const yVel = coreState.playerYVel(slot);
+  const status = coreState.playerStatus(slot);
+
+  const hitBottom =
+    abs16(sub16(px, entry.x)) <= add16(16, xRad) &&
+    py > entry.y &&
+    sub16(py, yRad) <= add16(entry.y, 40) &&
+    yVel < 0;
+
+  const isRolling =
+    (status & (STATUS_ROLLING | STATUS_ROLL_JUMP)) !== 0 || coreState.playerAnim(slot) === 2;
+  const fastEnough =
+    abs16(coreState.playerGroundVel(slot)) >= 0x0400 ||
+    abs16(coreState.playerXVel(slot)) >= 0x0400 ||
+    abs16(yVel) >= 0x0400;
+  const touching =
+    entry.standing ||
+    (abs16(sub16(px, entry.x)) <= add16(16, xRad) &&
+      abs16(sub16(py, entry.y)) <= add16(40, yRad));
+
+  if (hitBottom || (isRolling && fastEnough && touching)) {
+    const wasStanding = entry.standing;
+    entry.broken = true;
+    entry.standing = false;
+    entry.explosionTimer = 20;
+    state.popSfxCount = add16(state.popSfxCount, 1);
+    if (wasStanding || (status & STATUS_ON_OBJECT) !== 0) {
+      coreState.setPlayerStatus(slot, (status & ~STATUS_ON_OBJECT) | STATUS_IN_AIR);
+    }
+    return;
+  }
+
+  resolveSolidBox(entry, coreState, slot, 16, 40);
 }
 
 function stepRock(
@@ -1795,7 +1931,6 @@ export function stepStageObjects(
 ): void {
   const minActiveX = sub16(camX, 192);
   const maxActiveX = add16(camX, 512);
-  void frameCounter;
 
   for (let i = 0; i < state.entries.length; i = add16(i, 1)) {
     const entry = state.entries[i];
@@ -1818,7 +1953,7 @@ export function stepStageObjects(
         stepSpring(entry, state, coreState, slot);
         break;
       case OBJECT_ID_MONITOR:
-        stepMonitor(entry, state, coreState, slot, ringManager);
+        stepMonitor(entry, state, coreState, slot, ringManager, terrain);
         break;
       case OBJECT_ID_ROCK:
         stepRock(entry, state, coreState, slot);
@@ -1827,16 +1962,16 @@ export function stepStageObjects(
         stepSpikes(entry, coreState, slot, ringManager);
         break;
       case OBJECT_ID_COLLAPSING_PLATFORM:
-        resolveTopSolid(entry, coreState, slot, 60, 24);
+        stepCollapsingPlatform(entry, state, coreState, slot);
         break;
       case OBJECT_ID_FLOATING_PLATFORM:
-        resolveTopSolid(entry, coreState, slot, 32, 16);
+        stepFloatingPlatform(entry, coreState, slot, frameCounter);
         break;
       case OBJECT_ID_CORK_FLOOR:
-        resolveSolidBox(entry, coreState, slot, 16, 40);
+        stepCorkFloor(entry, state, coreState, slot);
         break;
       case OBJECT_ID_FALLING_LOG:
-        resolveTopSolid(entry, coreState, slot, 24, 8);
+        stepFallingLog(entry, coreState, slot);
         break;
       case OBJECT_ID_STARPOST: {
         if (!entry.activated) {

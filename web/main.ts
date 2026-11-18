@@ -42,7 +42,12 @@ import {
   type StageObjectEntry,
   type StageObjectsState,
 } from '../src/core/objects/index.ts';
-import { initPlayerState, respawnPlayerAtCheckpoint, stepPlayerFrame } from '../src/core/player/modes.ts';
+import {
+  createCameraHistoryState,
+  initPlayerState,
+  respawnPlayerAtCheckpoint,
+  stepPlayerFrame,
+} from '../src/core/player/modes.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
 import {
   PAD_DOWN,
@@ -53,6 +58,7 @@ import {
   STATUS2_FIRE_SHIELD,
   STATUS2_INVINCIBLE,
   STATUS2_LIGHTNING_SHIELD,
+  STATUS2_SPEED_SHOES,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
   STATUS_PUSHING,
@@ -425,6 +431,7 @@ function startGame(): void {
     startY,
     aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
   );
+  let cameraHistory = createCameraHistoryState(startX, startY);
 
   let pathSwaps: PathSwapState[] = [];
   const ringManager: RingManagerState = createRingManagerState();
@@ -521,6 +528,7 @@ function startGame(): void {
       startY,
       aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
     );
+    cameraHistory = createCameraHistoryState(startX, startY);
     initObjectsAndRings();
     updateHud(startX, startY, coreState.cameraXPos, coreState.cameraYPos);
     idleFrames = 0;
@@ -653,6 +661,25 @@ function startGame(): void {
         false,
         80,
       );
+      if (
+        (entry.id === OBJECT_ID_BLOOMINATOR ||
+          entry.id === OBJECT_ID_RHINOBOT ||
+          entry.id === OBJECT_ID_MONKEY_DUDE ||
+          entry.id === OBJECT_ID_CATERKILLER_JR) &&
+        out.length < 80
+      ) {
+        out.push({
+          x: sx - 4,
+          y: sy - (20 - entry.explosionTimer) * 2 - 8,
+          widthTiles: 2,
+          heightTiles: 2,
+          baseTileId: AIZ1_OBJECT_ART_TILES.ANIMALS_1,
+          palette: 0,
+          hflip: false,
+          vflip: false,
+          priority: true,
+        });
+      }
     }
 
     switch (entry.id) {
@@ -691,8 +718,10 @@ function startGame(): void {
           frameIdx = entry.animTimer > 7 ? 1 : entry.animTimer > 0 ? 2 : 6;
           vFlip = true;
         } else if (dir === 3) {
+          baseTile = AIZ1_OBJECT_ART_TILES.DIAGONAL_SPRING;
           frameIdx = entry.animTimer > 7 ? 8 : entry.animTimer > 0 ? 9 : 7;
         } else if (dir === 4) {
+          baseTile = AIZ1_OBJECT_ART_TILES.DIAGONAL_SPRING;
           frameIdx = entry.animTimer > 7 ? 8 : entry.animTimer > 0 ? 9 : 10;
           vFlip = true;
         } else {
@@ -750,6 +779,7 @@ function startGame(): void {
         break;
       }
       case OBJECT_ID_COLLAPSING_PLATFORM: {
+        if (entry.broken) break;
         appendMappedSprites(
           out,
           assets.collapsingPlatform[entry.subtype & 0x03] ?? assets.collapsingPlatform[0],
@@ -780,6 +810,7 @@ function startGame(): void {
         break;
       }
       case OBJECT_ID_CORK_FLOOR: {
+        if (entry.broken) break;
         appendMappedSprites(
           out,
           assets.corkFloor[0],
@@ -1045,6 +1076,39 @@ function startGame(): void {
     const gVel = coreState.playerGroundVel(0);
     const absGVel = Math.abs(gVel);
 
+    const routine = coreState.playerRoutine(0);
+    const anim = coreState.playerAnim(0);
+    if (routine === 8 || (routine >= 6 && anim === 0x10)) {
+      idleFrames = 0;
+      crouchLookFrames = 0;
+      sonicAnimAcc.mode = 'drown';
+      return { frame: sonicAnims.drown, hFlip: facingLeft, vFlip: false };
+    }
+    if (routine === 6 || anim === 0x0b) {
+      idleFrames = 0;
+      crouchLookFrames = 0;
+      sonicAnimAcc.mode = 'death';
+      return { frame: sonicAnims.death, hFlip: facingLeft, vFlip: false };
+    }
+    if ((routine === 4 || anim === 0x1a || anim === 0x1b) && sonicAnims.hurt.length > 0) {
+      idleFrames = 0;
+      crouchLookFrames = 0;
+      const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'hurt', sonicAnims.hurt.length, 9);
+      return { frame: sonicAnims.hurt[idx] ?? stand, hFlip: facingLeft, vFlip: false };
+    }
+    if (anim === 0x15) {
+      idleFrames = 0;
+      crouchLookFrames = 0;
+      sonicAnimAcc.mode = 'breathe';
+      return { frame: sonicAnims.breathe, hFlip: facingLeft, vFlip: false };
+    }
+    if (inAir && !rolling && anim === 0x10 && coreState.playerYVel(0) < 0 && sonicAnims.spring.length > 0) {
+      idleFrames = 0;
+      crouchLookFrames = 0;
+      const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'spring', sonicAnims.spring.length, 4);
+      return { frame: sonicAnims.spring[idx] ?? stand, hFlip: facingLeft, vFlip: false };
+    }
+
     // Spin dash charging ($86..$8B)
     if (spinDash && sonicAnims.spindash.length > 0) {
       idleFrames = 0;
@@ -1172,13 +1236,13 @@ function startGame(): void {
       const prevBubbleSfx = stageObjects.bubbleSfxCount;
 
       // Step authentic physics and collision via src/core/player/modes.ts
-      stepPlayerFrame(coreState, activeInputMask, aiz1Level, 0);
+      stepPlayerFrame(coreState, activeInputMask, aiz1Level, 0, cameraHistory);
 
       // Step authentic path swap triggers (docs/specs/objects/path-swap.md)
       for (let i = 0; i < pathSwaps.length; i++) {
         const ps = pathSwaps[i];
         if (ps !== undefined) {
-          stepPathSwap(ps, coreState, 0);
+          stepPathSwap(ps, coreState, 0, coreState.cameraXPos);
         }
       }
 
@@ -1194,6 +1258,7 @@ function startGame(): void {
 
       if (coreState.restartLevelFlag !== 0 && coreState.lifeCount > 0) {
         respawnPlayerAtCheckpoint(coreState, 0, aiz1Level.cameraLimits);
+        cameraHistory = createCameraHistoryState(coreState.savedXPos, coreState.savedYPos);
         initObjectsAndRings();
       }
 
@@ -1207,6 +1272,9 @@ function startGame(): void {
 
       // Step authentic SMPS background music sequencer and trigger SFX
       bgmPlayer?.stepFrame();
+      if ((coreState.playerStatusSecondary(0) & STATUS2_SPEED_SHOES) !== 0 && (animTick & 3) === 0) {
+        bgmPlayer?.stepFrame();
+      }
       if (ringManager.sfxRingCount > prevRingSfx || stageObjects.ringSfxCount > prevObjRingSfx) {
         bgmPlayer?.playRingSfx((ringManager.sfxRingChannel & 1) === 1);
       }
@@ -1297,6 +1365,14 @@ function startGame(): void {
       const camY_BG = camY >> 1;
       const camX_BG = camX >= 0x1300 ? (((camX - 0x1300) * 7) >> 4) : 0;
       aiz1Level.populatePlaneWindow(planeB, camX_BG, camY_BG, 'bg');
+      for (let y = 0; y < planeB.hscroll.length; y++) {
+        const worldY_BG = camY_BG + y;
+        if (worldY_BG < 0x0100) {
+          planeB.hscroll[y] = (planeB.hscroll[y] ?? 0) - (((animTick >> 2) + (y >> 3)) & 0x1ff);
+        } else if (worldY_BG < 0x0180) {
+          planeB.hscroll[y] = (planeB.hscroll[y] ?? 0) + ((camX_BG >> 2) & 0x1ff);
+        }
+      }
 
       // Update real-time metrics and classic Sonic 3 HUD
       updateHud(playerPixelX, playerPixelY, camX, camY);

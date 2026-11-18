@@ -33,6 +33,12 @@ export const SONIC_FRAME_IDS = {
   LOOK_UP: [0xc3, 0xc4] as const,
   PUSH: [0xb6, 0xb7, 0xb8, 0xb9] as const,
   SPINDASH: [0x86, 0x87, 0x86, 0x88, 0x86, 0x89, 0x86, 0x8a, 0x86, 0x8b] as const,
+  HURT: [0x8c, 0x8d] as const,
+  DEATH: 0x8f,
+  DROWN: 0x8e,
+  SPRING: [0xad, 0xae] as const,
+  BREATHE: 0xac,
+  BALANCE: [0xa4, 0xa5, 0xa6] as const,
 } as const;
 
 export interface SonicSpritePiece {
@@ -160,6 +166,12 @@ export interface SonicAnimationSet {
   readonly lookUp: readonly SonicSpriteFrame[];
   readonly push: readonly SonicSpriteFrame[];
   readonly spindash: readonly SonicSpriteFrame[];
+  readonly hurt: readonly SonicSpriteFrame[];
+  readonly death: SonicSpriteFrame;
+  readonly drown: SonicSpriteFrame;
+  readonly spring: readonly SonicSpriteFrame[];
+  readonly breathe: SonicSpriteFrame;
+  readonly balance: readonly SonicSpriteFrame[];
 }
 
 /**
@@ -180,6 +192,12 @@ export function extractSonicAnimations(rom: Uint8Array): SonicAnimationSet {
   const lookUp = SONIC_FRAME_IDS.LOOK_UP.map((f) => extractSonicFrame(rom, f));
   const push = SONIC_FRAME_IDS.PUSH.map((f) => extractSonicFrame(rom, f));
   const spindash = SONIC_FRAME_IDS.SPINDASH.map((f) => extractSonicFrame(rom, f));
+  const hurt = SONIC_FRAME_IDS.HURT.map((f) => extractSonicFrame(rom, f));
+  const death = extractSonicFrame(rom, SONIC_FRAME_IDS.DEATH);
+  const drown = extractSonicFrame(rom, SONIC_FRAME_IDS.DROWN);
+  const spring = SONIC_FRAME_IDS.SPRING.map((f) => extractSonicFrame(rom, f));
+  const breathe = extractSonicFrame(rom, SONIC_FRAME_IDS.BREATHE);
+  const balance = SONIC_FRAME_IDS.BALANCE.map((f) => extractSonicFrame(rom, f));
 
   return {
     stand,
@@ -194,6 +212,12 @@ export function extractSonicAnimations(rom: Uint8Array): SonicAnimationSet {
     lookUp,
     push,
     spindash,
+    hurt,
+    death,
+    drown,
+    spring,
+    breathe,
+    balance,
   };
 }
 

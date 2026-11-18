@@ -289,7 +289,7 @@ export function checkGroundWallCollision(
     return;
   }
 
-  if (dist >= 0) {
+  if (angle !== 0 ? dist >= 0 : dist > 0) {
     return;
   }
 
@@ -362,6 +362,7 @@ function applyPerpendicularSnap(
   tangentialVel: number,
   axis: 'y' | 'x',
   sign: 1 | -1,
+  minNegativeSnap: number = -MAX_SNAP_DISTANCE,
 ): void {
   if (minDist === 0) {
     return;
@@ -370,7 +371,7 @@ function applyPerpendicularSnap(
   const delta32 = shiftLeft32(minDist, 16);
 
   if (minDist < 0) {
-    if (minDist >= -MAX_SNAP_DISTANCE) {
+    if (minDist >= minNegativeSnap) {
       if (axis === 'y') {
         state.setPlayerYPos(
           slot,
@@ -478,7 +479,9 @@ export function playerAnglePos(
       _sensorPrimary.angle,
       _sensorSecondary.angle,
     );
-    applyPerpendicularSnap(state, slot, minDist, state.playerYVel(slot), 'x', 1);
+    const extraStick = abs16(shiftRightArithmetic(state.playerXVel(slot), 8));
+    const minNegSnap = neg16(add16(MAX_SNAP_DISTANCE, extraStick));
+    applyPerpendicularSnap(state, slot, minDist, state.playerYVel(slot), 'x', 1, minNegSnap);
     return;
   }
 
@@ -808,6 +811,7 @@ export function sonicMdNormal(
   state: CoreState,
   slot: number,
   terrain?: PlayerTerrainCollision,
+  history?: CameraHistoryState,
 ): void {
   if (
     state.playerGroundVel(slot) === 0 &&
@@ -819,7 +823,7 @@ export function sonicMdNormal(
     state.setPlayerAnim(slot, 8);
   }
 
-  if (sonicKnuxSpindash(state, slot)) {
+  if (sonicKnuxSpindash(state, slot, history)) {
     playerLevelBound(state, slot);
     playerAnglePos(state, slot, terrain);
     playerSlopeRepel(state, slot);
@@ -1328,10 +1332,18 @@ export function stepPlayerMode(
   state: CoreState,
   slot: number,
   terrain?: PlayerTerrainCollision,
+  history?: CameraHistoryState,
 ): void {
   const routine = state.playerRoutine(slot);
   if (routine === 4) {
     sonicMdHurt(state, slot, terrain);
+    if (history !== undefined) {
+      recordCameraPosition(
+        history,
+        positionToPixel(state.playerXPos(slot)),
+        positionToPixel(state.playerYPos(slot)),
+      );
+    }
     return;
   }
   if (routine === 6) {
@@ -1346,7 +1358,7 @@ export function stepPlayerMode(
   const modeBits = state.playerStatus(slot) & 0x06;
   switch (modeBits) {
     case 0x00:
-      sonicMdNormal(state, slot, terrain);
+      sonicMdNormal(state, slot, terrain, history);
       break;
     case 0x02:
       sonicMdAir(state, slot, terrain);
@@ -1358,12 +1370,52 @@ export function stepPlayerMode(
       sonicMdJump(state, slot, terrain);
       break;
   }
+
+  if (history !== undefined && state.playerRoutine(slot) < 6) {
+    recordCameraPosition(
+      history,
+      positionToPixel(state.playerXPos(slot)),
+      positionToPixel(state.playerYPos(slot)),
+    );
+  }
 }
 
 export interface CameraHistoryState {
   hScrollFrameOffset: number;
   posTableIndex: number;
   posTable: Uint16Array;
+}
+
+export function createCameraHistoryState(
+  initialX = 0,
+  initialY = 0,
+): CameraHistoryState {
+  const posTable = new Uint16Array(256);
+  const clampedX = initialX & 0x7fff;
+  const clampedY = initialY & 0xffff;
+  for (let i = 0; i < 256; i = add16(i, 4)) {
+    posTable[i] = clampedX;
+    posTable[add16(i, 1)] = clampedY;
+    posTable[add16(i, 2)] = clampedY;
+    posTable[add16(i, 3)] = clampedY;
+  }
+  return {
+    hScrollFrameOffset: 0,
+    posTableIndex: 0,
+    posTable,
+  };
+}
+
+export function recordCameraPosition(
+  history: CameraHistoryState,
+  x: number,
+  y: number,
+): void {
+  const idx = history.posTableIndex & 0xfc;
+  history.posTable[idx] = x & 0x7fff;
+  history.posTable[add16(idx, 1)] = y & 0xffff;
+  history.posTable[add16(idx, 2)] = y & 0xffff;
+  history.posTableIndex = add16(idx, 4) & 0xff;
 }
 
 // Horizontal camera motion with 16px deadzone (144 <= player_screen_x < 160)
@@ -1375,14 +1427,22 @@ export function moveCameraX(
 ): number {
   let playerX = positionToPixel(state.playerXPos(slot));
 
-  if (history !== undefined && history.hScrollFrameOffset !== 0) {
-    const rawOffset = history.hScrollFrameOffset;
-    history.hScrollFrameOffset = sub16(rawOffset, 0x0100);
-    const offsetFrames = (rawOffset >> 8) & 0xff;
-    const bytesBack = add16(shiftLeft16(offsetFrames, 2), 4);
-    const histIndex = (history.posTableIndex - bytesBack) & 0xff;
-    playerX = (history.posTable[histIndex] ?? 0) & 0x7fff;
-  } else if (history === undefined && state.hScrollFrameOffset !== 0) {
+  if (history !== undefined) {
+    let rawOffset = 0;
+    if (history.hScrollFrameOffset !== 0) {
+      rawOffset = history.hScrollFrameOffset;
+      history.hScrollFrameOffset = sub16(rawOffset, 0x0100);
+    } else if (state.hScrollFrameOffset !== 0) {
+      rawOffset = state.hScrollFrameOffset;
+      state.hScrollFrameOffset = sub16(rawOffset, 0x0100);
+    }
+    if (rawOffset !== 0) {
+      const offsetFrames = (rawOffset >> 8) & 0xff;
+      const bytesBack = add16(shiftLeft16(offsetFrames, 2), 4);
+      const histIndex = (history.posTableIndex - bytesBack) & 0xff;
+      playerX = (history.posTable[histIndex] ?? playerX) & 0x7fff;
+    }
+  } else if (state.hScrollFrameOffset !== 0) {
     state.hScrollFrameOffset = sub16(state.hScrollFrameOffset, 0x0100);
     return 0;
   }
@@ -1470,6 +1530,7 @@ export function updateAIZ1CameraBounds(state: CoreState): void {
     targetMaxY = 736;
   }
   state.cameraMaxYPos = targetMaxY;
+  state.cameraMinYPos = camX >= 11264 ? 736 : 0;
 }
 
 export function updateCamera(
@@ -1489,6 +1550,7 @@ export function stepPlayerFrame(
   padMask: number,
   terrain?: PlayerTerrainCollision,
   slot = 0,
+  history?: CameraHistoryState,
 ): void {
   updateController(state, padMask);
   stepPlayerTimers(state, slot);
@@ -1497,9 +1559,9 @@ export function stepPlayerFrame(
     sonicWater(state, slot);
     stepAirCountdown(state, slot);
   }
-  stepPlayerMode(state, slot, terrain);
+  stepPlayerMode(state, slot, terrain, history);
   if (state.playerRoutine(slot) < 6) {
-    updateCamera(state, slot);
+    updateCamera(state, slot, history);
   }
   state.levelFrameCounter = add16(state.levelFrameCounter, 1);
 }

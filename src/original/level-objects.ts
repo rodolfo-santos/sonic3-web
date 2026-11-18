@@ -21,6 +21,7 @@ export const AIZ1_OBJECT_ART_TILES = {
   MONITORS: 0x04c4,
   SPIKES_SPRINGS: 0x0494,
   BUBBLES: 0x045c,
+  DIAGONAL_SPRING: 0x043a,
   AIZ_SWING_VINE: 0x041b,
   AIZ_FLOATING_PLATFORM: 0x03f7,
   AIZ_FALLING_LOG: 0x03cf,
@@ -30,6 +31,7 @@ export const AIZ1_OBJECT_ART_TILES = {
 } as const;
 
 export const AIZ1_OBJECT_ROM_OFFSETS = {
+  ART_NEM_DIAGONAL_SPRING: 0x190b4c,
   ART_NEM_PLAYER_LIFE_ICON: 0x190d34,
   ART_NEM_RING_HUD_TEXT: 0x192aee,
   ART_NEM_ENEMY_PTS_STARPOST: 0x192d2a,
@@ -230,6 +232,18 @@ export function extractAiz1ObjectAssets(
   for (const [romOffset, tileDest, maxTiles] of nemesisBlocks) {
     const planar = decompressNemesis(rom.subarray(romOffset)).output;
     unpackPlanarTilesToVram(planar, vramTiles, tileDest, maxTiles);
+  }
+
+  const diagSpringOffset = AIZ1_OBJECT_ROM_OFFSETS.ART_NEM_DIAGONAL_SPRING;
+  const diagSpringHeader =
+    ((rom[diagSpringOffset] ?? 0) << 8) | (rom[diagSpringOffset + 1] ?? 0);
+  if (diagSpringHeader !== 0) {
+    try {
+      const diagPlanar = decompressNemesis(rom.subarray(diagSpringOffset)).output;
+      unpackPlanarTilesToVram(diagPlanar, vramTiles, AIZ1_OBJECT_ART_TILES.DIAGONAL_SPRING);
+    } catch {
+      // Ignore unpopulated diagonal spring header in synthetic test ROMs
+    }
   }
 
   const bloomPlanar = decompressKosinskiModuled(

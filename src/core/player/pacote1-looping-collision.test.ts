@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { add16, pixelToPosition, positionToPixel } from '../fixed/index.ts';
+import { createPathSwap, stepPathSwap } from '../objects/path-swap.ts';
 import {
+  OBJECT_ID_COLLAPSING_PLATFORM,
+  OBJECT_ID_CORK_FLOOR,
+  OBJECT_ID_FALLING_LOG,
+  OBJECT_ID_FLOATING_PLATFORM,
   OBJECT_ID_MONITOR,
   OBJECT_ID_SPRING,
   createStageObjectsState,
@@ -11,6 +16,8 @@ import { CoreState } from '../state/core-state.ts';
 import {
   CTRL_LEFT,
   CTRL_RIGHT,
+  PAD_BUTTON_C,
+  PAD_DOWN,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_SHIELD,
   STATUS_IN_AIR,
@@ -22,10 +29,14 @@ import {
 import { sonicChgJumpDir } from './jump.ts';
 import {
   checkGroundWallCollision,
+  createCameraHistoryState,
   initPlayerState,
+  moveCameraX,
+  playerAnglePos,
   playerLevelBound,
   sonicKnuxDoLevelCollision,
   stepPlayerFrame,
+  updateAIZ1CameraBounds,
   type PlayerTerrainCollision,
 } from './modes.ts';
 import type { CollisionResult, SolidPath, WallDirection } from '../collision/types.ts';
@@ -332,4 +343,188 @@ test('Pacote 1.4: sonicChgJumpDir locks air steering during moveLock, springs cl
   assert.equal(monitors.entries[1]!.broken, true);
   assert.equal(botCore.playerYVel(0), 0x0400);
   assert.equal(add16(botCore.ringCount, 0), 10);
+});
+
+test('Etapa 1.1: Obj_PathSwap camera window sets inRange=false outside [camX-128..camX+448] and resyncs side on re-entry without spurious crossing', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 900, 500);
+  const ps = createPathSwap(1000, 500, 0x08, 4, 900, 500);
+  assert.equal(ps.inRange, true);
+  assert.equal(ps.sideP1, 0);
+
+  // Camera far to the left (camX = 100 -> window [-28..548]): ps at 1000 is out of range
+  state.setPlayerXPos(0, pixelToPosition(1010));
+  assert.equal(stepPathSwap(ps, state, 0, 100), false);
+  assert.equal(ps.inRange, false);
+  assert.equal(state.playerTopSolidBit(0), 12);
+
+  // Re-entering camera window (camX = 700 -> window [572..1148]) while Sonic is already at 1010:
+  // resyncs sideP1 = 1 and sets inRange = true without triggering path swap
+  assert.equal(stepPathSwap(ps, state, 0, 700), false);
+  assert.equal(ps.inRange, true);
+  assert.equal(ps.sideP1, 1);
+  assert.equal(state.playerTopSolidBit(0), 12);
+
+  // Moving left -> right inside window after backing up to 990 triggers path swap
+  state.setPlayerXPos(0, pixelToPosition(990));
+  stepPathSwap(ps, state, 0, 700);
+  assert.equal(ps.sideP1, 0);
+  state.setPlayerXPos(0, pixelToPosition(1010));
+  assert.equal(stepPathSwap(ps, state, 0, 700), true);
+  assert.equal(state.playerTopSolidBit(0), 14);
+});
+
+test('Etapa 1.2: Player_WalkVertR ($C0) extraStick allows deeper negative snap when xVel is high', () => {
+  const rightWallDeepTerrain: PlayerTerrainCollision = {
+    findFloor(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = 0;
+      out.angle = 0;
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0x80;
+    },
+    findWall(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = -18;
+      out.angle = 0xc0;
+    },
+  };
+
+  // Without horizontal velocity (extraStick = 0 -> limit = -14): -18 < -14 does not snap X
+  const slowState = new CoreState();
+  initPlayerState(slowState, 0, 300, 200);
+  slowState.setPlayerAngle(0, 0xc0);
+  slowState.setPlayerXVel(0, 0);
+  slowState.setPlayerYVel(0, -0x0600);
+  playerAnglePos(slowState, 0, rightWallDeepTerrain);
+  assert.equal(positionToPixel(slowState.playerXPos(0)), 300);
+
+  // With xVel = 0x0800 (extraStick = 8 -> limit = -22): -18 >= -22 snaps X by -18 to 282
+  const fastState = new CoreState();
+  initPlayerState(fastState, 0, 300, 200);
+  fastState.setPlayerAngle(0, 0xc0);
+  fastState.setPlayerXVel(0, 0x0800);
+  fastState.setPlayerYVel(0, -0x0600);
+  playerAnglePos(fastState, 0, rightWallDeepTerrain);
+  assert.equal(positionToPixel(fastState.playerXPos(0)), 282);
+});
+
+test('Etapa 1.3: CameraHistoryState records Pos_table for Spin Dash and Fire Dash without freezing scroll, and updateAIZ1CameraBounds sets cameraMinYPos', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 500, 500, { minX: 0, maxX: 12000, minY: 0, maxY: 912 });
+  const history = createCameraHistoryState(500, 500);
+
+  // Advance player right with history recording
+  for (let f = 0; f < 10; f = add16(f, 1)) {
+    state.setPlayerXPos(0, pixelToPosition(add16(510, f)));
+    stepPlayerFrame(state, 0, undefined, 0, history);
+  }
+
+  // Fire Dash writes state.hScrollFrameOffset = 0x2000; with history provided, moveCameraX reads Pos_table instead of returning 0
+  state.hScrollFrameOffset = 0x0400;
+  state.setPlayerXPos(0, pixelToPosition(700));
+  moveCameraX(state, 0, history);
+  assert.equal(state.hScrollFrameOffset, 0x0300);
+
+  // Spin Dash writes history.hScrollFrameOffset via stepPlayerFrame
+  const sdState = new CoreState();
+  const flatTerrain: PlayerTerrainCollision = {
+    findFloor(_x: number, y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = 519 - y;
+      out.angle = 0;
+    },
+    findCeiling(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0x80;
+    },
+    findWall(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
+      out.dist = 16;
+      out.angle = 0;
+    },
+  };
+  initPlayerState(sdState, 0, 500, 500, { minX: 0, maxX: 12000, minY: 0, maxY: 912 });
+  const sdHistory = createCameraHistoryState(500, 500);
+  stepPlayerFrame(sdState, PAD_DOWN, flatTerrain, 0, sdHistory);
+  stepPlayerFrame(sdState, PAD_DOWN | PAD_BUTTON_C, flatTerrain, 0, sdHistory);
+  stepPlayerFrame(sdState, 0, flatTerrain, 0, sdHistory);
+  assert.equal(sdHistory.hScrollFrameOffset > 0, true);
+
+  // updateAIZ1CameraBounds sets cameraMinYPos = 736 when camX >= 11264, 0 otherwise
+  state.cameraXPos = 11000;
+  updateAIZ1CameraBounds(state);
+  assert.equal(state.cameraMinYPos, 0);
+  state.cameraXPos = 11264;
+  updateAIZ1CameraBounds(state);
+  assert.equal(state.cameraMinYPos, 736);
+  assert.equal(state.cameraMaxYPos, 944);
+});
+
+test('Etapa 1.4: Obj_MonitorFall, CollapsingPlatform, FloatingPlatform, FallingLog, and CorkFloor dynamic behaviors', () => {
+  // 1) Obj_MonitorFall when hit from below while !isSpinAttack
+  const fallCore = new CoreState();
+  initPlayerState(fallCore, 0, 1000, 520);
+  fallCore.setPlayerStatus(0, STATUS_IN_AIR);
+  fallCore.setPlayerAnim(0, 0x10);
+  fallCore.setPlayerYVel(0, -0x0300);
+  const objs = createStageObjectsState([
+    { id: OBJECT_ID_MONITOR, subtype: 3, x: 1000, y: 500, hflip: false, vflip: false },
+    { id: OBJECT_ID_COLLAPSING_PLATFORM, subtype: 0, x: 1200, y: 500, hflip: false, vflip: false },
+    { id: OBJECT_ID_FLOATING_PLATFORM, subtype: 0, x: 1400, y: 500, hflip: false, vflip: false },
+    { id: OBJECT_ID_FALLING_LOG, subtype: 0, x: 1600, y: 500, hflip: false, vflip: false },
+    { id: OBJECT_ID_CORK_FLOOR, subtype: 0, x: 1800, y: 500, hflip: false, vflip: false },
+  ]);
+  const floorAt520 = {
+    findFloor(_x: number, y: number, _solid: SolidPath | number, out: CollisionResult): void {
+      out.dist = 520 - y;
+      out.angle = 0;
+    },
+  };
+  stepStageObjects(objs, fallCore, 840, 380, 1, 0, undefined, floorAt520);
+  assert.equal(objs.entries[0]!.broken, false);
+  assert.equal(objs.entries[0]!.subPhase, 1);
+  assert.equal(objs.entries[0]!.yVel, -0x0180);
+  assert.equal(fallCore.playerYVel(0), 0x0300);
+
+  for (let f = 0; f < 25; f = add16(f, 1)) {
+    stepStageObjects(objs, fallCore, 840, 380, add16(f, 2), 0, undefined, floorAt520);
+  }
+  assert.equal(objs.entries[0]!.subPhase, 0);
+  assert.equal(objs.entries[0]!.y, 504);
+
+  // 2) CollapsingPlatform collapses 30 frames after standing
+  const colCore = new CoreState();
+  initPlayerState(colCore, 0, 1200, 458);
+  colCore.setPlayerYVel(0, 0x0100);
+  for (let f = 0; f < 30; f = add16(f, 1)) {
+    stepStageObjects(objs, colCore, 1040, 380, f, 0);
+  }
+  assert.equal(objs.entries[1]!.broken, true);
+  assert.equal((colCore.playerStatus(0) & STATUS_IN_AIR) !== 0, true);
+
+  // 3) FloatingPlatform moves X with sine wave and carries standing player
+  const fltCore = new CoreState();
+  initPlayerState(fltCore, 0, 1400, 466);
+  fltCore.setPlayerYVel(0, 0x0100);
+  stepStageObjects(objs, fltCore, 1240, 380, 0, 0);
+  assert.equal(objs.entries[2]!.standing, true);
+  const prevPlayerX = positionToPixel(fltCore.playerXPos(0));
+  stepStageObjects(objs, fltCore, 1240, 380, 32, 0);
+  assert.equal(objs.entries[2]!.x > 1400, true);
+  assert.equal(positionToPixel(fltCore.playerXPos(0)) > prevPlayerX, true);
+
+  // 4) FallingLog steps +2px per frame and wraps after +128px
+  assert.equal(objs.entries[3]!.y > 500, true);
+  for (let f = 0; f < 70; f = add16(f, 1)) {
+    stepStageObjects(objs, fltCore, 1440, 380, f, 0);
+  }
+  assert.equal(objs.entries[3]!.y <= 628 && objs.entries[3]!.y >= 500, true);
+
+  // 5) CorkFloor breaks when rolled into at speed >= $0400
+  const corkCore = new CoreState();
+  initPlayerState(corkCore, 0, 1800, 500);
+  corkCore.setPlayerStatus(0, STATUS_ROLLING);
+  corkCore.setPlayerAnim(0, 2);
+  corkCore.setPlayerGroundVel(0, 0x0500);
+  stepStageObjects(objs, corkCore, 1640, 380, 1, 0);
+  assert.equal(objs.entries[4]!.broken, true);
 });

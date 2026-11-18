@@ -148,6 +148,12 @@ test('SONIC_FRAME_IDS defines WALK_BANKS, RUN_BANKS, PUSH, LOOK_UP, WAIT, and SP
   assert.deepEqual(SONIC_FRAME_IDS.SPINDASH, [
     0x86, 0x87, 0x86, 0x88, 0x86, 0x89, 0x86, 0x8a, 0x86, 0x8b,
   ]);
+  assert.deepEqual(SONIC_FRAME_IDS.HURT, [0x8c, 0x8d]);
+  assert.equal(SONIC_FRAME_IDS.DEATH, 0x8f);
+  assert.equal(SONIC_FRAME_IDS.DROWN, 0x8e);
+  assert.deepEqual(SONIC_FRAME_IDS.SPRING, [0xad, 0xae]);
+  assert.equal(SONIC_FRAME_IDS.BREATHE, 0xac);
+  assert.deepEqual(SONIC_FRAME_IDS.BALANCE, [0xa4, 0xa5, 0xa6]);
 });
 
 test('computeSlopeRenderOrientation implements Sonic_Ani_Slope (SP-5)', () => {
@@ -188,4 +194,10 @@ test('extractSonicAnimations extracts all animation banks from synthetic ROM', (
   assert.equal(anims.push.length, 4);
   assert.equal(anims.lookUp.length, 2);
   assert.equal(anims.spindash.length, 10);
+  assert.equal(anims.hurt.length, 2);
+  assert.equal(anims.death.frameId, 0x8f);
+  assert.equal(anims.drown.frameId, 0x8e);
+  assert.equal(anims.spring.length, 2);
+  assert.equal(anims.breathe.frameId, 0xac);
+  assert.equal(anims.balance.length, 3);
 });

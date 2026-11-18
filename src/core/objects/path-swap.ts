@@ -4,6 +4,7 @@
 
 import {
   abs16,
+  add16,
   positionToPixel,
   sub16,
 } from '../fixed/index.ts';
@@ -44,6 +45,7 @@ export interface PathSwapState {
   radius: number;
   sideP1: number;
   sideP2: number;
+  inRange?: boolean;
 }
 
 export interface PathSwapCrossingResult {
@@ -107,6 +109,7 @@ export function createPathSwap(
     radius,
     sideP1,
     sideP2,
+    inRange: true,
   };
 }
 
@@ -246,10 +249,32 @@ export function updatePathSwapCrossing(
 export function stepPathSwap(
   obj: PathSwapState,
   state: CoreState,
-  slot: number = 0,
+  slot: 0 | 1 = 0,
+  camX?: number,
 ): boolean {
   const playerX = positionToPixel(state.playerXPos(slot));
   const playerY = positionToPixel(state.playerYPos(slot));
+
+  if (camX !== undefined) {
+    const inWindow = obj.xPos >= sub16(camX, 128) && obj.xPos <= add16(camX, 448);
+    if (!inWindow) {
+      obj.inRange = false;
+      return false;
+    }
+    if (obj.inRange === false) {
+      const isVertical = (obj.subtype & PATH_SWAP_SUBTYPE_VERTICAL) !== 0;
+      const p1X = positionToPixel(state.playerXPos(0));
+      const p1Y = positionToPixel(state.playerYPos(0));
+      const p2X = positionToPixel(state.playerXPos(1));
+      const p2Y = positionToPixel(state.playerYPos(1));
+      obj.sideP1 = isVertical ? (p1Y >= obj.yPos ? 1 : 0) : (p1X >= obj.xPos ? 1 : 0);
+      obj.sideP2 = isVertical ? (p2Y >= obj.yPos ? 1 : 0) : (p2X >= obj.xPos ? 1 : 0);
+      obj.inRange = true;
+      return false;
+    }
+    obj.inRange = true;
+  }
+
   const inAir = (state.playerStatus(slot) & STATUS_IN_AIR) !== 0;
   const currentTop = state.playerTopSolidBit(slot);
   const currentLrb = state.playerLrbSolidBit(slot);
