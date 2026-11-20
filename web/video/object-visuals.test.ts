@@ -2,8 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SoftwareRenderer } from '../../src/render/renderer.ts';
 import { cramToRgba } from '../../src/render/color.ts';
-import { appendMappedSprites } from '../../src/original/level-objects.ts';
-import type { SpriteDefinition } from '../../src/core/frame/scene.ts';
+import { AIZ1_OBJECT_ART_TILES, appendMappedSprites } from '../../src/original/level-objects.ts';
+import { buildSonicSprites } from '../../src/original/sonic-sprites.ts';
+import { makeTileEntry, SCREEN_HEIGHT, SCREEN_WIDTH, type SpriteDefinition } from '../../src/core/frame/scene.ts';
+import { positionToPixel } from '../../src/core/fixed/index.ts';
+import { createStageObjectsState, stepStageObjects } from '../../src/core/objects/stage-objects.ts';
+import { initPlayerState } from '../../src/core/player/modes.ts';
+import { CoreState } from '../../src/core/state/core-state.ts';
 import { appendAiz1Foreground, isStageObjectHighPriority, sonicVinePose, vineLinkMappingFrame, rhinobotSlotTile, dashDustAnim, isSpringPose, monitorIconFrame, monitorIconRise, springVisual } from './object-visuals.ts';
 
 test('monitorIconFrame: maps subtype to subtype + 1 (docs/specs/objects/monitor-icon.md:39-40)', () => {
@@ -138,8 +143,8 @@ test('opaque trunk pixels cover Sonic while the opening shows his sprite', () =>
     hFlip: false, vFlip: false, priority: false }];
   const sprites: SpriteDefinition[] = [];
   appendAiz1Foreground(sprites,
-    [{ id: 0x09, x: 7260, y: 1212, subtype: 0, hflip: false, vflip: false }],
-    { tree: [{ pieces }], foregroundPlant: [] }, 7260, 1212);
+    [{ id: 0x09, x: 160, y: 112, subtype: 0, hflip: false, vflip: false }],
+    { tree: [{ pieces }], foregroundPlant: [] }, 160, 112);
   appendMappedSprites(sprites, { pieces }, 0, 0, 2, 0, true, false, false);
   const tiles = new Uint8Array(192);
   tiles[64] = 1;
@@ -150,4 +155,57 @@ test('opaque trunk pixels cover Sonic while the opening shows his sprite', () =>
   const pixels = new SoftwareRenderer().render({ sprites, tiles, palette, backgroundColorIndex: 0, spriteLimits: true });
   assert.equal(pixels[0], cramToRgba(0x00e));
   assert.equal(pixels[1], cramToRgba(0xe00));
+});
+
+test('AIZ1 viewport (7260, 1212) draws both parallax plants and the high Plane A tile over Sonic', () => {
+  const camX = 7260;
+  const camY = 1212;
+  const core = new CoreState();
+  const objects = createStageObjectsState([
+    { id: 0x35, subtype: 0x31, x: 7320, y: 1236, hflip: false, vflip: false },
+    { id: 0x35, subtype: 0x41, x: 7344, y: 1236, hflip: false, vflip: false },
+  ]);
+  // Both plants select frame 1. The second origin is off-screen, but the piece crosses row 0.
+  const piece = { dx: 0, dy: 0, widthTiles: 1, heightTiles: 4, tileOffset: 0, palette: 0,
+    hFlip: false, vFlip: false, priority: false };
+  const assets = { tree: [], foregroundPlant: [{ pieces: [] }, { pieces: [piece] }] };
+  const foreground: SpriteDefinition[] = [];
+  stepStageObjects(objects, core, camX, camY, 1);
+  appendAiz1Foreground(foreground, objects.entries, assets, camX, camY);
+  assert.deepEqual(foreground.map(s => [s.x, s.y, s.priority]), [[35, 2, true], [46, -20, true]]);
+
+  const plantTile = AIZ1_OBJECT_ART_TILES.AIZ_MISC_1;
+  const tiles = new Uint8Array((plantTile + 4) * 64);
+  tiles[plantTile * 64] = 1;
+  tiles[(plantTile + 3) * 64] = 1;
+  tiles.fill(2, 64, 128);
+  tiles[2 * 64 + (camY & 7) * 8 + (camX & 7)] = 3;
+  const planeA = { widthTiles: 41, heightTiles: 29, entries: new Int32Array(41 * 29),
+    hscroll: new Int16Array(SCREEN_HEIGHT).fill(-(camX & 7)),
+    vscroll: new Int16Array(SCREEN_WIDTH / 16).fill(camY & 7) };
+  planeA.entries[0] = makeTileEntry(2, 0, false, false, true);
+  const palette = new Uint16Array(64);
+  palette[33] = 0x00e;
+  palette[2] = 0xe00;
+  palette[3] = 0x0e0;
+  const sonicFrame = { frameId: 0, tileCount: 1, tiles: tiles.subarray(64, 128),
+    pieces: [{ xOffset: 0, yOffset: 0, widthTiles: 1, heightTiles: 1, tileIndex: 0, palette: 0,
+      hflip: false, vflip: false, priority: false }] };
+
+  const renderer = new SoftwareRenderer();
+  for (const [x, y, color] of [[35, 2, 0x00e], [46, 4, 0x00e], [0, 0, 0x0e0]] as const) {
+    initPlayerState(core, 0, camX + x, camY + y);
+    const sonic = buildSonicSprites(sonicFrame, positionToPixel(core.playerXPos(0)) - camX,
+      positionToPixel(core.playerYPos(0)) - camY, false, 1, false, (core.playerArtTile(0) & 0x8000) !== 0);
+    const pixels = renderer.render({ sprites: [...foreground, ...sonic], tiles, palette, planeA,
+      backgroundColorIndex: 0, spriteLimits: true });
+    const i = y * SCREEN_WIDTH + x;
+    assert.equal(pixels[i], cramToRgba(color), `opaque scenery at (${x}, ${y})`);
+    assert.equal(pixels[i + 1], cramToRgba(0xe00), 'Sonic visible through the adjacent transparent pixel');
+  }
+
+  stepStageObjects(objects, core, camX + 16, camY - 8, 2);
+  foreground.length = 0;
+  appendAiz1Foreground(foreground, objects.entries, assets, camX + 16, camY - 8);
+  assert.deepEqual(foreground.map(s => [s.x, s.y]), [[15, 12], [22, -8]]);
 });

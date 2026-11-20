@@ -10,7 +10,7 @@ import {
   STATUS_ROLLING,
   STATUS_ROLL_JUMP,
 } from '../state/types.ts';
-import { pixelToPosition, shiftLeft32 } from '../fixed/index.ts';
+import { pixelToPosition, positionToPixel, shiftLeft32 } from '../fixed/index.ts';
 import {
   OBJECT_ID_ROCK,
   createStageObjectsState,
@@ -76,7 +76,7 @@ test('lateral break from the left flies right, with its own table', () => {
 
 test('lateral: too slow, or not rolling, or Knuckles walking', () => {
   const slow = setup(0x04, ROCK_X + 33, ROCK_Y + 20);
-  roll(slow.core, -0x470, true);
+  roll(slow.core, -0x47f, true);
   stepStageObjects(slow.objects, slow.core, 840, 380, 1, 0);
   assert.equal(slow.objects.entries[0]?.broken, false);
 
@@ -171,11 +171,34 @@ test('a spin-jump landing breaks the small rock before the landing clears the at
   assert.equal(objects.collapseSfxCount, 1);
 });
 
-test('tall rock uses incoming spin state and velocity for a side impact', () => {
-  const { core, objects } = setup(0x04, ROCK_X - 34, ROCK_Y);
+test('AIZ1 tall rock at (7424, 1193) breaks laterally at the roll speed threshold', () => {
+  const rockX = 7424;
+  const rockY = 1193;
+  const core = new CoreState();
+  initPlayerState(core, 0, rockX - 34, rockY);
+  const objects = createStageObjectsState([
+    { id: 0x05, subtype: 0x04, x: rockX, y: rockY, hflip: false, vflip: false },
+  ]);
   roll(core, 0x480, false);
   core.setPlayerAnim(0, 0);
-  stepStageObjects(objects, core, 840, 380, 1);
+  stepStageObjects(objects, core, 7314, 1072, 1);
+  assert.equal(activeFragments(objects), 8);
+  assert.equal(positionToPixel(core.playerXPos(0)), rockX - 35 - 4);
+  assert.equal(core.playerXVel(0), 0x480);
+  assert.equal(core.playerGroundVel(0), 0x480);
+  assert.equal(core.playerStatus(0) & STATUS_ROLLING, STATUS_ROLLING);
+  const fragments = Array.from({ length: 8 }, (_, i) => [
+    positionToPixel(objects.rockFragmentXPos[i]!) - rockX,
+    positionToPixel(objects.rockFragmentYPos[i]!) - rockY,
+    objects.rockFragmentXVel[i], objects.rockFragmentYVel[i], objects.rockFragmentFrame[i],
+  ]);
+  assert.deepEqual(fragments, [
+    [-8, -24, 0x2c0, -0x280, 3], [11, -28, 0x300, -0x300, 4],
+    [-4, -12, 0x280, -0x200, 5], [12, -4, 0x2c0, -0x280, 6],
+    [-12, 4, 0x240, -0x180, 3], [4, 12, 0x280, -0x180, 4],
+    [-12, 28, 0x200, -0x100, 5], [12, 28, 0x240, -0x100, 6],
+  ]);
+  stepStageObjects(objects, core, 7314, 1072, 2);
   assert.equal(activeFragments(objects), 8);
   assert.equal(objects.collapseSfxCount, 1);
 });

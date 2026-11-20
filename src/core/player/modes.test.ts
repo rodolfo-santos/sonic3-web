@@ -1057,8 +1057,8 @@ test('CalcRoomInFront dynamically checks player_lrb_solid_bit: ignores top-solid
   assert.ok((state.playerStatus(0) & STATUS_PUSHING) !== 0, 'Pushing flag set');
 });
 
-test('landing on the lip of an arch uses the reachable foot when the other reads a deep face', () => {
-  for (const sideDepth of [-12, -24]) {
+test('landing at the AIZ1 arch lip uses one foot when the other meets a wall or empty air', () => {
+  for (const sideDepth of [-12, -24, 31]) {
     for (const sideOnLeft of [true, false]) {
       assertArchLanding(sideDepth, sideOnLeft);
     }
@@ -1071,7 +1071,10 @@ function assertArchLanding(sideDepth: number, sideOnLeft: boolean): void {
   state.setPlayerStatus(0, STATUS_IN_AIR);
   state.setPlayerYVel(0, 0x100);
   const terrain = createFlatFloorTerrain(0);
-  terrain.findFloor = (x, _y, _path, out) => {
+  terrain.findFloor = (x, y, path, out) => {
+    assert.ok(x === 10479 || x === 10497, 'floor sensor at either foot');
+    assert.equal(y, 778);
+    assert.equal(path, 12, 'top-solid path');
     const side = (x < 10488) === sideOnLeft;
     out.dist = side ? sideDepth : -2;
     out.angle = side ? 0x40 : 0xf8;
@@ -1080,4 +1083,5 @@ function assertArchLanding(sideDepth: number, sideOnLeft: boolean): void {
   assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0);
   assert.equal(positionToPixel(state.playerYPos(0)), 757);
   assert.equal(state.playerAngle(0), 0xf8);
+  assert.equal(state.playerYVel(0), 0);
 }
