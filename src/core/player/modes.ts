@@ -53,7 +53,7 @@ import {
   sonicJump,
   sonicJumpHeight,
 } from './jump.ts';
-import { applyMovementProfile, endSuperForm, isSuperSonic, stepSuperRingDrain, SUPER_GRAVITY } from './super-sonic.ts';
+import { applyMovementProfile, endSuperForm, isSuperFormActive, stepSuperRingDrain, SUPER_GRAVITY } from './super-sonic.ts';
 import { moveSpriteTestGravity, moveSpriteTestGravity2 } from './move-sprite.ts';
 import { playerRollRepel, playerSlopeRepel, playerSlopeResist } from './slope-resist.ts';
 import { sonicKnuxSpindash } from './spindash.ts';
@@ -102,8 +102,8 @@ export function initPlayerState(
   startX: number,
   startY: number,
   cameraBounds?: CameraBounds,
+  charId = state.playerCharacterId(slot),
 ): void {
-  const charId = state.playerCharacterId(slot);
   const defaultYRadius = charId === CHARACTER_TAILS ? 15 : 19;
   const defaultXRadius = 9;
 
@@ -893,7 +893,7 @@ export function sonicMdAir(
     state.setPlayerMoveLock(slot, sub16(moveLock, 1));
   }
   playerLevelBound(state, slot);
-  moveSpriteTestGravity(state, slot, isSuperSonic(state, slot) ? SUPER_GRAVITY : undefined);
+  moveSpriteTestGravity(state, slot, isSuperFormActive(state, slot) ? SUPER_GRAVITY : undefined);
 
   if ((state.playerStatus(slot) & STATUS_UNDERWATER) !== 0) {
     state.setPlayerYVel(slot, sub16(state.playerYVel(slot), UNDERWATER_GRAVITY_DISCOUNT));
@@ -950,7 +950,7 @@ export function hurtCharacter(
   ringManager?: RingManagerState,
   isSpikes = false,
 ): boolean {
-  if (isSuperSonic(state, slot) || state.playerRoutine(slot) >= 4) {
+  if (isSuperFormActive(state, slot) || state.playerRoutine(slot) >= 4) {
     return false;
   }
 

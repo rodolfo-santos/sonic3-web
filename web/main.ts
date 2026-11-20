@@ -56,6 +56,8 @@ import {
 } from '../src/core/player/modes.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
 import {
+  CHARACTER_GHOST,
+  CHARACTER_SONIC,
   PAD_DOWN,
   PAD_LEFT,
   PAD_RIGHT,
@@ -581,8 +583,9 @@ window.addEventListener('keyup', (event) => {
 
 function startGame(): void {
   if (gameRunning || !verifiedRom || presenter === undefined) return;
-  const art = ghostChoice?.checked ? ghostArt : undefined;
-  if (ghostChoice?.checked && !art) {
+  const characterId = ghostChoice?.checked ? CHARACTER_GHOST : CHARACTER_SONIC;
+  const art = characterId === CHARACTER_GHOST ? ghostArt : undefined;
+  if (characterId === CHARACTER_GHOST && !art) {
     void prepareGhost();
     return;
   }
@@ -620,6 +623,7 @@ function startGame(): void {
     startX,
     startY,
     aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
+    characterId,
   );
   let cameraHistory = createCameraHistoryState(startX, startY);
 
@@ -743,6 +747,7 @@ function startGame(): void {
       startX,
       startY,
       aiz1Level !== undefined ? aiz1Level.cameraLimits : undefined,
+      characterId,
     );
     cameraHistory = createCameraHistoryState(startX, startY);
     initObjectsAndRings();

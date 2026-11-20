@@ -18,6 +18,12 @@ export interface Simulation {
 export const CHARACTER_SONIC = 0;
 export const CHARACTER_TAILS = 1;
 export const CHARACTER_KNUCKLES = 2;
+// Native project character (ADR-0025), stored in the same per-player byte.
+export const CHARACTER_GHOST = 3;
+
+export function usesSonicMoves(characterId: number): boolean {
+  return characterId === CHARACTER_SONIC || characterId === CHARACTER_GHOST;
+}
 
 // player_status bits (RAM_MAP.md:209-221, sonic3k.constants.asm:174-180@73de97c)
 export const STATUS_FACING_LEFT = 1 << 0; // bit 0: facing left

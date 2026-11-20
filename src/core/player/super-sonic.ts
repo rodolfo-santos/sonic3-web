@@ -1,7 +1,7 @@
 import { sub16 } from '../fixed/index.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
-  CHARACTER_SONIC, CTRL_ACTION_BUTTONS, STATUS2_SPEED_SHOES, STATUS_IN_AIR, STATUS_ROLL_JUMP, STATUS_UNDERWATER,
+  usesSonicMoves, CTRL_ACTION_BUTTONS, STATUS2_SPEED_SHOES, STATUS_IN_AIR, STATUS_ROLL_JUMP, STATUS_UNDERWATER,
 } from '../state/types.ts';
 
 const SUPER_RING_THRESHOLD = 5;
@@ -9,8 +9,8 @@ const FRAMES_PER_RING = 60;
 // Gameplay variant requested alongside the five-ring threshold (normal gravity is $38).
 export const SUPER_GRAVITY = 0x40;
 
-export function isSuperSonic(state: CoreState, slot: number): boolean {
-  return state.playerCharacterId(slot) === CHARACTER_SONIC && state.superSonicKnuxFlag(slot) !== 0;
+export function isSuperFormActive(state: CoreState, slot: number): boolean {
+  return usesSonicMoves(state.playerCharacterId(slot)) && state.superSonicKnuxFlag(slot) !== 0;
 }
 
 // Profiles from docs/specs/player/physics-parameters.md. Water transitions load the base
@@ -41,7 +41,7 @@ export function applyMovementProfile(state: CoreState, slot: number, event: 'bas
 }
 
 export function trySuperTransformation(state: CoreState, slot: number): boolean {
-  if (state.playerCharacterId(slot) !== CHARACTER_SONIC || state.superSonicKnuxFlag(slot) !== 0 ||
+  if (!usesSonicMoves(state.playerCharacterId(slot)) || state.superSonicKnuxFlag(slot) !== 0 ||
       state.ringCount < SUPER_RING_THRESHOLD || state.playerRoutine(slot) !== 2 ||
       (state.playerStatus(slot) & STATUS_IN_AIR) === 0 || state.playerJumping(slot) === 0 ||
       state.playerDoubleJumpFlag(slot) !== 0 || (state.ctrl1PressedLogical & CTRL_ACTION_BUTTONS) === 0) return false;
@@ -53,14 +53,14 @@ export function trySuperTransformation(state: CoreState, slot: number): boolean 
 }
 
 export function endSuperForm(state: CoreState, slot: number): void {
-  if (!isSuperSonic(state, slot)) return;
+  if (!isSuperFormActive(state, slot)) return;
   state.setSuperSonicKnuxFlag(slot, 0);
   state.setSuperRingTimer(slot, 0);
   applyMovementProfile(state, slot, (state.playerStatusSecondary(slot) & STATUS2_SPEED_SHOES) !== 0 ? 'shoes' : 'base');
 }
 
 export function stepSuperRingDrain(state: CoreState, slot: number): void {
-  if (!isSuperSonic(state, slot) || state.gamePaused !== 0) return;
+  if (!isSuperFormActive(state, slot) || state.gamePaused !== 0) return;
   if (state.ringCount > 0) {
     const next = sub16(state.superRingTimer(slot) || FRAMES_PER_RING, 1);
     state.setSuperRingTimer(slot, next);

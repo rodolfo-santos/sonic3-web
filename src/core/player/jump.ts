@@ -19,7 +19,7 @@ import type { CoreState } from '../state/core-state.ts';
 import { trySuperTransformation } from './super-sonic.ts';
 import {
   CHARACTER_KNUCKLES,
-  CHARACTER_SONIC,
+  usesSonicMoves,
   CTRL_ACTION_BUTTONS,
   CTRL_LEFT,
   CTRL_RIGHT,
@@ -79,7 +79,7 @@ export function sonicJump(state: CoreState, slot: number, ceilingDist = 16): boo
     impulse = underwater ? JUMP_IMPULSE_KNUCKLES_UNDERWATER : JUMP_IMPULSE_KNUCKLES;
   } else if (underwater) {
     impulse = JUMP_IMPULSE_UNDERWATER;
-  } else if (state.superSonicKnuxFlag(slot) !== 0 && charId === CHARACTER_SONIC) {
+  } else if (state.superSonicKnuxFlag(slot) !== 0 && usesSonicMoves(charId)) {
     impulse = JUMP_IMPULSE_SUPER_SONIC;
   } else {
     impulse = JUMP_IMPULSE_NORMAL;
@@ -139,7 +139,7 @@ export function sonicShieldMoves(state: CoreState, slot: number): boolean {
     return false;
   }
 
-  if (state.playerCharacterId(slot) !== CHARACTER_SONIC) {
+  if (!usesSonicMoves(state.playerCharacterId(slot))) {
     return false;
   }
 

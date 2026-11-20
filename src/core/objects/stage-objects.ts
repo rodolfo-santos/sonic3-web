@@ -24,13 +24,13 @@ import {
   sub16,
   sub32,
 } from '../fixed/index.ts';
-import { applyMovementProfile, isSuperSonic } from '../player/super-sonic.ts';
+import { applyMovementProfile, isSuperFormActive } from '../player/super-sonic.ts';
 import { bubbleShieldBounce } from '../player/jump.ts';
 import { hurtCharacter, isPressingIntoFace } from '../player/modes.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_KNUCKLES,
-  CHARACTER_SONIC,
+  usesSonicMoves,
   CHARACTER_TAILS,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
@@ -922,7 +922,7 @@ function applyMonitorReward(
     coreState.drownCountdownNumber = -1;
     return;
   }
-  if (subtype === 8 && !isSuperSonic(coreState, slot)) {
+  if (subtype === 8 && !isSuperFormActive(coreState, slot)) {
     coreState.setPlayerStatusSecondary(slot, curSecondary | STATUS2_INVINCIBLE);
     coreState.setPlayerInvincibilityTimer(slot, 150);
   }
@@ -1557,7 +1557,7 @@ function spawnStageBubble(
 
 function isPlayerInstaShieldActive(coreState: CoreState, slot: number): boolean {
   return (
-    coreState.playerCharacterId(slot) === CHARACTER_SONIC &&
+    usesSonicMoves(coreState.playerCharacterId(slot)) &&
     (coreState.playerStatusSecondary(slot) & 0x73) === 0 &&
     coreState.playerDoubleJumpFlag(slot) === 1
   );
@@ -1570,7 +1570,7 @@ function isPlayerAttackingEnemy(
   isInstaShield: boolean,
 ): boolean {
   const status2 = coreState.playerStatusSecondary(slot);
-  if (isSuperSonic(coreState, slot) || (status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
+  if (isSuperFormActive(coreState, slot) || (status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
     return true;
   }
   const anim = coreState.playerAnim(slot);
@@ -1706,7 +1706,7 @@ function checkTouchHarmfulBox(
 
   const isInstaShield = isPlayerInstaShieldActive(coreState, slot);
   const status2 = coreState.playerStatusSecondary(slot);
-  if (isSuperSonic(coreState, slot) || (status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
+  if (isSuperFormActive(coreState, slot) || (status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
     return false;
   }
   if (coreState.playerInvulnerabilityTimer(slot) !== 0) {
@@ -1797,7 +1797,7 @@ function stepSpikes(
   if (hitTop || hitBottom || hitSide) {
     const status2 = coreState.playerStatusSecondary(slot);
     if (
-      !isSuperSonic(coreState, slot) && (status2 & STATUS2_INVINCIBLE) === 0 &&
+      !isSuperFormActive(coreState, slot) && (status2 & STATUS2_INVINCIBLE) === 0 &&
       coreState.playerInvulnerabilityTimer(slot) === 0 &&
       coreState.playerRoutine(slot) < 4
     ) {
