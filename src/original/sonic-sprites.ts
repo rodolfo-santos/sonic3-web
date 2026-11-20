@@ -35,10 +35,12 @@ export const SONIC_FRAME_IDS = {
   SPINDASH: [0x86, 0x87, 0x86, 0x88, 0x86, 0x89, 0x86, 0x8a, 0x86, 0x8b] as const,
   HURT: [0x8c, 0x8d] as const,
   DEATH: 0x8f,
-  DROWN: 0x8e,
-  SPRING: [0xad, 0xae] as const,
+  DROWN: 0xa9, // AniSonic[$17]
+  SPRING: [0x8e] as const, // AniSonic[$10]
   BREATHE: 0xac,
   BALANCE: [0xa4, 0xa5, 0xa6] as const,
+  HANG: [0x90, 0x91, 0x92, 0x91] as const,
+  FLIP: [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c] as const,
 } as const;
 
 export interface SonicSpritePiece {
@@ -172,6 +174,8 @@ export interface SonicAnimationSet {
   readonly spring: readonly SonicSpriteFrame[];
   readonly breathe: SonicSpriteFrame;
   readonly balance: readonly SonicSpriteFrame[];
+  readonly hang: readonly SonicSpriteFrame[];
+  readonly flip: readonly SonicSpriteFrame[];
 }
 
 /**
@@ -198,6 +202,8 @@ export function extractSonicAnimations(rom: Uint8Array): SonicAnimationSet {
   const spring = SONIC_FRAME_IDS.SPRING.map((f) => extractSonicFrame(rom, f));
   const breathe = extractSonicFrame(rom, SONIC_FRAME_IDS.BREATHE);
   const balance = SONIC_FRAME_IDS.BALANCE.map((f) => extractSonicFrame(rom, f));
+  const hang = SONIC_FRAME_IDS.HANG.map((f) => extractSonicFrame(rom, f));
+  const flip = SONIC_FRAME_IDS.FLIP.map((f) => extractSonicFrame(rom, f));
 
   return {
     stand,
@@ -218,6 +224,8 @@ export function extractSonicAnimations(rom: Uint8Array): SonicAnimationSet {
     spring,
     breathe,
     balance,
+    hang,
+    flip,
   };
 }
 

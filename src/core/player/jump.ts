@@ -29,6 +29,7 @@ import {
   STATUS2_SHIELD,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
+  STATUS_ON_OBJECT,
   STATUS_PUSHING,
   STATUS_ROLLING,
   STATUS_ROLL_JUMP,
@@ -94,7 +95,7 @@ export function sonicJump(state: CoreState, slot: number, ceilingDist = 16): boo
   state.setPlayerYVel(slot, add16(state.playerYVel(slot), deltaY));
 
   const wasRolling = (status & STATUS_ROLLING) !== 0;
-  status = (status | STATUS_IN_AIR) & ~STATUS_PUSHING;
+  status = (status | STATUS_IN_AIR) & ~(STATUS_PUSHING | STATUS_ON_OBJECT);
   state.setPlayerJumping(slot, 1);
   state.setPlayerStickToConvex(slot, 0);
 
@@ -192,7 +193,10 @@ export function bubbleShieldBounce(state: CoreState, slot: number): void {
   state.setPlayerYVel(slot, deltaY);
   state.setPlayerGroundVel(slot, 0);
 
-  state.setPlayerStatus(slot, (status | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_PUSHING);
+  state.setPlayerStatus(
+    slot,
+    (status | STATUS_IN_AIR | STATUS_ROLLING) & ~(STATUS_PUSHING | STATUS_ON_OBJECT),
+  );
   state.setPlayerJumping(slot, 1);
   state.setPlayerStickToConvex(slot, 0);
   state.setPlayerYRadius(slot, ROLL_Y_RADIUS);

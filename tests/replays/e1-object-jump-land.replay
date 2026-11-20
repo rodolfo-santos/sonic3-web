@@ -1,0 +1,11 @@
+# E1 (BACKLOG-REFINAMENTO-AIZ1): Sonic cai sobre a pedra, pula para a direita, sai da pedra e pousa no chão.
+# Começa em synthetic:aiz1-rock-top (tests/harness/aiz1-e1-e2.test.ts): chão plano em Y=500, pedra em X=1000.
+format: sonic3-web-replay/1
+pad: 3button
+start: synthetic:aiz1-rock-top
+frames: 162
+---
+40 .
+2 RA
+60 R
+60 .

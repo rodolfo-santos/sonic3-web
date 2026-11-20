@@ -16,6 +16,7 @@ import {
   pixelToPosition,
   positionToPixel,
   shiftLeft16,
+  shiftLeft32,
   shiftRightArithmetic,
   shiftRightArithmetic16,
   shiftRightLogical16,
@@ -30,6 +31,8 @@ import {
   CHARACTER_KNUCKLES,
   CHARACTER_SONIC,
   CHARACTER_TAILS,
+  CTRL_LEFT,
+  CTRL_RIGHT,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
   STATUS2_INVINCIBLE,
@@ -68,6 +71,9 @@ export const OBJECT_ID_SPIKES = 0x08;
 export const OBJECT_ID_AIZ1_TREE = 0x09;
 export const OBJECT_ID_ZIPLINE_PEG = 0x0a;
 export const OBJECT_ID_GIANT_RIDE_VINE = 0x0c;
+export const OBJECT_ID_TWISTED_RAMP = 0x0e;
+export const OBJECT_ID_AUTO_TUNNEL = 0x24;
+export const OBJECT_ID_AUTO_SPIN = 0x26;
 export const OBJECT_ID_CORK_FLOOR = 0x2a;
 export const OBJECT_ID_FALLING_LOG = 0x2d;
 export const OBJECT_ID_STARPOST = 0x34;
@@ -515,6 +521,23 @@ function resolveSolidBox(
   if (absDx > totalW || absDy > totalH) {
     return false;
   }
+  if (absDx === totalW) {
+    // Zero overlap is not penetration: only a grounded Sonic driving into the face (velocity
+    // toward the object) is held there, with the subpixel drift from his own move cancelled.
+    // At rest, or moving away, the contact is left alone.
+    const driving =
+      dx < 0
+        ? coreState.playerXVel(slot) > 0 || coreState.playerGroundVel(slot) > 0
+        : coreState.playerXVel(slot) < 0 || coreState.playerGroundVel(slot) < 0;
+    if (!driving || absDy >= totalH || (coreState.playerStatus(slot) & STATUS_IN_AIR) !== 0) {
+      return false;
+    }
+    coreState.setPlayerXPos(slot, pixelToPosition(px));
+    coreState.setPlayerXVel(slot, 0);
+    coreState.setPlayerGroundVel(slot, 0);
+    coreState.setPlayerStatus(slot, coreState.playerStatus(slot) | STATUS_PUSHING);
+    return true;
+  }
 
   const overlapX = sub16(totalW, absDx);
   const overlapY = sub16(totalH, absDy);
@@ -532,19 +555,28 @@ function resolveSolidBox(
     return true;
   }
 
-  // Horizontal side block
+  // Horizontal side block: only the integer word of x_pos moves (subpixel is kept), and the
+  // push flag is raised only while Sonic is actually driving into the object.
+  const held = coreState.ctrl1HeldLogical;
+  const wasGrounded = (coreState.playerStatus(slot) & STATUS_IN_AIR) === 0;
+  let towardObject: boolean;
   if (dx < 0) {
-    coreState.setPlayerXPos(slot, pixelToPosition(sub16(entry.x, add16(halfW, xRad))));
+    const targetPx = sub16(entry.x, totalW);
+    coreState.setPlayerXPos(slot, add32(coreState.playerXPos(slot), shiftLeft32(sub16(targetPx, px), 16)));
+    towardObject =
+      coreState.playerXVel(slot) > 0 || coreState.playerGroundVel(slot) > 0 || (held & CTRL_RIGHT) !== 0;
     if (coreState.playerXVel(slot) > 0) coreState.setPlayerXVel(slot, 0);
     if (coreState.playerGroundVel(slot) > 0) coreState.setPlayerGroundVel(slot, 0);
   } else {
-    coreState.setPlayerXPos(slot, pixelToPosition(add16(entry.x, add16(halfW, xRad))));
+    const targetPx = add16(entry.x, totalW);
+    coreState.setPlayerXPos(slot, add32(coreState.playerXPos(slot), shiftLeft32(sub16(targetPx, px), 16)));
+    towardObject =
+      coreState.playerXVel(slot) < 0 || coreState.playerGroundVel(slot) < 0 || (held & CTRL_LEFT) !== 0;
     if (coreState.playerXVel(slot) < 0) coreState.setPlayerXVel(slot, 0);
     if (coreState.playerGroundVel(slot) < 0) coreState.setPlayerGroundVel(slot, 0);
   }
-  const curStatus = coreState.playerStatus(slot);
-  if ((curStatus & STATUS_IN_AIR) === 0) {
-    coreState.setPlayerStatus(slot, curStatus | STATUS_PUSHING);
+  if (wasGrounded && towardObject) {
+    coreState.setPlayerStatus(slot, coreState.playerStatus(slot) | STATUS_PUSHING);
   }
   return true;
 }
@@ -681,9 +713,15 @@ function stepSpring(
       coreState.setPlayerDoubleJumpFlag(slot, 0);
       coreState.setPlayerMoveLock(slot, 15);
       coreState.setPlayerAnim(slot, 0);
+      // Fired from the top of another object: nothing supports him once the bit is gone.
+      const wasOnObject = (coreState.playerStatus(slot) & STATUS_ON_OBJECT) !== 0;
       let status =
         coreState.playerStatus(slot) &
-        ~(STATUS_PUSHING | STATUS_ROLLING | STATUS_ROLL_JUMP);
+        ~(STATUS_ON_OBJECT | STATUS_PUSHING | STATUS_ROLLING | STATUS_ROLL_JUMP);
+      if (wasOnObject) {
+        status = status | STATUS_IN_AIR;
+      }
+      entry.standing = false;
       if (pushRight) {
         status = status & ~STATUS_FACING_LEFT;
       } else {
@@ -814,6 +852,9 @@ function stepMonitor(
   if (entry.explosionTimer > 0) {
     entry.explosionTimer = sub16(entry.explosionTimer, 1);
   }
+  if (entry.animTimer > 0) {
+    entry.animTimer = sub16(entry.animTimer, 1);
+  }
   if (entry.subPhase === 1) {
     entry.yPos = add32(entry.yPos, speedToPositionDelta(entry.yVel));
     entry.y = positionToPixel(entry.yPos);
@@ -868,6 +909,8 @@ function stepMonitor(
     entry.broken = true;
     entry.standing = false;
     entry.explosionTimer = 20;
+    // Icon life: 32 frames rising + 30 frames still (docs/specs/objects/monitor-icon.md).
+    entry.animTimer = 62;
     state.popSfxCount = add16(state.popSfxCount, 1);
 
     if ((status & STATUS_ON_OBJECT) !== 0) {
@@ -881,6 +924,191 @@ function stepMonitor(
   }
 
   resolveSolidBox(entry, coreState, slot, 25, 16);
+}
+
+function stepRideVine(
+  entry: StageObjectEntry,
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+  frameCounter: number,
+): void {
+  if (entry.animTimer > 0) {
+    entry.animTimer = sub16(entry.animTimer, 1);
+  }
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+
+  if (!entry.activated) {
+    if (entry.id === OBJECT_ID_GIANT_RIDE_VINE || entry.subtype === 0) {
+      const angle = shiftLeft16(frameCounter, 1) & 0xff;
+      const swingX = shiftRightArithmetic(mulSigned16(getSine(angle), 24), 8);
+      entry.x = add16(entry.spawnX, swingX);
+      entry.y = entry.spawnY;
+    }
+    const tipX = entry.x;
+    const tipY = add16(entry.y, 64);
+    if (
+      entry.animTimer === 0 &&
+      (coreState.playerStatus(slot) & STATUS_IN_AIR) !== 0 &&
+      abs16(sub16(px, tipX)) <= 16 &&
+      abs16(sub16(py, tipY)) <= 20
+    ) {
+      entry.activated = true;
+      entry.subPhase = 1;
+      coreState.setPlayerXPos(slot, pixelToPosition(tipX));
+      coreState.setPlayerYPos(slot, pixelToPosition(tipY));
+      coreState.setPlayerXVel(slot, 0);
+      coreState.setPlayerYVel(slot, 0);
+      coreState.setPlayerGroundVel(slot, 0);
+      coreState.setPlayerJumping(slot, 0);
+      coreState.setPlayerDoubleJumpFlag(slot, 0);
+      coreState.setPlayerAnim(slot, 0x22);
+      state.springSfxCount = add16(state.springSfxCount, 1);
+      return;
+    }
+  }
+
+  if (entry.activated && entry.subPhase === 1) {
+    if ((coreState.ctrl1PressedLogical & 0x70) !== 0) {
+      entry.subPhase = 0;
+      entry.activated = false;
+      entry.animTimer = 24;
+      const dirSign = (coreState.playerStatus(slot) & STATUS_FACING_LEFT) !== 0 ? -1 : 1;
+      coreState.setPlayerXVel(slot, dirSign < 0 ? -0x0400 : 0x0400);
+      coreState.setPlayerYVel(slot, -0x0580);
+      coreState.setPlayerStatus(
+        slot,
+        (coreState.playerStatus(slot) | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_ON_OBJECT,
+      );
+      coreState.setPlayerJumping(slot, 1);
+      coreState.setPlayerAnim(slot, 2);
+      return;
+    }
+
+    if (entry.id === OBJECT_ID_RIDE_VINE && entry.subtype !== 0) {
+      entry.x = add16(entry.x, 4);
+      if ((entry.x & 4) === 0) {
+        entry.y = add16(entry.y, 1);
+      }
+      if (sub16(entry.x, entry.spawnX) >= 256) {
+        entry.subPhase = 0;
+        entry.activated = false;
+        entry.animTimer = 30;
+        coreState.setPlayerXVel(slot, 0x0400);
+        coreState.setPlayerYVel(slot, -0x0200);
+        coreState.setPlayerAnim(slot, 2);
+        coreState.setPlayerStatus(
+          slot,
+          (coreState.playerStatus(slot) | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_ON_OBJECT,
+        );
+        return;
+      }
+    } else {
+      const angle = shiftLeft16(frameCounter, 1) & 0xff;
+      const swingX = shiftRightArithmetic(mulSigned16(getSine(angle), 24), 8);
+      entry.x = add16(entry.spawnX, swingX);
+    }
+
+    coreState.setPlayerXPos(slot, pixelToPosition(entry.x));
+    coreState.setPlayerYPos(slot, pixelToPosition(add16(entry.y, 64)));
+    coreState.setPlayerXVel(slot, 0);
+    coreState.setPlayerYVel(slot, 0);
+    coreState.setPlayerAnim(slot, 0x22);
+  }
+}
+
+function stepHollowTree(
+  entry: StageObjectEntry,
+  coreState: CoreState,
+  slot: number,
+): void {
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+  if (
+    !entry.activated &&
+    abs16(sub16(px, entry.x)) <= 56 &&
+    py <= add16(entry.y, 48) &&
+    py >= sub16(entry.y, 32) &&
+    abs16(coreState.playerGroundVel(slot)) >= 0x0400
+  ) {
+    entry.activated = true;
+    entry.phase = 0;
+    entry.yPos = coreState.playerYPos(slot);
+  }
+  if (entry.activated) {
+    entry.phase = add16(entry.phase, 12) & 0xff;
+    const spiralX = add16(
+      entry.x,
+      shiftRightArithmetic(mulSigned16(getSine(entry.phase), 44), 8),
+    );
+    const nextY = sub16(positionToPixel(coreState.playerYPos(slot)), 4);
+    coreState.setPlayerXPos(slot, pixelToPosition(spiralX));
+    coreState.setPlayerYPos(slot, pixelToPosition(nextY));
+    coreState.setPlayerAnim(slot, 0x1f);
+    if (nextY <= sub16(entry.y, 180)) {
+      entry.activated = false;
+      coreState.setPlayerYVel(slot, -0x0700);
+      coreState.setPlayerXVel(slot, 0x0300);
+      coreState.setPlayerStatus(
+        slot,
+        (coreState.playerStatus(slot) | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_ON_OBJECT,
+      );
+      coreState.setPlayerAnim(slot, 2);
+    }
+  }
+}
+
+function stepTwistedRamp(
+  entry: StageObjectEntry,
+  coreState: CoreState,
+  slot: number,
+): void {
+  if (entry.animTimer > 0) {
+    entry.animTimer = sub16(entry.animTimer, 1);
+  }
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+  if (
+    entry.animTimer === 0 &&
+    (coreState.playerStatus(slot) & STATUS_IN_AIR) === 0 &&
+    abs16(sub16(px, entry.x)) <= 24 &&
+    abs16(sub16(py, entry.y)) <= 24 &&
+    abs16(coreState.playerGroundVel(slot)) >= 0x0400
+  ) {
+    entry.animTimer = 20;
+    const launchX = coreState.playerGroundVel(slot) >= 0 ? 0x0700 : -0x0700;
+    coreState.setPlayerXVel(slot, launchX);
+    coreState.setPlayerGroundVel(slot, launchX);
+    coreState.setPlayerYVel(slot, -0x0480);
+    coreState.setPlayerStatus(
+      slot,
+      (coreState.playerStatus(slot) | STATUS_IN_AIR) & ~(STATUS_ON_OBJECT | STATUS_ROLLING),
+    );
+    coreState.setPlayerAnim(slot, 0x1f);
+  }
+}
+
+function stepAutoSpinAndTunnel(
+  entry: StageObjectEntry,
+  coreState: CoreState,
+  slot: number,
+): void {
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const py = positionToPixel(coreState.playerYPos(slot));
+  if (abs16(sub16(px, entry.x)) <= 24 && abs16(sub16(py, entry.y)) <= 40) {
+    coreState.setPlayerStatus(slot, coreState.playerStatus(slot) | STATUS_ROLLING);
+    coreState.setPlayerAnim(slot, 2);
+    coreState.setPlayerYRadius(slot, 14);
+    coreState.setPlayerXRadius(slot, 7);
+    const minSpd = entry.id === OBJECT_ID_AUTO_TUNNEL ? 0x0a00 : 0x0800;
+    const dir = entry.hflip ? -1 : 1;
+    if (abs16(coreState.playerGroundVel(slot)) < minSpd) {
+      const boost = dir < 0 ? neg16(minSpd) : minSpd;
+      coreState.setPlayerGroundVel(slot, boost);
+      coreState.setPlayerXVel(slot, boost);
+    }
+  }
 }
 
 function stepCollapsingPlatform(
@@ -1408,6 +1636,62 @@ function stepBloominator(
   checkTouchVulnerableEnemy(entry, 12, 24, state, coreState, slot, ringManager);
 }
 
+// Half extents of the objects Rhinobot must not walk through (same boxes the player collides with).
+let _solidHalfW = 0;
+let _solidHalfH = 0;
+
+function solidHalfExtents(other: StageObjectEntry): boolean {
+  if (other.broken) {
+    return false;
+  }
+  if (other.id === OBJECT_ID_SPIKES) {
+    const frame = shiftRightLogical16(other.subtype, 4) & 0x07;
+    _solidHalfW = frame < 4 ? add16(16, shiftLeft16(frame, 4)) : 16;
+    _solidHalfH = frame < 4 ? 16 : add16(16, shiftLeft16(sub16(frame, 4), 4));
+    return true;
+  }
+  if (other.id === OBJECT_ID_ROCK) {
+    const frame = shiftRightLogical16(other.subtype, 4) & 0x07;
+    _solidHalfW = frame < 2 ? 24 : 16;
+    _solidHalfH = frame === 0 ? 36 : frame === 1 ? 24 : 16;
+    if (frame === 1) _solidHalfW = 24;
+    return true;
+  }
+  if (other.id === OBJECT_ID_MONITOR) {
+    _solidHalfW = 25;
+    _solidHalfH = 16;
+    return true;
+  }
+  if (other.id === OBJECT_ID_SPRING) {
+    const dir = shiftRightLogical16(other.subtype, 4) & 0x07;
+    _solidHalfW = dir === 0 || dir === 2 ? 24 : dir === 1 ? 8 : 16;
+    _solidHalfH = dir === 0 || dir === 2 ? 8 : 16;
+    return true;
+  }
+  return false;
+}
+
+function rhinobotBlockedAhead(entry: StageObjectEntry, state: StageObjectsState): boolean {
+  // Look one frame ahead: front edge plus this frame's travel (and the 0x0010 acceleration step).
+  const reach = add16(RHINOBOT_HALF_W, add16(abs16(shiftRightArithmetic16(entry.xVel, 8)), 1));
+  const aheadX = add16(entry.x, entry.dir < 0 ? -reach : reach);
+  for (let i = 0; i < state.entries.length; i = add16(i, 1)) {
+    const other = state.entries[i];
+    if (other === undefined || other === entry || !solidHalfExtents(other)) {
+      continue;
+    }
+    if (
+      abs16(sub16(aheadX, other.x)) < _solidHalfW &&
+      abs16(sub16(entry.y, other.y)) < add16(_solidHalfH, RHINOBOT_HALF_W)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const RHINOBOT_HALF_W = 8;
+
 function stepRhinobot(
   entry: StageObjectEntry,
   state: StageObjectsState,
@@ -1447,6 +1731,12 @@ function stepRhinobot(
           entry.dir = -entry.dir;
           entry.subPhase = 0;
         }
+      }
+
+      if (rhinobotBlockedAhead(entry, state)) {
+        entry.xVel = 0;
+        entry.dir = -entry.dir;
+        entry.subPhase = 0;
       }
 
       const targetVel = entry.dir < 0 ? -0x0300 : 0x0300;
@@ -1494,6 +1784,11 @@ function stepRhinobot(
       entry.routine = 2;
       entry.xVel = entry.dir < 0 ? -0x0400 : 0x0400;
     }
+  } else if (rhinobotBlockedAhead(entry, state)) {
+    entry.xVel = 0;
+    entry.dir = -entry.dir;
+    entry.routine = 0;
+    entry.subPhase = 0;
   } else {
     entry.xPos = add32(entry.xPos, speedToPositionDelta(entry.xVel));
     entry.x = positionToPixel(entry.xPos);
@@ -1941,9 +2236,16 @@ export function stepStageObjects(
       continue;
     }
 
-    if (entry.spawnX < minActiveX || entry.spawnX > maxActiveX) {
+    if (
+      !entry.activated &&
+      !entry.standing &&
+      (entry.spawnX < minActiveX || entry.spawnX > maxActiveX)
+    ) {
       if (entry.explosionTimer > 0) {
         entry.explosionTimer = sub16(entry.explosionTimer, 1);
+      }
+      if (entry.id === OBJECT_ID_MONITOR && entry.animTimer > 0) {
+        entry.animTimer = sub16(entry.animTimer, 1);
       }
       continue;
     }
@@ -1972,6 +2274,20 @@ export function stepStageObjects(
         break;
       case OBJECT_ID_FALLING_LOG:
         stepFallingLog(entry, coreState, slot);
+        break;
+      case OBJECT_ID_RIDE_VINE:
+      case OBJECT_ID_GIANT_RIDE_VINE:
+        stepRideVine(entry, state, coreState, slot, frameCounter);
+        break;
+      case OBJECT_ID_HOLLOW_TREE:
+        stepHollowTree(entry, coreState, slot);
+        break;
+      case OBJECT_ID_TWISTED_RAMP:
+        stepTwistedRamp(entry, coreState, slot);
+        break;
+      case OBJECT_ID_AUTO_TUNNEL:
+      case OBJECT_ID_AUTO_SPIN:
+        stepAutoSpinAndTunnel(entry, coreState, slot);
         break;
       case OBJECT_ID_STARPOST: {
         if (!entry.activated) {
@@ -2009,4 +2325,24 @@ export function stepStageObjects(
 
   stepStageProjectiles(state, coreState, camX, camY, slot, ringManager);
   stepStageBubbles(state, coreState, slot);
+  releaseOrphanOnObject(state, coreState, slot);
+}
+
+// Invariant: STATUS_ON_OBJECT is only valid while some object entry is flagged as standing.
+// A stale bit would make playerAnglePos skip the terrain probe and leave Sonic floating.
+function releaseOrphanOnObject(
+  state: StageObjectsState,
+  coreState: CoreState,
+  slot: number,
+): void {
+  const status = coreState.playerStatus(slot);
+  if ((status & STATUS_ON_OBJECT) === 0) {
+    return;
+  }
+  for (let i = 0; i < state.entries.length; i = add16(i, 1)) {
+    if (state.entries[i]?.standing === true) {
+      return;
+    }
+  }
+  coreState.setPlayerStatus(slot, (status & ~STATUS_ON_OBJECT) | STATUS_IN_AIR);
 }

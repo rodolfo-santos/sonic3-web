@@ -1,0 +1,11 @@
+# E2: Sonic empurra a pedra, solta o direcional (PUSHING limpa) e se afasta sem prender de novo.
+format: sonic3-web-replay/1
+pad: 3button
+start: synthetic:aiz1-rock-floor
+frames: 180
+---
+30 .
+70 R
+20 .
+40 L
+20 .

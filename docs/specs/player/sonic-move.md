@@ -73,7 +73,7 @@ para o Sonic e demais personagens no chão. Abrange:
 - Limite máximo de velocidade horizontal projetada na rolagem (`player_x_vel`): `-$1000` a `+$1000` (-4096 a +4096 subpixels/quadro, ou -16,0 a +16,0 pixels/quadro; `sonic3k.asm:23045-23053@73de97c`).
 - Tempo de espera para deslocar a câmera olhando para cima/baixo: `120` quadros (2 segundos a 60 Hz; `sonic3k.asm:22606@73de97c`, `:22684@73de97c`).
 - Limite superior de câmera olhando para cima: `8` pixels (`sonic3k.asm:22616@73de97c`).
-- Limite inferior de câmera olhando para baixo: `$C8` (200 pixels; `sonic3k.asm:22694@73de97c`).
+- Limites de `Distance_from_top`: mínimo `8` ao agachar (`sonic3k.asm:22660@73de97c`) e máximo `$C8` (200 pixels) ao olhar para cima (`:22683@73de97c`); padrão `$60`.
 
 ## Algoritmo
 
@@ -110,9 +110,10 @@ para o Sonic e demais personagens no chão. Abrange:
        - Limpar bit 5 (`pushing`).
        - Verificar equilíbrio em beirada de plataforma (`sonic3k.asm:22485-22592@73de97c`): se os sensores acusarem borda frontal sem chão, selecionar animação de equilíbrio para frente (6); se for borda traseira, selecionar equilíbrio para trás (`$C`).
        - Se não estiver equilibrando:
-         - Se direcional para cima estiver pressionado: definir animação 7 (olhar para cima). Se mantido por mais de 120 quadros, decrementar `Distance_from_top` em 2 por quadro até o mínimo de 8.
-         - Se direcional para baixo estiver pressionado: definir animação 8 (agachar). Se mantido por mais de 120 quadros, incrementar `Distance_from_top` em 2 por quadro até o máximo de `$C8`.
-         - Se nenhum direcional vertical estiver pressionado: zerar `player_scroll_delay_counter`, aproximar `Distance_from_top` de `$60` (passo de 2 por quadro) e definir animação 5 (em pé).
+         - Se direcional para baixo estiver pressionado (`sonic3k.asm:22648-22664@73de97c`): definir animação 8 (agachar) e incrementar o contador `player_scroll_delay_counter` (8 bits, satura em 120). Enquanto o contador é menor que 120, `Distance_from_top` aproxima-se de `$60` (2 por quadro). Com o contador em 120, **decrementa** `Distance_from_top` em 2 por quadro até o mínimo de `8` (jogador sobe na tela; a câmera mostra o que está abaixo). Com gravidade invertida (`Reverse_gravity_flag != 0`) o sentido troca: incrementa até `$D8` (`:22666-22670`).
+         - Senão, se direcional para cima estiver pressionado (`:22672-22693`): definir animação 7 (olhar para cima), mesmo contador. Com o contador em 120, **incrementa** `Distance_from_top` em 2 por quadro até o máximo de `$C8` (jogador desce na tela; a câmera mostra o que está acima). Com gravidade invertida, decrementa até `$18`.
+         - Se nenhum direcional vertical estiver pressionado, ou se o jogador está em equilíbrio na beirada: zerar `player_scroll_delay_counter`, aproximar `Distance_from_top` de `$60` (passo de 2 por quadro) e definir animação 5 (em pé) (`:22695-22707`).
+         - Tails (`sonic3k.asm:27898-27935@73de97c`, lê o controle do jogador 2 como "lógico") e Knuckles (`:31921-31970`) usam as mesmas regras, limites (`8`, `$C8`, `$D8`, `$18`) e atraso (120 quadros).
 5. **Atrito no solo (quando nem esquerda nem direita estão pressionadas):**
    - Determinar `friction = acceleration` (ou fixo `$000C` se `super_sonic_knux_flag != 0`).
    - Se `player_ground_vel > 0`: subtrair `friction`; se o resultado for menor ou igual a zero, definir `player_ground_vel = 0`.

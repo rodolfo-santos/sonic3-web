@@ -266,6 +266,8 @@ test('Sonic_MdRoll enters from crouch in motion and executes roll physics and un
   assert.equal(state.playerGroundVel(0), 0x01ee);
 });
 
+// Spec sonic-move.md (corrected 2026-11-19): holding UP moves Distance_from_top toward $C8 (camera
+// goes up), holding DOWN toward 8 (camera goes down), only after the 120-frame delay.
 test('Look up and crouch delay camera Distance_from_top by 120 frames', () => {
   const state = new CoreState();
   initPlayerState(state, 0, 100, 100);
@@ -277,11 +279,58 @@ test('Look up and crouch delay camera Distance_from_top by 120 frames', () => {
   assert.equal(state.distanceFromTop, 0x0060, 'does not scroll before 120 frames');
 
   stepPlayerFrame(state, CTRL_UP, terrain);
-  assert.equal(state.distanceFromTop, 0x005e, 'decrements by 2 on frame 120');
+  assert.equal(state.distanceFromTop, 0x0062, 'looking up increases by 2 on frame 120');
 
   // Releasing UP returns Distance_from_top to $60
   stepPlayerFrame(state, 0, terrain);
   assert.equal(state.distanceFromTop, 0x0060);
+
+  const down = new CoreState();
+  initPlayerState(down, 0, 100, 100);
+  for (let i = 0; i < 120; i += 1) {
+    stepPlayerFrame(down, CTRL_DOWN, terrain);
+  }
+  assert.equal(down.distanceFromTop, 0x005e, 'crouching decreases by 2 on frame 120');
+});
+
+test('Look up and crouch stop at the $C8 and 8 limits', () => {
+  const up = new CoreState();
+  initPlayerState(up, 0, 100, 100);
+  const terrain = createFlatFloorTerrain(119);
+  for (let i = 0; i < 400; i += 1) {
+    stepPlayerFrame(up, CTRL_UP, terrain);
+  }
+  assert.equal(up.distanceFromTop, 0x00c8);
+
+  const down = new CoreState();
+  initPlayerState(down, 0, 100, 100);
+  for (let i = 0; i < 400; i += 1) {
+    stepPlayerFrame(down, CTRL_DOWN, terrain);
+  }
+  assert.equal(down.distanceFromTop, 0x0008);
+});
+
+test('Look up and crouch swap direction and limits under reverse gravity ($D8 and $18)', () => {
+  const terrain = createFlatFloorTerrain(119);
+  const up = new CoreState();
+  initPlayerState(up, 0, 100, 100);
+  up.reverseGravityFlag = 1;
+  for (let i = 0; i < 120; i += 1) {
+    stepPlayerFrame(up, CTRL_UP, terrain);
+  }
+  assert.equal(up.distanceFromTop, 0x005e, 'looking up decreases under reverse gravity');
+  for (let i = 0; i < 400; i += 1) {
+    stepPlayerFrame(up, CTRL_UP, terrain);
+  }
+  assert.equal(up.distanceFromTop, 0x0018);
+
+  const down = new CoreState();
+  initPlayerState(down, 0, 100, 100);
+  down.reverseGravityFlag = 1;
+  for (let i = 0; i < 520; i += 1) {
+    stepPlayerFrame(down, CTRL_DOWN, terrain);
+  }
+  assert.equal(down.distanceFromTop, 0x00d8);
 });
 
 // Test vectors CL-6, CL-7 (docs/specs/level/collision.md:274-275) and PL-COL-01..PL-COL-10 (docs/specs/player/collision.md:298-309)

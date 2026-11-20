@@ -1,5 +1,12 @@
 export { sonicKnuxRoll, sonicMove, sonicRollSpeed } from './ground-movement.ts';
 export {
+  MUSIC_CUE_NONE,
+  MUSIC_CUE_RESTORE_STAGE,
+  MUSIC_CUE_START_INVINCIBILITY,
+  MUSIC_ID_INVINCIBILITY,
+  invincibilityMusicCue,
+} from './invincibility-music.ts';
+export {
   bubbleShieldBounce,
   playerJumpAngle,
   sonicChgJumpDir,

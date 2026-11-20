@@ -129,6 +129,7 @@ Quando a câmera se move (`new_cam_x != Camera_X_pos`):
    - *Motivo físico:* ao rolar, a metade da altura vertical do Sonic encolhe de `19` para `14` pixels e seu centro Y é deslocado 5 pixels para baixo. Subtrair 5 pixels compensa essa diferença e impede que a câmera oscile verticalmente ao iniciar ou terminar uma rolagem.
 4. Carrega a distância vertical alvo:
    `target_dist = Distance_from_top` (padrão de `96` pixels = `$0060`; em modo competição de tela dividida é dividida por 2: `target_dist = target_dist >> 1`, `sonic3k.asm:38489-38493@73de97c`).
+   Sentido: quanto **maior** `Distance_from_top`, mais **abaixo** na tela fica o jogador e mais a câmera mostra o que está **acima**. Olhar para cima leva o valor a `$C8`; agachar leva a `8` (`docs/specs/player/sonic-move.md`, passo de olhar/agachar).
 
 ### 4.2. Ramo no ar (`Status_InAir == 1`, `sonic3k.asm:38495-38505@73de97c`)
 

@@ -266,10 +266,10 @@ export function checkGroundWallCollision(
   } else if (qD === 0x80) {
     terrain.findCeiling(xPred, sub16(yPred, WALL_PUSH_RADIUS), lrbSolidBit, _sensorWall);
   } else if (qD === 0x40) {
-    const dy = (d & 0x38) === 0 ? 8 : 0;
+    const dy = (angle & 0x38) === 0 ? 8 : 0;
     terrain.findWall(sub16(xPred, WALL_PUSH_RADIUS), add16(yPred, dy), lrbSolidBit, _sensorWall, 'left');
   } else {
-    const dy = (d & 0x38) === 0 ? 8 : 0;
+    const dy = (angle & 0x38) === 0 ? 8 : 0;
     terrain.findWall(add16(xPred, WALL_PUSH_RADIUS), add16(yPred, dy), lrbSolidBit, _sensorWall, 'right');
   }
 
@@ -289,7 +289,7 @@ export function checkGroundWallCollision(
     return;
   }
 
-  if (angle !== 0 ? dist >= 0 : dist > 0) {
+  if (dist >= 0) {
     return;
   }
 
@@ -632,7 +632,7 @@ function checkAirFloorLanding(
   state.setPlayerAngle(slot, winAngle);
   state.setPlayerStatus(
     slot,
-    status & ~(STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_PUSHING),
+    status & ~(STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_PUSHING | STATUS_ON_OBJECT),
   );
   state.setPlayerJumping(slot, 0);
   state.setPlayerAnim(slot, 0);
@@ -760,8 +760,8 @@ export function sonicKnuxDoLevelCollision(
         state.setPlayerStatus(
           slot,
           spinDashFlag === 0
-            ? status & ~(STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_PUSHING)
-            : status & ~(STATUS_IN_AIR | STATUS_ROLL_JUMP | STATUS_PUSHING),
+            ? status & ~(STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP | STATUS_PUSHING | STATUS_ON_OBJECT)
+            : status & ~(STATUS_IN_AIR | STATUS_ROLL_JUMP | STATUS_PUSHING | STATUS_ON_OBJECT),
         );
         state.setPlayerJumping(slot, 0);
         state.setPlayerDoubleJumpFlag(slot, 0);

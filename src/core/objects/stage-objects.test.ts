@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { positionToPixel } from '../fixed/index.ts';
+import { add16, positionToPixel } from '../fixed/index.ts';
 import { initPlayerState } from '../player/modes.ts';
 import { CoreState } from '../state/core-state.ts';
 import {
+  CTRL_BUTTON_A,
   STATUS2_FIRE_SHIELD,
   STATUS_FACING_LEFT,
   STATUS_IN_AIR,
@@ -11,10 +12,16 @@ import {
   STATUS_ROLLING,
 } from '../state/types.ts';
 import {
+  OBJECT_ID_AUTO_SPIN,
+  OBJECT_ID_AUTO_TUNNEL,
   OBJECT_ID_BLOOMINATOR,
   OBJECT_ID_FOREGROUND_PLANT,
+  OBJECT_ID_GIANT_RIDE_VINE,
+  OBJECT_ID_HOLLOW_TREE,
   OBJECT_ID_MONITOR,
+  OBJECT_ID_RIDE_VINE,
   OBJECT_ID_SPRING,
+  OBJECT_ID_TWISTED_RAMP,
   createStageObjectsState,
   stepStageObjects,
 } from './stage-objects.ts';
@@ -114,4 +121,124 @@ test('Badnik is destroyed with explosion when hit while rolling', () => {
   assert.equal(objects.entries[0]!.explosionTimer, 20);
   assert.equal(objects.popSfxCount, 1);
   assert.equal(core.playerYVel(0), -0x0300);
+});
+
+test('Obj_Monitor sets animTimer=62 (icon life, monitor-icon.md) on break and decrements even after broken', () => {
+  const core = new CoreState();
+  initPlayerState(core, 0, 1000, 500);
+  core.setPlayerStatus(0, STATUS_ROLLING | STATUS_IN_AIR);
+  core.setPlayerYVel(0, 0x0200);
+  core.setPlayerAnim(0, 2);
+
+  const objects = createStageObjectsState([
+    { id: OBJECT_ID_MONITOR, subtype: 3, x: 1000, y: 500, hflip: false, vflip: false },
+  ]);
+
+  stepStageObjects(objects, core, 840, 380, 1, 0);
+  assert.equal(objects.entries[0]!.broken, true);
+  assert.equal(objects.entries[0]!.animTimer, 62);
+
+  stepStageObjects(objects, core, 840, 380, 2, 0);
+  assert.equal(objects.entries[0]!.animTimer, 61);
+});
+
+test('Obj_RideVine and Obj_GiantRideVine support pendulum swing, zipline travel beyond spawn window, and jump dismount', () => {
+  const core = new CoreState();
+  // Vine at (1000, 400) has tip at (1000, 464) on frame 0
+  initPlayerState(core, 0, 1000, 464);
+  core.setPlayerStatus(0, STATUS_IN_AIR);
+
+  const objects = createStageObjectsState([
+    { id: OBJECT_ID_RIDE_VINE, subtype: 1, x: 1000, y: 400, hflip: false, vflip: false },
+    { id: OBJECT_ID_GIANT_RIDE_VINE, subtype: 0, x: 1600, y: 400, hflip: false, vflip: false },
+  ]);
+
+  // Grab zipline on frame 0
+  stepStageObjects(objects, core, 840, 380, 0, 0);
+  assert.equal(objects.entries[0]!.activated, true);
+  assert.equal(objects.entries[0]!.subPhase, 1);
+  assert.equal(core.playerAnim(0), 0x22);
+  assert.equal(objects.springSfxCount, 1);
+
+  // Ride zipline even when camera moves far past spawnX + 512 (activated keeps it stepping)
+  for (let f = 1; f <= 64; f = add16(f, 1)) {
+    stepStageObjects(objects, core, 1600, 380, f, 0);
+  }
+  assert.equal(objects.entries[0]!.activated, false);
+  assert.equal(objects.entries[0]!.animTimer, 30);
+  assert.equal(core.playerXVel(0), 0x0400);
+  assert.equal(core.playerYVel(0), -0x0200);
+  assert.equal(core.playerAnim(0), 2);
+
+  // Grab GiantRideVine pendulum at frame 0 (tip at 1600, 464), swing 1 frame, then press jump to dismount
+  initPlayerState(core, 0, 1600, 464);
+  core.setPlayerStatus(0, STATUS_IN_AIR | STATUS_FACING_LEFT);
+  stepStageObjects(objects, core, 1440, 380, 0, 0);
+  assert.equal(objects.entries[1]!.activated, true);
+
+  stepStageObjects(objects, core, 1440, 380, 16, 0);
+  assert.equal(positionToPixel(core.playerXPos(0)) > 1600, true);
+
+  core.ctrl1PressedLogical = CTRL_BUTTON_A;
+  stepStageObjects(objects, core, 1440, 380, 17, 0);
+  assert.equal(objects.entries[1]!.activated, false);
+  assert.equal(objects.entries[1]!.animTimer, 24);
+  assert.equal(core.playerXVel(0), -0x0400);
+  assert.equal(core.playerYVel(0), -0x0580);
+  assert.equal(core.playerJumping(0), 1);
+});
+
+test('Obj_HollowTree, Obj_TwistedRamp, Obj_AutoTunnel, and Obj_AutoSpin behaviors', () => {
+  // 1) HollowTree spirals Sonic upward by 4px/frame and launches at y - 180
+  const treeCore = new CoreState();
+  initPlayerState(treeCore, 0, 1000, 500);
+  treeCore.setPlayerGroundVel(0, 0x0500);
+  const objects = createStageObjectsState([
+    { id: OBJECT_ID_HOLLOW_TREE, subtype: 0, x: 1000, y: 500, hflip: false, vflip: false },
+    { id: OBJECT_ID_TWISTED_RAMP, subtype: 0, x: 1300, y: 500, hflip: false, vflip: false },
+    { id: OBJECT_ID_AUTO_TUNNEL, subtype: 0, x: 1600, y: 500, hflip: false, vflip: false },
+    { id: OBJECT_ID_AUTO_SPIN, subtype: 0, x: 1900, y: 500, hflip: true, vflip: false },
+  ]);
+
+  stepStageObjects(objects, treeCore, 840, 380, 1, 0);
+  assert.equal(objects.entries[0]!.activated, true);
+  assert.equal(treeCore.playerAnim(0), 0x1f);
+
+  for (let f = 0; f < 45; f = add16(f, 1)) {
+    stepStageObjects(objects, treeCore, 840, 380, add16(f, 2), 0);
+  }
+  assert.equal(objects.entries[0]!.activated, false);
+  assert.equal(treeCore.playerYVel(0), -0x0700);
+  assert.equal(treeCore.playerXVel(0), 0x0300);
+  assert.equal(treeCore.playerAnim(0), 2);
+
+  // 2) TwistedRamp launches grounded fast Sonic with ±0x0700 X, -0x0480 Y, anim 0x1f
+  const rampCore = new CoreState();
+  initPlayerState(rampCore, 0, 1300, 500);
+  rampCore.setPlayerGroundVel(0, 0x0400);
+  stepStageObjects(objects, rampCore, 1140, 380, 1, 0);
+  assert.equal(objects.entries[1]!.animTimer, 20);
+  assert.equal(rampCore.playerXVel(0), 0x0700);
+  assert.equal(rampCore.playerYVel(0), -0x0480);
+  assert.equal(rampCore.playerAnim(0), 0x1f);
+  assert.equal((rampCore.playerStatus(0) & STATUS_IN_AIR) !== 0, true);
+
+  // 3) AutoTunnel forces rolling and boosts speed to 0x0a00; AutoSpin (hflip=true) boosts to -0x0800
+  const tunCore = new CoreState();
+  initPlayerState(tunCore, 0, 1600, 500);
+  tunCore.setPlayerGroundVel(0, 0x0200);
+  stepStageObjects(objects, tunCore, 1440, 380, 1, 0);
+  assert.equal((tunCore.playerStatus(0) & STATUS_ROLLING) !== 0, true);
+  assert.equal(tunCore.playerYRadius(0), 14);
+  assert.equal(tunCore.playerXRadius(0), 7);
+  assert.equal(tunCore.playerGroundVel(0), 0x0a00);
+  assert.equal(tunCore.playerXVel(0), 0x0a00);
+
+  const spinCore = new CoreState();
+  initPlayerState(spinCore, 0, 1900, 500);
+  spinCore.setPlayerGroundVel(0, -0x0100);
+  stepStageObjects(objects, spinCore, 1740, 380, 1, 0);
+  assert.equal((spinCore.playerStatus(0) & STATUS_ROLLING) !== 0, true);
+  assert.equal(spinCore.playerGroundVel(0), -0x0800);
+  assert.equal(spinCore.playerXVel(0), -0x0800);
 });

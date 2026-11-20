@@ -35,8 +35,41 @@ const FORCED_ROLL_MIN_SPEED = 0x0400; // 1024 subpixels/frame
 const MAX_ROLL_X_VEL = 0x1000; // 4096 subpixels/frame
 const SCROLL_DELAY_FRAMES = 120; // 2 seconds at 60 Hz
 const CAMERA_DEFAULT_DISTANCE_FROM_TOP = 0x0060; // 96 pixels
-const CAMERA_MIN_DISTANCE_FROM_TOP = 0x0008; // 8 pixels (looking up)
-const CAMERA_MAX_DISTANCE_FROM_TOP = 0x00c8; // 200 pixels (crouching)
+// Looking up moves Distance_from_top toward $C8 (player lower on screen, camera goes up), crouching
+// toward 8; reverse gravity swaps both direction and limits ($18 and $D8).
+const CAMERA_LOOK_UP_LIMIT = 0x00c8; // 200 pixels
+const CAMERA_CROUCH_LIMIT = 0x0008; // 8 pixels
+const CAMERA_LOOK_UP_LIMIT_REVERSED = 0x0018;
+const CAMERA_CROUCH_LIMIT_REVERSED = 0x00d8;
+
+// Held look up / crouch: before the 120-frame delay the bias keeps returning to $60 (2 per frame);
+// afterwards it moves 2 per frame toward the limit.
+function stepLookBias(state: CoreState, slot: number, lookUp: boolean): void {
+  const reversed = state.reverseGravityFlag !== 0;
+  const up = lookUp !== reversed;
+  const target = lookUp
+    ? reversed
+      ? CAMERA_LOOK_UP_LIMIT_REVERSED
+      : CAMERA_LOOK_UP_LIMIT
+    : reversed
+      ? CAMERA_CROUCH_LIMIT_REVERSED
+      : CAMERA_CROUCH_LIMIT;
+  const delay = add16(state.playerScrollDelayCounter(slot), 1);
+  const distTop = state.distanceFromTop;
+  if (delay >= SCROLL_DELAY_FRAMES) {
+    state.setPlayerScrollDelayCounter(slot, SCROLL_DELAY_FRAMES);
+    if (up ? distTop < target : distTop > target) {
+      state.distanceFromTop = up ? add16(distTop, 2) : sub16(distTop, 2);
+    }
+    return;
+  }
+  state.setPlayerScrollDelayCounter(slot, delay);
+  if (distTop < CAMERA_DEFAULT_DISTANCE_FROM_TOP) {
+    state.distanceFromTop = add16(distTop, 2);
+  } else if (distTop > CAMERA_DEFAULT_DISTANCE_FROM_TOP) {
+    state.distanceFromTop = sub16(distTop, 2);
+  }
+}
 
 function recenterCameraVertical(state: CoreState, slot: number): void {
   state.setPlayerScrollDelayCounter(slot, 0);
@@ -146,26 +179,10 @@ export function sonicMove(state: CoreState, slot: number): void {
       status = status & ~STATUS_PUSHING;
       if ((ctrl & CTRL_UP) !== 0) {
         state.setPlayerAnim(slot, 7); // look up
-        const delay = add16(state.playerScrollDelayCounter(slot), 1);
-        if (delay >= SCROLL_DELAY_FRAMES) {
-          state.setPlayerScrollDelayCounter(slot, SCROLL_DELAY_FRAMES);
-          if (state.distanceFromTop > CAMERA_MIN_DISTANCE_FROM_TOP) {
-            state.distanceFromTop = sub16(state.distanceFromTop, 2);
-          }
-        } else {
-          state.setPlayerScrollDelayCounter(slot, delay);
-        }
+        stepLookBias(state, slot, true);
       } else if ((ctrl & CTRL_DOWN) !== 0) {
         state.setPlayerAnim(slot, 8); // crouch
-        const delay = add16(state.playerScrollDelayCounter(slot), 1);
-        if (delay >= SCROLL_DELAY_FRAMES) {
-          state.setPlayerScrollDelayCounter(slot, SCROLL_DELAY_FRAMES);
-          if (state.distanceFromTop < CAMERA_MAX_DISTANCE_FROM_TOP) {
-            state.distanceFromTop = add16(state.distanceFromTop, 2);
-          }
-        } else {
-          state.setPlayerScrollDelayCounter(slot, delay);
-        }
+        stepLookBias(state, slot, false);
       } else {
         recenterCameraVertical(state, slot);
         state.setPlayerAnim(slot, 5); // standing

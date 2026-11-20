@@ -62,10 +62,11 @@ test('SD-1: Crouch delay (120 frames) and Spin Dash ignition', () => {
     assert.equal(state.distanceFromTop, 0x0060);
   }
 
-  // Frame 120: counter saturates at 120 and Distance_from_top steps by 2 (0x0062 in ground-movement.ts)
+  // Frame 120: counter saturates at 120 and crouching steps Distance_from_top by -2 toward 8
+  // (sonic-move.md, direction corrected 2026-11-19: crouch lowers the camera).
   stepPlayerFrame(state, CTRL_DOWN, terrain);
   assert.equal(state.playerScrollDelayCounter(0), 120);
-  assert.equal(state.distanceFromTop, 0x0062);
+  assert.equal(state.distanceFromTop, 0x005e);
 
   // Direct check on sonicKnuxSpindash requires anim=8 before igniting
   const direct = createSpindashState();

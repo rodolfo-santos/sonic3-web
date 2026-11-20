@@ -1,0 +1,9 @@
+# E1: Sonic anda sobre a pedra até a borda e cai no chão sem andar no vazio.
+format: sonic3-web-replay/1
+pad: 3button
+start: synthetic:aiz1-rock-top
+frames: 180
+---
+40 .
+80 R
+60 .

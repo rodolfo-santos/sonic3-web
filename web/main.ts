@@ -78,6 +78,12 @@ import {
   AIZ1_ANIMATED_TILES_LEFT_TILE,
   AIZ1_ANIMATED_TILES_TOTAL_COUNT,
 } from '../src/original/animated-tiles.ts';
+import {
+  MONITOR_BREAK_ANIM_FRAMES,
+  monitorIconFrame,
+  monitorIconRise,
+  springVisual,
+} from './video/object-visuals.ts';
 import { RomError } from '../src/original/rom.ts';
 import {
   buildSonicSprites,
@@ -686,7 +692,7 @@ function startGame(): void {
       case OBJECT_ID_MONITOR: {
         let frameIdx = 11;
         if (!entry.broken) {
-          const iconIdx = Math.min(10, Math.max(1, entry.subtype + 1));
+          const iconIdx = monitorIconFrame(entry.subtype);
           const step = Math.floor(animTick / 2) % 6;
           frameIdx = step === 0 ? 0 : step === 3 ? 1 : iconIdx;
         }
@@ -702,41 +708,48 @@ function startGame(): void {
           entry.vflip,
           80,
         );
+        if (entry.broken && entry.animTimer > 0) {
+          // Icon child: only the first piece of the frame, rising after the break (monitor-icon.md).
+          const iconFrame = assets.monitor[monitorIconFrame(entry.subtype)];
+          const iconPiece = iconFrame?.pieces[0];
+          if (iconFrame !== undefined && iconPiece !== undefined) {
+            const rise = monitorIconRise(MONITOR_BREAK_ANIM_FRAMES - entry.animTimer);
+            appendMappedSprites(
+              out,
+              { ...iconFrame, pieces: [iconPiece] },
+              sx,
+              entry.vflip ? sy + rise : sy - rise,
+              AIZ1_OBJECT_ART_TILES.MONITORS,
+              0,
+              true,
+              entry.hflip,
+              entry.vflip,
+              80,
+            );
+          }
+        }
         break;
       }
       case OBJECT_ID_SPRING: {
-        const dir = (entry.subtype >> 4) & 0x07;
         const isYellow = (entry.subtype & 0x02) !== 0;
         const frames = isYellow ? assets.springYellow : assets.springRed;
-        let frameIdx: number;
-        let baseTile = AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 0x10;
-        let vFlip = entry.vflip;
-        if (dir === 1) {
-          baseTile = AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 0x20;
-          frameIdx = entry.animTimer > 7 ? 4 : entry.animTimer > 0 ? 5 : 3;
-        } else if (dir === 2) {
-          frameIdx = entry.animTimer > 7 ? 1 : entry.animTimer > 0 ? 2 : 6;
-          vFlip = true;
-        } else if (dir === 3) {
-          baseTile = AIZ1_OBJECT_ART_TILES.DIAGONAL_SPRING;
-          frameIdx = entry.animTimer > 7 ? 8 : entry.animTimer > 0 ? 9 : 7;
-        } else if (dir === 4) {
-          baseTile = AIZ1_OBJECT_ART_TILES.DIAGONAL_SPRING;
-          frameIdx = entry.animTimer > 7 ? 8 : entry.animTimer > 0 ? 9 : 10;
-          vFlip = true;
-        } else {
-          frameIdx = entry.animTimer > 7 ? 1 : entry.animTimer > 0 ? 2 : 0;
-        }
+        const visual = springVisual(entry.subtype, entry.animTimer, entry.vflip);
+        const baseTile =
+          visual.kind === 'horizontal'
+            ? AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 0x20
+            : visual.kind === 'diagonal'
+              ? AIZ1_OBJECT_ART_TILES.DIAGONAL_SPRING
+              : AIZ1_OBJECT_ART_TILES.SPIKES_SPRINGS + 0x10;
         appendMappedSprites(
           out,
-          frames[frameIdx],
+          frames[visual.frameIdx],
           sx,
           sy,
           baseTile,
           0,
           false,
           entry.hflip,
-          vFlip,
+          visual.vFlip,
           80,
         );
         break;
@@ -1078,7 +1091,7 @@ function startGame(): void {
 
     const routine = coreState.playerRoutine(0);
     const anim = coreState.playerAnim(0);
-    if (routine === 8 || (routine >= 6 && anim === 0x10)) {
+    if (routine === 8 || anim === 0x17) {
       idleFrames = 0;
       crouchLookFrames = 0;
       sonicAnimAcc.mode = 'drown';
