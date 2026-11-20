@@ -165,6 +165,9 @@ import { loadRom, verifyRomBytes } from './rom/load.ts';
 import { drawCharacterPreview } from './video/character-preview.ts';
 import { GhostAnimation, loadGhostArt, placeGhostFrame, type GhostArt } from './video/ghost.ts';
 import { VINE_MODE_SLIDE } from '../src/core/objects/ride-vine.ts';
+import { readSuperSonicPalettes, type SuperSonicPalettes } from '../src/original/super-sonic-palette.ts';
+import { SuperSonicPaletteCycle } from './video/super-sonic-palette.ts';
+import { ghostTransformationFrame, sonicTransformationFrame } from './video/super-transformation.ts';
 import { ghostAction } from './video/ghost-action.ts';
 import { CanvasPresenter } from './video/canvas.ts';
 import { canEmitMouthBubble, MouthBubbles } from './video/mouth-bubbles.ts';
@@ -288,6 +291,7 @@ interface OverlayArt {
 let overlayArt: OverlayArt | undefined;
 // Underwater palette from the user's ROM (docs/specs/level/aiz1-water-palette-split.md).
 let waterPaletteRom: Uint16Array | undefined;
+let superPalettes: SuperSonicPalettes | undefined;
 // 54 Sonic frames of the hollow tree spiral, read from the user's ROM.
 let hollowTreeFrames: Uint8Array | undefined;
 // Invincibility star tiles (invincibility-stars.md), read from the user's ROM.
@@ -389,6 +393,7 @@ function releaseRom(): void {
   if (canvas) canvas.tabIndex = -1;
   overlayArt = undefined;
   waterPaletteRom = undefined;
+  superPalettes = undefined;
   hollowTreeFrames = undefined;
   invincibilityArt = undefined;
   rideVineTables = undefined;
@@ -422,6 +427,7 @@ function onRomReady(image: Uint8Array): void {
     objectAssets = extractAiz1ObjectAssets(image, aiz1Level.tiles);
     normalSonicAnims = extractSonicAnimations(image);
     superSonicAnims = extractSonicAnimations(image, true);
+    superPalettes = readSuperSonicPalettes(image);
     drawCharacterPreview(sonicPreview, normalSonicAnims.stand, aiz1Level.palette);
     overlayArt = extractOverlayArt(image);
     hollowTreeFrames = parseHollowTreeFrames(image);
@@ -590,6 +596,8 @@ function startGame(): void {
     return;
   }
   const ghostPlayer = art ? new GhostAnimation(art) : undefined;
+  const sonicPaletteCycle = characterId === CHARACTER_SONIC && superPalettes
+    ? new SuperSonicPaletteCycle(superPalettes) : undefined;
   if (canvas) canvas.tabIndex = 0;
   gameRunning = true;
   isPaused = false;
@@ -654,6 +662,7 @@ function startGame(): void {
   const starSprites: StarSprite[] = [];
 
   function initObjectsAndRings(): void {
+    sonicPaletteCycle?.reset();
     if (aiz1Level !== undefined && treeClosedChunks !== undefined) {
       restoreTreeChunks(aiz1Level, treeClosedChunks);
       treeLayoutVersion = 0;
@@ -818,7 +827,8 @@ function startGame(): void {
 
   let scene: SceneFrame;
   const customPalette = art ? new Uint16Array(WATER_PALETTE_COLORS + 16) : undefined;
-  const waterMerged = new Uint16Array(customPalette?.length ?? WATER_PALETTE_COLORS);
+  const surfacePalette = customPalette ?? new Uint16Array(WATER_PALETTE_COLORS);
+  const waterMerged = new Uint16Array(surfacePalette.length);
   const waterSwap = { line: 0, palette: waterMerged };
   const waterSwaps = [waterSwap];
 
@@ -1294,6 +1304,12 @@ function startGame(): void {
     readonly hFlip: boolean;
     readonly vFlip: boolean;
   } | undefined {
+    const transformFrames = coreState.superTransformFrames(0);
+    if (transformFrames > 0) {
+      const frame = art ? art.frame(ghostTransformationFrame(transformFrames)) :
+        superSonicAnims && sonicTransformationFrame(transformFrames, superSonicAnims);
+      if (frame) return { frame, hFlip: facingLeft, vFlip: false };
+    }
     if (ghostPlayer && art) {
       const vine = stageObjects.rideVine;
       const vineFrame = vine.poseFrame[0] ?? 0;
@@ -1581,7 +1597,7 @@ function startGame(): void {
         coreState.playerAirLeft(0),
         coreState.drownCountdownNumber,
         false, // AIZ1 has no active boss encounter yet.
-        coreState.superSonicKnuxFlag(0) !== 0,
+        coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0,
       );
       bgmPlayer?.stepFrame();
       if ((coreState.playerStatusSecondary(0) & STATUS2_SPEED_SHOES) !== 0 && (animTick & 3) === 0) {
@@ -2029,13 +2045,13 @@ function startGame(): void {
       effectsState.tick = animTick;
       hasActiveEffects = true;
 
-      let scenePalette = aiz1Level.palette;
+      const powered = coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0;
+      sonicPaletteCycle?.tick(powered);
+      surfacePalette.set(aiz1Level.palette);
+      let scenePalette = surfacePalette;
       if (art && customPalette) {
-        const powered = coreState.superSonicKnuxFlag(0) !== 0;
-        customPalette.set(scenePalette);
         customPalette.set(powered ? art.superPalette : art.normalPalette, WATER_PALETTE_COLORS);
         waterMerged.set(powered ? art.superPalette : art.alternatePalette, WATER_PALETTE_COLORS);
-        scenePalette = customPalette;
       }
       let sceneSwaps: typeof waterSwaps | undefined;
       if (waterPaletteRom !== undefined && coreState.waterLevel > 0) {
@@ -2049,6 +2065,8 @@ function startGame(): void {
           sceneSwaps = waterSwaps;
         }
       }
+
+      sonicPaletteCycle?.apply(surfacePalette, waterMerged);
 
       scene = {
         tiles: combinedTiles,

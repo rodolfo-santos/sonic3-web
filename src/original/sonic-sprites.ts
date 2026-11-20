@@ -10,6 +10,7 @@ export const SONIC_SPRITE_ROM_OFFSETS = {
   MAP_SUPER_SONIC: 0x146816,
   PLC_SONIC: 0x148182,
   PLC_SUPER_SONIC: 0x148378,
+  ANI_SUPER_TRANSFORM: 0x012ca4,
 } as const;
 
 export const SONIC_FRAME_IDS = {
@@ -166,6 +167,7 @@ export function extractSonicFrame(rom: Uint8Array, frame: number, superForm = fa
 
 export interface SonicAnimationSet {
   readonly stand: SonicSpriteFrame;
+  readonly transform: readonly SonicSpriteFrame[];
   readonly wait: readonly SonicSpriteFrame[];
   readonly walk: readonly SonicSpriteFrame[];
   readonly walkBanks: readonly (readonly SonicSpriteFrame[])[];
@@ -197,6 +199,17 @@ export interface SonicAnimationSet {
 export function extractSonicAnimations(rom: Uint8Array, superForm = false): SonicAnimationSet {
   const readFrame = (id: number) => extractSonicFrame(rom, id, superForm);
   const stand = readFrame(SONIC_FRAME_IDS.STAND);
+  // AniSonic $1F: one delay byte followed by thirteen pose IDs, in the Super mapping bank.
+  const transform: SonicSpriteFrame[] = [];
+  if (superForm) {
+    const start = SONIC_SPRITE_ROM_OFFSETS.ANI_SUPER_TRANSFORM + 1;
+    const poses = new Map<number, SonicSpriteFrame>();
+    for (const id of rom.subarray(start, start + 13)) {
+      const pose = poses.get(id) ?? readFrame(id);
+      poses.set(id, pose);
+      transform.push(pose);
+    }
+  }
   const wait = SONIC_FRAME_IDS.WAIT.map(readFrame);
   const walkBanks = SONIC_FRAME_IDS.WALK_BANKS.map((bank) =>
     bank.map(readFrame),
@@ -229,6 +242,7 @@ export function extractSonicAnimations(rom: Uint8Array, superForm = false): Soni
 
   return {
     stand,
+    transform,
     wait,
     walk: walkBanks[0] ?? [],
     walkBanks,

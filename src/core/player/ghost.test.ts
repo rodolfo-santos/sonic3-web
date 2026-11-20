@@ -77,6 +77,10 @@ test('Ghost retains his airborne shield and Super abilities under his own ID', (
       stepStageObjects(objects, state, x - 160, y - 112, 3);
       assert.equal(objects.entries[0]?.broken, true);
     } else {
+      assert.equal(state.superSonicKnuxFlag(0), 0);
+      for (let tick = 1; tick < 300; tick++) stepPlayerFrame(state, PAD_BUTTON_B, terrain);
+      assert.equal(state.superTransformFrames(0), 39);
+      for (let tick = 0; tick < 26; tick++) stepPlayerFrame(state, 0, terrain);
       assert.equal(state.superSonicKnuxFlag(0), 1);
       for (let tick = 0; tick < 60; tick++) stepPlayerFrame(state, 0, terrain);
       assert.equal(state.ringCount, 4);

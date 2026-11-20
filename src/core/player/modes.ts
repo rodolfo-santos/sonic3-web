@@ -53,7 +53,7 @@ import {
   sonicJump,
   sonicJumpHeight,
 } from './jump.ts';
-import { applyMovementProfile, endSuperForm, isSuperFormActive, stepSuperRingDrain, SUPER_GRAVITY } from './super-sonic.ts';
+import { applyMovementProfile, endSuperForm, interruptSuperPoseOnAction, isSuperFormActive, stepSuperRingDrain, stepSuperTransformation, SUPER_GRAVITY } from './super-sonic.ts';
 import { moveSpriteTestGravity, moveSpriteTestGravity2 } from './move-sprite.ts';
 import { playerRollRepel, playerSlopeRepel, playerSlopeResist } from './slope-resist.ts';
 import { sonicKnuxSpindash } from './spindash.ts';
@@ -109,6 +109,8 @@ export function initPlayerState(
 
   state.setSuperSonicKnuxFlag(slot, 0);
   state.setSuperRingTimer(slot, 0);
+  state.setJumpHoldFrames(slot, 0);
+  state.setSuperTransformFrames(slot, 0);
   state.setPlayerCharacterId(slot, charId);
   state.setPlayerRoutine(slot, 2);
   state.setPlayerDefaultYRadius(slot, defaultYRadius);
@@ -971,6 +973,7 @@ export function hurtCharacter(
     return true;
   }
 
+  endSuperForm(state, slot);
   state.setPlayerRoutine(slot, 4);
   state.chainBonusCounter = 0;
   state.setPlayerDoubleJumpFlag(slot, 0);
@@ -1543,7 +1546,12 @@ export function stepPlayerFrame(
     sonicWater(state, slot);
     stepAirCountdown(state, slot);
   }
-  stepPlayerMode(state, slot, terrain, history);
+  if (!stepSuperTransformation(state, slot)) {
+    stepPlayerMode(state, slot, terrain, history);
+    interruptSuperPoseOnAction(state, slot);
+  } else if (history !== undefined) {
+    recordCameraPosition(history, positionToPixel(state.playerXPos(slot)), positionToPixel(state.playerYPos(slot)));
+  }
   if (state.playerRoutine(slot) < 6) {
     updateCamera(state, slot, history);
   }

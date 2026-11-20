@@ -2,6 +2,7 @@
 // docs/specs/objects/aiz-ride-vine.md ("Correcoes e dados exatos" prevails over the older text).
 // Each vine is a chain: anchor, pivot (same spot), three segments and the handle. The chain is
 // computed here because the handle decides where the player hangs; the shell only draws.
+import { superTransformLocksMovement } from '../player/super-sonic.ts';
 import {
   abs16,
   add16,
@@ -506,7 +507,7 @@ function stepHandle(state: RideVineState, core: CoreState, i: number, slot: numb
     state.regrab[k] = sub16(wait, 1);
     return;
   }
-  if (core.playerObjectControl(slot) !== 0 || core.playerRoutine(slot) >= 4) {
+  if (core.playerObjectControl(slot) !== 0 || core.playerRoutine(slot) >= 4 || superTransformLocksMovement(core, slot)) {
     return;
   }
   const px = positionToPixel(core.playerXPos(slot));

@@ -73,6 +73,9 @@ export const OFFSET_WATER_ENTERED_COUNTER = 247;
 export const OFFSET_DEATH_SFX_KIND = 248;
 // Engine-owned 5-ring mode counters (one byte per player), retained in snapshots.
 export const OFFSET_SUPER_RING_TIMERS = 249;
+// Project transformation state in reserved snapshot space: two u8 timers and two u16 holds.
+export const OFFSET_SUPER_TRANSFORM_TIMERS = 38;
+export const OFFSET_JUMP_HOLD_FRAMES = 252;
 
 // Relative offsets within each player slot (+$xx from slot base)
 export const SLOT_OFFSET_ROUTINE = 0x05;

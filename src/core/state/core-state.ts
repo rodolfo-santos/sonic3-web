@@ -90,6 +90,8 @@ import {
   SLOT_OFFSET_STICK_TO_CONVEX,
   SLOT_OFFSET_SUPER_SONIC_KNUX_FLAG,
   OFFSET_SUPER_RING_TIMERS,
+  OFFSET_SUPER_TRANSFORM_TIMERS,
+  OFFSET_JUMP_HOLD_FRAMES,
   SLOT_OFFSET_SUPER_TAILS_FLAG,
   SLOT_OFFSET_TILT,
   SLOT_OFFSET_TOP_SOLID_BIT,
@@ -661,6 +663,18 @@ export class CoreState {
 
   superSonicKnuxFlag(slot: number): number {
     return this.view.getUint8(playerSlotBase(slot) + SLOT_OFFSET_SUPER_SONIC_KNUX_FLAG);
+  }
+  jumpHoldFrames(slot: number): number {
+    return this.view.getUint16(OFFSET_JUMP_HOLD_FRAMES + (slot === 0 ? 0 : 2), true);
+  }
+  setJumpHoldFrames(slot: number, value: number): void {
+    this.view.setUint16(OFFSET_JUMP_HOLD_FRAMES + (slot === 0 ? 0 : 2), value, true);
+  }
+  superTransformFrames(slot: number): number {
+    return this.view.getUint8(OFFSET_SUPER_TRANSFORM_TIMERS + (slot === 0 ? 0 : 1));
+  }
+  setSuperTransformFrames(slot: number, value: number): void {
+    this.view.setUint8(OFFSET_SUPER_TRANSFORM_TIMERS + (slot === 0 ? 0 : 1), value);
   }
   superRingTimer(slot: number): number {
     return this.view.getUint8(OFFSET_SUPER_RING_TIMERS + (slot === 0 ? 0 : 1));

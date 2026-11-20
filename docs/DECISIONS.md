@@ -805,3 +805,11 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   referência de leitura da ação.
 - **Evidências:** `src/core/player/super-sonic.ts` (limiar 5, 60 quadros por anel);
   `tools/ip-check/allowlist.json`; `docs/specs/characters/ghost/README.md`.
+
+### Adendo à ADR-0025 (2026-11-20): gatilho do Super Sonic por pulo segurado
+
+- O Rodolfo pediu que a transformação exija segurar o botão de pulo por 5 segundos (300 quadros) no ar com 5
+  anéis ou mais, em vez do duplo salto. Segue como **desvio declarado do original** (que usa 50 anéis, 7
+  esmeraldas e um novo toque no pulo). Os 300 quadros e os 5 anéis são do pedido, não da disassembly.
+- A paleta amarela pulsante e a sequência de transformação seguem a ROM (`docs/specs/player/super-sonic-transformation.md`);
+  as cores são lidas da ROM do usuário em tempo de execução, sem cópia no repositório.

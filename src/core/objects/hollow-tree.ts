@@ -2,6 +2,7 @@
 // The object captures a fast grounded player, spirals him up the trunk, locks the camera and drives
 // the counter that the shell uses to swap the trunk chunks. The 54-entry frame table is game data
 // and is loaded at run time (setHollowTreeFrameTable); it is not stored in the repository.
+import { superTransformLocksMovement } from '../player/super-sonic.ts';
 import {
   add16,
   abs16,
@@ -110,7 +111,7 @@ function tryCapture(
 ): void {
   if (
     (core.playerStatus(slot) & STATUS_IN_AIR) !== 0 ||
-    core.playerObjectControl(slot) !== 0 ||
+    core.playerObjectControl(slot) !== 0 || superTransformLocksMovement(core, slot) ||
     core.playerXVel(slot) < MIN_SPEED
   ) {
     return;
