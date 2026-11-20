@@ -2,6 +2,7 @@ import {
   OBJECT_ID_AIZ1_TREE,
   OBJECT_ID_FLOATING_PLATFORM,
   OBJECT_ID_FOREGROUND_PLANT,
+  type StageObjectEntry,
   type StageObjectPlacement,
 } from '../../src/core/objects/stage-objects.ts';
 import type { SpriteDefinition } from '../../src/core/frame/scene.ts';
@@ -125,9 +126,10 @@ export function isStageObjectHighPriority(id: number): boolean {
 export function appendAiz1Foreground(
   sprites: SpriteDefinition[],
   entries: readonly StageObjectPlacement[],
-  assets: Pick<Aiz1ObjectAssets, 'tree' | 'foregroundPlant'>,
+  assets: Pick<Aiz1ObjectAssets, 'tree' | 'foregroundPlant' | 'floatingPlatform'>,
   camX: number,
   camY: number,
+  sonicHighPriority = false,
 ): void {
   for (const entry of entries) {
     const tree = entry.id === OBJECT_ID_AIZ1_TREE;
@@ -144,6 +146,35 @@ export function appendAiz1Foreground(
       entry.vflip,
       48,
     );
-    if (sprites.length >= 48) break;
+    if (sprites.length >= 48) return;
+  }
+  // Grass covers low-priority Sonic's feet. Tree bark and foreground plants stay in front.
+  if (sonicHighPriority) return;
+  for (const entry of entries) {
+    if (entry.id !== OBJECT_ID_FLOATING_PLATFORM) continue;
+    appendMappedSprites(sprites, assets.floatingPlatform[0], entry.x - camX, entry.y - camY,
+      AIZ1_OBJECT_ART_TILES.AIZ_FLOATING_PLATFORM, 2, true, entry.hflip, entry.vflip, 48);
+    if (sprites.length >= 48) return;
+  }
+}
+
+export function appendMonkeyCoconut(
+  out: SpriteDefinition[], frames: Aiz1ObjectAssets['monkeyDude'], x: number, y: number,
+): void {
+  appendMappedSprites(out, frames[6], x, y, AIZ1_OBJECT_ART_TILES.MONKEY_DUDE, 0, false, false, false);
+}
+
+export function appendMonkeyArm(
+  out: SpriteDefinition[], frames: Aiz1ObjectAssets['monkeyDude'],
+  arm: Pick<NonNullable<StageObjectEntry['monkeyArm']>, 'x' | 'y' | 'handFrame'>,
+  camX: number, camY: number, hflip: boolean, vflip: boolean,
+): void {
+  for (let part = 0; part < 5; part++) {
+    const x = arm.x[part];
+    const y = arm.y[part];
+    if (x === undefined || y === undefined) continue;
+    const frame = part === 4 ? arm.handFrame : 3;
+    appendMappedSprites(out, frames[frame], x - camX, y - camY, AIZ1_OBJECT_ART_TILES.MONKEY_DUDE,
+      1, false, hflip, vflip);
   }
 }

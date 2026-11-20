@@ -56,19 +56,20 @@ function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefi
     if (pointer < SFX_BANK_Z80_BASE) return undefined;
     const offset = pointer - SFX_BANK_Z80_BASE;
     const header = parseSfxHeader(bank.subarray(offset), pointer);
-    if (header.tracks.length !== 4) return undefined;
+    if (header.tracks.length === 0 || header.tracks.length > 8) return undefined;
     const voices = new Map<number, FmVoice>();
     return header.tracks.map((track) => {
       let pc = offset + track.pc;
       const read = (): number => {
         const b = bank[pc++];
-        if (b === undefined) throw new Error('Invalid collapse track pointer');
+        if (b === undefined) throw new Error('Invalid effect track pointer');
         return b;
       };
       const address = (): number => (read() | (read() << 8)) - SFX_BANK_Z80_BASE;
       const loops = new Uint8Array(4);
       const notes: EffectNote[] = [];
       const psg = track.channel === 'psg';
+      let transpose = track.transpose;
       let volume = track.volume;
       let pan = 0;
       let noise = 0;
@@ -98,6 +99,7 @@ function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefi
             break;
           }
           case 0xf0: modulation = { wait: read(), speed: read(), delta: signed(read()), steps: read() }; break;
+          case 0xfb: transpose += signed(read()); break;
           case 0xf2: return { notes, psg };
           case 0xf3: noise = read(); break;
           case 0xf6: pc = address(); break;
@@ -111,7 +113,7 @@ function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefi
             break;
           }
           default: {
-            if (op >= 0xe0) throw new Error('Unknown collapse track command');
+            if (op >= 0xe0) throw new Error('Unknown effect track command');
             const durationOnly = op < 0x80;
             if (durationOnly) ticks = op || 256;
             else {
@@ -119,9 +121,9 @@ function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefi
               if ((bank[pc] ?? 255) < 0x80) ticks = read() || 256;
             }
             const duration = ticks * header.tempoDivider;
-            if (clock + duration > 180) throw new Error('Invalid collapse duration');
+            if (clock + duration > 180) throw new Error('Invalid effect duration');
             if (pitch > 0x80) notes.push({
-              start: clock, ticks: duration, semitone: pitch - 0x81 + track.transpose,
+              start: clock, ticks: duration, semitone: pitch - 0x81 + transpose,
               volume, pan, voice, modulation, noise, attack: !tied && !durationOnly,
             });
             clock += duration;
@@ -129,7 +131,7 @@ function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefi
           }
         }
       }
-      throw new Error('Invalid collapse track length');
+      throw new Error('Invalid effect track length');
     });
   } catch {
     return undefined;
@@ -165,7 +167,7 @@ export function readCollapseSound(image: Uint8Array, driver?: Uint8Array): Effec
   if (driver) {
     try {
       const decoded = decodeEffect(bank, readSfxTablePointer(driver, 0x59));
-      if (decoded) return decoded;
+      if (decoded?.length === 4) return decoded;
     } catch {
       // A truncated directory can still have a complete effects bank.
     }
@@ -179,4 +181,15 @@ export function readCollapseSound(image: Uint8Array, driver?: Uint8Array): Effec
     result = decoded;
   }
   return result;
+}
+
+// MissileThrow ($51), from the same Z80 effect directory as Collapse.
+export function readMissileThrowSound(image: Uint8Array, driver?: Uint8Array): EffectTrack[] | undefined {
+  if (!driver || image.length < SFX_BANK_IMAGE_BASE + 0x8000) return undefined;
+  try {
+    return decodeEffect(image.subarray(SFX_BANK_IMAGE_BASE, SFX_BANK_IMAGE_BASE + 0x8000),
+      readSfxTablePointer(driver, 0x51));
+  } catch {
+    return undefined;
+  }
 }

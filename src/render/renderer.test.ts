@@ -268,6 +268,25 @@ test('R5: earlier sprite in list takes precedence over overlapping later sprite'
   assert.equal(fb[10 * SCREEN_WIDTH + 10], red);
 });
 
+test('the first opaque sprite wins before the trunk plane priority is applied', () => {
+  const tiles = new Uint8Array(4 * 64);
+  tiles.fill(1, 64, 128);
+  tiles.fill(2, 128, 192);
+  tiles.fill(3, 192);
+  tiles[64 + 1] = 0;
+  const palette = Uint16Array.of(0, 0x000e, 0x00e0, 0x0e00);
+  const sonic: SpriteDefinition = { x: 0, y: 0, widthTiles: 1, heightTiles: 1,
+    baseTileId: 1, palette: 0, priority: false, hflip: false, vflip: false };
+  const sprites = [sonic, { ...sonic, priority: true, baseTileId: 2 }];
+  const planeA = createBlankPlane();
+  for (const priority of [false, true]) {
+    planeA.entries[0] = makeTileEntry(3, 0, false, false, priority);
+    const fb = new SoftwareRenderer().render(createBlankScene({ tiles, palette, sprites, planeA }));
+    assert.equal(fb[0], cramToRgba(priority ? 0x0e00 : 0x000e));
+    assert.equal(fb[1], cramToRgba(0x00e0));
+  }
+});
+
 test('R6: horizontal scroll per scanline creates diagonal lines from vertical stripes', () => {
   const renderer = new SoftwareRenderer();
   const palette = new Uint16Array(64);

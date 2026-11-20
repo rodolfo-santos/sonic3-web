@@ -283,3 +283,25 @@ test('refilling air ends drowning music even if the invincibility pointer was am
     restore();
   }
 });
+
+test('missile release plays its own cartridge effect through Web Audio and respects pause', () => {
+  const played: Float32Array[][] = [];
+  const restore = installFakeAudioContext([], [], played);
+  try {
+    const bgm = new Aiz1BgmPlayer(testSong(0x81), undefined, undefined, [{
+      psg: false, notes: [{ start: 0, ticks: 2, pan: -1, semitone: 19, volume: 0,
+        noise: 0, attack: true, voice: undefined, modulation: undefined }],
+    }]);
+    bgm.start();
+    bgm.playMissileThrowSfx();
+    assert.equal(played.length, 1);
+    assert.ok(played[0]?.[0]?.some(v => Math.abs(v) > 0.01));
+    assert.ok(played[0]?.[1]?.every(v => v === 0));
+    bgm.setPaused(true);
+    bgm.playMissileThrowSfx();
+    assert.equal(played.length, 1);
+    bgm.stop();
+  } finally {
+    restore();
+  }
+});

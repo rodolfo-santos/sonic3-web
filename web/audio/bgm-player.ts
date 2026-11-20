@@ -70,17 +70,20 @@ export class Aiz1BgmPlayer {
   private musicBus: GainNode | undefined;
   private sfxBus: GainNode | undefined;
   private noiseBuffer: AudioBuffer | undefined;
-  private collapseBuffer: AudioBuffer | undefined;
-  private collapseSource: AudioBufferSourceNode | undefined;
-  private readonly collapseTracks: readonly EffectTrack[] | undefined;
+  private readonly effects: Record<'collapse' | 'missileThrow', {
+    tracks?: readonly EffectTrack[] | undefined;
+    buffer?: AudioBuffer | undefined;
+    source?: AudioBufferSourceNode | undefined;
+  }>;
   private readonly voices = new Map<string, PitchedVoiceNodes>();
 
   private running = false;
   private paused = false;
   private muted = false;
 
-  constructor(songBank: Uint8Array, songs?: GameplaySongs, collapse?: readonly EffectTrack[]) {
-    this.collapseTracks = collapse;
+  constructor(songBank: Uint8Array, songs?: GameplaySongs, collapse?: readonly EffectTrack[],
+    missileThrow?: readonly EffectTrack[]) {
+    this.effects = { collapse: { tracks: collapse }, missileThrow: { tracks: missileThrow } };
     this.stage = new SmpsSequencer(new Uint8Array(songBank));
     this.sequencer = this.stage;
     this.drowning = createSong(songs?.drowning);
@@ -146,12 +149,13 @@ export class Aiz1BgmPlayer {
         this.sfxBus.connect(this.masterGain);
 
         this.noiseBuffer = this.createWhiteNoiseBuffer(this.ctx);
-        if (this.collapseTracks) {
-          const [left, right] = renderCollapse(this.collapseTracks, this.ctx.sampleRate);
+        for (const effect of Object.values(this.effects)) {
+          if (!effect.tracks) continue;
+          const [left, right] = renderCollapse(effect.tracks, this.ctx.sampleRate);
           if (left.length > 0) {
-            this.collapseBuffer = this.ctx.createBuffer(2, left.length, this.ctx.sampleRate);
-            this.collapseBuffer.getChannelData(0).set(left);
-            this.collapseBuffer.getChannelData(1).set(right);
+            effect.buffer = this.ctx.createBuffer(2, left.length, this.ctx.sampleRate);
+            effect.buffer.getChannelData(0).set(left);
+            effect.buffer.getChannelData(1).set(right);
           }
         }
         for (const song of [this.stage, this.drowning, this.invincibility, this.boss]) {
@@ -267,8 +271,10 @@ export class Aiz1BgmPlayer {
   }
 
   restart(): void {
-    this.collapseSource?.stop();
-    this.collapseSource = undefined;
+    for (const effect of Object.values(this.effects)) {
+      effect.source?.stop();
+      effect.source = undefined;
+    }
     this.restartMusic();
   }
 
@@ -317,8 +323,10 @@ export class Aiz1BgmPlayer {
       void ctxToClose.close().catch(() => {});
     }
 
-    this.collapseBuffer = undefined;
-    this.collapseSource = undefined;
+    for (const effect of Object.values(this.effects)) {
+      effect.buffer = undefined;
+      effect.source = undefined;
+    }
     this.stage.bank.fill(0);
     this.drowning?.bank.fill(0);
     this.invincibility?.bank.fill(0);
@@ -580,23 +588,32 @@ export class Aiz1BgmPlayer {
     this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.12, 1400, 900, 0.8, 0.22);
   }
 
-  playCollapseSfx(): void {
+  private playCartridgeEffect(name: 'collapse' | 'missileThrow'): boolean {
     const target = this.getSfxTarget();
-    if (target === undefined) return;
+    const effect = this.effects[name];
+    if (!target || !effect.buffer) return false;
+    effect.source?.stop();
+    const source = target.ctx.createBufferSource();
+    source.buffer = effect.buffer;
+    source.connect(target.master);
+    effect.source = source;
+    source.onended = () => {
+      source.disconnect();
+      if (effect.source === source) effect.source = undefined;
+    };
+    source.start(target.now);
+    return true;
+  }
+
+  playMissileThrowSfx(): void {
+    this.playCartridgeEffect('missileThrow');
+  }
+
+  playCollapseSfx(): void {
+    if (this.playCartridgeEffect('collapse')) return;
+    const target = this.getSfxTarget();
+    if (!target) return;
     const { ctx, master, now } = target;
-    if (this.collapseBuffer) {
-      this.collapseSource?.stop();
-      const source = ctx.createBufferSource();
-      source.buffer = this.collapseBuffer;
-      source.connect(master);
-      this.collapseSource = source;
-      source.onended = () => {
-        source.disconnect();
-        if (this.collapseSource === source) this.collapseSource = undefined;
-      };
-      source.start(now);
-      return;
-    }
     // Generic fallback when the ROM effect table could not be resolved.
     this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.32, 110, 35, 0.25);
     this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.35, 1200, 300, 1.2, 0.28);

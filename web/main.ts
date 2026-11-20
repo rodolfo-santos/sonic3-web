@@ -1,5 +1,5 @@
 import { readGameplaySongs } from './audio/gameplay-songs.ts';
-import { findSoundDriverData, readCollapseSound } from './audio/collapse.ts';
+import { findSoundDriverData, readCollapseSound, readMissileThrowSound } from './audio/collapse.ts';
 import { AIZ1_MUSIC_BANK_SIZE, AIZ1_MUSIC_ROM_OFFSET } from '../src/audio/index.ts';
 import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
@@ -86,6 +86,8 @@ import {
 } from '../src/original/animated-tiles.ts';
 import {
   appendAiz1Foreground,
+  appendMonkeyArm,
+  appendMonkeyCoconut,
   dashDustAnim,
   MONITOR_BREAK_ANIM_FRAMES,
   VINE_ANCHOR_FRAME,
@@ -384,6 +386,7 @@ function onRomReady(image: Uint8Array): void {
         image.subarray(AIZ1_MUSIC_ROM_OFFSET, AIZ1_MUSIC_ROM_OFFSET + AIZ1_MUSIC_BANK_SIZE),
         readGameplaySongs(image, driver),
         readCollapseSound(image, driver),
+        readMissileThrowSound(image, driver),
       );
     }
   } catch {
@@ -1125,6 +1128,9 @@ function startGame(): void {
           entry.vflip,
           80,
         );
+        if (entry.monkeyArm) {
+          appendMonkeyArm(out, assets.monkeyDude, entry.monkeyArm, camX, camY, entry.hflip, entry.vflip);
+        }
         break;
       }
       case OBJECT_ID_CATERKILLER_JR: {
@@ -1399,6 +1405,7 @@ function startGame(): void {
       const prevObjRingSfx = stageObjects.ringSfxCount;
       const prevSpringSfx = stageObjects.springSfxCount;
       const prevPopSfx = stageObjects.popSfxCount;
+      const prevMissileThrow = stageObjects.missileThrowSfxCount;
       const prevCollapseSfx = stageObjects.collapseSfxCount;
       const prevBubbleSfx = stageObjects.bubbleSfxCount;
 
@@ -1422,6 +1429,7 @@ function startGame(): void {
       stepAttractedRings(ringManager, coreState, 0);
       stepBouncingRings(ringManager, coreState, aiz1Level, 0);
       stepStageObjects(stageObjects, coreState, camX, camY, animTick, 0, ringManager, aiz1Level);
+      if (stageObjects.missileThrowSfxCount !== prevMissileThrow) bgmPlayer?.playMissileThrowSfx();
       const rockBroke = stageObjects.collapseSfxCount !== prevCollapseSfx;
 
       // Hollow tree reveal (aiz-hollow-tree.md): the engine counts bands and stages; the shell applies the
@@ -1577,14 +1585,14 @@ function startGame(): void {
       // 1. Foreground plants and tree bark -> 2. Sonic -> 3. Stage objects -> 4. Rings
       const sprites: SpriteDefinition[] = [];
 
+      const sonicHighPriority = (coreState.playerArtTile(0) & 0x8000) !== 0;
       if (objectAssets !== undefined) {
-        appendAiz1Foreground(sprites, stageObjects.entries, objectAssets, camX, camY);
+        appendAiz1Foreground(sprites, stageObjects.entries, objectAssets, camX, camY, sonicHighPriority);
       }
 
       const invulnBlinkHidden =
         coreState.playerInvulnerabilityTimer(0) > 0 &&
         ((coreState.playerInvulnerabilityTimer(0) >> 2) & 1) === 1;
-      const sonicHighPriority = (coreState.playerArtTile(0) & 0x8000) !== 0;
       if (overlayArt !== undefined && dustPlayer !== undefined) {
         dustPlayer.anim = dashDustAnim(
           coreState.playerSpinDashFlag(0),
@@ -1694,7 +1702,8 @@ function startGame(): void {
         rhinobotSlotsUsed = 0;
         for (let i = 0; i < stageObjects.entries.length && sprites.length < 80; i++) {
           const entry = stageObjects.entries[i];
-          if (entry === undefined || entry.id === OBJECT_ID_FOREGROUND_PLANT || entry.id === OBJECT_ID_AIZ1_TREE) continue;
+          if (entry === undefined || entry.id === OBJECT_ID_FOREGROUND_PLANT || entry.id === OBJECT_ID_AIZ1_TREE ||
+              (entry.id === OBJECT_ID_FLOATING_PLATFORM && !sonicHighPriority)) continue;
           emitStageObjectSprites(sprites, entry, camX, camY, objectAssets);
         }
 
@@ -1831,22 +1840,8 @@ function startGame(): void {
                 continue;
               }
             } else if (kind === 2) {
-              const coconutFrame = objectAssets.monkeyDude[5] ?? objectAssets.monkeyDude[4];
-              if (coconutFrame !== undefined && coconutFrame.pieces.length > 0) {
-                appendMappedSprites(
-                  sprites,
-                  coconutFrame,
-                  px,
-                  py,
-                  AIZ1_OBJECT_ART_TILES.MONKEY_DUDE,
-                  1,
-                  false,
-                  false,
-                  false,
-                  80,
-                );
-                continue;
-              }
+              appendMonkeyCoconut(sprites, objectAssets.monkeyDude, px, py);
+              continue;
             }
             sprites.push({
               x: px - 4,

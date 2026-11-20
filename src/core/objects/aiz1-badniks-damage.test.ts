@@ -397,10 +397,12 @@ test('AIZ1 badnik behaviors: Bloominator spores, Rhinobot charge, MonkeyDude coc
   const monkey = createStageObjectsState([
     { id: OBJECT_ID_MONKEY_DUDE, subtype: 0x10, x: 1000, y: 500, hflip: false, vflip: false },
   ]);
-  stepStageObjects(monkey, monkeyCore, 840, 380, 1, 0);
+  for (let frame = 1; frame <= 240 && monkey.projectileCount === 0; frame++) {
+    stepStageObjects(monkey, monkeyCore, 840, 380, frame, 0);
+  }
   assert.equal(monkey.projectileCount, 1);
   assert.equal(monkey.projectileXVel[0], -0x0200);
-  assert.equal(monkey.projectileYVel[0], -0x03e0); // -$0400 + $0020 light gravity on step
+  assert.equal(monkey.projectileYVel[0], -0x0400);
 
   // CaterKillerJr head attacked from ahead (away from trailing body segments) scatters segments harmlessly
   const caterCore = new CoreState();

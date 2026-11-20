@@ -122,6 +122,7 @@ export interface StageObjectPlacement {
 }
 
 export interface StageObjectEntry {
+  readonly monkeyArm?: MonkeyArmState | undefined;
   readonly id: number;
   readonly subtype: number;
   readonly spawnX: number;
@@ -155,6 +156,7 @@ export interface StageObjectEntry {
 
 export interface StageObjectsState {
   readonly entries: StageObjectEntry[];
+  missileThrowSfxCount: number;
   ringSfxCount: number;
   springSfxCount: number;
   popSfxCount: number;
@@ -247,8 +249,17 @@ function initEntryRuntimeFields(entry: StageObjectEntry): void {
     entry.animTimer = 59;
     entry.xVel = 0;
     entry.yVel = 0;
-    const steps = shiftRightLogical16(entry.subtype, 3);
-    entry.shotCount = steps > 0 ? steps : 2;
+    entry.shotCount = shiftRightLogical16(entry.subtype, 3);
+    const arm = entry.monkeyArm!;
+    arm.routine = 0;
+    arm.angle = 0;
+    arm.raised = false;
+    arm.direction = 1;
+    arm.wait = 0;
+    arm.cursor = 0;
+    arm.history.fill(0);
+    arm.handFrame = 6;
+    placeMonkeyArm(entry, arm);
   } else if (entry.id === OBJECT_ID_CATERKILLER_JR) {
     entry.routine = 4;
     entry.xVel = -0x0100;
@@ -308,6 +319,10 @@ export function createStageObjectsState(
     }
 
     const entry: StageObjectEntry = {
+      monkeyArm: p.id === OBJECT_ID_MONKEY_DUDE ? {
+        routine: 0, angle: 0, raised: false, direction: 1, wait: 0, cursor: 0, handFrame: 6,
+        history: new Uint8Array(32), x: new Int16Array(5), y: new Int16Array(5),
+      } : undefined,
       id: p.id,
       subtype: p.subtype,
       spawnX: p.x,
@@ -344,6 +359,7 @@ export function createStageObjectsState(
 
   const state: StageObjectsState = {
     entries,
+    missileThrowSfxCount: 0,
     ringSfxCount: 0,
     springSfxCount: 0,
     popSfxCount: 0,
@@ -417,6 +433,7 @@ export function createStageObjectsState(
 }
 
 export function resetStageObjectsState(state: StageObjectsState): void {
+  state.missileThrowSfxCount = 0;
   state.ringSfxCount = 0;
   state.springSfxCount = 0;
   state.popSfxCount = 0;
@@ -1530,8 +1547,8 @@ function checkTouchVulnerableEnemy(
   const py = positionToPixel(coreState.playerYPos(slot));
 
   if (
-    abs16(sub16(px, entry.x)) > add16(pHalfW, halfW) ||
-    abs16(sub16(py, entry.y)) > add16(pHalfH, halfH)
+    Math.abs(sub16(px, entry.x)) > add16(pHalfW, halfW) ||
+    Math.abs(sub16(py, entry.y)) > add16(pHalfH, halfH)
   ) {
     return;
   }
@@ -1576,8 +1593,8 @@ function checkTouchHarmfulBox(
   const pHalfH = sub16(rawYRad > 0 ? rawYRad : 19, 3);
 
   if (
-    abs16(sub16(px, hazardX)) <= add16(pHalfW, halfW) &&
-    abs16(sub16(py, hazardY)) <= add16(pHalfH, halfH)
+    Math.abs(sub16(px, hazardX)) <= add16(pHalfW, halfW) &&
+    Math.abs(sub16(py, hazardY)) <= add16(pHalfH, halfH)
   ) {
     hurtCharacter(coreState, slot, hazardX, ringManager, false);
     return true;
@@ -1898,6 +1915,113 @@ function stepRhinobot(
   checkTouchVulnerableEnemy(entry, 8, 8, state, coreState, slot, ringManager);
 }
 
+interface MonkeyArmState {
+  readonly x: Int16Array;
+  readonly y: Int16Array;
+  readonly history: Uint8Array;
+  cursor: number;
+  /** Shoulder angle in the unflipped object's coordinate system. */
+  angle: number;
+  routine: number;
+  direction: number;
+  wait: number;
+  raised: boolean;
+  handFrame: 4 | 6;
+}
+
+function placeMonkeyArm(entry: StageObjectEntry, arm: MonkeyArmState): void {
+  arm.x[0] = add16(entry.x, entry.hflip ? -14 : 14);
+  arm.y[0] = sub16(entry.y, entry.mappingFrame === 0 ? 2 : 4);
+  for (let link = 1; link < 5; link = add16(link, 1)) {
+    const delay = shiftLeft16(link, arm.raised ? 1 : 2);
+    const angle = arm.history[sub16(arm.cursor, delay) & 31]!;
+    const facing = entry.hflip ? neg16(angle) & 0xff : angle;
+    // GetSineCosine returns 8.8. Multiplying by radius 8 then shifting by 8 is a shift by 5.
+    arm.x[link] = add16(arm.x[sub16(link, 1)]!, shiftRightArithmetic(getSine(facing), 5));
+    arm.y[link] = add16(arm.y[sub16(link, 1)]!, shiftRightArithmetic(getCosine(facing), 5));
+  }
+}
+
+function monkeySeesPlayer(entry: StageObjectEntry, core: CoreState): boolean {
+  let nearest = 128;
+  let ahead = false;
+  for (let player = 0; player < 2; player = add16(player, 1)) {
+    if (core.playerRoutine(player) !== 2) continue;
+    const dx = sub16(positionToPixel(core.playerXPos(player)), entry.x);
+    const distance = Math.abs(dx);
+    if (distance < nearest) {
+      nearest = distance;
+      ahead = entry.hflip ? dx > 0 : dx < 0;
+    }
+  }
+  return ahead;
+}
+
+function beginMonkeySwing(arm: MonkeyArmState, core: CoreState): void {
+  // Deterministic draw for direction and a 0..60-frame wait in steps of four.
+  let seed = core.rngSeed || 1;
+  seed ^= seed << 13;
+  seed ^= seed >>> 17;
+  seed ^= seed << 5;
+  core.rngSeed = seed >>> 0;
+  arm.direction = (seed & 1) === 0 ? -1 : 1;
+  arm.wait = seed & 0x3c;
+  arm.routine = 2;
+}
+
+function stepMonkeyArm(entry: StageObjectEntry, state: StageObjectsState, core: CoreState): void {
+  const arm = entry.monkeyArm!;
+  let release = false;
+  switch (arm.routine) {
+    case 0:
+      arm.angle = add16(arm.angle, 4);
+      if (arm.angle === 0x80) beginMonkeySwing(arm, core);
+      break;
+    case 2:
+      if (arm.wait > 0) {
+        arm.wait = sub16(arm.wait, 1);
+      } else {
+        const next = add16(arm.angle, arm.direction);
+        arm.angle = Math.max(0x20, Math.min(next, 0x80));
+        if (next >= 0x80) arm.direction = -1;
+        if (next <= 0x20) arm.direction = 1;
+      }
+      if (monkeySeesPlayer(entry, core)) {
+        arm.raised = true;
+        arm.handFrame = 6;
+        arm.routine = 4;
+      }
+      break;
+    case 4:
+      arm.angle = Math.min(0xc0, add16(arm.angle, 4));
+      if (arm.angle === 0xc0) arm.routine = 6;
+      break;
+    case 6:
+      arm.angle = add16(arm.angle, 8) & 0xff;
+      if (arm.angle === 0x60) arm.routine = 8;
+      break;
+    case 8:
+      arm.angle = add16(arm.angle, 2);
+      if (arm.angle > 0x7c && arm.handFrame === 6) {
+        arm.handFrame = 4;
+        release = true;
+      }
+      if (arm.angle === 0x80) arm.routine = 10;
+      break;
+    case 10:
+      arm.raised = false;
+      beginMonkeySwing(arm, core);
+      break;
+  }
+  arm.cursor = add16(arm.cursor, 1) & 31;
+  arm.history[arm.cursor] = arm.angle;
+  placeMonkeyArm(entry, arm);
+  if (release) {
+    spawnStageProjectile(state, 2, arm.x[4]!, arm.y[4]!, entry.hflip ? 0x200 : -0x200, -0x400, 0x20);
+    state.missileThrowSfxCount = add16(state.missileThrowSfxCount, 1);
+  }
+}
+
 function stepMonkeyDude(
   entry: StageObjectEntry,
   state: StageObjectsState,
@@ -1912,17 +2036,17 @@ function stepMonkeyDude(
     return;
   }
 
-  const maxSteps = shiftRightLogical16(entry.subtype, 2);
-  const climbSteps = maxSteps > 0 ? maxSteps : 4;
+  const climbSteps = shiftRightLogical16(entry.subtype, 2);
 
   if (entry.routine === 0) {
-    entry.phase = add16(entry.phase, 1) & 0x0f;
     entry.mappingFrame = entry.phase < 8 ? 0 : 1;
+    entry.phase = add16(entry.phase, 1) & 0x0f;
     if (entry.animTimer > 0) {
       entry.animTimer = sub16(entry.animTimer, 1);
-    } else {
+    } else if (climbSteps > 0) {
       entry.routine = 1;
       entry.phase = 0;
+      entry.mappingFrame = 0;
       if (entry.shotCount <= 0) {
         entry.shotCount = climbSteps;
       }
@@ -1943,7 +2067,6 @@ function stepMonkeyDude(
           entry.shotCount = climbSteps;
           entry.animTimer = 59;
           entry.routine = 0;
-          entry.activated = false;
         }
       } else if (entry.subPhase === 1 && nextFrame === 2) {
         entry.shotCount = sub16(entry.shotCount, 1);
@@ -1955,22 +2078,17 @@ function stepMonkeyDude(
           entry.shotCount = climbSteps;
           entry.animTimer = 59;
           entry.routine = 0;
-          entry.activated = false;
         }
       }
     }
   }
 
-  const px = positionToPixel(coreState.playerXPos(slot));
-  const dx = sub16(px, entry.x);
-  const inFront = entry.hflip ? dx > 0 : dx < 0;
-  if (!entry.activated && inFront && abs16(dx) < 128) {
-    entry.activated = true;
-    const xVel = entry.hflip ? 0x0200 : -0x0200;
-    spawnStageProjectile(state, 2, entry.x, entry.y, xVel, -0x0400, 0x0020);
-  }
-
   checkTouchVulnerableEnemy(entry, 8, 8, state, coreState, slot, ringManager);
+  const partner = slot ^ 1;
+  if (entry.active && coreState.playerRoutine(partner) === 2) {
+    checkTouchVulnerableEnemy(entry, 8, 8, state, coreState, partner, ringManager);
+  }
+  if (entry.active) stepMonkeyArm(entry, state, coreState);
 }
 
 function stepCaterKillerJr(
@@ -2220,34 +2338,52 @@ function stepStageBubbles(
   }
 }
 
+function touchStageProjectile(
+  state: StageObjectsState, index: number, x: number, y: number,
+  core: CoreState, slot: number, ringManager?: RingManagerState,
+): void {
+  if (state.projectileHarmful[index] === 0 || core.playerRoutine(slot) >= 4 ||
+      (core.playerObjectControl(slot) & 0xa0) !== 0) return;
+  const dx = sub16(positionToPixel(core.playerXPos(slot)), x);
+  const dy = sub16(positionToPixel(core.playerYPos(slot)), y);
+  const canDeflect = (core.playerStatusSecondary(slot) & 0x71) !== 0 || isPlayerInstaShieldActive(core, slot);
+  if (canDeflect && Math.abs(dx) <= 28 && Math.abs(dy) <= 28) {
+    const angle = getArcTan(dx, dy);
+    state.projectileXVel[index] = shiftRightArithmetic(mulSigned16(getCosine(angle), -0x0800), 8);
+    state.projectileYVel[index] = shiftRightArithmetic(mulSigned16(getSine(angle), -0x0800), 8);
+    state.projectileHarmful[index] = 0;
+    return;
+  }
+  checkTouchHarmfulBox(x, y, 4, 4, core, slot, ringManager);
+}
+
 function stepStageProjectiles(
   state: StageObjectsState,
   coreState: CoreState,
   camX: number,
   camY: number,
   slot: number,
+  group: 'coconuts' | 'other',
   ringManager?: RingManagerState,
 ): void {
   if (state.projectileCount === 0) {
     return;
   }
 
-  const px = positionToPixel(coreState.playerXPos(slot));
-  const py = positionToPixel(coreState.playerYPos(slot));
-  const status2 = coreState.playerStatusSecondary(slot);
-  const canDeflect =
-    (coreState.playerObjectControl(slot) & 0xa0) === 0 &&
-    coreState.playerRoutine(slot) < 4 &&
-    ((status2 & 0x71) !== 0 || isPlayerInstaShieldActive(coreState, slot));
+  const coconuts = group === 'coconuts';
+  const minX = sub16(camX, coconuts ? 7 : 128);
+  const minY = sub16(camY, coconuts ? 7 : 128);
+  const maxX = add16(camX, coconuts ? 327 : 448);
+  const maxY = add16(camY, coconuts ? 231 : 352);
 
   for (let i = 0; i < MAX_STAGE_PROJECTILES; i = add16(i, 1)) {
-    if ((state.projectileActive[i] ?? 0) === 0) {
+    if ((state.projectileActive[i] ?? 0) === 0 || (state.projectileKind[i] === 2) !== coconuts) {
       continue;
     }
 
     let xPos = state.projectileXPos[i] ?? 0;
     let yPos = state.projectileYPos[i] ?? 0;
-    let xVel = state.projectileXVel[i] ?? 0;
+    const xVel = state.projectileXVel[i] ?? 0;
     let yVel = state.projectileYVel[i] ?? 0;
     const gravity = state.projectileGravity[i] ?? 0x0038;
 
@@ -2258,37 +2394,18 @@ function stepStageProjectiles(
     const curX = positionToPixel(xPos);
     const curY = positionToPixel(yPos);
 
-    if (
-      curX < sub16(camX, 128) ||
-      curX > add16(camX, 448) ||
-      curY < sub16(camY, 128) ||
-      curY > add16(camY, 352)
-    ) {
+    if (curX < minX || curX > maxX || curY < minY || curY > maxY) {
       state.projectileActive[i] = 0;
       state.projectileCount = sub16(state.projectileCount, 1);
       continue;
     }
 
-    if ((state.projectileHarmful[i] ?? 0) !== 0 && canDeflect) {
-      if (abs16(sub16(px, curX)) <= 28 && abs16(sub16(py, curY)) <= 28) {
-        const dx = sub16(px, curX);
-        const dy = sub16(py, curY);
-        const ang = getArcTan(dx, dy);
-        const cos = getCosine(ang);
-        const sin = getSine(ang);
-        xVel = shiftRightArithmetic(mulSigned16(cos, -0x0800), 8);
-        yVel = shiftRightArithmetic(mulSigned16(sin, -0x0800), 8);
-        state.projectileHarmful[i] = 0;
-      }
-    }
-
     state.projectileXPos[i] = xPos;
     state.projectileYPos[i] = yPos;
-    state.projectileXVel[i] = xVel;
     state.projectileYVel[i] = yVel;
-
-    if ((state.projectileHarmful[i] ?? 0) !== 0) {
-      checkTouchHarmfulBox(curX, curY, 4, 4, coreState, slot, ringManager);
+    touchStageProjectile(state, i, curX, curY, coreState, slot, ringManager);
+    if (coconuts && coreState.playerRoutine(slot ^ 1) === 2) {
+      touchStageProjectile(state, i, curX, curY, coreState, slot ^ 1, ringManager);
     }
   }
 }
@@ -2312,6 +2429,8 @@ export function stepStageObjects(
 
   // Fragments spawned this frame start moving on the next one.
   stepRockFragments(state, camX, camY);
+  // A newly released coconut is displayed at the hand for the launch frame.
+  stepStageProjectiles(state, coreState, camX, camY, slot, 'coconuts', ringManager);
   stepRideVineClock(state.rideVine);
 
   for (let i = 0; i < state.entries.length; i = add16(i, 1)) {
@@ -2418,7 +2537,7 @@ export function stepStageObjects(
     }
   }
 
-  stepStageProjectiles(state, coreState, camX, camY, slot, ringManager);
+  stepStageProjectiles(state, coreState, camX, camY, slot, 'other', ringManager);
   stepStageBubbles(state, coreState, slot);
   releaseOrphanOnObject(state, coreState, slot);
 }

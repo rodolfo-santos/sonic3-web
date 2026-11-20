@@ -144,6 +144,10 @@ export function unpackPlanarTilesToVram(
   }
 }
 
+export function readMonkeyDudeFrames(rom: Uint8Array): ObjectSpriteFrame[] {
+  return parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_MONKEY_DUDE, 7);
+}
+
 /**
  * Parses an S3&K sprite mapping table (`dc.w frameOffset...`, followed by 6-byte piece records).
  */
@@ -301,7 +305,7 @@ export function extractAiz1ObjectAssets(
     rhinobot: rhinobotFrames,
     rhinobotTiles,
     bloominator: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_BLOOMINATOR, 5),
-    monkeyDude: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_MONKEY_DUDE, 6),
+    monkeyDude: readMonkeyDudeFrames(rom),
   };
 }
 

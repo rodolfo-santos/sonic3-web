@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseFmVoice } from '../../src/audio/index.ts';
-import { findSoundDriverData, readCollapseSound, type EffectNote } from './collapse.ts';
+import { findSoundDriverData, readCollapseSound, readMissileThrowSound, type EffectNote } from './collapse.ts';
 import { modulationOffset, renderCollapse } from './collapse-render.ts';
 
 function literalBlock(data: Uint8Array): number[] {
@@ -131,4 +131,28 @@ test('identifies the unique four-track collapse program in its bank when the dri
   assert.deepEqual(tracks[3]?.notes.map(n => n.attack), [true, false, false, false, false, false]);
   image[offset + 200] = 7;
   assert.equal(readCollapseSound(image), undefined);
+});
+
+test('missile throw follows its own SFX directory slot and plays the track from the cartridge', () => {
+  const driver = new Uint8Array(144);
+  const d = new DataView(driver.buffer);
+  d.setUint16(6, 0x1320, true);
+  d.setUint16(32 + (0x51 - 0x33) * 2, 0xe120, true);
+  const image = new Uint8Array(0x100000);
+  image.set([0x60, 0xe1, 1, 1, 0x80, 4, 0x2a, 0xe1, 2, 1], 0xfe120);
+  image.set([0xef, 0, 0x90, 8, 0xfb, 0xfd, 0x90, 4, 0xfb, 1, 0x90, 3, 0xf2], 0xfe12a);
+  const voice = new Uint8Array(25);
+  voice[0] = 7;
+  voice.fill(1, 1, 5);
+  voice.fill(31, 5, 9);
+  voice.fill(0x80, 21);
+  image.set(voice, 0xfe160);
+  const tracks = readMissileThrowSound(image, driver);
+  assert.ok(tracks);
+  assert.equal(tracks.length, 1);
+  assert.deepEqual(tracks[0]?.notes.map(n => n.semitone), [17, 14, 15]);
+  assert.deepEqual(tracks[0]?.notes.map(n => n.ticks), [8, 4, 3]);
+  assert.equal(tracks[0]?.notes[0]?.voice?.algorithm, 7);
+  assert.ok(renderCollapse(tracks, 8000)[0].some(s => Math.abs(s) > 0.05));
+  assert.equal(readMissileThrowSound(image), undefined);
 });

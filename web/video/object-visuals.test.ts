@@ -144,7 +144,7 @@ test('opaque trunk pixels cover Sonic while the opening shows his sprite', () =>
   const sprites: SpriteDefinition[] = [];
   appendAiz1Foreground(sprites,
     [{ id: 0x09, x: 160, y: 112, subtype: 0, hflip: false, vflip: false }],
-    { tree: [{ pieces }], foregroundPlant: [] }, 160, 112);
+    { tree: [{ pieces }], foregroundPlant: [], floatingPlatform: [] }, 160, 112);
   appendMappedSprites(sprites, { pieces }, 0, 0, 2, 0, true, false, false);
   const tiles = new Uint8Array(192);
   tiles[64] = 1;
@@ -168,7 +168,7 @@ test('AIZ1 viewport (7260, 1212) draws both parallax plants and the high Plane A
   // Both plants select frame 1. The second origin is off-screen, but the piece crosses row 0.
   const piece = { dx: 0, dy: 0, widthTiles: 1, heightTiles: 4, tileOffset: 0, palette: 0,
     hFlip: false, vFlip: false, priority: false };
-  const assets = { tree: [], foregroundPlant: [{ pieces: [] }, { pieces: [piece] }] };
+  const assets = { tree: [], floatingPlatform: [], foregroundPlant: [{ pieces: [] }, { pieces: [piece] }] };
   const foreground: SpriteDefinition[] = [];
   stepStageObjects(objects, core, camX, camY, 1);
   appendAiz1Foreground(foreground, objects.entries, assets, camX, camY);
@@ -208,4 +208,16 @@ test('AIZ1 viewport (7260, 1212) draws both parallax plants and the high Plane A
   foreground.length = 0;
   appendAiz1Foreground(foreground, objects.entries, assets, camX + 16, camY - 8);
   assert.deepEqual(foreground.map(s => [s.x, s.y]), [[15, 12], [22, -8]]);
+});
+
+test('platform grass goes ahead of low-priority Sonic in the sprite table', () => {
+  const entry = { id: 0x51, x: 20, y: 32, hflip: false, vflip: false, subtype: 0 };
+  const piece = { dx: 0, dy: 0, widthTiles: 1, heightTiles: 1, tileOffset: 0,
+    palette: 0, priority: false, hFlip: false, vFlip: false };
+  const assets = { tree: [], foregroundPlant: [], floatingPlatform: [{ pieces: [piece] }] };
+  const sprites: SpriteDefinition[] = [];
+  appendAiz1Foreground(sprites, [entry], assets, 0, 0, true);
+  assert.equal(sprites.length, 0);
+  appendAiz1Foreground(sprites, [entry], assets, 0, 0, false);
+  assert.deepEqual(sprites.map(s => [s.x, s.y, s.priority]), [[20, 32, true]]);
 });

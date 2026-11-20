@@ -100,18 +100,16 @@ export class SoftwareRenderer {
         let pixelColor = 0;
         let found = false;
 
-        // 1. High-priority Sprites (earliest sprite in list has highest sprite priority)
-        if (this.lineSprites.length > 0) {
-          for (let s = 0; s < this.lineSprites.length; s++) {
-            const sp = this.lineSprites[s];
-            if (sp === undefined || !sp.priority) continue;
-            const spColor = this.sampleSpritePixel(sp, tiles, x, y);
-            if (spColor !== 0) {
-              pixelColor = spColor;
-              found = true;
-              break;
-            }
-          }
+        // SAT order chooses a single sprite pixel. Its priority then competes with the planes.
+        let spriteColor = 0;
+        for (let i = 0; i < this.lineSprites.length; i++) {
+          const sprite = this.lineSprites[i];
+          if (!sprite) continue;
+          spriteColor = this.sampleSpritePixel(sprite, tiles, x, y);
+          if (spriteColor === 0) continue;
+          pixelColor = spriteColor;
+          found = sprite.priority;
+          break;
         }
 
         // 2. High-priority Plane A
@@ -132,18 +130,9 @@ export class SoftwareRenderer {
           }
         }
 
-        // 4. Low-priority Sprites
-        if (!found && this.lineSprites.length > 0) {
-          for (let s = 0; s < this.lineSprites.length; s++) {
-            const sp = this.lineSprites[s];
-            if (sp === undefined || sp.priority) continue;
-            const spColor = this.sampleSpritePixel(sp, tiles, x, y);
-            if (spColor !== 0) {
-              pixelColor = spColor;
-              found = true;
-              break;
-            }
-          }
+        if (!found && spriteColor !== 0) {
+          pixelColor = spriteColor;
+          found = true;
         }
 
         // 5. Low-priority Plane A

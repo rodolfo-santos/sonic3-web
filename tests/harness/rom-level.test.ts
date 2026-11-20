@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import {
@@ -7,7 +8,7 @@ import {
   SmpsSequencer,
 } from '../../src/audio/index.ts';
 import { positionToPixel } from '../../src/core/fixed/index.ts';
-import type { PlaneDefinition } from '../../src/core/frame/scene.ts';
+import { entryPriority, entryTileId, type PlaneDefinition } from '../../src/core/frame/scene.ts';
 import { initPlayerState, stepPlayerFrame } from '../../src/core/player/modes.ts';
 import { CoreState } from '../../src/core/state/core-state.ts';
 import { PAD_RIGHT, STATUS_IN_AIR } from '../../src/core/state/types.ts';
@@ -17,7 +18,7 @@ import {
   VRAM_TOTAL_TILES,
   extractAiz1ObjectAssets,
 } from '../../src/original/level-objects.ts';
-import { extractSonicAnimations } from '../../src/original/sonic-sprites.ts';
+import { extractSonicAnimations, extractSonicFrame, SONIC_FRAME_IDS } from '../../src/original/sonic-sprites.ts';
 
 function findRealRom(): Uint8Array | undefined {
   const candidates = [
@@ -274,7 +275,6 @@ test('extractAiz1ObjectAssets loads Ring and AIZ1 object VRAM art and ROM mappin
   assert.equal(assets.foregroundPlant.length, 2);
   assert.equal(assets.rhinobot.length, 4);
   assert.equal(assets.bloominator.length, 5);
-  assert.equal(assets.monkeyDude.length, 6);
 
   const hasNonZeroTile = (tileIdx: number): boolean => {
     const start = tileIdx * 64;
@@ -304,4 +304,42 @@ test('extractAiz1ObjectAssets loads Ring and AIZ1 object VRAM art and ROM mappin
   );
 });
 
+test('Monkey Dude: local reference mapping and palm priority on the normal AIZ1 approach', t => {
+  const rom = findRealRom();
+  if (!rom) return t.skip('requires the read-only combined reference cartridge');
+  assert.equal(createHash('sha1').update(rom).digest('hex'), 'cfbf98c36c776677290a872547ac47c53d2761d6');
+  const level = loadAngelIslandAct1(rom);
+  const monkeys = level.objects.filter(entry => entry.id === 0x8e);
+  assert.ok(monkeys.length > 0, 'at least one Monkey Dude placement is required');
+  for (const monkey of monkeys) {
+    const trunkX = monkey.x + (monkey.hflip ? -16 : 16);
+    const palm = level.getTileEntryAt(trunkX, monkey.y, 'fg');
+    assert.ok(entryTileId(palm) > 0, 'trunk sample must contain a foreground tile');
+    assert.ok(entryPriority(palm), 'trunk sample must have high VDP priority');
+  }
+  for (const frame of [SONIC_FRAME_IDS.STAND, ...SONIC_FRAME_IDS.WALK, ...SONIC_FRAME_IDS.RUN, ...SONIC_FRAME_IDS.ROLL]) {
+    const { pieces } = extractSonicFrame(rom, frame);
+    assert.ok(pieces.length > 0);
+    assert.ok(pieces.every(p => !p.priority), 'normal Sonic pose has low mapping priority');
+  }
 
+  const { monkeyDude: frames } = extractAiz1ObjectAssets(rom, level.tiles);
+  assert.equal(frames.length, 7, 'the hand and projectile require frame 6');
+  for (const body of frames.slice(0, 3)) {
+    assert.equal(body.pieces.length, 4);
+    assert.equal(body.pieces.filter(p => p.priority).length, 1, 'one high-priority piece on the body');
+  }
+  for (const link of frames.slice(3, 6)) {
+    assert.equal(link.pieces.length, 1);
+    const p = link.pieces[0]!;
+    assert.ok(p.widthTiles === 1 && p.heightTiles === 1 && !p.priority);
+  }
+  const shoulder = frames[3]!.pieces[0]!;
+  const emptyHand = frames[4]!.pieces[0]!;
+  assert.notEqual(emptyHand.tileOffset, shoulder.tileOffset, 'empty hand has its own artwork');
+  assert.notEqual(emptyHand.vFlip, shoulder.vFlip, 'empty hand toggles the vertical flip');
+  const coconut = frames[6]!.pieces;
+  assert.equal(coconut.length, 1);
+  const p = coconut[0]!;
+  assert.ok(p.widthTiles === 2 && p.heightTiles === 2 && p.dx === -8 && p.dy === -8 && !p.priority);
+});
