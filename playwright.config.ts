@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.ts',
-  testIgnore: ['**/node_modules/**', '**/dist/**', '**/.scratch/**', '**/.maestri/**'],
+  testIgnore: ['**/node_modules/**', '**/dist/**', '**/.scratch/**', '**/.maestri/**', '**/.git/**'],
   forbidOnly: true,
   retries: 0,
   reporter: 'list',
