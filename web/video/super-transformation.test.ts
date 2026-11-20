@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { extractSonicAnimations, SONIC_SPRITE_ROM_OFFSETS } from '../../src/original/sonic-sprites.ts';
-import { ghostTransformationFrame, sonicTransformationFrame } from './super-transformation.ts';
+import { sonicTransformationFrame } from './super-transformation.ts';
 
 test('Sonic displays each pose in the transformation script for three consecutive frames', () => {
   const rom = new Uint8Array(0x160000);
@@ -13,10 +13,4 @@ test('Sonic displays each pose in the transformation script for three consecutiv
     assert.equal(sonicTransformationFrame(39 - elapsed, powered)?.frameId, poses[Math.floor(elapsed / 3)]);
   }
   assert.equal(extractSonicAnimations(rom).transform.length, 0);
-});
-
-test('Ghost alternates the two aura drawings at the eight-tick cadence of his atlas', () => {
-  for (let elapsed = 0; elapsed < 39; elapsed++) {
-    assert.equal(ghostTransformationFrame(39 - elapsed), Math.floor(elapsed / 8) % 2 === 0 ? 'super-01' : 'super-02');
-  }
 });

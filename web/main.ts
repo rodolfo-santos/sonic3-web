@@ -167,7 +167,7 @@ import { GhostAnimation, loadGhostArt, placeGhostFrame, type GhostArt } from './
 import { VINE_MODE_SLIDE } from '../src/core/objects/ride-vine.ts';
 import { readSuperSonicPalettes, type SuperSonicPalettes } from '../src/original/super-sonic-palette.ts';
 import { SuperSonicPaletteCycle } from './video/super-sonic-palette.ts';
-import { ghostTransformationFrame, sonicTransformationFrame } from './video/super-transformation.ts';
+import { sonicTransformationFrame } from './video/super-transformation.ts';
 import { ghostAction } from './video/ghost-action.ts';
 import { CanvasPresenter } from './video/canvas.ts';
 import { canEmitMouthBubble, MouthBubbles } from './video/mouth-bubbles.ts';
@@ -1305,33 +1305,33 @@ function startGame(): void {
     readonly vFlip: boolean;
   } | undefined {
     const transformFrames = coreState.superTransformFrames(0);
-    if (transformFrames > 0) {
-      const frame = art ? art.frame(ghostTransformationFrame(transformFrames)) :
-        superSonicAnims && sonicTransformationFrame(transformFrames, superSonicAnims);
+    if (!art && transformFrames > 0 && superSonicAnims) {
+      const frame = sonicTransformationFrame(transformFrames, superSonicAnims);
       if (frame) return { frame, hFlip: facingLeft, vFlip: false };
     }
     if (ghostPlayer && art) {
       const vine = stageObjects.rideVine;
       const vineFrame = vine.poseFrame[0] ?? 0;
-      let action = ghostAction(coreState, vineFrame, idleFrames);
-      let contact: { kind: 'push' | 'grip'; x: number; y: number } | undefined;
-      if (action === 'hang' || action === 'rope') {
+      let heldVine = -1;
+      if (vineFrame) {
         for (let i = 0; i < vine.count; i++) {
-          if (!vine.grabbed[i * 2]) continue;
-          if (vine.mode[i] === VINE_MODE_SLIDE) action = 'zipline';
-          contact = { kind: 'grip', x: vine.handleX[i]!, y: vine.handleY[i]! };
-          break;
+          if (vine.grabbed[i * 2]) { heldVine = i; break; }
         }
-      } else if (action === 'push') {
+      }
+      const action = ghostAction(coreState, vineFrame, idleFrames, heldVine >= 0 && vine.mode[heldVine] === VINE_MODE_SLIDE);
+      let contact: { kind: 'push' | 'grip'; x: number; y: number } | undefined;
+      if (heldVine >= 0) {
+        contact = { kind: 'grip', x: vine.handleX[heldVine]!, y: vine.handleY[heldVine]! };
+      } else if (action === 'push' || action === 'super-push') {
         const reach = coreState.playerXRadius(0) * (facingLeft ? -1 : 1);
         contact = { kind: 'push', x: positionToPixel(coreState.playerXPos(0)) + reach,
           y: positionToPixel(coreState.playerYPos(0)) + coreState.playerYRadius(0) };
       }
       idleFrames = action === 'idle' || action === 'wait' ? idleFrames + 1 : 0;
       // The artist's crouched contact is the first dash frame. Charging advances the full sequence.
-      const frame = action === 'dash' && !coreState.playerSpinDashFlag(0)
-        ? art.frame('dash-01') : ghostPlayer.step(action);
-      if (action === 'run' || action === 'walk') {
+      const crouching = (action === 'dash' || action === 'super-dash') && !coreState.playerSpinDashFlag(0);
+      const frame = crouching ? art.frame(`${action}-01`) : ghostPlayer.step(action);
+      if (action === 'run' || action === 'walk' || action === 'super-run' || action === 'super-walk') {
         const slope = computeSlopeRenderOrientation(coreState.playerAngle(0), facingLeft);
         return { frame, hFlip: slope.hFlip, vFlip: slope.vFlip };
       }
@@ -2100,7 +2100,8 @@ function startGame(): void {
         combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
         syntheticSprites = buildSonicSprites(active.frame, 152, playerPixelY, active.hFlip,
           SONIC_BASE_TILE, active.vFlip);
-        customPalette.set(art.normalPalette, WATER_PALETTE_COLORS);
+        const powered = coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0;
+        customPalette.set(powered ? art.superPalette : art.normalPalette, WATER_PALETTE_COLORS);
       } else {
         syntheticSprites = [{
           x: 152,

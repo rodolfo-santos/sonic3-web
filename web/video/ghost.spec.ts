@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { GhostManifest } from './ghost.ts';
 
-test('the published Ghost atlas recreates all 63 artist frames in the browser', async ({ page }) => {
+test('the published Ghost atlas recreates all 132 artist frames in the browser', async ({ page }) => {
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const modulePath = '/dist/web/video/ghost.js';
@@ -20,12 +20,18 @@ test('the published Ghost atlas recreates all 63 artist frames in the browser', 
       return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
     }
     const atlas = await fetch('/content/characters/ghost/ghost-normal.png');
-    return { count: frames.length, atlasHash: await sha256(await atlas.arrayBuffer()), tilesHash: await sha256(pixels.buffer) };
+    return {
+      count: frames.length,
+      maxTiles: Math.max(...catalog.frames.map(({ id }) => art.frame(id).tileCount)),
+      atlasHash: await sha256(await atlas.arrayBuffer()),
+      tilesHash: await sha256(pixels.buffer),
+    };
   });
   // Reference from the original Ghost 4bpp bank, expanded in manifest DPLC order, high nibble first.
   expect(result).toEqual({
-    count: 63,
-    atlasHash: 'ecf376b5ec7e2bd15dff60d0ab2808c7087eb7ffca081b4271eac42cbfe0e6fb',
-    tilesHash: 'c5dc7aae088e972b7abcdd1719bb47efcd5ef2deeedaf143c62234e4591d082b',
+    count: 132,
+    maxTiles: 49,
+    atlasHash: '060037d8eec8872eb65fcd0c9bfffa2da923051673b0d3e020d540a0b667e62a',
+    tilesHash: '13c2ac107081cf39c88742caabb5194e0db7f6f40f981c271720fa5adf820db3',
   });
 });

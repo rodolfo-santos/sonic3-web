@@ -1,9 +1,10 @@
 // The artist's atlas and catalog are documented in docs/specs/characters/ghost/README.md.
 import type { SonicSpriteFrame, SonicSpritePiece } from '../../src/original/sonic-sprites.ts';
 
-export type GhostAction = 'idle' | 'wait' | 'walk' | 'run' | 'spin' | 'dash' | 'balance' |
+export type GhostMovement = 'idle' | 'wait' | 'walk' | 'run' | 'spin' | 'dash' | 'balance' |
   'skid' | 'stop' | 'push' | 'hurt' | 'fall' | 'death' | 'rope' | 'zipline' | 'hang' |
-  'swim' | 'leap' | 'cheer' | 'board' | 'super';
+  'swim' | 'leap' | 'cheer' | 'board';
+export type GhostAction = GhostMovement | `super-${GhostMovement}` | 'super' | 'transform';
 
 interface Sequence {
   readonly playback: 'loop' | 'introLoop' | 'once' | 'hold';

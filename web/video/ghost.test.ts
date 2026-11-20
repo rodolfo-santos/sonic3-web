@@ -24,10 +24,11 @@ test('the artist atlas maps opaque black, transparent pixels and column-major pi
   assert.equal(art.normalPalette[11], 0x44e);
   assert.equal(art.alternatePalette[11], 0x24e);
   assert.equal(art.superPalette[11], 0x44e);
-  assert.equal(manifest.frames.length, 63);
+  assert.equal(manifest.frames.length, 132);
+  assert.equal(Object.keys(manifest.animations).length, 42);
   for (const frame of manifest.frames) {
     const extracted = art.frame(frame.id);
-    assert.ok(extracted.tileCount > 0 && extracted.tileCount <= 42);
+    assert.ok(extracted.tileCount > 0 && extracted.tileCount <= 49);
     assert.equal(extracted.tiles.length, extracted.tileCount * 64);
   }
 });
@@ -62,4 +63,18 @@ test('mirrored grip anchors meet vine handles and wall pushing keeps the soles a
   assert.deepEqual(placeGhostFrame(pushing, false, wall), { x: 71, y: 61 });
   assert.deepEqual(placeGhostFrame(pushing, true, wall), { x: 129, y: 61 });
   assert.equal(placeGhostFrame(art.frame('idle-01'), true, handle), undefined);
+});
+
+test('Ghost plays six transformation drawings once, then cycles the four hovering drawings at rest', () => {
+  const art = new GhostArt(manifest, pixels);
+  const animation = new GhostAnimation(art);
+  for (const [id, ticks] of [[1, 5], [2, 5], [3, 5], [4, 5], [5, 6], [6, 6]] as const) {
+    for (let i = 0; i < ticks; i++) assert.equal(animation.step('transform'), art.frame(`transform-0${id}`));
+  }
+  assert.equal(animation.step('transform'), art.frame('transform-06'));
+  for (const id of [1, 2, 3, 4, 1]) {
+    for (let i = 0; i < 8; i++) assert.equal(animation.step('super'), art.frame(`super-0${id}`));
+  }
+  assert.equal(animation.step('super-run'), art.frame('super-run-01'));
+  assert.equal(animation.step('transform'), art.frame('transform-01'));
 });
