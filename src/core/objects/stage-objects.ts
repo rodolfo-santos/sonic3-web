@@ -24,6 +24,7 @@ import {
   sub16,
   sub32,
 } from '../fixed/index.ts';
+import { applyMovementProfile, isSuperSonic } from '../player/super-sonic.ts';
 import { bubbleShieldBounce } from '../player/jump.ts';
 import { hurtCharacter, isPressingIntoFace } from '../player/modes.ts';
 import type { CoreState } from '../state/core-state.ts';
@@ -122,6 +123,8 @@ export interface StageObjectPlacement {
 }
 
 export interface StageObjectEntry {
+  readonly collapse?: CollapsePieces | undefined;
+  rockPushContacts: number;
   readonly monkeyArm?: MonkeyArmState | undefined;
   readonly id: number;
   readonly subtype: number;
@@ -155,13 +158,14 @@ export interface StageObjectEntry {
 }
 
 export interface StageObjectsState {
+  readonly collapseData?: CollapseData | undefined;
   readonly entries: StageObjectEntry[];
   missileThrowSfxCount: number;
   ringSfxCount: number;
   springSfxCount: number;
   popSfxCount: number;
   bubbleSfxCount: number;
-  /** Counts sfx_Collapse ($59) requests from breaking rocks; the shell plays them. */
+  /** Counts sfx_Collapse ($59) requests from rocks and collapsing platforms; the shell plays them. */
   collapseSfxCount: number;
   /** AIZ1 hollow tree capture, spiral and reveal state (hollow-tree.ts). */
   readonly hollowTree: HollowTreeState;
@@ -218,6 +222,16 @@ export interface StageObjectsState {
 }
 
 function initEntryRuntimeFields(entry: StageObjectEntry): void {
+  entry.rockPushContacts = 0;
+  if (entry.collapse) {
+    entry.collapse.active.fill(0);
+    entry.collapse.delay.fill(0);
+    entry.collapse.yOffset.fill(0);
+    entry.collapse.yVelocity.fill(0);
+    entry.collapse.support = 0;
+    entry.collapse.remaining = 0;
+    entry.animTimer = 0;
+  }
   entry.x = entry.spawnX;
   entry.y = entry.spawnY;
   entry.xPos = pixelToPosition(entry.spawnX);
@@ -304,6 +318,7 @@ function initCaterSegments(state: StageObjectsState, entry: StageObjectEntry): v
 
 export function createStageObjectsState(
   placements: readonly StageObjectPlacement[],
+  collapseData?: CollapseData,
 ): StageObjectsState {
   const entries: StageObjectEntry[] = new Array<StageObjectEntry>(placements.length);
   let nextCaterSeg = 0;
@@ -319,6 +334,8 @@ export function createStageObjectsState(
     }
 
     const entry: StageObjectEntry = {
+      collapse: p.id === OBJECT_ID_COLLAPSING_PLATFORM ? createCollapsePieces(collapseData?.delays.length ?? 24) : undefined,
+      rockPushContacts: 0,
       monkeyArm: p.id === OBJECT_ID_MONKEY_DUDE ? {
         routine: 0, angle: 0, raised: false, direction: 1, wait: 0, cursor: 0, handFrame: 6,
         history: new Uint8Array(32), x: new Int16Array(5), y: new Int16Array(5),
@@ -358,6 +375,7 @@ export function createStageObjectsState(
   }
 
   const state: StageObjectsState = {
+    collapseData,
     entries,
     missileThrowSfxCount: 0,
     ringSfxCount: 0,
@@ -877,15 +895,7 @@ function applyMonitorReward(
   if (subtype === 4) {
     coreState.setPlayerStatusSecondary(slot, curSecondary | STATUS2_SPEED_SHOES);
     coreState.setPlayerSpeedShoesTimer(slot, 150);
-    if (slot === 0) {
-      coreState.maxSpeed = 0x0c00;
-      coreState.acceleration = 0x0018;
-      coreState.deceleration = 0x0080;
-    } else {
-      coreState.maxSpeedP2 = 0x0c00;
-      coreState.accelerationP2 = 0x0018;
-      coreState.decelerationP2 = 0x0080;
-    }
+    applyMovementProfile(coreState, slot, 'shoes');
     return;
   }
   if (subtype === 5) {
@@ -912,7 +922,7 @@ function applyMonitorReward(
     coreState.drownCountdownNumber = -1;
     return;
   }
-  if (subtype === 8) {
+  if (subtype === 8 && !isSuperSonic(coreState, slot)) {
     coreState.setPlayerStatusSecondary(slot, curSecondary | STATUS2_INVINCIBLE);
     coreState.setPlayerInvincibilityTimer(slot, 150);
   }
@@ -1061,32 +1071,105 @@ function stepAutoSpinAndTunnel(
   }
 }
 
+export interface CollapseData {
+  readonly delays: Uint8Array;
+  readonly heights?: Uint8Array;
+}
+
+interface CollapsePieces {
+  readonly active: Uint8Array;
+  readonly delay: Uint8Array;
+  readonly yOffset: Int32Array;
+  readonly yVelocity: Int16Array;
+  support: number;
+  remaining: number;
+}
+
+function createCollapsePieces(count: number): CollapsePieces {
+  return { active: new Uint8Array(count), delay: new Uint8Array(count),
+    yOffset: new Int32Array(count), yVelocity: new Int16Array(count), support: 0, remaining: 0 };
+}
+
+function updateCollapseSupport(entry: StageObjectEntry, state: StageObjectsState, core: CoreState, slot: number): void {
+  const pieces = entry.collapse!;
+  const mask = shiftLeft16(1, slot);
+  const offset = add16(sub16(positionToPixel(core.playerXPos(slot)), entry.x), 60);
+  entry.standing = (pieces.support & mask) !== 0;
+  if (offset >= 0 && offset < 120) {
+    const sample = shiftRightLogical16(entry.hflip ? sub16(119, offset) : offset, 1);
+    resolveTopSolid(entry, core, slot, 60, state.collapseData?.heights?.[sample] ?? 24);
+  } else {
+    if (entry.standing && (core.playerStatus(slot) & STATUS_ON_OBJECT) !== 0) {
+      core.setPlayerStatus(slot, (core.playerStatus(slot) & ~STATUS_ON_OBJECT) | STATUS_IN_AIR);
+    }
+    entry.standing = false;
+  }
+  pieces.support = entry.standing ? pieces.support | mask : pieces.support & ~mask;
+  entry.standing = pieces.support !== 0;
+}
+
 function stepCollapsingPlatform(
-  entry: StageObjectEntry,
-  state: StageObjectsState,
-  coreState: CoreState,
-  slot: number,
+  entry: StageObjectEntry, state: StageObjectsState, core: CoreState, slot: number, camX: number, camY: number,
 ): void {
-  if (entry.broken) {
-    return;
-  }
-  resolveTopSolid(entry, coreState, slot, 60, 24);
-  if (entry.standing && entry.animTimer === 0) {
-    entry.animTimer = 30;
-  }
-  if (entry.animTimer > 0) {
-    entry.animTimer = sub16(entry.animTimer, 1);
-    if (entry.animTimer === 0) {
-      const wasStanding = entry.standing;
+  const pieces = entry.collapse!;
+  let first = 0;
+  if (!entry.broken) {
+    if (!entry.activated && pieces.support !== 0) {
+      entry.activated = true;
+      entry.animTimer = 29; // First grounded frame already elapsed.
+    } else if (entry.activated && entry.animTimer > 1) {
+      entry.animTimer = sub16(entry.animTimer, 1);
+    } else if (entry.activated) {
       entry.broken = true;
-      entry.standing = false;
-      state.popSfxCount = add16(state.popSfxCount, 1);
-      const status = coreState.playerStatus(slot);
-      if (wasStanding || (status & STATUS_ON_OBJECT) !== 0) {
-        coreState.setPlayerStatus(slot, (status & ~STATUS_ON_OBJECT) | STATUS_IN_AIR);
+      state.collapseSfxCount = add16(state.collapseSfxCount, 1);
+      pieces.remaining = pieces.active.length;
+      let rowDelay = 48;
+      let column = 0;
+      for (let i = 0; i < pieces.remaining; i = add16(i, 1)) {
+        pieces.delay[i] = state.collapseData?.delays[i] ?? sub16(rowDelay, shiftLeft16(column, 2));
+        pieces.active[i] = 1;
+        column = add16(column, 1);
+        if (column === 6) {
+          column = 0;
+          rowDelay = sub16(rowDelay, 2);
+        }
       }
+      first = 1; // Children in later object slots get their first update on the split frame.
     }
   }
+
+  if (!entry.broken || pieces.delay[0]! > 0) {
+    updateCollapseSupport(entry, state, core, slot);
+    const partner = slot ^ 1;
+    if (core.playerRoutine(partner) === 2) updateCollapseSupport(entry, state, core, partner);
+  }
+  if (!entry.broken || pieces.remaining === 0) return;
+
+  for (let i = first; i < pieces.active.length; i = add16(i, 1)) {
+    if (!pieces.active[i]) continue;
+    if (pieces.delay[i]! > 0) {
+      pieces.delay[i] = sub16(pieces.delay[i]!, 1);
+      if (i === 0 && pieces.delay[0] === 0) {
+        for (let player = 0; player < 2; player = add16(player, 1)) {
+          if ((pieces.support & shiftLeft16(1, player)) !== 0) {
+            core.setPlayerStatus(player, (core.playerStatus(player) & ~(STATUS_ON_OBJECT | STATUS_PUSHING)) | STATUS_IN_AIR);
+          }
+        }
+        pieces.support = 0;
+        entry.standing = false;
+      }
+      continue;
+    }
+    pieces.yOffset[i] = add32(pieces.yOffset[i]!, speedToPositionDelta(pieces.yVelocity[i]!));
+    pieces.yVelocity[i] = add16(pieces.yVelocity[i]!, 0x38);
+    const y = add16(entry.y, positionToPixel(pieces.yOffset[i]!));
+    if (y > add16(camY, 288) || y < sub16(camY, 64) ||
+        entry.x < sub16(camX, 64) || entry.x > add16(camX, 384)) {
+      pieces.active[i] = 0;
+      pieces.remaining = sub16(pieces.remaining, 1);
+    }
+  }
+  if (pieces.remaining === 0) entry.activated = false;
 }
 
 function stepFloatingPlatform(
@@ -1294,11 +1377,51 @@ function breakRock(entry: StageObjectEntry): void {
   entry.explosionTimer = 0;
 }
 
+function pushRock(
+  entry: StageObjectEntry, core: CoreState, slot: number, halfH: number,
+  side: boolean, terrain?: StageTerrainCollision,
+): void {
+  const bit = shiftLeft16(1, slot);
+  const fromRight = core.playerXPos(slot) > entry.xPos;
+  const direction = fromRight ? -1 : 1;
+  const face = fromRight ? add16(entry.x, 35) : sub16(entry.x, 35);
+  const wasTouching = (entry.rockPushContacts & bit) !== 0 && entry.dir === direction;
+  const atFace = positionToPixel(core.playerXPos(slot)) === face &&
+    (!fromRight || core.playerXPos(slot) === pixelToPosition(face)) &&
+    abs16(sub16(positionToPixel(core.playerYPos(slot)), entry.y)) < add16(halfH, core.playerYRadius(slot));
+  const movingAway = fromRight ? core.playerXVel(slot) > 0 : core.playerXVel(slot) < 0;
+  if (!atFace || movingAway || !isPressingIntoFace(core, slot, fromRight) || (!side && !wasTouching)) {
+    entry.rockPushContacts &= ~bit;
+    return;
+  }
+  core.setPlayerStatus(slot, core.playerStatus(slot) | STATUS_PUSHING);
+  entry.rockPushContacts |= bit;
+  if (!wasTouching) {
+    entry.dir = direction;
+    entry.animTimer = 16;
+  }
+  if (entry.animTimer > 0) {
+    entry.animTimer = sub16(entry.animTimer, 1);
+    return;
+  }
+  const nextX = add16(entry.x, direction);
+  if (abs16(sub16(nextX, entry.spawnX)) > 64) return;
+  entry.x = nextX;
+  entry.xPos = pixelToPosition(nextX);
+  core.setPlayerXPos(slot, add32(core.playerXPos(slot), pixelToPosition(direction)));
+  if (terrain) {
+    terrain.findFloor(entry.x, add16(entry.y, halfH), 0x0c, _objFloorScratch);
+    entry.y = add16(entry.y, _objFloorScratch.dist);
+    entry.yPos = pixelToPosition(entry.y);
+  }
+}
+
 function stepRock(
   entry: StageObjectEntry,
   state: StageObjectsState,
   coreState: CoreState,
   slot: number,
+  terrain?: StageTerrainCollision,
 ): void {
   if (entry.broken) {
     return;
@@ -1317,7 +1440,8 @@ function stepRock(
   const nibble = entry.subtype & 0x0f;
   const lateralRule = nibble !== 0x0f && (nibble & 0x04) !== 0;
   const verticalRule = nibble !== 0x0f && !lateralRule && (nibble & 0x08) !== 0;
-  const landingRule = nibble !== 0x0f && !lateralRule && !verticalRule;
+  const commonRule = nibble !== 0x0f && !lateralRule && !verticalRule;
+  const landingRule = commonRule && (nibble & 1) !== 0;
 
   const px = positionToPixel(coreState.playerXPos(slot));
   const status = coreState.playerStatus(slot);
@@ -1327,6 +1451,9 @@ function stepRock(
   const contact = resolveSolidBox(entry, coreState, slot, halfW, halfH);
 
   const spinning = (status & (STATUS_ROLLING | STATUS_ROLL_JUMP)) !== 0;
+  if (commonRule && (nibble & 2) !== 0) {
+    pushRock(entry, coreState, slot, halfH, contact === 'side', terrain);
+  }
   if (lateralRule && contact === 'side') {
     const dx = sub16(px, entry.x);
     const towards = dx > 0 ? savedXVel < 0 : savedXVel > 0;
@@ -1443,7 +1570,7 @@ function isPlayerAttackingEnemy(
   isInstaShield: boolean,
 ): boolean {
   const status2 = coreState.playerStatusSecondary(slot);
-  if ((status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
+  if (isSuperSonic(coreState, slot) || (status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
     return true;
   }
   const anim = coreState.playerAnim(slot);
@@ -1579,7 +1706,7 @@ function checkTouchHarmfulBox(
 
   const isInstaShield = isPlayerInstaShieldActive(coreState, slot);
   const status2 = coreState.playerStatusSecondary(slot);
-  if ((status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
+  if (isSuperSonic(coreState, slot) || (status2 & STATUS2_INVINCIBLE) !== 0 || isInstaShield) {
     return false;
   }
   if (coreState.playerInvulnerabilityTimer(slot) !== 0) {
@@ -1670,7 +1797,7 @@ function stepSpikes(
   if (hitTop || hitBottom || hitSide) {
     const status2 = coreState.playerStatusSecondary(slot);
     if (
-      (status2 & STATUS2_INVINCIBLE) === 0 &&
+      !isSuperSonic(coreState, slot) && (status2 & STATUS2_INVINCIBLE) === 0 &&
       coreState.playerInvulnerabilityTimer(slot) === 0 &&
       coreState.playerRoutine(slot) < 4
     ) {
@@ -2464,13 +2591,13 @@ export function stepStageObjects(
         stepMonitor(entry, state, coreState, slot, ringManager, terrain);
         break;
       case OBJECT_ID_ROCK:
-        stepRock(entry, state, coreState, slot);
+        stepRock(entry, state, coreState, slot, terrain);
         break;
       case OBJECT_ID_SPIKES:
         stepSpikes(entry, coreState, slot, ringManager);
         break;
       case OBJECT_ID_COLLAPSING_PLATFORM:
-        stepCollapsingPlatform(entry, state, coreState, slot);
+        stepCollapsingPlatform(entry, state, coreState, slot, camX, camY);
         break;
       case OBJECT_ID_FLOATING_PLATFORM:
         stepFloatingPlatform(entry, coreState, slot, frameCounter);

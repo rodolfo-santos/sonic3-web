@@ -19,6 +19,10 @@ test('static server serves only published files and rejects traversal, symlinks 
   await writeFile(join(root, 'dist/web/main.js.map'), 'private source map');
   await writeFile(join(root, 'dist/web/private.test.js'), 'private test');
   await writeFile(join(root, 'content/registry.json'), '{"version":1}');
+  await mkdir(join(root, 'content/characters/ghost'), { recursive: true });
+  await mkdir(join(root, 'docs/specs/characters/ghost'), { recursive: true });
+  await writeFile(join(root, 'content/characters/ghost/ghost-normal.png'), 'synthetic');
+  await writeFile(join(root, 'docs/specs/characters/ghost/ghost.json'), '{"frames":[]}');
   await writeFile(join(root, 'content/private.ts'), 'private source');
   await writeFile(join(root, 'docs/private.html'), 'private document');
   await symlink(join(root, 'docs/private.html'), join(root, 'web/public/leak.html'));
@@ -63,7 +67,11 @@ test('static server serves only published files and rejects traversal, symlinks 
   assert.equal((await get('/dist/web/main.js')).headers['content-type'], 'text/javascript; charset=utf-8');
   assert.equal((await get('/content/registry.json')).status, 200);
 
+  assert.equal((await get('/content/characters/ghost/ghost-normal.png')).headers['content-type'], 'image/png');
+  assert.equal((await get('/content/characters/ghost/ghost.json')).body, '{"frames":[]}');
+
   for (const path of [
+    '/docs/specs/characters/ghost/ghost.json', '/.scratch/characters/ghost/ghost-normal.png',
     '/docs/private.html', '/web/server/main.ts', '/content/private.ts', '/dist/web/main.js.map',
     '/dist/web/private.test.js', '/.git/config', '/.scratch/rom.bin', '/content/',
     '/../docs/private.html', '/%2e%2e/docs/private.html', '/%2e%2e%2fdocs/private.html',

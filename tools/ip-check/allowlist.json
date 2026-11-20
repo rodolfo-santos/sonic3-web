@@ -1,4 +1,15 @@
 {
   "version": 1,
-  "entries": []
+  "entries": [
+    {
+      "path": "content/characters/ghost/ghost-normal.png",
+      "sha256": "cbdd1771f254851eb6c894f5a4a84b3797ee73bd5bcdf150d27f68c826f11785",
+      "rules": [
+        "media-file"
+      ],
+      "reason": "Atlas do Ghost, personagem original (husky) criado a pedido do Rodolfo a partir das fichas visuais que ele forneceu; arte gerada pelo Artista Codex. Proveniência e inventário de quadros em docs/specs/characters/ghost/README.md.",
+      "approvedBy": "Rodolfo (aprovado por Rodolfo para tela de seleção de personagem, relayado via Antigravity #2; registrado pela Gerente de Engenharia)",
+      "date": "2026-11-20"
+    }
+  ]
 }

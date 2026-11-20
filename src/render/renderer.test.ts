@@ -572,3 +572,20 @@ test('R12: deterministic rendering produces identical framebuffers', () => {
 
   assert.deepEqual(target1, target2);
 });
+
+test('custom character colours follow the water split without recolouring stage sprites', () => {
+  const colors = new Uint16Array(80);
+  colors[1] = 0x000e;
+  colors[65] = 0x0eee;
+  const submerged = colors.slice();
+  submerged[65] = 0x0c20;
+  const tiles = new Uint8Array(64).fill(1);
+  const player = { x: 0, y: 0, widthTiles: 1, heightTiles: 1, baseTileId: 0,
+    palette: 4, hflip: false, vflip: false, priority: false };
+  const fb = new SoftwareRenderer().render(createBlankScene({ tiles, palette: colors,
+    paletteSwaps: [{ line: 1, palette: submerged }], sprites: [player, { ...player, x: 8, palette: 0 }] }));
+  assert.equal(fb[0], cramToRgba(0x0eee));
+  assert.equal(fb[SCREEN_WIDTH], cramToRgba(0x0c20));
+  assert.equal(fb[8], cramToRgba(0x000e));
+  assert.equal(fb[SCREEN_WIDTH + 8], cramToRgba(0x000e));
+});

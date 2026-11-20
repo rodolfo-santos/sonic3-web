@@ -23,7 +23,9 @@ const MAX_SPRITES_PER_LINE_HARDWARE = 20;
 
 export class SoftwareRenderer {
   readonly framebuffer: Uint32Array;
-  private readonly activePaletteRgba = new Uint32Array(TOTAL_PALETTE_COLORS);
+  // Four original CRAM lines plus an optional line for custom character art.
+  private readonly activePaletteRgba = new Uint32Array(TOTAL_PALETTE_COLORS + COLORS_PER_LINE);
+  private paletteLength = 0;
   private readonly lineSprites: SpriteDefinition[] = [];
 
   constructor() {
@@ -166,7 +168,8 @@ export class SoftwareRenderer {
   }
 
   private updatePaletteRgba(palette: Uint16Array): void {
-    const len = Math.min(palette.length, TOTAL_PALETTE_COLORS);
+    const len = Math.min(palette.length, this.activePaletteRgba.length);
+    this.paletteLength = len;
     for (let i = 0; i < len; i++) {
       const entry = palette[i] ?? 0;
       this.activePaletteRgba[i] = CRAM_TO_RGBA_LUT[entry & 0x0fff] ?? 0;
@@ -219,7 +222,8 @@ export class SoftwareRenderer {
       return 0; // Transparent pixel
     }
 
-    const cramIdx = ((sp.palette & 3) << 4) | colorIdx;
+    const line = sp.palette === 4 && this.paletteLength > TOTAL_PALETTE_COLORS ? 4 : sp.palette & 3;
+    const cramIdx = line * COLORS_PER_LINE + colorIdx;
     return this.activePaletteRgba[cramIdx] ?? 0;
   }
 

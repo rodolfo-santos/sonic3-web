@@ -214,3 +214,21 @@ test('extractSonicAnimations extracts all animation banks from synthetic ROM', (
   assert.equal(anims.hollowTree[0]?.frameId, 0x69);
   assert.equal(anims.hollowTree[14]?.frameId, 0x77);
 });
+
+test('Super Sonic reads both mapping and tile requests relative to the Super tables', () => {
+  const rom = createSyntheticSpriteRom();
+  const view = new DataView(rom.buffer);
+  const map = SONIC_SPRITE_ROM_OFFSETS.MAP_SUPER_SONIC;
+  const plc = SONIC_SPRITE_ROM_OFFSETS.PLC_SUPER_SONIC;
+  view.setUint16(map + 2, 0x500);
+  view.setUint16(map + 0x500, 1);
+  view.setInt16(map + 0x506, -7);
+  view.setUint16(plc + 2, 0x500);
+  view.setUint16(plc + 0x500, 1);
+  view.setUint16(plc + 0x502, 5);
+  rom[SONIC_SPRITE_ROM_OFFSETS.ART_UNC_SONIC + 5 * 32] = 0xa4;
+  const powered = extractSonicFrame(rom, 1, true);
+  assert.deepEqual([powered.tileCount, powered.tiles[0], powered.pieces[0]?.xOffset], [1, 10, -7]);
+  const normal = extractSonicFrame(rom, 1);
+  assert.deepEqual([normal.tileCount, normal.tiles[0], normal.pieces[0]?.xOffset], [2, 1, -12]);
+});

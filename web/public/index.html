@@ -9,11 +9,12 @@
   </head>
   <body>
     <main>
-      <p class="eyebrow">Mega Drive Web Engine</p>
-      <h1>Sonic 3 Web</h1>
-      <p class="status" data-testid="platform-status">Starting local platform...</p>
+      <header class="menu-header">
+        <h1>Sonic 3 Web</h1>
+        <p class="status" data-testid="platform-status">Starting local platform...</p>
+      </header>
       <div class="screen-container">
-        <canvas id="screen" data-testid="screen-canvas" width="320" height="224" aria-label="Game Screen" tabindex="0"></canvas>
+        <canvas id="screen" data-testid="screen-canvas" width="320" height="224" aria-label="Game Screen" tabindex="-1"></canvas>
       </div>
       <div id="game-toolbar" class="game-toolbar" hidden>
         <div class="toolbar-actions">
@@ -40,6 +41,7 @@
                 <rect x="13" y="7" width="2" height="2" fill="#000000" />
                 <rect x="5" y="12" width="7" height="2" fill="#0057fc" />
               </svg>
+              <canvas id="hud-ghost-preview" width="32" height="32" aria-hidden="true"></canvas>
               <strong>Vidas:</strong> <span id="hud-lives">3</span>
             </span>
             <span class="hud-item hud-shield" id="hud-shield-item" data-shield="none"><strong>Escudo:</strong> <span id="hud-shield">Nenhum</span></span>
@@ -55,6 +57,32 @@
           </div>
         </div>
       </div>
+      <fieldset id="character-select" class="character-select" lang="pt-BR">
+        <legend>Escolha seu personagem</legend>
+        <div class="character-roster">
+          <label class="character-card character-card--sonic">
+            <input id="character-sonic" type="radio" name="character" value="sonic" aria-labelledby="sonic-name" aria-describedby="sonic-description" checked>
+            <span class="character-stage">
+              <canvas id="preview-sonic" width="64" height="64" aria-hidden="true"></canvas>
+            </span>
+            <span class="character-caption">
+              <span class="character-name" id="sonic-name">Sonic The Hedgehog</span>
+              <span class="character-description" id="sonic-description">Ouriço clássico</span>
+            </span>
+          </label>
+          <label class="character-card character-card--ghost">
+            <input id="character-ghost" type="radio" name="character" value="ghost" aria-labelledby="ghost-name" aria-describedby="ghost-description ghost-art-status">
+            <span class="character-stage">
+              <canvas id="preview-ghost" width="64" height="64" aria-hidden="true"></canvas>
+            </span>
+            <span class="character-caption">
+              <span class="character-name" id="ghost-name">Ghost</span>
+              <span class="character-description" id="ghost-description">Husky ártico</span>
+              <span id="ghost-art-status" role="status"></span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
       <div class="start-container">
         <button id="start-game" class="btn-start" type="button" hidden>▶ COMEÇAR JOGO</button>
       </div>

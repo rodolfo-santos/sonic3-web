@@ -53,6 +53,7 @@ import {
   sonicJump,
   sonicJumpHeight,
 } from './jump.ts';
+import { applyMovementProfile, endSuperForm, isSuperSonic, stepSuperRingDrain, SUPER_GRAVITY } from './super-sonic.ts';
 import { moveSpriteTestGravity, moveSpriteTestGravity2 } from './move-sprite.ts';
 import { playerRollRepel, playerSlopeRepel, playerSlopeResist } from './slope-resist.ts';
 import { sonicKnuxSpindash } from './spindash.ts';
@@ -106,6 +107,8 @@ export function initPlayerState(
   const defaultYRadius = charId === CHARACTER_TAILS ? 15 : 19;
   const defaultXRadius = 9;
 
+  state.setSuperSonicKnuxFlag(slot, 0);
+  state.setSuperRingTimer(slot, 0);
   state.setPlayerCharacterId(slot, charId);
   state.setPlayerRoutine(slot, 2);
   state.setPlayerDefaultYRadius(slot, defaultYRadius);
@@ -890,7 +893,7 @@ export function sonicMdAir(
     state.setPlayerMoveLock(slot, sub16(moveLock, 1));
   }
   playerLevelBound(state, slot);
-  moveSpriteTestGravity(state, slot);
+  moveSpriteTestGravity(state, slot, isSuperSonic(state, slot) ? SUPER_GRAVITY : undefined);
 
   if ((state.playerStatus(slot) & STATUS_UNDERWATER) !== 0) {
     state.setPlayerYVel(slot, sub16(state.playerYVel(slot), UNDERWATER_GRAVITY_DISCOUNT));
@@ -914,6 +917,7 @@ export function killCharacter(
   slot = 0,
   isSpikes = false,
 ): void {
+  endSuperForm(state, slot);
   state.setPlayerStatusSecondary(slot, 0);
   state.setPlayerRoutine(slot, 6);
   state.drownSubPhase = 0;
@@ -946,7 +950,7 @@ export function hurtCharacter(
   ringManager?: RingManagerState,
   isSpikes = false,
 ): boolean {
-  if (state.playerRoutine(slot) >= 4) {
+  if (isSuperSonic(state, slot) || state.playerRoutine(slot) >= 4) {
     return false;
   }
 
@@ -1009,7 +1013,6 @@ export function sonicWater(state: CoreState, slot = 0): void {
 
   const py = positionToPixel(state.playerYPos(slot));
   const status = state.playerStatus(slot);
-  const isSuper = state.superSonicKnuxFlag(slot) !== 0;
 
   if (py > state.waterLevel) {
     if ((status & STATUS_UNDERWATER) !== 0) {
@@ -1026,18 +1029,7 @@ export function sonicWater(state: CoreState, slot = 0): void {
       state.setPlayerStatusSecondary(slot, status2 & 0x8e);
     }
 
-    const maxSpd = isSuper ? 0x0500 : 0x0300;
-    const accel = isSuper ? 0x0018 : 0x0006;
-    const decel = isSuper ? 0x0080 : 0x0040;
-    if (slot === 0) {
-      state.maxSpeed = maxSpd;
-      state.acceleration = accel;
-      state.deceleration = decel;
-    } else {
-      state.maxSpeedP2 = maxSpd;
-      state.accelerationP2 = accel;
-      state.decelerationP2 = decel;
-    }
+    applyMovementProfile(state, slot);
 
     if (state.playerObjectControl(slot) === 0) {
       state.setPlayerXVel(slot, shiftRightArithmetic16(state.playerXVel(slot), 1));
@@ -1056,18 +1048,7 @@ export function sonicWater(state: CoreState, slot = 0): void {
   state.waterAirSubTimer = 59;
   state.drownCountdownNumber = -1;
 
-  const maxSpd = isSuper ? 0x0a00 : DEFAULT_MAX_SPEED;
-  const accel = isSuper ? 0x0030 : DEFAULT_ACCELERATION;
-  const decel = isSuper ? 0x0100 : DEFAULT_DECELERATION;
-  if (slot === 0) {
-    state.maxSpeed = maxSpd;
-    state.acceleration = accel;
-    state.deceleration = decel;
-  } else {
-    state.maxSpeedP2 = maxSpd;
-    state.accelerationP2 = accel;
-    state.decelerationP2 = decel;
-  }
+  applyMovementProfile(state, slot);
 
   if (state.playerRoutine(slot) !== 4 && state.playerObjectControl(slot) === 0) {
     const curYVel = state.playerYVel(slot);
@@ -1083,6 +1064,7 @@ export function sonicWater(state: CoreState, slot = 0): void {
 
 // Triggers drowning death state (Sonic_Drowned, docs/specs/player/water-drowning.md:183-199).
 export function sonicDrowned(state: CoreState, slot = 0): void {
+  endSuperForm(state, slot);
   state.setPlayerRoutine(slot, 8);
   state.drownSubPhase = 1;
   state.routineTimer = 120;
@@ -1146,6 +1128,7 @@ export function stepAirCountdown(state: CoreState, slot = 0): void {
 // Decrements invulnerability, Insta-Shield, Invincibility, and Speed Shoes timers
 // (Sonic_Display, docs/specs/player/shields-powerups.md:222-238).
 export function stepPlayerTimers(state: CoreState, slot = 0): void {
+  stepSuperRingDrain(state, slot);
   const invuln = state.playerInvulnerabilityTimer(slot);
   if (invuln > 0) {
     state.setPlayerInvulnerabilityTimer(slot, sub16(invuln, 1));
@@ -1186,19 +1169,7 @@ export function stepPlayerTimers(state: CoreState, slot = 0): void {
           slot,
           state.playerStatusSecondary(slot) & ~STATUS2_SPEED_SHOES,
         );
-        const isSuper = state.superSonicKnuxFlag(slot) !== 0;
-        const maxSpd = isSuper ? 0x0a00 : DEFAULT_MAX_SPEED;
-        const accel = isSuper ? 0x0030 : DEFAULT_ACCELERATION;
-        const decel = isSuper ? 0x0100 : DEFAULT_DECELERATION;
-        if (slot === 0) {
-          state.maxSpeed = maxSpd;
-          state.acceleration = accel;
-          state.deceleration = decel;
-        } else {
-          state.maxSpeedP2 = maxSpd;
-          state.accelerationP2 = accel;
-          state.decelerationP2 = decel;
-        }
+        applyMovementProfile(state, slot, 'expiry');
       }
     }
   }

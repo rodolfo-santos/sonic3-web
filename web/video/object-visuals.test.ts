@@ -221,3 +221,13 @@ test('platform grass goes ahead of low-priority Sonic in the sprite table', () =
   appendAiz1Foreground(sprites, [entry], assets, 0, 0, false);
   assert.deepEqual(sprites.map(s => [s.x, s.y, s.priority]), [[20, 32, true]]);
 });
+
+test('split soil keeps each mapping offset and only draws active pieces at their falling height', () => {
+  const piece = { dx: 0, dy: 4, widthTiles: 1, heightTiles: 1, tileOffset: 0, palette: 2,
+    hFlip: false, vFlip: false, priority: false };
+  const frame = { pieces: [piece, { ...piece, dx: 8 }, { ...piece, dx: 16 }] };
+  const fall = { active: Uint8Array.of(1, 0, 1), yOffset: Int32Array.of(0, 0, 0x38000) };
+  const out: SpriteDefinition[] = [];
+  appendMappedSprites(out, frame, 100, 80, 1, 0, false, true, true, 80, fall);
+  assert.deepEqual(out.map(sprite => [sprite.x, sprite.y]), [[92, 68], [76, 71]]);
+});

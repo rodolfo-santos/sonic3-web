@@ -26,13 +26,13 @@ export function moveSprite2(state: CoreState, slot: number): void {
   state.setPlayerYPos(slot, add32(yPos, speedToPositionDelta(yVel)));
 }
 
-export function moveSpriteTestGravity(state: CoreState, slot: number): void {
+export function moveSpriteTestGravity(state: CoreState, slot: number, gravity = DEFAULT_GRAVITY): void {
   const xVel = state.playerXVel(slot);
   const xPos = state.playerXPos(slot);
   state.setPlayerXPos(slot, add32(xPos, speedToPositionDelta(xVel)));
 
   const preGravityYVel = state.playerYVel(slot);
-  state.setPlayerYVel(slot, add16(preGravityYVel, DEFAULT_GRAVITY));
+  state.setPlayerYVel(slot, add16(preGravityYVel, gravity));
 
   const effectiveYVel = state.reverseGravityFlag !== 0 ? neg16(preGravityYVel) : preGravityYVel;
   const yPos = state.playerYPos(slot);

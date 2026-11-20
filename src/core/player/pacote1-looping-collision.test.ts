@@ -491,14 +491,18 @@ test('Etapa 1.4: Obj_MonitorFall, CollapsingPlatform, FloatingPlatform, FallingL
   assert.equal(objs.entries[0]!.subPhase, 0);
   assert.equal(objs.entries[0]!.y, 504);
 
-  // 2) CollapsingPlatform collapses 30 frames after standing
+  // 2) The split pieces keep supporting the player until the first piece falls.
   const colCore = new CoreState();
   initPlayerState(colCore, 0, 1200, 458);
   colCore.setPlayerYVel(0, 0x0100);
-  for (let f = 0; f < 30; f = add16(f, 1)) {
+  for (let f = 0; f <= 30; f = add16(f, 1)) {
     stepStageObjects(objs, colCore, 1040, 380, f, 0);
   }
   assert.equal(objs.entries[1]!.broken, true);
+  assert.ok(colCore.playerStatus(0) & STATUS_ON_OBJECT);
+  for (let f = 31; f <= 78; f = add16(f, 1)) {
+    stepStageObjects(objs, colCore, 1040, 380, f, 0);
+  }
   assert.equal((colCore.playerStatus(0) & STATUS_IN_AIR) !== 0, true);
 
   // 3) FloatingPlatform moves X with sine wave and carries standing player

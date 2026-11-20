@@ -160,6 +160,10 @@ import {
   type SonicAnimAccumulator,
 } from './controls.ts';
 import { loadRom, verifyRomBytes } from './rom/load.ts';
+import { drawCharacterPreview } from './video/character-preview.ts';
+import { GhostAnimation, loadGhostArt, placeGhostFrame, type GhostArt } from './video/ghost.ts';
+import { VINE_MODE_SLIDE } from '../src/core/objects/ride-vine.ts';
+import { ghostAction } from './video/ghost-action.ts';
 import { CanvasPresenter } from './video/canvas.ts';
 import { canEmitMouthBubble, MouthBubbles } from './video/mouth-bubbles.ts';
 import type { AirBubbleSprite, BannerKind, ShieldEffectKind } from './video/effects.ts';
@@ -220,6 +224,48 @@ if (input === null || dropzone === null || status === null || cancel === null ||
   throw new Error('Unable to initialize the ROM loader.');
 }
 
+const ghostChoice = document.querySelector<HTMLInputElement>('#character-ghost');
+const sonicChoice = document.querySelector<HTMLInputElement>('#character-sonic');
+const sonicPreview = document.querySelector<HTMLCanvasElement>('#preview-sonic');
+const ghostPreview = document.querySelector<HTMLCanvasElement>('#preview-ghost');
+const ghostStatus = document.querySelector<HTMLElement>('#ghost-art-status');
+let ghostArt: GhostArt | undefined;
+let loadingGhost = false;
+
+function syncStartButton(): void {
+  if (startButton) startButton.disabled = !!ghostChoice?.checked && loadingGhost;
+}
+
+async function prepareGhost(): Promise<void> {
+  if (loadingGhost || ghostArt) return;
+  loadingGhost = true;
+  syncStartButton();
+  if (ghostStatus) ghostStatus.textContent = '';
+  try {
+    ghostArt = await loadGhostArt();
+    drawCharacterPreview(ghostPreview, ghostArt.frame('idle-01'), ghostArt.normalPalette);
+    const icon = document.querySelector<HTMLCanvasElement>('#hud-ghost-preview');
+    if (icon && ghostPreview) {
+      const ctx = icon.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(ghostPreview, 0, 0, icon.width, icon.height);
+      }
+    }
+  } catch {
+    ghostArt = undefined;
+    if (ghostStatus) ghostStatus.textContent = 'Arte indisponível. Selecione Ghost novamente para tentar carregar.';
+  } finally {
+    loadingGhost = false;
+    syncStartButton();
+  }
+}
+
+ghostChoice?.addEventListener('click', () => { void prepareGhost(); });
+ghostChoice?.addEventListener('change', syncStartButton);
+sonicChoice?.addEventListener('change', syncStartButton);
+void prepareGhost();
+
 let controller: AbortController | undefined;
 // ROM bytes remain private to this module, in memory only. No URL, storage, log or global exposure.
 let verifiedRom: Uint8Array | undefined;
@@ -227,7 +273,8 @@ let aiz1Level: AngelIslandAct1Level | undefined;
 let objectAssets: Aiz1ObjectAssets | undefined;
 
 // Cached Sonic animation set extracted from ROM
-let sonicAnims: SonicAnimationSet | undefined;
+let normalSonicAnims: SonicAnimationSet | undefined;
+let superSonicAnims: SonicAnimationSet | undefined;
 
 interface OverlayArt {
   readonly dust: readonly SonicSpriteFrame[];
@@ -331,7 +378,13 @@ function releaseRom(): void {
   verifiedRom = undefined;
   aiz1Level = undefined;
   objectAssets = undefined;
-  sonicAnims = undefined;
+  normalSonicAnims = undefined;
+  superSonicAnims = undefined;
+  if (sonicPreview) {
+    sonicPreview.getContext('2d')?.clearRect(0, 0, sonicPreview.width, sonicPreview.height);
+    delete sonicPreview.dataset.ready;
+  }
+  if (canvas) canvas.tabIndex = -1;
   overlayArt = undefined;
   waterPaletteRom = undefined;
   hollowTreeFrames = undefined;
@@ -365,7 +418,9 @@ function onRomReady(image: Uint8Array): void {
   try {
     aiz1Level = loadAngelIslandAct1(image);
     objectAssets = extractAiz1ObjectAssets(image, aiz1Level.tiles);
-    sonicAnims = extractSonicAnimations(image);
+    normalSonicAnims = extractSonicAnimations(image);
+    superSonicAnims = extractSonicAnimations(image, true);
+    drawCharacterPreview(sonicPreview, normalSonicAnims.stand, aiz1Level.palette);
     overlayArt = extractOverlayArt(image);
     hollowTreeFrames = parseHollowTreeFrames(image);
     invincibilityArt = unpackInvincibilityArt(image);
@@ -404,14 +459,22 @@ function onRomReady(image: Uint8Array): void {
 }
 
 async function checkServerRom(): Promise<void> {
+  const current = new AbortController();
+  controller = current;
   try {
-    const res = await fetch('/api/rom');
+    const res = await fetch('/api/rom', { signal: current.signal });
     if (res.status !== 200) return;
     const buffer = await res.arrayBuffer();
     const image = await verifyRomBytes(new Uint8Array(buffer));
+    if (controller !== current || current.signal.aborted) {
+      image.fill(0);
+      return;
+    }
     onRomReady(image);
   } catch {
-    // Fall back quietly to manual file selection
+    // Fall back quietly to manual file selection.
+  } finally {
+    if (controller === current) controller = undefined;
   }
 }
 
@@ -517,7 +580,14 @@ window.addEventListener('keyup', (event) => {
 });
 
 function startGame(): void {
-  if (gameRunning || presenter === undefined) return;
+  if (gameRunning || !verifiedRom || presenter === undefined) return;
+  const art = ghostChoice?.checked ? ghostArt : undefined;
+  if (ghostChoice?.checked && !art) {
+    void prepareGhost();
+    return;
+  }
+  const ghostPlayer = art ? new GhostAnimation(art) : undefined;
+  if (canvas) canvas.tabIndex = 0;
   gameRunning = true;
   isPaused = false;
   lastTimestamp = undefined;
@@ -557,6 +627,7 @@ function startGame(): void {
   const ringManager: RingManagerState = createRingManagerState();
   const stageObjects: StageObjectsState = createStageObjectsState(
     aiz1Level !== undefined ? aiz1Level.objects : [],
+    objectAssets?.collapseData,
   );
 
   if (hollowTreeFrames !== undefined) {
@@ -678,6 +749,7 @@ function startGame(): void {
     updateHud(startX, startY, coreState.cameraXPos, coreState.cameraYPos);
     idleFrames = 0;
     crouchLookFrames = 0;
+    ghostPlayer?.reset();
     sonicAnimAcc.mode = '';
     sonicAnimAcc.cursor = 0;
     sonicAnimAcc.timer = 0;
@@ -740,7 +812,8 @@ function startGame(): void {
   }
 
   let scene: SceneFrame;
-  const waterMerged = new Uint16Array(WATER_PALETTE_COLORS);
+  const customPalette = art ? new Uint16Array(WATER_PALETTE_COLORS + 16) : undefined;
+  const waterMerged = new Uint16Array(customPalette?.length ?? WATER_PALETTE_COLORS);
   const waterSwap = { line: 0, palette: waterMerged };
   const waterSwaps = [waterSwap];
 
@@ -795,7 +868,7 @@ function startGame(): void {
   ): void {
     const sx = entry.x - camX;
     const sy = entry.y - camY;
-    if (sx < -96 || sx > 416 || sy < -96 || sy > 320) {
+    if (sx < -96 || sx > 416 || (sy < -96 && !(entry.broken && entry.collapse)) || sy > 320) {
       return;
     }
 
@@ -938,11 +1011,11 @@ function startGame(): void {
         break;
       }
       case OBJECT_ID_COLLAPSING_PLATFORM: {
-        if (entry.broken) break;
+        const frame = (entry.subtype & 1) + (entry.broken ? 2 : 0);
         appendMappedSprites(
           out,
-          assets.collapsingPlatform[entry.subtype & 0x03] ?? assets.collapsingPlatform[0],
-          sx,
+          assets.collapsingPlatform[frame],
+          sx + (entry.activated && !entry.broken ? ((entry.animTimer & 2) === 0 ? -1 : 1) : 0),
           sy,
           0x0001,
           2,
@@ -950,6 +1023,7 @@ function startGame(): void {
           entry.hflip,
           entry.vflip,
           80,
+          entry.broken ? entry.collapse : undefined,
         );
         break;
       }
@@ -1209,11 +1283,41 @@ function startGame(): void {
     }
   }
 
-  function selectSonicFrame(facingLeft: boolean): {
+  function selectPlayerFrame(facingLeft: boolean): {
     readonly frame: SonicSpriteFrame;
+    readonly origin?: { x: number; y: number } | undefined;
     readonly hFlip: boolean;
     readonly vFlip: boolean;
   } | undefined {
+    if (ghostPlayer && art) {
+      const vine = stageObjects.rideVine;
+      const vineFrame = vine.poseFrame[0] ?? 0;
+      let action = ghostAction(coreState, vineFrame, idleFrames);
+      let contact: { kind: 'push' | 'grip'; x: number; y: number } | undefined;
+      if (action === 'hang' || action === 'rope') {
+        for (let i = 0; i < vine.count; i++) {
+          if (!vine.grabbed[i * 2]) continue;
+          if (vine.mode[i] === VINE_MODE_SLIDE) action = 'zipline';
+          contact = { kind: 'grip', x: vine.handleX[i]!, y: vine.handleY[i]! };
+          break;
+        }
+      } else if (action === 'push') {
+        const reach = coreState.playerXRadius(0) * (facingLeft ? -1 : 1);
+        contact = { kind: 'push', x: positionToPixel(coreState.playerXPos(0)) + reach,
+          y: positionToPixel(coreState.playerYPos(0)) + coreState.playerYRadius(0) };
+      }
+      idleFrames = action === 'idle' || action === 'wait' ? idleFrames + 1 : 0;
+      // The artist's crouched contact is the first dash frame. Charging advances the full sequence.
+      const frame = action === 'dash' && !coreState.playerSpinDashFlag(0)
+        ? art.frame('dash-01') : ghostPlayer.step(action);
+      if (action === 'run' || action === 'walk') {
+        const slope = computeSlopeRenderOrientation(coreState.playerAngle(0), facingLeft);
+        return { frame, hFlip: slope.hFlip, vFlip: slope.vFlip };
+      }
+      const origin = contact && placeGhostFrame(frame, facingLeft, contact);
+      return { frame, origin, hFlip: facingLeft, vFlip: false };
+    }
+    const sonicAnims = coreState.superSonicKnuxFlag(0) !== 0 ? superSonicAnims : normalSonicAnims;
     if (sonicAnims === undefined) return undefined;
 
     const stand = sonicAnims.stand;
@@ -1449,6 +1553,8 @@ function startGame(): void {
       if (coreState.restartLevelFlag !== 0 && coreState.lifeCount > 0) {
         mouthBubbles.reset();
         bgmPlayer?.restart();
+        ghostPlayer?.reset();
+        idleFrames = 0;
         respawnPlayerAtCheckpoint(coreState, 0, aiz1Level.cameraLimits);
         cameraHistory = createCameraHistoryState(coreState.savedXPos, coreState.savedYPos);
         initObjectsAndRings();
@@ -1617,13 +1723,13 @@ function startGame(): void {
           }
         }
       }
-      const active = selectSonicFrame(facingLeft);
+      const active = selectPlayerFrame(facingLeft);
       if (active !== undefined && !invulnBlinkHidden) {
         combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
         const sonicSprites = buildSonicSprites(
           active.frame,
-          playerPixelX - camX,
-          playerPixelY - camY,
+          (active.origin?.x ?? playerPixelX) - camX,
+          (active.origin?.y ?? playerPixelY) - camY,
           active.hFlip,
           SONIC_BASE_TILE,
           active.vFlip,
@@ -1917,6 +2023,13 @@ function startGame(): void {
       hasActiveEffects = true;
 
       let scenePalette = aiz1Level.palette;
+      if (art && customPalette) {
+        const powered = coreState.superSonicKnuxFlag(0) !== 0;
+        customPalette.set(scenePalette);
+        customPalette.set(powered ? art.superPalette : art.normalPalette, WATER_PALETTE_COLORS);
+        waterMerged.set(powered ? art.superPalette : art.alternatePalette, WATER_PALETTE_COLORS);
+        scenePalette = customPalette;
+      }
       let sceneSwaps: typeof waterSwaps | undefined;
       if (waterPaletteRom !== undefined && coreState.waterLevel > 0) {
         const split = waterSplit(coreState.waterLevel, camY);
@@ -1956,8 +2069,15 @@ function startGame(): void {
       updateHud(playerPixelX, playerPixelY, camX, 0);
       hasActiveEffects = false;
 
-      const syntheticSprites: SpriteDefinition[] = [
-        {
+      let syntheticSprites: SpriteDefinition[];
+      if (art && customPalette) {
+        const active = selectPlayerFrame(facingLeft)!;
+        combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
+        syntheticSprites = buildSonicSprites(active.frame, 152, playerPixelY, active.hFlip,
+          SONIC_BASE_TILE, active.vFlip);
+        customPalette.set(art.normalPalette, WATER_PALETTE_COLORS);
+      } else {
+        syntheticSprites = [{
           x: 152,
           y: playerPixelY,
           widthTiles: 1,
@@ -1967,12 +2087,12 @@ function startGame(): void {
           hflip: facingLeft,
           vflip: false,
           priority: true,
-        },
-      ];
+        }];
+      }
 
       scene = {
-        tiles: levelTiles,
-        palette: new Uint16Array(64),
+        tiles: art ? combinedTiles : levelTiles,
+        palette: customPalette ?? new Uint16Array(64),
         planeA,
         planeB,
         sprites: syntheticSprites,

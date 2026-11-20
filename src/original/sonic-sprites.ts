@@ -7,7 +7,9 @@ import type { SpriteDefinition } from '../core/frame/scene.ts';
 export const SONIC_SPRITE_ROM_OFFSETS = {
   ART_UNC_SONIC: 0x100000,
   MAP_SONIC: 0x146620,
+  MAP_SUPER_SONIC: 0x146816,
   PLC_SONIC: 0x148182,
+  PLC_SUPER_SONIC: 0x148378,
 } as const;
 
 export const SONIC_FRAME_IDS = {
@@ -70,15 +72,16 @@ export interface SonicSpriteFrame {
 /**
  * Extracts a complete Sonic sprite frame (DPLC tiles and piece mappings) directly from ROM.
  */
-export function extractSonicFrame(rom: Uint8Array, frame: number): SonicSpriteFrame {
+export function extractSonicFrame(rom: Uint8Array, frame: number, superForm = false): SonicSpriteFrame {
   if (rom.byteLength < 0x150000) {
     throw new Error(`Invalid ROM size for Sonic sprites: expected at least 1376256 bytes, got ${rom.byteLength}`);
   }
 
   // 1. Parse DPLC (Dynamic Pattern Load Cues)
-  const plcTableOffset = SONIC_SPRITE_ROM_OFFSETS.PLC_SONIC + frame * 2;
+  const plcBase = superForm ? SONIC_SPRITE_ROM_OFFSETS.PLC_SUPER_SONIC : SONIC_SPRITE_ROM_OFFSETS.PLC_SONIC;
+  const plcTableOffset = plcBase + frame * 2;
   const plcOffset = ((rom[plcTableOffset] ?? 0) << 8) | (rom[plcTableOffset + 1] ?? 0);
-  const plcAddr = SONIC_SPRITE_ROM_OFFSETS.PLC_SONIC + plcOffset;
+  const plcAddr = plcBase + plcOffset;
   const entryCount = ((rom[plcAddr] ?? 0) << 8) | (rom[plcAddr + 1] ?? 0);
 
   let totalTiles = 0;
@@ -113,9 +116,10 @@ export function extractSonicFrame(rom: Uint8Array, frame: number): SonicSpriteFr
   }
 
   // 2. Parse Mapping Pieces (Map_Sonic)
-  const mapTableOffset = SONIC_SPRITE_ROM_OFFSETS.MAP_SONIC + frame * 2;
+  const mapBase = superForm ? SONIC_SPRITE_ROM_OFFSETS.MAP_SUPER_SONIC : SONIC_SPRITE_ROM_OFFSETS.MAP_SONIC;
+  const mapTableOffset = mapBase + frame * 2;
   const mapOffset = ((rom[mapTableOffset] ?? 0) << 8) | (rom[mapTableOffset + 1] ?? 0);
-  const mapAddr = SONIC_SPRITE_ROM_OFFSETS.MAP_SONIC + mapOffset;
+  const mapAddr = mapBase + mapOffset;
   const pieceCount = ((rom[mapAddr] ?? 0) << 8) | (rom[mapAddr + 1] ?? 0);
 
   const pieces: SonicSpritePiece[] = [];
@@ -190,36 +194,37 @@ export interface SonicAnimationSet {
 /**
  * Extracts all standard Sonic animation banks and slope banks from the ROM.
  */
-export function extractSonicAnimations(rom: Uint8Array): SonicAnimationSet {
-  const stand = extractSonicFrame(rom, SONIC_FRAME_IDS.STAND);
-  const wait = SONIC_FRAME_IDS.WAIT.map((f) => extractSonicFrame(rom, f));
+export function extractSonicAnimations(rom: Uint8Array, superForm = false): SonicAnimationSet {
+  const readFrame = (id: number) => extractSonicFrame(rom, id, superForm);
+  const stand = readFrame(SONIC_FRAME_IDS.STAND);
+  const wait = SONIC_FRAME_IDS.WAIT.map(readFrame);
   const walkBanks = SONIC_FRAME_IDS.WALK_BANKS.map((bank) =>
-    bank.map((f) => extractSonicFrame(rom, f)),
+    bank.map(readFrame),
   );
   const runBanks = SONIC_FRAME_IDS.RUN_BANKS.map((bank) =>
-    bank.map((f) => extractSonicFrame(rom, f)),
+    bank.map(readFrame),
   );
-  const roll = SONIC_FRAME_IDS.ROLL.map((f) => extractSonicFrame(rom, f));
-  const skid = SONIC_FRAME_IDS.SKID.map((f) => extractSonicFrame(rom, f));
-  const duck = SONIC_FRAME_IDS.DUCK.map((f) => extractSonicFrame(rom, f));
-  const lookUp = SONIC_FRAME_IDS.LOOK_UP.map((f) => extractSonicFrame(rom, f));
-  const push = SONIC_FRAME_IDS.PUSH.map((f) => extractSonicFrame(rom, f));
-  const spindash = SONIC_FRAME_IDS.SPINDASH.map((f) => extractSonicFrame(rom, f));
-  const hurt = SONIC_FRAME_IDS.HURT.map((f) => extractSonicFrame(rom, f));
-  const death = extractSonicFrame(rom, SONIC_FRAME_IDS.DEATH);
-  const drown = extractSonicFrame(rom, SONIC_FRAME_IDS.DROWN);
-  const spring = SONIC_FRAME_IDS.SPRING.map((f) => extractSonicFrame(rom, f));
-  const breathe = extractSonicFrame(rom, SONIC_FRAME_IDS.BREATHE);
-  const balance = SONIC_FRAME_IDS.BALANCE.map((f) => extractSonicFrame(rom, f));
-  const hang = SONIC_FRAME_IDS.HANG.map((f) => extractSonicFrame(rom, f));
-  const flip = SONIC_FRAME_IDS.FLIP.map((f) => extractSonicFrame(rom, f));
+  const roll = SONIC_FRAME_IDS.ROLL.map(readFrame);
+  const skid = SONIC_FRAME_IDS.SKID.map(readFrame);
+  const duck = SONIC_FRAME_IDS.DUCK.map(readFrame);
+  const lookUp = SONIC_FRAME_IDS.LOOK_UP.map(readFrame);
+  const push = SONIC_FRAME_IDS.PUSH.map(readFrame);
+  const spindash = SONIC_FRAME_IDS.SPINDASH.map(readFrame);
+  const hurt = SONIC_FRAME_IDS.HURT.map(readFrame);
+  const death = readFrame(SONIC_FRAME_IDS.DEATH);
+  const drown = readFrame(SONIC_FRAME_IDS.DROWN);
+  const spring = SONIC_FRAME_IDS.SPRING.map(readFrame);
+  const breathe = readFrame(SONIC_FRAME_IDS.BREATHE);
+  const balance = SONIC_FRAME_IDS.BALANCE.map(readFrame);
+  const hang = SONIC_FRAME_IDS.HANG.map(readFrame);
+  const flip = SONIC_FRAME_IDS.FLIP.map(readFrame);
   const vineSpin: SonicSpriteFrame[] = [];
   for (let i = 0; i < SONIC_FRAME_IDS.VINE_SPIN_COUNT; i++) {
-    vineSpin.push(extractSonicFrame(rom, SONIC_FRAME_IDS.VINE_SPIN_FIRST + i));
+    vineSpin.push(readFrame(SONIC_FRAME_IDS.VINE_SPIN_FIRST + i));
   }
   const hollowTree: SonicSpriteFrame[] = [];
   for (let i = 0; i < SONIC_FRAME_IDS.HOLLOW_TREE_COUNT; i++) {
-    hollowTree.push(extractSonicFrame(rom, SONIC_FRAME_IDS.HOLLOW_TREE_FIRST + i));
+    hollowTree.push(readFrame(SONIC_FRAME_IDS.HOLLOW_TREE_FIRST + i));
   }
 
   return {

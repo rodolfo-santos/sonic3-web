@@ -16,6 +16,7 @@ import {
   wrapU8,
 } from '../fixed/index.ts';
 import type { CoreState } from '../state/core-state.ts';
+import { trySuperTransformation } from './super-sonic.ts';
 import {
   CHARACTER_KNUCKLES,
   CHARACTER_SONIC,
@@ -214,6 +215,7 @@ export function bubbleShieldBounce(state: CoreState, slot: number): void {
 export function sonicJumpHeight(state: CoreState, slot: number): void {
   const yVel = state.playerYVel(slot);
   if (state.playerJumping(slot) !== 0) {
+    if (trySuperTransformation(state, slot)) return;
     const underwater = (state.playerStatus(slot) & STATUS_UNDERWATER) !== 0;
     const releaseCap = underwater ? JUMP_RELEASE_CAP_UNDERWATER : JUMP_RELEASE_CAP_NORMAL;
     if (yVel < releaseCap) {

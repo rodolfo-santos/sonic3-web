@@ -64,6 +64,7 @@ export const AIZ1_OBJECT_ROM_OFFSETS = {
   MAP_AIZ1_TREE: 0x21c3e8,
   MAP_AIZ1_ZIPLINE_PEG: 0x21c42a,
   MAP_AIZ_ROCK: 0x21dcdc,
+  AIZ_COLLAPSE_DELAYS: 0x020cb6,
   MAP_AIZ_COLLAPSING_PLATFORM: 0x21e6c8,
   MAP_AIZ_CORK_FLOOR: 0x229b60,
   MAP_AIZ_FALLING_LOG: 0x22ae30,
@@ -103,6 +104,7 @@ export interface Aiz1ObjectAssets {
   readonly tree: readonly ObjectSpriteFrame[];
   readonly ziplinePeg: readonly ObjectSpriteFrame[];
   readonly rock: readonly ObjectSpriteFrame[];
+  readonly collapseData: { readonly delays: Uint8Array };
   readonly collapsingPlatform: readonly ObjectSpriteFrame[];
   readonly corkFloor: readonly ObjectSpriteFrame[];
   readonly fallingLog: readonly ObjectSpriteFrame[];
@@ -298,6 +300,7 @@ export function extractAiz1ObjectAssets(
     tree: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ1_TREE, 1),
     ziplinePeg: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ1_ZIPLINE_PEG, 1),
     rock: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ_ROCK, 7),
+    collapseData: { delays: rom.slice(AIZ1_OBJECT_ROM_OFFSETS.AIZ_COLLAPSE_DELAYS, AIZ1_OBJECT_ROM_OFFSETS.AIZ_COLLAPSE_DELAYS + 24) },
     collapsingPlatform: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ_COLLAPSING_PLATFORM, 4),
     corkFloor: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ_CORK_FLOOR, 2),
     fallingLog: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ_FALLING_LOG, 1),
@@ -325,6 +328,7 @@ export function appendMappedSprites(
   objHFlip: boolean,
   objVFlip: boolean,
   maxSprites = 80,
+  fallingPieces?: { readonly active: Uint8Array; readonly yOffset: Int32Array },
 ): void {
   if (frame === undefined || out.length >= maxSprites) {
     return;
@@ -334,13 +338,14 @@ export function appendMappedSprites(
   for (let i = 0; i < pieces.length; i++) {
     if (out.length >= maxSprites) break;
     const p = pieces[i];
-    if (p === undefined) continue;
+    if (p === undefined || (fallingPieces && !fallingPieces.active[i])) continue;
 
     const widthPx = p.widthTiles << 3;
     const heightPx = p.heightTiles << 3;
 
     const pieceX = objHFlip ? screenX - p.dx - widthPx : screenX + p.dx;
-    const pieceY = objVFlip ? screenY - p.dy - heightPx : screenY + p.dy;
+    const originY = screenY + ((fallingPieces?.yOffset[i] ?? 0) >> 16);
+    const pieceY = objVFlip ? originY - p.dy - heightPx : originY + p.dy;
 
     // Off-screen vertical culling avoids burning 80-sprite slots on completely invisible pieces
     if (pieceY + heightPx <= 0 || pieceY >= 224 || pieceX + widthPx <= -32 || pieceX >= 352) {

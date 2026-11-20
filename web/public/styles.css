@@ -407,3 +407,321 @@ kbd {
   border-radius: 0.25rem;
   box-shadow: 0 2px 0 #0f172a;
 }
+
+/* Character select borrows the inks and diagonal stripes of a cartridge sleeve. */
+[hidden] {
+  display: none !important;
+}
+
+body:not(.game-active) {
+  background: #b6cbd0;
+  color: #172846;
+  isolation: isolate;
+}
+
+body:not(.game-active) main {
+  width: min(48rem, calc(100% - 2rem));
+  margin: 2rem auto;
+  padding: clamp(1.1rem, 4vw, 2.5rem);
+  border: 1px solid #728493;
+  border-radius: 0.3rem;
+  background: #fffaf0;
+  box-shadow: 6px 6px 0 #233c5633;
+}
+
+body:not(.game-active) .screen-container {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+body:not(.game-active) #screen {
+  flex: none;
+  opacity: 0.12;
+  filter: grayscale(1);
+  box-shadow: none;
+}
+
+.menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+body:not(.game-active) .menu-header {
+  padding-bottom: 0.85rem;
+  border-bottom: 2px solid #172846;
+}
+
+body:not(.game-active) .menu-header h1 {
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+}
+
+body:not(.game-active) .status {
+  margin: 0.6rem 0;
+  color: #294d64;
+  font-size: 0.875rem;
+}
+
+body:not(.game-active) .menu-header .status {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.character-select {
+  min-inline-size: 0;
+  margin: 1.6rem 0 1.4rem;
+  padding: 0;
+  border: 0;
+}
+
+.character-select legend {
+  padding: 0;
+  margin: 0 0 1rem;
+  font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: clamp(1.85rem, 5.5vw, 3.25rem);
+  font-weight: 850;
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+}
+
+.character-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.6rem, 2vw, 1.15rem);
+}
+
+.character-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-inline-size: 0;
+  margin: 0;
+  border: 2px solid #a6adb0;
+  background: #fffdf8;
+  color: #172846;
+  cursor: pointer;
+}
+
+.character-card:has(:checked) {
+  border-color: #172846;
+  box-shadow: 0 4px 0 #172846;
+}
+
+.character-card:has(:focus-visible) {
+  outline: 3px solid #1a56af;
+  outline-offset: 4px;
+}
+
+.character-card input {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 1;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  appearance: none;
+  border: 2px solid #172846;
+  border-radius: 50%;
+  background: #fffaf0;
+  cursor: pointer;
+}
+
+.character-card input:checked {
+  background: #ffd65c;
+}
+
+.character-card input:checked::after {
+  content: '';
+  position: absolute;
+  top: 18%;
+  left: 32%;
+  width: 22%;
+  height: 42%;
+  border: solid #172846;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.character-card input:focus-visible {
+  outline: none;
+}
+
+.character-stage {
+  position: relative;
+  display: grid;
+  min-height: clamp(7.5rem, 20vw, 10rem);
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #2454a8;
+}
+
+/* A racing stripe for Sonic and a ridgeline for the husky. */
+.character-card--sonic .character-stage {
+  background: repeating-linear-gradient(-38deg, transparent 0 23px, #376cc9 24px 26px, transparent 27px 45px), #194a9a;
+}
+
+.character-card--sonic .character-stage:not(:has([data-ready="true"]))::before {
+  content: '';
+  position: absolute;
+  width: 2.9rem;
+  height: 3.4rem;
+  border: 0.6rem solid #ffd65c;
+  border-radius: 50%;
+  box-shadow: 3px 2px 0 #aa6a12, inset 3px 2px 0 #aa6a12;
+  transform: rotate(12deg);
+}
+
+.character-card--ghost .character-stage {
+  background: linear-gradient(146deg, transparent 0 58%, #8caec0 58% 68%, transparent 68%),
+    linear-gradient(32deg, #698b9f 0 32%, transparent 32%), #c0d9df;
+}
+
+.character-stage canvas {
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+}
+
+.character-caption {
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+  min-block-size: 3.1rem;
+  padding: 0.55rem clamp(0.55rem, 2vw, 1rem);
+}
+
+.character-name {
+  font-size: clamp(1rem, 2.8vw, 1.4rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.character-description {
+  color: #485a6c;
+  font-weight: 500;
+  font-size: clamp(0.75rem, 1.8vw, 0.88rem);
+}
+
+body:not(.game-active) .btn-start {
+  color: #13233d;
+  background: #ffd65c;
+  border: 2px solid #172846;
+  border-radius: 0.2rem;
+  box-shadow: 0 3px 0 #172846;
+  font-size: 1rem;
+}
+
+body:not(.game-active) .btn-start:hover {
+  background: #ffe38c;
+}
+
+.start-container:has(> [hidden]), .actions:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+body:not(.game-active) .dropzone {
+  padding: 0.85rem 1rem;
+  background: #f2f1e9;
+  border-color: #6b8090;
+  border-radius: 0.2rem;
+}
+
+#rom-select-info, #rom-help, #rom-tab-note {
+  font-size: 0.875rem;
+}
+
+#rom-help {
+  margin: 0.45rem 0 0;
+}
+
+body:not(.game-active) .controls-hint {
+  color: #e7eef8;
+}
+
+body:not(.game-active) input[type=file] {
+  color-scheme: light;
+}
+
+body:not(.game-active) input[type=file]::file-selector-button {
+  margin-right: 0.65rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #344b65;
+  border-radius: 0.15rem;
+  background: #fffdf8;
+  color: #172846;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+body:not(.game-active) .actions button {
+  background: #213d62;
+  color: white;
+}
+
+#ghost-art-status:empty {
+  display: none;
+}
+
+#ghost-art-status:not(:empty) {
+  color: #783d00;
+  font-size: 0.8rem;
+}
+
+#hud-ghost-preview {
+  display: none;
+  image-rendering: pixelated;
+}
+
+body:has(#character-ghost:checked) #hud-ghost-preview {
+  display: inline-block;
+}
+
+body.game-active .character-select, body:has(#character-ghost:checked) .hud-sonic-icon {
+  display: none;
+}
+
+@media (max-width: 30rem) {
+  body:not(.game-active) main {
+    margin: 1rem auto;
+  }
+
+  .character-card input {
+    right: 0.35rem;
+    top: 0.35rem;
+  }
+
+  .character-stage canvas {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+@media (forced-colors: active) {
+  .character-card input {
+    appearance: auto;
+  }
+  .character-card:has(:checked), .character-card:has(:focus-visible) {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main, button, .btn-start {
+    transition: none;
+  }
+}

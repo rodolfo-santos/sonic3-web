@@ -15,6 +15,7 @@ const HEADERS = {
 };
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
+  '.png': 'image/png',
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -79,6 +80,9 @@ function publishedPath(url: string, repositoryRoot: string): string | undefined 
   } catch {
     return undefined;
   }
+  if (pathname === '/content/characters/ghost/ghost.json') {
+    return resolve(repositoryRoot, 'docs/specs/characters/ghost/ghost.json');
+  }
   if (pathname === '/') return resolve(repositoryRoot, 'web/public/index.html');
   if (!pathname.startsWith('/')) return undefined;
   const segments = pathname.slice(1).split('/');
@@ -93,7 +97,7 @@ function publishedPath(url: string, repositoryRoot: string): string | undefined 
     root = resolve(repositoryRoot, 'dist');
     relative = segments.slice(1).join('/');
   } else if (segments[0] === 'content') {
-    if (extension !== '.json') return undefined;
+    if (extension !== '.json' && pathname !== '/content/characters/ghost/ghost-normal.png') return undefined;
     root = resolve(repositoryRoot, 'content');
     relative = segments.slice(1).join('/');
   } else {
