@@ -19,5 +19,5 @@ test('the published Ghost atlas recreates all 63 artist frames in the browser', 
     return { count: frames.length, hash: Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') };
   });
   // Reference from the original Ghost 4bpp bank, expanded in manifest DPLC order, high nibble first.
-  expect(result).toEqual({ count: 63, hash: '2bfe9543581498301459a922019bfb9f93dc76eaf768fada4a46e849f778b258' });
+  expect(result).toEqual({ count: 63, hash: 'c5dc7aae088e972b7abcdd1719bb47efcd5ef2deeedaf143c62234e4591d082b' });
 });

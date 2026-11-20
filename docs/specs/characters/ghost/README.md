@@ -1,19 +1,19 @@
 # Ghost, husky jogável
 
-![Prancha do Ghost com as 63 poses identificadas e as três paletas](ghost-pose-guide.png)
+![Atlas jogável do Ghost em preto e branco com tênis vermelhos](../../../../content/characters/ghost/ghost-normal.png)
 
-O Ghost tem orelhas triangulares pretas, máscara clara no focinho, peito branco, cauda curva de ponta clara e tênis vermelhos. A arte de jogo contém **63 quadros em 21 animações**. A pose de respiração ocupa de 26 a 28 px de largura e de 40 a 41 px de altura visível. A forma enrolada cabe em 32 × 32 px. Todos os desenhos olham para a direita.
+O Ghost tem orelhas triangulares pretas, dorso preto, máscara branca no focinho, peito e barriga brancos, cauda curva de ponta branca e tênis vermelhos. A arte de jogo contém **63 quadros em 21 animações**. A pose de respiração ocupa de 26 a 28 px de largura e de 40 a 41 px de altura visível. A forma enrolada cabe em 32 × 32 px. Todos os desenhos olham para a direita.
 
 | Material | Uso |
 |---|---|
-| [Prancha de poses](ghost-pose-guide.png) | Revisão visual. O número sob cada desenho é o sufixo do quadro no catálogo. |
-| [Atlas normal](ghost-normal.png) · [alternativo](ghost-alternate.png) · [super](ghost-super.png) | Três PNGs indexados de 512 × 448 px. As coordenadas e os índices de pixel são idênticos. |
+| [Prancha de poses local](../../../../.scratch/characters/ghost/ghost-pose-guide.png) | Revisão visual. O número sob cada desenho é o sufixo do quadro no catálogo. Os materiais de autoria e as referências ficam em `.scratch/characters/ghost/` na estação de trabalho. |
+| [Atlas normal](../../../../content/characters/ghost/ghost-normal.png) · [alternativo](../../../../.scratch/characters/ghost/ghost-alternate.png) · [super](../../../../.scratch/characters/ghost/ghost-super.png) | Três PNGs indexados de 512 × 448 px. As coordenadas e os índices de pixel são idênticos. |
 | [Manifesto](ghost.json) | Retângulos, âncoras, peças, cargas de tiles, cores, sequências e duração de cada pose. |
-| [Banco de arte](ghost.4bpp) | 1.360 tiles de 8 × 8 px, 43.520 bytes sem cabeçalho ou compressão. Uma cópia atende às três paletas. |
+| [Banco de arte](../../../../.scratch/characters/ghost/ghost.4bpp) | 1.360 tiles de 8 × 8 px, 43.520 bytes sem cabeçalho ou compressão. Uma cópia atende às três paletas. |
 
 ## Leitura das referências e direção de desenho
 
-A folha do Ghost mede 765 × 1.024 px. As faixas abaixo identificam as poses no pôster, em coordenadas Y a partir do topo. A folha de Sonic/Super Sonic mede 1.174 × 681 px e orientou a leitura da ação em escala pequena, em especial a passagem de uma silhueta alta para uma bola compacta. Todos os pixels dos quadros do Ghost vêm da folha do husky. A seleção de contatos, a cadência, os encaixes e as cores indexadas são decisões de arte desta edição, preparada com auxílio de IA em 20/11/2026. [Referência do Ghost](ghost-spritesheet.jpg) · [Referência de proporções e poses](sonic-supersonic-reference.jpg)
+A folha do Ghost mede 765 × 1.024 px. As faixas abaixo identificam as poses no pôster, em coordenadas Y a partir do topo. A folha de Sonic/Super Sonic mede 1.174 × 681 px e orientou a leitura da ação em escala pequena, em especial a passagem de uma silhueta alta para uma bola compacta. Todos os pixels dos quadros do Ghost vêm da folha do husky. A revisão de contraste remapeou o pelo a partir da luminância da folha, isolou as cores da água e dos tênis e redesenhou a máscara escura das duas poses Super. A seleção de contatos, a cadência, os encaixes e as cores indexadas são decisões de arte desta edição, preparada com auxílio de IA em 20/11/2026. [Referência do Ghost](../../../../.scratch/characters/ghost/ghost-spritesheet.jpg) · [Referência de proporções e poses](../../../../.scratch/characters/ghost/sonic-supersonic-reference.jpg)
 
 | Faixa do pôster | Leitura e aplicação no atlas |
 |---|---|
@@ -40,28 +40,28 @@ O manifesto usa `id` estável por quadro e `animations` por ação. Cada passo i
 
 ## Paletas do Mega Drive
 
-Cada linha usa 16 entradas, com transparência no índice 0 e quinze tintas. A mesma posição mantém sua função nas três variações. A linha **normal** combina carvão e cinza neutro. A **alternativa** esfria o pelo com petróleo e ciano. A **super** ilumina o pelo e sustenta a aura amarela ou azul. O manifesto guarda palavras CRAM. As três linhas são alternativas para a linha de paleta atribuída ao personagem na cena. [Pesquisa de hardware, linhas 199–202](../../../research/hardware.md#L199) · [Formato de tiles e paletas, consulta em 20/11/2026](https://www.plutiedev.com/tiles-and-palettes)
+Cada linha usa 16 entradas, com transparência no índice 0 e quinze tintas. A mesma posição mantém sua função nas três variações. A linha **normal** usa preto puro e vinco escuro no dorso e nas orelhas (0x0000 e 0x0222), branco e sombra clara no focinho, peito, patas e cauda (0x0EEE e 0x0CCC). O vermelho principal do tênis é 0x000E. O alfa distingue o preto opaco do fundo transparente. Os pixels do pelo comum usam os índices 1, 2, 6 e 7. Os acentos frios ficam no rastro, na água e na aura. A **alternativa** esfria o pelo com petróleo e ciano. A **super** mantém capuz e nariz escuros e colore os brilhos da transformação em amarelo ou azul. O manifesto guarda palavras CRAM. As três linhas são alternativas para a linha de paleta atribuída ao personagem na cena. [Pesquisa de hardware, linhas 199–202](../../../research/hardware.md#L199) · [Formato de tiles e paletas, consulta em 20/11/2026](https://www.plutiedev.com/tiles-and-palettes)
 
 Cada célula da tabela apresenta **BGR9 compacto / palavra CRAM** em hexadecimal. Com B, G e R no intervalo 0–7, o compacto vale `(B << 6) | (G << 3) | R`. A palavra do VDP vale `(B << 9) | (G << 5) | (R << 1)`, com máscara `0x0EEE`. Para a prévia PNG, cada canal usa `arredondar(255 × canal / 7)`. A rampa de exibição medida para o console está descrita na referência de hardware.
 
 | Índice | Função | Normal | Alternativa | Super |
 |---|---|---|---|---|
 | 0 | Transparente | `000 / 0000` | `000 / 0000` | `000 / 0000` |
-| 1 | Contorno e nariz | `000 / 0000` | `000 / 0000` | `049 / 0222` |
-| 2 | Pelagem escura | `049 / 0222` | `049 / 0222` | `0D2 / 0644` |
-| 3 | Sombra da máscara | `092 / 0444` | `091 / 0442` | `11B / 0866` |
-| 4 | Meio-tom do dorso | `0DB / 0666` | `0D2 / 0644` | `164 / 0A88` |
-| 5 | Pelo iluminado | `124 / 0888` | `163 / 0A86` | `1AD / 0CAA` |
-| 6 | Focinho, luvas e faixa dos tênis | `1B6 / 0CCC` | `1B4 / 0CC8` | `1F6 / 0ECC` |
-| 7 | Brilho máximo | `1FF / 0EEE` | `1FF / 0EEE` | `1FF / 0EEE` |
-| 8 | Sombra vinho da sola | `042 / 0204` | `042 / 0204` | `042 / 0204` |
-| 9 | Vermelho escuro | `04B / 0226` | `043 / 0206` | `04B / 0226` |
-| A | Cor principal do tênis | `04D / 022A` | `045 / 020A` | `04D / 022A` |
-| B | Vermelho de luz | `097 / 044E` | `057 / 024E` | `097 / 044E` |
-| C | Luz quente e aura | `0EF / 06AE` | `0B7 / 04CE` | `13F / 08EE` |
-| D | Sombra fria do giro | `0D2 / 0644` | `111 / 0842` | `11A / 0864` |
-| E | Tom médio de água e rastro | `15B / 0A66` | `1A2 / 0C84` | `1AC / 0CA8` |
-| F | Espuma, gelo e luz fria | `1F5 / 0ECA` | `1F4 / 0EC8` | `1FE / 0EEC` |
+| 1 | Contorno, nariz e pelagem preta | `000 / 0000` | `000 / 0000` | `000 / 0000` |
+| 2 | Vinco no pelo escuro | `049 / 0222` | `049 / 0222` | `049 / 0222` |
+| 3 | Acento frio escuro (reserva na normal) | `089 / 0422` | `091 / 0442` | `11B / 0866` |
+| 4 | Reflexo frio claro (reserva na normal) | `1B5 / 0CCA` | `0D2 / 0644` | `164 / 0A88` |
+| 5 | Reflexo de gelo (reserva na normal) | `1F6 / 0ECC` | `163 / 0A86` | `1AD / 0CAA` |
+| 6 | Sombra do pelo branco e das luvas | `1B6 / 0CCC` | `1B4 / 0CC8` | `1F6 / 0ECC` |
+| 7 | Branco do focinho, peito, patas e ponta da cauda | `1FF / 0EEE` | `1FF / 0EEE` | `1FF / 0EEE` |
+| 8 | Sombra da sola | `002 / 0004` | `042 / 0204` | `042 / 0204` |
+| 9 | Vermelho escuro | `004 / 0008` | `043 / 0206` | `04B / 0226` |
+| A | Vermelho principal do tênis | `007 / 000E` | `045 / 020A` | `04D / 022A` |
+| B | Brilho vermelho do tênis | `097 / 044E` | `057 / 024E` | `097 / 044E` |
+| C | Luz quente e aura | `137 / 08CE` | `0B7 / 04CE` | `13F / 08EE` |
+| D | Sombra fria do giro | `0C9 / 0622` | `111 / 0842` | `11A / 0864` |
+| E | Água e rastro | `199 / 0C62` | `1A2 / 0C84` | `1AC / 0CA8` |
+| F | Espuma, gelo e luz fria | `1F4 / 0EC8` | `1F4 / 0EC8` | `1FE / 0EEC` |
 
 ## Grade de exportação e carga dinâmica de padrões
 
@@ -144,6 +144,8 @@ A coluna XY localiza o canto superior esquerdo no atlas. “Célula” mede o re
 | super-02 | 392, 392 | 40×56 | 35×50 | 5×7 | 22, 53 | 22, 34 | · | `F52D` `353D` `B541` `254D` |
 
 ## Conferência da entrega
+
+Na revisão de contraste, todos os 63 quadros da paleta normal contêm pixels das duas famílias de pelo. Mesmo no quadro com menor área escura, preto e vinco ocupam 26,8% dos pixels opacos. No quadro com menor área clara, branco e sombra clara ocupam 19,7%. O carregador do jogo no Chromium reproduziu os índices do banco revisado nos 63 quadros. A leitura do rosto, do dorso e dos tênis foi conferida com o Ghost selecionado em Angel Island, ato 1, ao lado da cachoeira.
 
 Em 20/11/2026, os 63 quadros foram reconstruídos lendo as listas DPLC, o banco 4 bpp e as peças de cada quadro. A comparação com os três PNGs cobriu 189 combinações de quadro e paleta e 688.128 posições de pixel, incluindo margens transparentes. A conferência também verificou as 48 entradas CRAM, as dimensões das peças, as âncoras, os limites de tinta, o acesso aos 1.360 tiles e a presença de todos os quadros nas 21 sequências. A prancha identificada registra a revisão visual.
 

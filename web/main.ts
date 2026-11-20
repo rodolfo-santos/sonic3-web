@@ -1580,6 +1580,8 @@ function startGame(): void {
         (coreState.playerStatusSecondary(0) & STATUS2_INVINCIBLE) !== 0,
         coreState.playerAirLeft(0),
         coreState.drownCountdownNumber,
+        false, // AIZ1 has no active boss encounter yet.
+        coreState.superSonicKnuxFlag(0) !== 0,
       );
       bgmPlayer?.stepFrame();
       if ((coreState.playerStatusSecondary(0) & STATUS2_SPEED_SHOES) !== 0 && (animTick & 3) === 0) {

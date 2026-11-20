@@ -305,3 +305,43 @@ test('missile release plays its own cartridge effect through Web Audio and respe
     restore();
   }
 });
+
+test('Super and stars share one song across the last ring, boss fights and air refills', () => {
+  const events: Array<[string, number]> = [];
+  const restore = installFakeAudioContext([], events);
+  try {
+    const bgm = new Aiz1BgmPlayer(testSong(0x81), {
+      invincibility: { bytes: testSong(0x8d), base: 0x8000 },
+      drowning: { bytes: testSong(0x99), base: 0x8000 },
+      boss: { bytes: testSong(0x92), base: 0x8000 },
+    });
+    bgm.start();
+    let hadStars = false;
+    function frame(superForm: boolean, { air = 30, digit = -1, stars = false, boss = false } = {}) {
+      events.length = 0;
+      bgm.updateGameplayMusic(hadStars, stars, air, digit, boss, superForm);
+      hadStars = stars;
+      bgm.stepFrame();
+      return events.filter(([kind]) => kind === 'pitch.set').map(([, hz]) => Math.round(hz));
+    }
+    assert.deepEqual(frame(false), [65]);
+    assert.deepEqual(frame(true), [131]);
+    assert.deepEqual(frame(true), [139]); // track advances while the flag stays set
+    assert.deepEqual(frame(false, { air: 12 }), [65]); // last ring, before the first countdown digit
+    assert.deepEqual(frame(false, { stars: true }), [131]);
+    assert.deepEqual(frame(true), [139]); // stars expire on the transformation frame
+    assert.deepEqual(frame(true, { air: 11, digit: 5 }), [262]);
+    assert.deepEqual(frame(true), [131]); // breathed a bubble while Super
+    assert.deepEqual(frame(false, { stars: true }), [139]); // stars outlast the last ring
+    assert.deepEqual(frame(false), [65]);
+    assert.deepEqual(frame(true, { air: 11, digit: 5 }), [262]);
+    assert.deepEqual(frame(false, { air: 10, digit: 5 }), [277]); // last ring during countdown
+    assert.deepEqual(frame(false), [65]);
+    assert.deepEqual(frame(true, { boss: true }), [175]);
+    assert.deepEqual(frame(false, { boss: true }), [185]); // last ring during boss music
+    assert.deepEqual(frame(false), [65]);
+    bgm.stop();
+  } finally {
+    restore();
+  }
+});

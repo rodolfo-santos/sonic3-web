@@ -91,7 +91,9 @@ export class Aiz1BgmPlayer {
     this.invincibility = createSong(songs?.invincibility);
   }
 
-  updateGameplayMusic(wasInvincible: boolean, invincible: boolean, air: number, digit: number, boss = false): void {
+  updateGameplayMusic(
+    hadStars: boolean, hasStars: boolean, air: number, digit: number, boss = false, superForm = false,
+  ): void {
     let next: SmpsSequencer | undefined;
     // The core checks air == 12 before decrementing and publishes digit 5 in that same step.
     if (digit >= 0 && digit <= 5) {
@@ -99,14 +101,16 @@ export class Aiz1BgmPlayer {
     } else if (boss) {
       next = this.boss ?? (this.sequencer === this.drowning ? this.stage : undefined);
     } else {
-      const cue = invincibilityMusicCue(wasInvincible, invincible, air);
-      if (cue === MUSIC_CUE_START_INVINCIBILITY) next = this.invincibility;
-      else if (this.sequencer === this.drowning || this.sequencer === this.boss) {
-        next = invincible && this.invincibility && !this.unsupportedSongs.has(this.invincibility)
-          ? this.invincibility
-          : this.stage;
+      // Super and the monitor share $2C. Either can keep it playing after the other expires.
+      const playingPowerTheme = this.sequencer === this.invincibility;
+      const cue = invincibilityMusicCue(hadStars || playingPowerTheme, hasStars || superForm, air);
+      const leavingOverlay = this.sequencer === this.drowning || this.sequencer === this.boss;
+      if (superForm || cue === MUSIC_CUE_START_INVINCIBILITY || (leavingOverlay && hasStars)) {
+        next = this.invincibility && !this.unsupportedSongs.has(this.invincibility)
+          ? this.invincibility : this.stage;
+      } else if (leavingOverlay || cue === MUSIC_CUE_RESTORE_STAGE) {
+        next = this.stage;
       }
-      else if (cue === MUSIC_CUE_RESTORE_STAGE) next = this.stage;
     }
     if (next !== undefined && this.sequencer !== next && !this.unsupportedSongs.has(next)) {
       this.sequencer = next;
