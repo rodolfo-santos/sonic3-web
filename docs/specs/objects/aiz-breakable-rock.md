@@ -11,7 +11,7 @@
 
 ## Resumo
 
-A pedra é um objeto **sólido em todas as faces** (`SolidObjectFull`). Ela só quebra por uma das três regras abaixo, escolhida pelo `subtype`. Enquanto não quebra, é uma parede comum: nenhum outro objeto a desativa nem é desativado por ela.
+A pedra é sólida em todas as faces. O subtipo determina se ela pode ser empurrada, quebrada ou servir de apoio. A variante móvel só se desloca para a esquerda. `sonic3k.asm:43919@73de97c`, `sonic3k.asm:43970@73de97c`, `sonic3k.asm:44511@73de97c`.
 
 ## Subtype
 
@@ -20,7 +20,7 @@ A pedra é um objeto **sólido em todas as faces** (`SolidObjectFull`). Ela só 
   - valor `$F`: variante do Knuckles (fora de escopo; só quebra com Knuckles em cima);
   - bit 2 (`$04`): **quebra lateral**, por corrida contra a pedra;
   - bit 3 (`$08`): **quebra vertical**, por contato em cima ou embaixo;
-  - demais (caso de `$13` e `$23`, nibble 3): **quebra por pouso rolando**; o bit 1 liga também o empurrão.
+  - nos demais subtipos, o bit 0 habilita a quebra por pouso rolando e o bit 1 habilita o deslocamento por empurrão. As duas permissões são independentes (`sonic3k.asm:43971@73de97c`, `sonic3k.asm:43976@73de97c`).
 - Bit 7 do `subtype` na regra lateral: se ligado, só o Knuckles quebra.
 - A lista de depuração da AIZ1 oferece três variantes: subtypes `$04` (quadro 0), `$13` (quadro 1) e `$23` (quadro 2) (`Levels/AIZ/Debug/Act 1.asm:10-12@73de97c`). Quais delas existem no layout da fase está no arquivo de objetos da ROM, que não está no clone; ver Pendências.
 
@@ -43,7 +43,7 @@ A velocidade horizontal do jogador é guardada **antes** da colisão sólida (qu
 - está **rolando** (animação 2) com módulo da velocidade guardada maior ou igual a `$480` (1152 = 4,5 pixels por quadro); ou
 - tem o Fire Shield: dispensa o "empurrando", mas ainda exige rolando e velocidade de módulo >= `$480`.
 
-(`sonic3k.asm:44190-44225@73de97c`.) Spin dash solto vira rolamento (animação 2), então vale se a velocidade passar de `$480`. Cada jogador (1 e 2) é testado com a própria velocidade. Se não cumpre, a pedra continua sólida e o jogador a empurra normalmente.
+(`sonic3k.asm:44190-44225@73de97c`.) Spin dash solto vira rolamento (animação 2), então vale se a velocidade passar de `$480`. Cada jogador (1 e 2) é testado com a própria velocidade. Se não cumpre, a pedra continua sólida e o contato lateral pode pôr o jogador na pose de empurrão, mas esta variante conserva seu X (`sonic3k.asm:43929@73de97c`, `sonic3k.asm:44173@73de97c`).
 
 ### Por pouso rolando (`$13`, `$23`)
 
@@ -60,6 +60,32 @@ Quebra quando o jogador encosta na pedra por cima ou por baixo (resultado da col
 - **Vertical:** nenhum quique extra; o jogador continua com a velocidade Y de antes do contato.
 - Os dois jogadores que estavam em pé sobre a pedra caem (ficam no ar).
 
+### Empurrão da pedra inteira
+
+Na variante móvel, Sonic precisa estar **à direita** da pedra e pressioná-la pelo lado. A pedra anda **para a esquerda, um pixel por passo**, levando junto quem a empurrou. Com um só jogador mantendo contato, os passos se repetem a cada **17 atualizações elegíveis**, até **64 px** no total. `sonic3k.asm:43895@73de97c`, `sonic3k.asm:43956@73de97c`, `sonic3k.asm:44486@73de97c`, `sonic3k.asm:44508@73de97c`.
+
+**Qual pedra se move.** O bit de valor `$02` habilita o empurrão no caminho comum do objeto. As variantes especial de Knuckles, de quebra lateral e de quebra vertical já receberam outros comportamentos antes desse teste. O bit de valor `$01` habilita, separadamente, a quebra por pouso rolando. Assim, uma pedra pode ser empurrável sem quebrar por pouso. A consulta à lista da floresta verde na ROM combinada local, em 2026-11-20, confirmou pedras empurráveis. Nessa lista, todas as pedras que seguem a rotina de deslocamento têm o bit de quebra por pouso desligado. `sonic3k.asm:43919@73de97c`, `sonic3k.asm:43927@73de97c`, `sonic3k.asm:43935@73de97c`, `sonic3k.asm:43971@73de97c`, `sonic3k.asm:43975@73de97c`, `Split/sk.txt:656@73de97c`.
+
+| Estado observado | Regra por atualização |
+|---|---|
+| Contato lateral | Antes de resolver a colisão, a pedra guarda o estado de cada jogador. A resolução de contato lateral no chão marca o empurrão no jogador e no registro da pedra. O passo exige **ambas** as evidências para o mesmo jogador: o bit atual na pedra e o bit de empurrão que o jogador já trazia ao entrar na colisão. O centro do jogador após a colisão deve estar estritamente à direita do centro inicial da pedra naquele quadro. `sonic3k.asm:43960@73de97c`, `sonic3k.asm:43970@73de97c`, `sonic3k.asm:41528@73de97c`, `sonic3k.asm:44486@73de97c`, `sonic3k.asm:44508@73de97c`, `sonic3k.constants.asm:179@73de97c`. |
+| Primeiro passo e repetição | Há dois contadores diferentes. O temporizador começa zerado em uma vaga limpa. Em cada avaliação elegível, diminui uma unidade. Quando passa de zero para negativo, recarrega e autoriza um passo se ainda houver curso. Assim, um primeiro contato que apenas liga a marca prepara o próximo quadro. Se o jogador já vier marcado e satisfizer o contato, pode deslocar imediatamente. `sonic3k.asm:5446@73de97c`, `sonic3k.asm:36156@73de97c`, `sonic3k.asm:44513@73de97c`. |
+| Deslocamento e piso | A cada passo, pedra e jogador perdem um pixel de X inteiro. A consulta de piso parte do centro horizontal da pedra, à altura da sua base, já no novo X. A distância assinada corrige o Y da pedra para acompanhar o terreno. O movimento não tem inércia nem depende do módulo da velocidade de corrida. `sonic3k.asm:43886@73de97c`, `sonic3k.asm:44518@73de97c`, `sonic3k.asm:20087@73de97c`. |
+| Interrupção e fim de curso | Ao perder o contato elegível, a pedra fica onde está e o temporizador conserva seu valor. Empurrar pelo outro lado tampouco consome o temporizador ou recupera curso. Retomar pelo lado direito continua a contagem. Esgotado o curso, a pedra continua sólida. O passo de empurrar é silencioso. O estrondo pertence à quebra. `sonic3k.asm:43969@73de97c`, `sonic3k.asm:44487@73de97c`, `sonic3k.asm:44509@73de97c`, `sonic3k.asm:44518@73de97c`. |
+| Dois jogadores | A pedra avalia primeiro o jogador principal e depois o parceiro, com o mesmo X de referência da pedra. Os dois consomem o mesmo temporizador quando elegíveis. O passo leva somente o jogador cuja avaliação venceu a espera. `sonic3k.asm:44490@73de97c`, `sonic3k.asm:44515@73de97c`, `sonic3k.asm:44521@73de97c`. |
+| Saída e retorno à área | Se houver registro de reaparecimento, cada passo salva a distância total já percorrida e marca a instância ativa. Ao recriar a pedra pelo layout, o jogo recua X em relação à origem, desconta o trecho percorrido do curso inicial e volta a ajustar Y ao piso. O temporizador entre passos pertence à instância, enquanto o registro conserva o deslocamento. `sonic3k.asm:43894@73de97c`, `sonic3k.asm:43942@73de97c`, `sonic3k.asm:44523@73de97c`. |
+
+| Campo ou medida | Valor e unidade | Fonte |
+|---|---|---|
+| Estado de empurrão do jogador | Bit 5 de `status`, chamado `Status_Push` | `sonic3k.constants.asm:179@73de97c` |
+| Temporizador entre passos | Palavra em `+$40`, recarga de 16 avaliações elegíveis | `sonic3k.asm:44515@73de97c` |
+| Curso restante, `child_dx` | Palavra em `+$42`, inicializada com 64 px. Para esta pedra o campo ocupa dois bytes. | `sonic3k.constants.asm:44@73de97c`, `sonic3k.asm:43895@73de97c`, `sonic3k.asm:44518@73de97c` |
+| Velocidade média, um jogador em contato contínuo | −1/17 px por quadro após o primeiro passo. Entre passos, X fica fixo. | `sonic3k.asm:44515@73de97c`, `sonic3k.asm:44521@73de97c` |
+
+**Casos sintéticos.** Em piso plano, com temporizador zero, curso de 2 px e contato elegível contínuo pela direita, a pedra anda na primeira e na 18ª avaliações. Uma 35ª avaliação encontra o curso esgotado. Se o jogador se afastar com o temporizador em 3 e voltar já elegível, o próximo passo acontece na quarta avaliação elegível. Ao recriar uma pedra que percorreu 9 px, espera-se X inicial menos 9 px e curso restante de 55 px. [dedução] Resultados calculados a partir de `sonic3k.asm:43946@73de97c` e `sonic3k.asm:44515@73de97c`.
+
+**Replay pendente.** Encostar pela esquerda, repetir pela direita, interromper entre dois passos e voltar depois de tirar a pedra de seu intervalo de carga. Registrar X de ambos, Y da pedra, as duas marcas de empurrão, o temporizador e o curso restante.
+
 ## 2. Fragmentos
 
 - Número de fragmentos por quadro da pedra: 8 (quadro 0), 5 (quadro 1), 4 (quadro 2); 6 para o quadro 3, 6 para os quadros 4 a 6 e 2 para o quadro 7 (`sonic3k.asm:44683-44745@73de97c`). O primeiro fragmento é a própria pedra, que se transforma; os outros são objetos novos. Se faltar espaço de objeto, os restantes não nascem, mas o som toca.
@@ -73,7 +99,7 @@ Quebra quando o jogador encosta na pedra por cima ou por baixo (resultado da col
 
 ## 3. Som da quebra
 
-- ID `$59`, nome real `sfx_Collapse` (`sonic3k.constants.asm:1559@73de97c`; arquivo `Sound/SFX/59 - Collapse.asm`). Toca uma vez por quebra, no fim da geração de fragmentos (`sonic3k.asm:44112-44114`).
+- ID `$59`, nome real `sfx_Collapse` (`sonic3k.constants.asm:1559@73de97c`; arquivo `Sound/SFX/59 - Collapse.asm`). Toca uma vez por quebra, no fim da geração de fragmentos (`sonic3k.asm:44609@73de97c`).
 - O efeito tem 4 faixas: FM3 com pan direito (transposição +16), FM4 sem comando de pan, ou seja, centro (nota grave de 16 ticks com modulação), FM5 com pan esquerdo (+16) e PSG3 em ruído (transposição +12, nota repetida 6 vezes com queda de volume). É um som **estéreo aberto**, não de um lado só.
 - `sfx_Break` (`$3D`) é o som dos badniks e dos monitores, não o desta pedra.
 
@@ -120,4 +146,3 @@ AIZ1, trecho das pedras na selva: correr rolando contra a pedra alta (lateral), 
 
 1. Subtypes e posições reais das pedras e da mola na AIZ1: só no arquivo de objetos da fase, na ROM.
 2. Confirmar na ROM qual das três variantes (`$04`, `$13`, `$23`) existe sobre a mola.
-3. O empurrão (bit 1 do `subtype`) só desloca a pedra se o contador interno de empurrões for maior que zero (começa em 64, `child_dx`); detalhes do deslocamento em `sonic3k.asm:44471-44525@73de97c`. Não foi especificado em profundidade.

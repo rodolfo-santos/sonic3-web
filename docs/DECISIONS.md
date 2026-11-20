@@ -783,3 +783,25 @@ Pacote de decisões do Rodolfo de 2026-10-12: `docs/BRIEF.md:50-67`. Ele fechou 
   (validador, depois do portão) parte destas escolhas. Q4 e Q9 seguem com os donos citados.
 - **Evidências:** `docs/platform/ARCHITECTURE.md` (seções 10, 11, 14 e 15);
   `docs/platform/CONTENT_SCHEMAS.md` (seção 11); ADR-0019; ADR-0021; `docs/KICKOFF.md`, A7.
+
+## ADR-0025: Super Sonic com 5 anéis e personagem Ghost (desvios de produto)
+
+- **Status:** aceita em 2026-11-20, por decisão do Rodolfo (relayada pelo Antigravity #2).
+- **Contexto:** o original exige 7 Esmeraldas do Caos e 50 anéis para o Super Sonic
+  (`docs/specs/player/jump.md` e `shields-powerups.md`). O Rodolfo quer testar o Super Sonic na AIZ1 sem
+  depender do ciclo das esmeraldas. Ele também pediu um personagem novo, o Ghost (husky), com tela de
+  seleção Sonic ou Ghost, a partir de fichas visuais que ele forneceu; a arte foi gerada pelo Artista Codex.
+- **Opções:** (a) manter 50 anéis mais esmeraldas e desligar o Super Sonic até existirem esmeraldas;
+  (b) exigir 5 anéis como variante de teste; (c) não ter Ghost.
+- **Decisão:** (b) para o Super Sonic: o duplo salto no ar com 5 ou mais anéis vira Super Sonic, gasta 1
+  anel a cada 60 quadros e destransforma ao zerar. Isto é um **desvio declarado do original**, não paridade.
+  Ghost entra como personagem jogável com atlas de 63 quadros e 21 animações. A arte entra em
+  `content/characters/ghost/ghost-normal.png` pela lista de exceções do `ip-check` (sha256), aprovada pelo
+  Rodolfo. O Q2 da ADR-0024 já previa que arte gerada por IA depende do Rodolfo.
+- **Consequências:** os testes de paridade com o emulador de referência (V5) não podem cobrir o Super Sonic
+  com 5 anéis; ele deve ficar atrás de uma marca de variante para voltar a 50 anéis e 7 esmeraldas sem
+  reescrever a física. A origem da arte do Ghost é afirmação do Rodolfo; a Gerente de Engenharia não a
+  verificou de forma independente. O README do Ghost cita uma folha de Sonic e Super Sonic apenas como
+  referência de leitura da ação.
+- **Evidências:** `src/core/player/super-sonic.ts` (limiar 5, 60 quadros por anel);
+  `tools/ip-check/allowlist.json`; `docs/specs/characters/ghost/README.md`.

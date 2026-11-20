@@ -30,8 +30,8 @@ Se o corpo está espelhado (olhando para a direita), as peças nascem espelhadas
 
 - Arte comprimida em Kosinski Moduled, na metade S3 da imagem de 4 MiB: de `$36800C` a `$3681FE` (498 bytes comprimidos) (`Split/s3.txt:235@73de97c`, mais `$200000` da base do Sonic 3). Carregada na VRAM no tile `$0548` (byte `$A800`) por uma lista de arte do nível, junto do Bloominator e do Caterkiller Jr. (`sonic3k.constants.asm:1206`, `sonic3k.asm:64383-64387@73de97c`).
 - Mapeamento: 7 quadros, peças de 6 bytes (formato em `docs/specs/objects/bubble-shield-art.md`).
-  - Quadros 0, 1 e 2: o corpo, 4 peças cada. As quatro peças são uma de 8 x 8 (a mão fixa ao corpo), a cabeça, o tronco e a cauda (com espelho vertical). Entre os quadros só mudam alturas: no quadro 1 a cabeça e a peça de 8 x 8 sobem 2 e 1 pixel; no quadro 2 a cauda desce 8 pixels.
-  - Quadro 3: um elo (8 x 8). Quadro 4: o mesmo elo com espelho vertical, que é a mão vazia. Quadro 5: outro elo (8 x 8). Quadro 6: o coco, 16 x 16, centrado.
+  - Quadros 0, 1 e 2: o corpo, 4 peças cada. As quatro peças são uma de 8 x 8 (a mão fixa ao corpo), a cabeça (24 x 24), o tronco (16 x 16) e a cauda (16 x 8), que é a única com o bit de prioridade de tile alto e não tem espelho (`Map - Monkey Dude.asm:9-23@73de97c`). Entre os quadros só mudam alturas: no quadro 1 a cabeça e a peça de 8 x 8 sobem 2 e 1 pixel; no quadro 2 a cauda desce 8 pixels.
+  - Quadro 3: um elo (8 x 8, um tile). Quadro 4: a mão vazia, **outro tile** de 8 x 8 (o seguinte ao do quadro 3) **com espelho vertical ligado**; não é o mesmo elo espelhado. Quadro 5: outro elo (8 x 8, terceiro tile) (`Map - Monkey Dude.asm:24-29@73de97c`). Correção feita a partir da prova de QA `docs/qa/proofs/2026-11-20-monkey-dude.md`; conferida na fonte. Quadro 6: o coco, 16 x 16, centrado.
 
 ## Comportamento do corpo
 

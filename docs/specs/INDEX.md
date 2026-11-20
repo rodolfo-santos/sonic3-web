@@ -321,7 +321,8 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | c | `zPlaySound_CheckRing`, `cfSpindashRev`, SFX `$33`, `$34`, `$AB`, `$B6` | — | — | áudio | especificada | `docs/specs/audio/sfx-ring-spindash.md` | IDs, canais e estéreo; alternância do anel; subida do tom da carga |
 | c | `LoadWaterPalette`, `HInt3`, `HInt4`, `WaterTransition_AIZ1` | 9853, 1031, 1143, 9351 | — | fase / água | especificada | `docs/specs/level/aiz1-water-palette-split.md` | paleta da água e troca por linha de tela |
 | c | `Obj_MonkeyDude` | 182783 | — | objetos | especificada | `docs/specs/objects/monkey-dude.md` | macaco da AIZ, braço articulado e coco |
-| c | `Obj_AIZLRZEMZRock` | 43878 | — | objetos | especificada | `docs/specs/objects/aiz-breakable-rock.md` | pedra quebrável: regras de quebra, fragmentos, som `$59` e relação com a mola |
+| c | `Obj_AIZLRZEMZRock` | 43878, 44486 | 36276 | objetos | especificada | `docs/specs/objects/aiz-breakable-rock.md` | pedra quebrável, curso do empurrão, cadência, reaparecimento e relação com a mola |
+| c | `Obj_CollapsingPlatform`, `ObjPlatformCollapse_CreateFragments`, `ObjPlatformCollapse_SmashObject` | 44824, 45434, 45440 | 36914 | objetos | especificada | [Terra que desmorona na AIZ1](objects/aiz-collapsing-platform.md) | apoio inclinado, queda escalonada de 24 peças, perda de apoio e som de desabamento |
 | c | voz FM, volume, envelopes PSG, tabela de SFX, comandos `$E0` a `$FF` | — | — | áudio | especificada | `docs/specs/audio/smps-fm-psg-sfx-format.md` | formato de voz de 25 bytes, TL, envelopes e como achar cada SFX |
 | c | SFX de pulo, mola, derrapagem, splash, afogamento, rolamento, quebra e invencibilidade | — | — | áudio | especificada | `docs/specs/audio/sfx-list-aiz1.md` | IDs, canais, pan e comandos de cada efeito |
 | c | `Obj_Invincibility` | 33791 | — | objetos | especificada | `docs/specs/objects/invincibility-stars.md` | 8 estrelas em órbita com rastro, arte, animação e fim |
