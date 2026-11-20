@@ -4,7 +4,7 @@
 |---|---|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D3 (c) — complemento de tiles animados da Angel Island (`docs/KICKOFF.md:169-172`, `docs/specs/INDEX.md`, seção 6.1) |
-| Status | aprovada pela Gerente de Engenharia em 2026-11-09 |
+| Status | aprovada em 2026-11-09; durações corrigidas em 2026-11-20 (passo dura timer + 1 quadros) |
 | Atualizado em | 2026-11-09 |
 | Fontes | `s3.asm:46109-46116@73de97c`, `s3.asm:47208-47264@73de97c`, `s3.asm:47285-47317@73de97c`, `s3.asm:117843-117848@73de97c`, `s3.asm:32174-32188@73de97c`; `Lockon S3/LockOn Pointers.asm:254@73de97c`; `Lockon S3/LockOn Data.asm:433@73de97c`; `Split/s3.txt:64@73de97c`; `sonic3k.macros.asm:114-115@73de97c`, `sonic3k.macros.asm:154-174@73de97c`; `sonic3k.asm:55632-55641@73de97c` |
 | Escopo | Estrutura das artes não-comprimidas `ArtUnc_AniAIZ1_0` (folhagem da palmeira) e `ArtUnc_AniAIZ1_1` (cascata de água), substituição dinâmica dos tiles marcadores numerados de 0 a 23 da folha estática e dos tiles de água 766 a 771, cálculo de endereços de VRAM, máquina de estados dos temporizadores em RAM e scripts de animação cíclica com durações heterogêneas |
@@ -171,38 +171,38 @@ A cada quadro do motor de jogo (frequência de 59,92 Hz / 60 Hz NTSC), para cada
 
 O Script 1 possui **9 passos** com durações individuais especificadas em quadros:
 
-| Passo | Quadro visual | Tile base relativo | Offset em bytes na ROM | Duração em quadros | Tempo equivalente a 60 Hz | Comportamento visual |
+| Passo | Quadro visual | Tile base relativo | Offset em bytes na ROM | Duração em quadros (timer + 1) | Tempo equivalente a 60 Hz | Comportamento visual |
 |:---:|:---:|:---:|:---:|:---:|:---:|---|
-| 0 | 5 | `$3C` (60) | `$0780` (1920) | 79 (`$4F`) | ~1,32 segundos | Folha inclinada na extrema direita em repouso |
-| 1 | 4 | `$30` (48) | `$0600` (1536) | 5 (`$05`) | ~0,08 segundos | Transição rápida em direção ao centro |
-| 2 | 2 | `$18` (24) | `$0300` (768) | 5 (`$05`) | ~0,08 segundos | Passagem pelo ponto central |
-| 3 | 1 | `$0C` (12) | `$0180` (384) | 5 (`$05`) | ~0,08 segundos | Transição rápida para a esquerda |
-| 4 | 0 | `$00` (0) | `$0000` (0) | 79 (`$4F`) | ~1,32 segundos | Folha inclinada na extrema esquerda em repouso |
-| 5 | 1 | `$0C` (12) | `$0180` (384) | 3 (`$03`) | ~0,05 segundos | Retorno rápido para a direita |
-| 6 | 2 | `$18` (24) | `$0300` (768) | 3 (`$03`) | ~0,05 segundos | Passagem pelo centro |
-| 7 | 3 | `$24` (36) | `$0480` (1152) | 1 (`$01`) | ~0,02 segundos | Aceleração visual |
-| 8 | 4 | `$30` (48) | `$0600` (1536) | 1 (`$01`) | ~0,02 segundos | Pico de transição retornando à extrema direita |
+| 0 | 5 | `$3C` (60) | `$0780` (1920) | 80 (timer 79) | ~1,32 segundos | Folha inclinada na extrema direita em repouso |
+| 1 | 4 | `$30` (48) | `$0600` (1536) | 6 (timer 5) | ~0,08 segundos | Transição rápida em direção ao centro |
+| 2 | 2 | `$18` (24) | `$0300` (768) | 6 (timer 5) | ~0,08 segundos | Passagem pelo ponto central |
+| 3 | 1 | `$0C` (12) | `$0180` (384) | 6 (timer 5) | ~0,08 segundos | Transição rápida para a esquerda |
+| 4 | 0 | `$00` (0) | `$0000` (0) | 80 (timer 79) | ~1,32 segundos | Folha inclinada na extrema esquerda em repouso |
+| 5 | 1 | `$0C` (12) | `$0180` (384) | 4 (timer 3) | ~0,05 segundos | Retorno rápido para a direita |
+| 6 | 2 | `$18` (24) | `$0300` (768) | 4 (timer 3) | ~0,05 segundos | Passagem pelo centro |
+| 7 | 3 | `$24` (36) | `$0480` (1152) | 2 (timer 1) | ~0,02 segundos | Aceleração visual |
+| 8 | 4 | `$30` (48) | `$0600` (1536) | 2 (timer 1) | ~0,02 segundos | Pico de transição retornando à extrema direita |
 
 - **Duração total de um ciclo completo do Script 1:**
-  $$79 + 5 + 5 + 5 + 79 + 3 + 3 + 1 + 1 = 181\text{ quadros (~3,02 segundos)}$$
+  $$80 + 6 + 6 + 6 + 80 + 4 + 4 + 2 + 2 = 190\text{ quadros (~3,17 segundos)}$$
 
 ### 4.2. Script 2 — Palmeira Direita (VRAM `$02F2` / `$5E40`, `s3.asm:47297-47306@73de97c`)
 
 O Script 2 possui **8 passos** com durações individuais especificadas em quadros:
 
-| Passo | Quadro visual | Tile base relativo | Offset em bytes na ROM | Duração em quadros | Tempo equivalente a 60 Hz | Comportamento visual |
+| Passo | Quadro visual | Tile base relativo | Offset em bytes na ROM | Duração em quadros (timer + 1) | Tempo equivalente a 60 Hz | Comportamento visual |
 |:---:|:---:|:---:|:---:|:---:|:---:|---|
-| 0 | 2 | `$18` (24) | `$0300` (768) | 5 (`$05`) | ~0,08 segundos | Transição central para a direita |
-| 1 | 3 | `$24` (36) | `$0480` (1152) | 5 (`$05`) | ~0,08 segundos | Inclinação para a direita |
-| 2 | 4 | `$30` (48) | `$0600` (1536) | 5 (`$05`) | ~0,08 segundos | Inclinação acentuada |
-| 3 | 5 | `$3C` (60) | `$0780` (1920) | 39 (`$27`) | ~0,65 segundos | Repouso moderado na extrema direita |
-| 4 | 0 | `$00` (0) | `$0000` (0) | 5 (`$05`) | ~0,08 segundos | Salto rápido para a extrema esquerda |
-| 5 | 1 | `$0C` (12) | `$0180` (384) | 5 (`$05`) | ~0,08 segundos | Retorno em direção ao centro |
-| 6 | 2 | `$18` (24) | `$0300` (768) | 5 (`$05`) | ~0,08 segundos | Passagem pelo centro |
-| 7 | 3 | `$24` (36) | `$0480` (1152) | 5 (`$05`) | ~0,08 segundos | Transição final de retorno |
+| 0 | 2 | `$18` (24) | `$0300` (768) | 6 (timer 5) | ~0,08 segundos | Transição central para a direita |
+| 1 | 3 | `$24` (36) | `$0480` (1152) | 6 (timer 5) | ~0,08 segundos | Inclinação para a direita |
+| 2 | 4 | `$30` (48) | `$0600` (1536) | 6 (timer 5) | ~0,08 segundos | Inclinação acentuada |
+| 3 | 5 | `$3C` (60) | `$0780` (1920) | 40 (timer 39) | ~0,65 segundos | Repouso moderado na extrema direita |
+| 4 | 0 | `$00` (0) | `$0000` (0) | 6 (timer 5) | ~0,08 segundos | Salto rápido para a extrema esquerda |
+| 5 | 1 | `$0C` (12) | `$0180` (384) | 6 (timer 5) | ~0,08 segundos | Retorno em direção ao centro |
+| 6 | 2 | `$18` (24) | `$0300` (768) | 6 (timer 5) | ~0,08 segundos | Passagem pelo centro |
+| 7 | 3 | `$24` (36) | `$0480` (1152) | 6 (timer 5) | ~0,08 segundos | Transição final de retorno |
 
 - **Duração total de um ciclo completo do Script 2:**
-  $$5 + 5 + 5 + 39 + 5 + 5 + 5 + 5 = 74\text{ quadros (~1,23 segundos)}$$
+  $$6 + 6 + 6 + 40 + 6 + 6 + 6 + 6 = 82\text{ quadros (~1,37 segundos)}$$
 
 ### 4.3. Script 3 — Cascata de Água (VRAM `$02FE` / `$5FC0`, `s3.asm:47307-47316@73de97c`, `sonic3k.asm:55632-55641@73de97c`)
 
@@ -224,8 +224,8 @@ O Script 3 possui **8 passos** que animam a cascata com um ciclo de vai-e-vem fl
 
 ### 4.4. Assincronismo dos ciclos
 
-Os períodos dos três scripts (181, 74 e 40 quadros) combinam-se organicamente:
-- Palmeiras (Script 1 e 2): $\text{mdc}(181, 74) = 1$, gerando ciclo conjunto de $181 \times 74 = 13.394$ quadros (~3,7 minutos).
+Os períodos dos três scripts (190, 82 e 40 quadros) combinam-se organicamente:
+- Palmeiras (Script 1 e 2): $\text{mdc}(190, 82) = 2$, gerando ciclo conjunto de $190 \times 82 / 2 = 7.790$ quadros (~2,2 minutos).
 - Cascata (Script 3): ciclo rápido de 40 quadros (~0,67 segundos) que corre em paralelo e descompassado das folhagens.
 
 ---
@@ -246,30 +246,21 @@ Os vetores abaixo utilizam valores numéricos exatos para validação bit a bit 
   3. Origem: `base_ROM_AIZ1 + $0000`, Destino VRAM: `$5FC0`, Tamanho: 192 bytes (6 tiles).
 
 ### Vetor AT-2: Progressão temporal do Script 1
-- **Estado Inicial:** Script 1 com `frame_index = 0`, `duration_timer = 79`.
-- **Execução:** Simula 78 quadros de atualização sem eventos externos.
-- **Resultado Parcial:** `duration_timer` atinge 1; nenhuma nova transferência é enfileirada para o Script 1 durante os 78 quadros.
-- **Execução:** Executa o quadro 79 e depois o quadro 80.
-- **Resultado no quadro 80:**
-  - `frame_index` avança para 1.
-  - `duration_timer` é recarregado com 5.
-  - Transferência enfileirada: Origem `base_ROM_AIZ0 + $0600`, Destino VRAM `$5CC0`, Tamanho 384 bytes.
+- **Regra de temporização (conferida em `sonic3k.asm:55539-55590@73de97c`):** o contador recebe o valor da tabela (79, 5, 3, 1 ...) e é decrementado uma vez por quadro; o passo só muda no quadro em que o decremento passa de 0 para -1. Cada passo dura, portanto, **valor + 1 quadros** (80, 6, 4, 2 ...). A engine que implementa N+1 está correta.
+- **Estado inicial:** RAM zerada (`duration_timer = 0`, índice 0).
+- **Quadro 0:** o contador passa a -1: passo 0 aparece (tile `$3C`), contador carregado com 79, transferência enfileirada: origem `base_ROM_AIZ0 + $0780`, destino VRAM `$5CC0`, 384 bytes.
+- **Quadros 1 a 79:** contador de 78 a 0; nenhuma transferência para o Script 1.
+- **Quadro 80:** passo 1 (origem `base_ROM_AIZ0 + $0600`), contador carregado com 5, transferência de 384 bytes.
 
 ### Vetor AT-3: Progressão temporal do Script 2
-- **Estado Inicial:** Script 2 com `frame_index = 0`, `duration_timer = 5`.
-- **Execução:** Simula 5 quadros de atualização.
-- **Resultado no quadro 6:**
-  - `frame_index` avança para 1.
-  - `duration_timer` é recarregado com 5.
-  - Transferência enfileirada: Origem `base_ROM_AIZ0 + $0480`, Destino VRAM `$5E40`, Tamanho 384 bytes.
+- **Estado inicial:** RAM zerada.
+- **Quadro 0:** passo 0 (tile `$18`, origem `base_ROM_AIZ0 + $0300`), contador carregado com 5, destino `$5E40`, 384 bytes.
+- **Quadros 1 a 5:** contador de 4 a 0, sem transferência.
+- **Quadro 6:** passo 1 (tile `$24`, origem `base_ROM_AIZ0 + $0480`), contador carregado com 5.
 
 ### Vetor AT-4: Reinício cíclico do Script 1
-- **Estado Inicial:** Script 1 atinge o final do passo 8 (`frame_index = 8`, `duration_timer = 0`).
-- **Execução:** Executa 1 quadro de atualização.
-- **Resultado:**
-  - `frame_index` retorna para 0 (módulo 9).
-  - `duration_timer` é recarregado com 79 (`$4F`).
-  - Transferência enfileirada: Origem `base_ROM_AIZ0 + $0780`, Destino VRAM `$5CC0`, Tamanho 384 bytes.
+- **Estado inicial:** Script 1 no último passo (o 8, tile `$30`) com contador em 0.
+- **Quadro seguinte:** o contador passa a -1, o índice volta ao passo 0 (tile `$3C`), contador carregado com 79, transferência de 384 bytes (origem `base_ROM_AIZ0 + $0780`, destino `$5CC0`). O ciclo completo mede 190 quadros.
 
 ### Vetor AT-5: Consistência de memória contígua da VRAM
 - **Ação:** Executa os três scripts até realizarem pelo menos uma cópia.
@@ -279,20 +270,13 @@ Os vetores abaixo utilizam valores numéricos exatos para validação bit a bit 
   - Faixa 3 cobre exatamente a faixa de bytes `$5FC0` a `$607F` da VRAM (192 bytes, tiles 766..771).
   - Não há sobreposição e nem lacunas entre as três faixas (continuidade exata de 960 bytes, 30 tiles contíguos de VRAM).
 
-### Vetor AT-6: Progressão temporal do Script 3 (Cascata)
-- **Estado Inicial:** Script 3 com `frame_index = 0`, `duration_timer = 8`.
-- **Execução:** Simula 7 quadros sucessivos.
-- **Resultado:** `duration_timer` decrementa até 1; nenhuma nova transferência é enfileirada para o Script 3.
-- **Execução:** Executa o quadro 8 e quadro 9.
-- **Resultado no quadro 9:**
-  - `frame_index` avança para 1.
-  - `duration_timer` é recarregado com 4.
-  - Transferência enfileirada: Origem `base_ROM_AIZ1 + $00C0` (192 em decimal), Destino VRAM `$5FC0`, Tamanho 192 bytes (6 tiles).
+### Vetor AT-6: Progressão temporal do Script 3 (cascata)
+- **Estado inicial:** RAM zerada.
+- **Quadro 0:** passo 0 (tile `$00`), contador carregado com 7 (valor da tabela), destino `$5FC0`, 192 bytes.
+- **Quadros 1 a 7:** contador de 6 a 0, sem transferência.
+- **Quadro 8:** passo 1 (origem `base_ROM_AIZ1 + $00C0`), contador carregado com 3, transferência de 192 bytes. O passo 1 dura 4 quadros (8 a 11); o passo 2 começa no quadro 12.
 
-### Vetor AT-7: Reinício cíclico do Script 3
-- **Estado Inicial:** Script 3 no final do passo 7 (`frame_index = 7`, `duration_timer = 0`).
-- **Execução:** Executa 1 quadro de atualização.
-- **Resultado:**
-  - `frame_index` retorna para 0 (módulo 8).
-  - `duration_timer` é recarregado com 8.
-  - Transferência enfileirada: Origem `base_ROM_AIZ1 + $0000`, Destino VRAM `$5FC0`, Tamanho 192 bytes.
+### Vetor AT-7: Ciclo completo do Script 3
+- **Passos:** os dois passos de repouso duram 8 quadros (timer 7) e os seis de fluxo duram 4 (timer 3).
+- **Resultado:** o passo 0 volta a aparecer no quadro 40, com transferência de origem `base_ROM_AIZ1 + $0000` e contador carregado com 7. O ciclo é de **40 quadros**.
+

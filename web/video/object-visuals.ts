@@ -1,10 +1,22 @@
+import {
+  OBJECT_ID_AIZ1_TREE,
+  OBJECT_ID_FLOATING_PLATFORM,
+  OBJECT_ID_FOREGROUND_PLANT,
+  type StageObjectPlacement,
+} from '../../src/core/objects/stage-objects.ts';
+import type { SpriteDefinition } from '../../src/core/frame/scene.ts';
+import { AIZ1_OBJECT_ART_TILES, appendMappedSprites, type Aiz1ObjectAssets } from '../../src/original/level-objects.ts';
+import { RHINOBOT_MAX_SLOTS, RHINOBOT_SLOT_TILES, RHINOBOT_VRAM_TILE } from '../../src/original/dplc-sprites.ts';
+
 // Pure visual-state helpers for stage objects drawn by web/main.ts (monitors and springs).
 // Frame numbers refer to the Map_Monitor / Map_Spring tables read from the user's ROM.
 
-/** Frame index of the monitor icon for a subtype (frame 6 is the old shield, skipped from subtype 5). */
+/**
+ * Frame index of the monitor icon for a subtype (docs/specs/objects/monitor-icon.md:39-40:
+ * subtype + 1 for all subtypes 0..9, frame 8 = bubble shield, frame 9 = invincibility).
+ */
 export function monitorIconFrame(subtype: number): number {
-  const frame = subtype < 5 ? subtype + 1 : subtype + 2;
-  return Math.min(10, Math.max(1, frame));
+  return Math.min(10, Math.max(1, subtype + 1));
 }
 
 /** `animTimer` value the engine sets when a monitor breaks (stage-objects.ts). */
@@ -56,4 +68,82 @@ export function springVisual(subtype: number, animTimer: number, entryVFlip: boo
       : { kind: 'diagonal', frameIdx: phase === 0 ? 8 : 9, vFlip: !entryVFlip };
   }
   return { kind: 'vertical', frameIdx: [1, 2, 0][phase] ?? 0, vFlip: entryVFlip };
+}
+
+export const ANIM_SPRING = 0x10;
+
+/**
+ * True while Sonic shows the spring pose (frame $8E, AniSonic[$10]): the core keeps `anim = $10`
+ * after a spring launch until landing, and the pose holds for the whole ascent (y velocity still upward).
+ */
+export function isSpringPose(anim: number, inAir: boolean, rolling: boolean, yVel: number): boolean {
+  return anim === ANIM_SPRING && inAir && !rolling && yVel < 0;
+}
+
+export const DUST_MIN_AIR = 12;
+export const DUST_ANIM_NONE = 0;
+export const DUST_ANIM_SPINDASH = 2;
+
+/** Dash dust animation for the spin dash (dash-dust.md): needs air >= 12, routine < 4 and the charge flag. */
+export function dashDustAnim(spinDashFlag: number, airLeft: number, routine: number): number {
+  return spinDashFlag !== 0 && airLeft >= DUST_MIN_AIR && routine < 4 ? DUST_ANIM_SPINDASH : DUST_ANIM_NONE;
+}
+
+/** VRAM tile base of a Rhinobot body slot (rhinobot-art.md): $0500 and $0515; at most two at once. */
+export function rhinobotSlotTile(slot: number): number | undefined {
+  return slot >= 0 && slot < RHINOBOT_MAX_SLOTS ? RHINOBOT_VRAM_TILE + slot * RHINOBOT_SLOT_TILES : undefined;
+}
+
+/** Which Sonic frame set a ride vine pose frame belongs to: hanging $90..$92 or spinning $78..$7F. */
+export function sonicVinePose(poseFrame: number): { set: 'hang' | 'spin'; index: number } | undefined {
+  if (poseFrame >= 0x90 && poseFrame <= 0x92) return { set: 'hang', index: poseFrame - 0x90 };
+  if (poseFrame >= 0x78 && poseFrame <= 0x7f) return { set: 'spin', index: poseFrame - 0x78 };
+  return undefined;
+}
+
+export const VINE_ANCHOR_FRAME = 0x21;
+export const VINE_HANDLE_FRAME = 0x20;
+
+/** Mapping frame for link k of n: link 0 is the anchor ring, the last one the handle, the rest follow the angle. */
+export function vineLinkMappingFrame(k: number, n: number, linkFrame: number): number {
+  if (k === 0) return VINE_ANCHOR_FRAME;
+  if (k === n - 1) return VINE_HANDLE_FRAME;
+  return linkFrame;
+}
+
+/**
+ * Whether the stage object sprites should be assigned VDP high priority (priority bit set)
+ * so they render in front of player low-priority sprites.
+ * For the AIZ1 floating platform (0x51), its tall grass blades protrude ~10 px above the solid
+ * surface so Sonic's feet are nestled behind the blades instead of rendered on top.
+ */
+export function isStageObjectHighPriority(id: number): boolean {
+  return id === OBJECT_ID_FLOATING_PLATFORM || id === OBJECT_ID_FOREGROUND_PLANT || id === OBJECT_ID_AIZ1_TREE;
+}
+
+/** Emit scenery before Sonic so equal-priority sprite pixels resolve in foreground order. */
+export function appendAiz1Foreground(
+  sprites: SpriteDefinition[],
+  entries: readonly StageObjectPlacement[],
+  assets: Pick<Aiz1ObjectAssets, 'tree' | 'foregroundPlant'>,
+  camX: number,
+  camY: number,
+): void {
+  for (const entry of entries) {
+    const tree = entry.id === OBJECT_ID_AIZ1_TREE;
+    if (!tree && entry.id !== OBJECT_ID_FOREGROUND_PLANT) continue;
+    appendMappedSprites(
+      sprites,
+      tree ? assets.tree[0] : assets.foregroundPlant[entry.subtype & 1],
+      entry.x - camX,
+      entry.y - camY,
+      tree ? 0x0001 : AIZ1_OBJECT_ART_TILES.AIZ_MISC_1,
+      2,
+      isStageObjectHighPriority(entry.id),
+      entry.hflip,
+      entry.vflip,
+      48,
+    );
+    if (sprites.length >= 48) break;
+  }
 }

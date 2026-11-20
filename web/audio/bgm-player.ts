@@ -1,3 +1,7 @@
+import type { GameplaySongs, SongData } from './gameplay-songs.ts';
+import { renderCollapse } from './collapse-render.ts';
+import type { EffectTrack } from './collapse.ts';
+import { invincibilityMusicCue, MUSIC_CUE_RESTORE_STAGE, MUSIC_CUE_START_INVINCIBILITY } from '../../src/core/player/invincibility-music.ts';
 import { SmpsSequencer, type SmpsTrackState } from '../../src/audio/index.ts';
 
 interface PitchedVoiceNodes {
@@ -9,6 +13,22 @@ interface PitchedVoiceNodes {
 }
 
 const DEFAULT_MASTER_VOLUME = 0.32;
+
+/** Gain of the SFX bus; above 1 so effects stay clearly audible over the summed BGM voices. */
+export const SFX_BUS_GAIN = 1.5;
+/** Largest gain a single BGM voice can reach (FM1 attack peak, volume 0). */
+export const MAX_MUSIC_VOICE_PEAK = 0.28 * 1.45;
+/** Ring SFX peak (fundamental layer). */
+export const RING_SFX_PEAK = 0.55;
+/** BGM bus level while a ring SFX plays (short duck), and how long it lasts in seconds. */
+export const MUSIC_DUCK_GAIN = 0.6;
+export const MUSIC_DUCK_SECONDS = 0.18;
+export const RING_SFX_PAN = 0.6;
+
+/** Alternating stereo side of the ring SFX: left channel first, then right (ring channel bit). */
+export function ringSfxPan(stereoLeft: boolean): number {
+  return stereoLeft ? -RING_SFX_PAN : RING_SFX_PAN;
+}
 
 function smpsVolumeToGain(track: SmpsTrackState): number {
   if (track.isPsg) {
@@ -29,28 +49,66 @@ function panByteToBalance(panByte: number): number {
   return 0;
 }
 
+function createSong(song: SongData | undefined): SmpsSequencer | undefined {
+  return song && new SmpsSequencer(new Uint8Array(song.bytes), song.base);
+}
+
 /**
  * Real-time Web Audio synthesizer driven by the clean-room SMPS sequencer (Snd_AIZ1).
  * Lives strictly in web/ per ADR-0019 (rule 3).
  */
 export class Aiz1BgmPlayer {
-  private readonly bankCopy: Uint8Array;
-  private readonly sequencer: SmpsSequencer;
+  private readonly stage: SmpsSequencer;
+  private readonly drowning: SmpsSequencer | undefined;
+  private readonly boss: SmpsSequencer | undefined;
+  private readonly invincibility: SmpsSequencer | undefined;
+  private sequencer: SmpsSequencer;
+  private readonly unsupportedSongs = new Set<SmpsSequencer>();
 
   private ctx: AudioContext | undefined;
   private masterGain: GainNode | undefined;
   private musicBus: GainNode | undefined;
   private sfxBus: GainNode | undefined;
   private noiseBuffer: AudioBuffer | undefined;
-  private readonly voices = new Map<number, PitchedVoiceNodes>();
+  private collapseBuffer: AudioBuffer | undefined;
+  private collapseSource: AudioBufferSourceNode | undefined;
+  private readonly collapseTracks: readonly EffectTrack[] | undefined;
+  private readonly voices = new Map<string, PitchedVoiceNodes>();
 
   private running = false;
   private paused = false;
   private muted = false;
 
-  constructor(songBank: Uint8Array) {
-    this.bankCopy = new Uint8Array(songBank);
-    this.sequencer = new SmpsSequencer(this.bankCopy);
+  constructor(songBank: Uint8Array, songs?: GameplaySongs, collapse?: readonly EffectTrack[]) {
+    this.collapseTracks = collapse;
+    this.stage = new SmpsSequencer(new Uint8Array(songBank));
+    this.sequencer = this.stage;
+    this.drowning = createSong(songs?.drowning);
+    this.boss = createSong(songs?.boss);
+    this.invincibility = createSong(songs?.invincibility);
+  }
+
+  updateGameplayMusic(wasInvincible: boolean, invincible: boolean, air: number, digit: number, boss = false): void {
+    let next: SmpsSequencer | undefined;
+    // The core checks air == 12 before decrementing and publishes digit 5 in that same step.
+    if (digit >= 0 && digit <= 5) {
+      next = this.drowning;
+    } else if (boss) {
+      next = this.boss ?? (this.sequencer === this.drowning ? this.stage : undefined);
+    } else {
+      const cue = invincibilityMusicCue(wasInvincible, invincible, air);
+      if (cue === MUSIC_CUE_START_INVINCIBILITY) next = this.invincibility;
+      else if (this.sequencer === this.drowning || this.sequencer === this.boss) {
+        next = invincible && this.invincibility && !this.unsupportedSongs.has(this.invincibility)
+          ? this.invincibility
+          : this.stage;
+      }
+      else if (cue === MUSIC_CUE_RESTORE_STAGE) next = this.stage;
+    }
+    if (next !== undefined && this.sequencer !== next && !this.unsupportedSongs.has(next)) {
+      this.sequencer = next;
+      this.resetSong();
+    }
   }
 
   start(): void {
@@ -84,11 +142,21 @@ export class Aiz1BgmPlayer {
         this.musicBus.connect(this.masterGain);
 
         this.sfxBus = this.ctx.createGain();
-        this.sfxBus.gain.value = 0.85;
+        this.sfxBus.gain.value = SFX_BUS_GAIN;
         this.sfxBus.connect(this.masterGain);
 
         this.noiseBuffer = this.createWhiteNoiseBuffer(this.ctx);
-        this.initVoiceNodes(this.ctx, this.musicBus);
+        if (this.collapseTracks) {
+          const [left, right] = renderCollapse(this.collapseTracks, this.ctx.sampleRate);
+          if (left.length > 0) {
+            this.collapseBuffer = this.ctx.createBuffer(2, left.length, this.ctx.sampleRate);
+            this.collapseBuffer.getChannelData(0).set(left);
+            this.collapseBuffer.getChannelData(1).set(right);
+          }
+        }
+        for (const song of [this.stage, this.drowning, this.invincibility, this.boss]) {
+          if (song) this.initVoiceNodes(this.ctx, this.musicBus, song);
+        }
       } catch {
         this.ctx = undefined;
         return;
@@ -106,7 +174,14 @@ export class Aiz1BgmPlayer {
       return;
     }
 
-    this.sequencer.stepFrame();
+    try {
+      this.sequencer.stepFrame();
+    } catch (error) {
+      if (this.sequencer === this.stage) throw error;
+      this.unsupportedSongs.add(this.sequencer);
+      this.restartMusic();
+      this.stage.stepFrame();
+    }
 
     const ctx = this.ctx;
     const bus = this.musicBus;
@@ -128,7 +203,7 @@ export class Aiz1BgmPlayer {
         continue;
       }
 
-      const voice = this.voices.get(track.index);
+      const voice = this.voices.get(track.name);
       if (voice === undefined) continue;
 
       // PSG3 in noise mode ($F3) plays crisp hi-hat bursts instead of a pure high tone
@@ -192,6 +267,17 @@ export class Aiz1BgmPlayer {
   }
 
   restart(): void {
+    this.collapseSource?.stop();
+    this.collapseSource = undefined;
+    this.restartMusic();
+  }
+
+  private restartMusic(): void {
+    this.sequencer = this.stage;
+    this.resetSong();
+  }
+
+  private resetSong(): void {
     this.sequencer.reset();
     const ctx = this.ctx;
     if (ctx !== undefined) {
@@ -231,7 +317,12 @@ export class Aiz1BgmPlayer {
       void ctxToClose.close().catch(() => {});
     }
 
-    this.bankCopy.fill(0);
+    this.collapseBuffer = undefined;
+    this.collapseSource = undefined;
+    this.stage.bank.fill(0);
+    this.drowning?.bank.fill(0);
+    this.invincibility?.bank.fill(0);
+    this.boss?.bank.fill(0);
   }
 
   private updateBusGains(): void {
@@ -246,9 +337,9 @@ export class Aiz1BgmPlayer {
     }
   }
 
-  private initVoiceNodes(ctx: AudioContext, bus: GainNode): void {
-    for (const track of this.sequencer.tracks) {
-      if (track.isDac) continue;
+  private initVoiceNodes(ctx: AudioContext, bus: GainNode, song: SmpsSequencer): void {
+    for (const track of song.tracks) {
+      if (track.isDac || this.voices.has(track.name)) continue;
 
       const osc = ctx.createOscillator();
       if (track.isPsg) {
@@ -287,7 +378,7 @@ export class Aiz1BgmPlayer {
       }
 
       osc.start();
-      this.voices.set(track.index, {
+      this.voices.set(track.name, {
         osc,
         filter,
         panner,
@@ -430,24 +521,40 @@ export class Aiz1BgmPlayer {
     const target = this.getSfxTarget();
     if (target === undefined) return;
     const { ctx, master, now } = target;
-    const osc = ctx.createOscillator();
-    const env = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(987.77, now); // B5
-    osc.frequency.setValueAtTime(1318.51, now + 0.045); // E6
-    env.gain.setValueAtTime(0.2, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-    osc.connect(env);
-    if (typeof ctx.createStereoPanner === 'function') {
-      const panner = ctx.createStereoPanner();
-      panner.pan.value = stereoLeft ? -0.45 : 0.45;
-      env.connect(panner);
+    this.duckMusic(now);
+    const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : undefined;
+    let out: AudioNode = master;
+    if (panner !== undefined) {
+      panner.pan.value = ringSfxPan(stereoLeft);
       panner.connect(master);
-    } else {
-      env.connect(master);
+      out = panner;
     }
-    osc.start(now);
-    osc.stop(now + 0.25);
+    // Fundamental (B5 then E6) plus an octave-up square layer for a bright, clear attack.
+    const layers: ReadonlyArray<readonly [OscillatorType, number, number, number]> = [
+      ['sine', 987.77, 1318.51, RING_SFX_PEAK],
+      ['square', 1975.53, 2637.02, RING_SFX_PEAK * 0.3],
+    ];
+    for (const [type, hz1, hz2, peak] of layers) {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(hz1, now);
+      osc.frequency.setValueAtTime(hz2, now + 0.045);
+      env.gain.setValueAtTime(peak, now);
+      env.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(env);
+      env.connect(out);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    }
+  }
+
+  private duckMusic(now: number): void {
+    const bus = this.musicBus;
+    if (bus === undefined || this.paused || !this.running) return;
+    bus.gain.cancelScheduledValues(now);
+    bus.gain.setTargetAtTime(MUSIC_DUCK_GAIN, now, 0.005);
+    bus.gain.setTargetAtTime(1, now + MUSIC_DUCK_SECONDS, 0.06);
   }
 
   playSpinDashSfx(chargeCounter = 0): void {
@@ -471,6 +578,28 @@ export class Aiz1BgmPlayer {
     if (target === undefined) return;
     const { ctx, master, now } = target;
     this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.12, 1400, 900, 0.8, 0.22);
+  }
+
+  playCollapseSfx(): void {
+    const target = this.getSfxTarget();
+    if (target === undefined) return;
+    const { ctx, master, now } = target;
+    if (this.collapseBuffer) {
+      this.collapseSource?.stop();
+      const source = ctx.createBufferSource();
+      source.buffer = this.collapseBuffer;
+      source.connect(master);
+      this.collapseSource = source;
+      source.onended = () => {
+        source.disconnect();
+        if (this.collapseSource === source) this.collapseSource = undefined;
+      };
+      source.start(now);
+      return;
+    }
+    // Generic fallback when the ROM effect table could not be resolved.
+    this.scheduleSweepTone(ctx, master, 'sawtooth', now, 0.32, 110, 35, 0.25);
+    this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.35, 1200, 300, 1.2, 0.28);
   }
 
   sfx_Jump(): void {
@@ -631,7 +760,7 @@ export class Aiz1BgmPlayer {
   private getSfxTarget(): { ctx: AudioContext; master: GainNode; now: number } | undefined {
     const ctx = this.ctx;
     const dest = this.sfxBus ?? this.masterGain;
-    if (ctx === undefined || dest === undefined || ctx.state !== 'running') {
+    if (!this.running || this.paused || ctx === undefined || dest === undefined || ctx.state !== 'running') {
       return undefined;
     }
     return { ctx, master: dest, now: ctx.currentTime };

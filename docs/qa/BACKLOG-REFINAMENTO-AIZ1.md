@@ -32,8 +32,9 @@ cada item com teste e `sh tools/check/check.sh` verde. Commit/push pela Gerente 
 | W6 | Efeitos sonoros mais altos que a música | web/audio/bgm-player.ts |
 | W7 | Animação do Rhinobot errada (img 5 da rodada 1) | web/main.ts |
 | W8 | Pose do Sonic na mola: usar quadro `$8E` (AniSonic[$10]); afogamento é `$A9` (AniSonic[$17]) — conferido na ROM | src/original/sonic-sprites.ts, web/main.ts |
-| W9 | Quebra de monitor: ícone para `subtype>=5` é `subtype+2` (quadro 6 é escudo antigo); ícone deve subir ~32 px depois da quebra; molas para baixo (quadros 6 e 10) já têm vFlip nas peças, não inverter de novo | web/main.ts |
-| W10 | Glitch massivo de cortina de cachoeira repetida na horizontal (img 5 da rodada 2) | Investigar renderização de tiles animados de cachoeira e chunks do plano de fundo onde colunas de cachoeira estão se multiplicando por dezenas de tiles | web/main.ts, animated-tiles |
+| W9 | Monitor: ícone para todo subtype 0..9 é subtype+1 (docs/specs/objects/monitor-icon.md:39-40; quadro 8 = Bubble Shield, quadro 9 = Invencibilidade); ícone sobe 49,5 px após quebra | web/video/object-visuals.ts, web/main.ts | Resolvido (corrigido bug do monitor de bolha exibindo estrelas) |
+| W10 | Glitch massivo de cortina de cachoeira repetida na horizontal (img 5 da rodada 2) | Investigar renderização de tiles animados de cachoeira e chunks do plano de fundo onde colunas de cachoeira estão se multiplicando por dezenas de tiles | web/main.ts, animated-tiles | Em andamento |
+| W11 | Chefe da Fase: Minichefe Fire Breath (Flame Mobile) do Ato 1 (`Obj_AIZMiniboss`, `sonic3k.asm:64383@73de97c`) | Bloqueio de câmera em X > $2D80, `Boss_flag`, nave do minichefe disparando chamas, colisão e 8 acertos (`boss_hitcount2`), música `mus_MinibossK`, explosões e transição de fim do ato | docs/specs/objects/aiz1-boss.md, src/core/objects/, web/main.ts | Na fila (solicitado pelo Rodolfo) |
 
 ## Observações do maestro
 

@@ -8,6 +8,7 @@ export type ShieldEffectKind = 'none' | 'fire' | 'lightning' | 'bubble' | 'insta
 export type BannerKind = 'none' | 'game-over' | 'respawn';
 
 export interface AirBubbleSprite {
+  readonly mappingFrame?: number;
   readonly x: number;
   readonly y: number;
   readonly radius: number;
@@ -357,6 +358,13 @@ export function renderAirBubbles(
   for (let i = 0; i < bubbles.length; i++) {
     const b = bubbles[i];
     if (b === undefined) continue;
+    if (b.mappingFrame === 0x0d) {
+      setPixel(framebuffer, b.x - 3, b.y, COLOR_CYAN_BRIGHT);
+      setPixel(framebuffer, b.x + 3, b.y, COLOR_CYAN_BRIGHT);
+      setPixel(framebuffer, b.x - 1, b.y - 2, COLOR_WHITE);
+      setPixel(framebuffer, b.x + 1, b.y - 2, COLOR_WHITE);
+      continue;
+    }
     const wobble = b.breathable && ((tick >> 3) & 1) === 1 ? 1 : 0;
     const r = Math.max(1, Math.floor(b.radius) + wobble);
     if (r <= 1) {

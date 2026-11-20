@@ -40,6 +40,11 @@ export const SONIC_FRAME_IDS = {
   BREATHE: 0xac,
   BALANCE: [0xa4, 0xa5, 0xa6] as const,
   HANG: [0x90, 0x91, 0x92, 0x91] as const,
+  VINE_SPIN_FIRST: 0x78,
+  VINE_SPIN_COUNT: 8,
+  VINE_HANG_FIRST: 0x90,
+  HOLLOW_TREE_FIRST: 0x69,
+  HOLLOW_TREE_COUNT: 15,
   FLIP: [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c] as const,
 } as const;
 
@@ -176,6 +181,10 @@ export interface SonicAnimationSet {
   readonly balance: readonly SonicSpriteFrame[];
   readonly hang: readonly SonicSpriteFrame[];
   readonly flip: readonly SonicSpriteFrame[];
+  /** Hollow tree spiral frames $69..$77, indexed by (frame - $69). */
+  readonly hollowTree: readonly SonicSpriteFrame[];
+  /** Ride vine spin poses $78..$7F, indexed by (frame - $78). */
+  readonly vineSpin: readonly SonicSpriteFrame[];
 }
 
 /**
@@ -204,6 +213,14 @@ export function extractSonicAnimations(rom: Uint8Array): SonicAnimationSet {
   const balance = SONIC_FRAME_IDS.BALANCE.map((f) => extractSonicFrame(rom, f));
   const hang = SONIC_FRAME_IDS.HANG.map((f) => extractSonicFrame(rom, f));
   const flip = SONIC_FRAME_IDS.FLIP.map((f) => extractSonicFrame(rom, f));
+  const vineSpin: SonicSpriteFrame[] = [];
+  for (let i = 0; i < SONIC_FRAME_IDS.VINE_SPIN_COUNT; i++) {
+    vineSpin.push(extractSonicFrame(rom, SONIC_FRAME_IDS.VINE_SPIN_FIRST + i));
+  }
+  const hollowTree: SonicSpriteFrame[] = [];
+  for (let i = 0; i < SONIC_FRAME_IDS.HOLLOW_TREE_COUNT; i++) {
+    hollowTree.push(extractSonicFrame(rom, SONIC_FRAME_IDS.HOLLOW_TREE_FIRST + i));
+  }
 
   return {
     stand,
@@ -226,6 +243,8 @@ export function extractSonicAnimations(rom: Uint8Array): SonicAnimationSet {
     balance,
     hang,
     flip,
+    hollowTree,
+    vineSpin,
   };
 }
 

@@ -1,0 +1,10 @@
+# E5: Sonic cai no cipo normal (id 6, subtype 5, em x=1000 y=300), e agarrado, desliza 4 quadros na diagonal
+# e solta com A sem direcional. Sem ROM (cena sintetica). Oraculo: tests/harness/aiz1-ride-vine.test.ts.
+format: sonic3-web-replay/1
+pad: 3button
+start: synthetic:aiz1-ride-vine
+frames: 40
+---
+8 .
+1 A
+31 .

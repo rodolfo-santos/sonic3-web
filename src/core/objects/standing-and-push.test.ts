@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { positionToPixel } from '../fixed/index.ts';
-import { initPlayerState } from '../player/modes.ts';
+import { initPlayerState, stepPlayerFrame } from '../player/modes.ts';
 import { sonicJump } from '../player/jump.ts';
 import { CoreState } from '../state/core-state.ts';
 import {
   CTRL_ACTION_BUTTONS,
   CTRL_RIGHT,
+  PAD_LEFT,
+  STATUS_FACING_LEFT,
   STATUS_IN_AIR,
   STATUS_ON_OBJECT,
   STATUS_PUSHING,
@@ -119,4 +121,47 @@ test('E2: penetrating while moving away / no direction held does not set PUSHING
   core.ctrl1HeldLogical = 0;
   stepStageObjects(objects, core, 8200, 900, 1, 0);
   assert.equal(core.playerStatus(0) & STATUS_PUSHING, 0);
+});
+
+test('monitor push requires its visible face, a frontal input and current contact', () => {
+  const objects = createStageObjectsState([
+    { id: OBJECT_ID_MONITOR, subtype: 3, x: 1000, y: 500, hflip: false, vflip: false },
+  ]);
+  const core = new CoreState();
+  initPlayerState(core, 0, 971, 500);
+  core.ctrl1HeldLogical = CTRL_RIGHT;
+  core.setPlayerXVel(0, 0x100);
+  stepStageObjects(objects, core, 840, 380, 1);
+  assert.equal(positionToPixel(core.playerXPos(0)), 971);
+  assert.equal(core.playerStatus(0) & STATUS_PUSHING, 0);
+
+  core.setPlayerXPos(0, 976 << 16);
+  stepStageObjects(objects, core, 840, 380, 2);
+  assert.equal(positionToPixel(core.playerXPos(0)), 975);
+  assert.equal(core.playerStatus(0) & STATUS_PUSHING, STATUS_PUSHING);
+
+  stepPlayerFrame(core, PAD_LEFT);
+  stepStageObjects(objects, core, 840, 380, 3);
+  assert.equal(core.playerStatus(0) & STATUS_PUSHING, 0);
+
+  core.setPlayerStatus(0, STATUS_FACING_LEFT);
+  core.setPlayerXPos(0, 976 << 16);
+  core.setPlayerXVel(0, 0x100);
+  core.setPlayerGroundVel(0, 0x100);
+  stepStageObjects(objects, core, 840, 380, 4);
+  assert.equal(core.playerStatus(0) & STATUS_PUSHING, 0);
+});
+
+test('pressing into the right face of a monitor keeps the contact on every frame', () => {
+  const core = new CoreState();
+  initPlayerState(core, 0, 1025, 500);
+  const objects = createStageObjectsState([
+    { id: OBJECT_ID_MONITOR, subtype: 3, x: 1000, y: 500, hflip: false, vflip: false },
+  ]);
+  for (let frame = 0; frame < 8; frame++) {
+    stepPlayerFrame(core, PAD_LEFT);
+    stepStageObjects(objects, core, 840, 380, frame);
+    assert.equal(core.playerStatus(0) & STATUS_PUSHING, STATUS_PUSHING);
+    assert.equal(core.playerXPos(0), 1025 << 16);
+  }
 });

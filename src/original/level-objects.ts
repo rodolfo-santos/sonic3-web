@@ -4,6 +4,7 @@
 
 import type { SpriteDefinition } from '../core/frame/scene.ts';
 import { decompressKosinskiModuled } from './kosinski-moduled.ts';
+import { extractDplcFrame, RHINOBOT_FRAME_COUNT, RHINOBOT_TABLES } from './dplc-sprites.ts';
 import { decompressNemesis } from './nemesis.ts';
 
 export const VRAM_TOTAL_TILES = 2048;
@@ -106,7 +107,9 @@ export interface Aiz1ObjectAssets {
   readonly corkFloor: readonly ObjectSpriteFrame[];
   readonly fallingLog: readonly ObjectSpriteFrame[];
   readonly foregroundPlant: readonly ObjectSpriteFrame[];
+  /** Rhinobot body and smoke frames (0..7); each frame's tiles are copied to the object's VRAM slot (DPLC). */
   readonly rhinobot: readonly ObjectSpriteFrame[];
+  readonly rhinobotTiles: readonly Uint8Array[];
   readonly bloominator: readonly ObjectSpriteFrame[];
   readonly monkeyDude: readonly ObjectSpriteFrame[];
 }
@@ -256,11 +259,26 @@ export function extractAiz1ObjectAssets(
   ).output;
   unpackPlanarTilesToVram(monkeyPlanar, vramTiles, AIZ1_OBJECT_ART_TILES.MONKEY_DUDE);
 
-  const rhinobotUnc = rom.subarray(
-    AIZ1_OBJECT_ROM_OFFSETS.ART_UNC_AIZ_RHINOBOT,
-    AIZ1_OBJECT_ROM_OFFSETS.ART_UNC_AIZ_RHINOBOT + AIZ1_OBJECT_ROM_OFFSETS.RHINOBOT_FRAME0_TILES * 32,
-  );
-  unpackPlanarTilesToVram(rhinobotUnc, vramTiles, AIZ1_OBJECT_ART_TILES.RHINOBOT);
+  // Rhinobot art uses DPLC (docs/specs/objects/rhinobot-art.md): tiles are loaded per frame, not once.
+  const rhinobotFrames: ObjectSpriteFrame[] = [];
+  const rhinobotTiles: Uint8Array[] = [];
+  for (let f = 0; f < RHINOBOT_FRAME_COUNT; f++) {
+    const fr = extractDplcFrame(rom, RHINOBOT_TABLES, f);
+    rhinobotFrames.push({
+      pieces: fr.pieces.map((p) => ({
+        dx: p.xOffset,
+        dy: p.yOffset,
+        widthTiles: p.widthTiles,
+        heightTiles: p.heightTiles,
+        tileOffset: p.tileIndex,
+        palette: p.palette,
+        priority: p.priority,
+        hFlip: p.hflip,
+        vFlip: p.vflip,
+      })),
+    });
+    rhinobotTiles.push(fr.tiles);
+  }
 
   return {
     vramTiles,
@@ -280,7 +298,8 @@ export function extractAiz1ObjectAssets(
     corkFloor: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ_CORK_FLOOR, 2),
     fallingLog: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ_FALLING_LOG, 1),
     foregroundPlant: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_AIZ_FOREGROUND_PLANT, 2),
-    rhinobot: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_RHINOBOT, 4),
+    rhinobot: rhinobotFrames,
+    rhinobotTiles,
     bloominator: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_BLOOMINATOR, 5),
     monkeyDude: parseObjectMappingTable(rom, AIZ1_OBJECT_ROM_OFFSETS.MAP_MONKEY_DUDE, 6),
   };

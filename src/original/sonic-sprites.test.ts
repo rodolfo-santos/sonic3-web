@@ -207,4 +207,10 @@ test('extractSonicAnimations extracts all animation banks from synthetic ROM', (
   assert.equal(anims.balance.length, 3);
   assert.equal(anims.hang.length, 4);
   assert.equal(anims.flip.length, 12);
+  assert.equal(anims.vineSpin.length, 8);
+  assert.equal(anims.vineSpin[0]?.frameId, 0x78);
+  assert.equal(anims.vineSpin[7]?.frameId, 0x7f);
+  assert.equal(anims.hollowTree.length, 15);
+  assert.equal(anims.hollowTree[0]?.frameId, 0x69);
+  assert.equal(anims.hollowTree[14]?.frameId, 0x77);
 });

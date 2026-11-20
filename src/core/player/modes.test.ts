@@ -512,6 +512,7 @@ test('PL-COL-09 & PL-COL-10: Predictive ground wall sensor sets Status_Push and 
   state.setPlayerGroundVel(0, 0x0500);
   state.setPlayerXVel(0, 0x0500);
 
+  state.ctrl1HeldLogical = CTRL_RIGHT;
   let probedY = 0;
   const wallTerrain: PlayerTerrainCollision = {
     findFloor(_x: number, _y: number, _path: SolidPath | number, out: CollisionResult): void {
@@ -1004,6 +1005,7 @@ test('CalcRoomInFront dynamically checks player_lrb_solid_bit: ignores top-solid
   state.setPlayerTopSolidBit(0, 12);
   state.setPlayerLrbSolidBit(0, 13);
 
+  state.ctrl1HeldLogical = CTRL_RIGHT;
   let wallTestedBit: SolidPath | number = 0;
 
   const selectiveTerrain: PlayerTerrainCollision = {
@@ -1055,5 +1057,27 @@ test('CalcRoomInFront dynamically checks player_lrb_solid_bit: ignores top-solid
   assert.ok((state.playerStatus(0) & STATUS_PUSHING) !== 0, 'Pushing flag set');
 });
 
+test('landing on the lip of an arch uses the reachable foot when the other reads a deep face', () => {
+  for (const sideDepth of [-12, -24]) {
+    for (const sideOnLeft of [true, false]) {
+      assertArchLanding(sideDepth, sideOnLeft);
+    }
+  }
+});
 
-
+function assertArchLanding(sideDepth: number, sideOnLeft: boolean): void {
+  const state = new CoreState();
+  initPlayerState(state, 0, 10488, 759);
+  state.setPlayerStatus(0, STATUS_IN_AIR);
+  state.setPlayerYVel(0, 0x100);
+  const terrain = createFlatFloorTerrain(0);
+  terrain.findFloor = (x, _y, _path, out) => {
+    const side = (x < 10488) === sideOnLeft;
+    out.dist = side ? sideDepth : -2;
+    out.angle = side ? 0x40 : 0xf8;
+  };
+  sonicKnuxDoLevelCollision(state, 0, terrain);
+  assert.equal(state.playerStatus(0) & STATUS_IN_AIR, 0);
+  assert.equal(positionToPixel(state.playerYPos(0)), 757);
+  assert.equal(state.playerAngle(0), 0xf8);
+}

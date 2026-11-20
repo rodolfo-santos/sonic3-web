@@ -4,6 +4,7 @@ export {
   MUSIC_CUE_RESTORE_STAGE,
   MUSIC_CUE_START_INVINCIBILITY,
   MUSIC_ID_INVINCIBILITY,
+  bubbleShieldMusicCue,
   invincibilityMusicCue,
 } from './invincibility-music.ts';
 export {

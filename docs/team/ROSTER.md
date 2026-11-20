@@ -156,4 +156,5 @@ ADR-0017 (sem contar o maestro `Antigravity #2`):
 | `Engenheiro de Verificacao #2` | S3 Engenheiro de Verificacao | Lista do emulador de testes (V5) e avaliação do teste diferencial por rotina (V6) | ativo (4/6) |
 | `Engenheiro de Plataforma Web #2` | S3 Engenheiro de Plataforma Web | W3: descompressores (a partir de D3 b aprovada) e renderizador mínimo em 320x224 | ativo (5/6) |
 | `Desenvolvedor de Engine` | S3 Desenvolvedor de Engine | E1 e E2: piloto de física do jogador em ponto fixo ligado ao harness de determinismo (V4) | ativo (6/6, contratado na Onda 3) |
+| `Especialista em Audio FM` | S3 Especialista em Audio FM | Audio fiel dos SFX a partir dos bancos SMPS da ROM do usuario em tempo de execucao (aneis, spin dash, rocha, pulo, mola) | ativo, contratado em 2026-11-20 pelo Rodolfo/maestro; contagem de agentes a reconferir (teto 6) |
 

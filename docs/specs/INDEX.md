@@ -316,6 +316,17 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | c | `Obj_AIZHollowTree`, `Obj_AIZ1TreeRevealControl`, `AIZ1_ScreenEvent`, `AIZ_TreeReveal` | 43641, 104460, 104343 | 69914 | objetos / fase | especificada | `docs/specs/objects/aiz-hollow-tree.md` | árvore oca da AIZ1: captura, subida em espiral, trava de câmera e revelação do tronco por reescrita de tiles |
 | c | `Obj_Monitor`, `Obj_MonitorContents`, `Map_Monitor`, `Ani_Monitor` | 40482, 40713, 41034, 41032 | — | objetos | especificada | `docs/specs/objects/monitor-icon.md` | quadros do monitor (corpo mais ícone) e ícone que sobe após a quebra (49,5 px em 32 quadros, 29 parado) |
 | c | `LoadSolids`, leitura de bloco, índice de forma e escolha do mapa primário ou secundário em `FindFloor` e `FindWall` | 9575, 19250, 19509 | — | fase / colisão | especificada | `docs/specs/level/collision-index-lookup.md` | cadeia chunk, bloco, índice de forma, altura e ângulo, com flips e caminhos 1 e 2 |
+| c | `Obj_BubbleShield`, `Obj_BubbleShield_Main`, `PLCLoad_Shields`, `Map_BubbleShield`, `DPLC_BubbleShield` | 34915, 34977 | — | objetos | especificada | `docs/specs/objects/bubble-shield-art.md` | arte, mapeamento, DPLC, animações e posição do escudo de bolha |
+| c | `Obj_DashDust`, `DashDust_Load_DPLC` | 33994, 34177 | — | objetos | especificada | `docs/specs/objects/dash-dust.md` | poeira do spin dash e da derrapagem |
+| c | `zPlaySound_CheckRing`, `cfSpindashRev`, SFX `$33`, `$34`, `$AB`, `$B6` | — | — | áudio | especificada | `docs/specs/audio/sfx-ring-spindash.md` | IDs, canais e estéreo; alternância do anel; subida do tom da carga |
+| c | `LoadWaterPalette`, `HInt3`, `HInt4`, `WaterTransition_AIZ1` | 9853, 1031, 1143, 9351 | — | fase / água | especificada | `docs/specs/level/aiz1-water-palette-split.md` | paleta da água e troca por linha de tela |
+| c | `Obj_MonkeyDude` | 182783 | — | objetos | especificada | `docs/specs/objects/monkey-dude.md` | macaco da AIZ, braço articulado e coco |
+| c | `Obj_AIZLRZEMZRock` | 43878 | — | objetos | especificada | `docs/specs/objects/aiz-breakable-rock.md` | pedra quebrável: regras de quebra, fragmentos, som `$59` e relação com a mola |
+| c | voz FM, volume, envelopes PSG, tabela de SFX, comandos `$E0` a `$FF` | — | — | áudio | especificada | `docs/specs/audio/smps-fm-psg-sfx-format.md` | formato de voz de 25 bytes, TL, envelopes e como achar cada SFX |
+| c | SFX de pulo, mola, derrapagem, splash, afogamento, rolamento, quebra e invencibilidade | — | — | áudio | especificada | `docs/specs/audio/sfx-list-aiz1.md` | IDs, canais, pan e comandos de cada efeito |
+| c | `Obj_Invincibility` | 33791 | — | objetos | especificada | `docs/specs/objects/invincibility-stars.md` | 8 estrelas em órbita com rastro, arte, animação e fim |
+| c | `Obj_Rhinobot`, `Perform_DPLC`, `DPLC_Rhinobot`, `Map_Rhinobot` | 182458, 178988 | — | objetos | especificada | `docs/specs/objects/rhinobot-art.md` | arte por DPLC, quadros e fumaça do Rhinobot |
+| c | `AnPal_AIZ1`, `AIZ1_Deform`, `AIZ1SE_ChangeChunk1` a `4` | 3205, 104428 | 70328 | fase | especificada | `docs/specs/level/aiz1-trunk-waterfall-background.md` | ciclo de paleta da água, deformação do fundo e troca de chunks do tronco |
 
 Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
 

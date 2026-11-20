@@ -84,6 +84,7 @@ export {
 
 export {
   MAX_CATERKILLER_SEGMENTS,
+  MAX_ROCK_FRAGMENTS,
   MAX_STAGE_BUBBLES,
   MAX_STAGE_PROJECTILES,
   OBJECT_ID_AIZ1_TREE,
@@ -117,3 +118,22 @@ export {
   type StageObjectsState,
   type StageTerrainCollision,
 } from './stage-objects.ts';
+export {
+  HOLLOW_TREE_CAMERA_LOCK_X,
+  HOLLOW_TREE_FRAME_TABLE_SIZE,
+  HOLLOW_TREE_RELEASE_FRAMES,
+  createHollowTreeState,
+  hollowTreeRevealTarget,
+  resetHollowTreeState,
+  setHollowTreeFrameTable,
+  stepHollowTree,
+  type HollowTreeState,
+} from './hollow-tree.ts';
+export {
+  MAX_RIDE_VINES,
+  MAX_VINE_LINKS,
+  createRideVineState,
+  setRideVineTables,
+  type RideVineState,
+  type RideVineTables,
+} from './ride-vine.ts';

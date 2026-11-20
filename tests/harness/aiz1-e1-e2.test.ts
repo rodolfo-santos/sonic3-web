@@ -45,13 +45,16 @@ const FLOOR_Y = 500; // topo do chão plano sintético
 const ROCK_X = 1000;
 const ROCK: StageObjectPlacement = {
   id: OBJECT_ID_ROCK,
-  subtype: 0x20, // quadro 2: 16x16, não quebrável
+  subtype: 0x20, // quadro 2: 24x15 (spec aiz-breakable-rock.md)
   x: ROCK_X,
-  y: FLOOR_Y - 16,
+  y: FLOOR_Y - 15,
   hflip: false,
   vflip: false,
 };
-const ROCK_HALF_W = 16;
+// Geometria da spec aiz-breakable-rock.md: quadro 2 = 24 x 15 (meia largura x meia altura); caixa sólida =
+// meia largura + 11 = 35 de cada lado do centro; topo em y - 15. (Antes: 16 x 16, geometria antiga.)
+const ROCK_HALF_W = 35;
+const ROCK_HALF_H = 15;
 
 const flatTerrain: Terrain = {
   findFloor(_x, y, _solid, out) {
@@ -94,7 +97,7 @@ function voidWalkViolation(sim: FrameSim): string | null {
     if (Math.abs(sim.px() - rock.x) > ROCK_HALF_W + sim.core.playerXRadius(0)) {
       return `ON_OBJECT but x=${sim.px()} is outside rock x=${rock.x}`;
     }
-    if (feetY !== rock.y - ROCK_HALF_W) return `ON_OBJECT but feet y=${feetY} is not on the rock top`;
+    if (feetY !== rock.y - ROCK_HALF_H) return `ON_OBJECT but feet y=${feetY} is not on the rock top`;
     return null;
   }
   if (feetY !== FLOOR_Y) return `grounded in the void: feet y=${feetY}, floor y=${FLOOR_Y}`;
@@ -255,9 +258,9 @@ test('E2 synthetic: pressing into a rock for 60 frames neither jitters the posit
 });
 
 test('E2 synthetic: touching a solid with zero overlap is not penetration and keeps the subpixel', () => {
-  // Pedra 16 de meia largura + raio de Sonic 9 = 25: em X = 975 a sobreposição é zero.
-  const sim = rockSim(975, FLOOR_Y - 19);
-  const touching = pixelToPosition(975) | 0x8000;
+  // Caixa sólida = meia largura 24 + 11 = 35 (já inclui o raio de Sonic): em X = 1000 - 35 = 965 a sobreposição é zero.
+  const sim = rockSim(ROCK_X - ROCK_HALF_W, FLOOR_Y - 19);
+  const touching = pixelToPosition(ROCK_X - ROCK_HALF_W) | 0x8000;
   sim.core.setPlayerXPos(0, touching);
   for (let i = 0; i < 6; i += 1) {
     sim.step(0);
@@ -265,10 +268,10 @@ test('E2 synthetic: touching a solid with zero overlap is not penetration and ke
     assert.equal(sim.core.playerStatus(0) & STATUS_PUSHING, 0, `zero overlap must not set PUSHING (${describe(sim)})`);
   }
   // Uma penetração real de 1 pixel é empurrada para fora e liga PUSHING.
-  const deep = rockSim(976, FLOOR_Y - 19);
+  const deep = rockSim(ROCK_X - ROCK_HALF_W + 1, FLOOR_Y - 19);
   deep.core.setPlayerStatus(0, 0);
   deep.step(PAD_RIGHT);
-  assert.ok(deep.px() <= 975, `real penetration is pushed out (x=${deep.px()})`);
+  assert.ok(deep.px() <= ROCK_X - ROCK_HALF_W, `real penetration is pushed out (x=${deep.px()})`);
 });
 
 test('determinism: E1/E2 synthetic replays give identical per-frame hashes across runs', () => {

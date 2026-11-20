@@ -4,6 +4,7 @@ import {
   MUSIC_CUE_NONE,
   MUSIC_CUE_RESTORE_STAGE,
   MUSIC_CUE_START_INVINCIBILITY,
+  bubbleShieldMusicCue,
   invincibilityMusicCue,
 } from './invincibility-music.ts';
 
@@ -33,4 +34,12 @@ test('low air gates start (<= 12) and restore (< 12)', () => {
 test('a boss fight keeps its own music', () => {
   assert.equal(invincibilityMusicCue(false, true, 30, 1), MUSIC_CUE_NONE);
   assert.equal(invincibilityMusicCue(true, false, 30, 1), MUSIC_CUE_NONE);
+});
+
+test('bubble shield pickup restores the stage music only for player 1 with air <= 12', () => {
+  assert.equal(bubbleShieldMusicCue(12, 0, 0), MUSIC_CUE_RESTORE_STAGE);
+  assert.equal(bubbleShieldMusicCue(5, 0, 0), MUSIC_CUE_RESTORE_STAGE);
+  assert.equal(bubbleShieldMusicCue(13, 0, 0), MUSIC_CUE_NONE);
+  assert.equal(bubbleShieldMusicCue(5, 1, 0), MUSIC_CUE_NONE);
+  assert.equal(bubbleShieldMusicCue(5, 0, 1), MUSIC_CUE_NONE);
 });

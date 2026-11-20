@@ -1,0 +1,11 @@
+# AIZ1: Sonic corre para a direita, rola (baixo) e rola pela encosta de X=5934..6152 e pela rampa curva
+# de X=6286..6344 sem nenhuma outra entrada. Precisa da ROM (terreno real); o oraculo esta em
+# tests/harness/aiz1-roll-slope.test.ts. Start: ponto de teste, nao e o inicio normal da fase.
+format: sonic3-web-replay/1
+pad: 3button
+start: aiz1:x=5500,y=1049
+frames: 300
+---
+20 .
+110 R
+170 D

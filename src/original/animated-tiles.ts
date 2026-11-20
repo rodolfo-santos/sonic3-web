@@ -31,7 +31,7 @@ export interface AnimatedTileStep {
 }
 
 // Script 1: Left column (12 tiles starting at tile 742 / $02E6, VRAM $5CC0)
-// Total cycle: 79 + 5 + 5 + 5 + 79 + 3 + 3 + 1 + 1 = 181 frames
+// durationFrames is the timer value; a step lasts timer + 1 frames. Total cycle: 80+6+6+6+80+4+4+2+2 = 190 frames
 export const SCRIPT_1_STEPS: readonly AnimatedTileStep[] = [
   { visualFrame: 5, offsetBytes: 0x0780, durationFrames: 79 },
   { visualFrame: 4, offsetBytes: 0x0600, durationFrames: 5 },
@@ -45,7 +45,7 @@ export const SCRIPT_1_STEPS: readonly AnimatedTileStep[] = [
 ] as const;
 
 // Script 2: Right column (12 tiles starting at tile 754 / $02F2, VRAM $5E40)
-// Total cycle: 5 + 5 + 5 + 39 + 5 + 5 + 5 + 5 = 74 frames
+// Total cycle: 6 + 6 + 6 + 40 + 6 + 6 + 6 + 6 = 82 frames
 export const SCRIPT_2_STEPS: readonly AnimatedTileStep[] = [
   { visualFrame: 2, offsetBytes: 0x0300, durationFrames: 5 },
   { visualFrame: 3, offsetBytes: 0x0480, durationFrames: 5 },
@@ -58,16 +58,17 @@ export const SCRIPT_2_STEPS: readonly AnimatedTileStep[] = [
 ] as const;
 
 // Script 3: Waterfall (6 tiles starting at tile 766 / $02FE, VRAM $5FC0)
+// durationFrames is the timer value; a step lasts timer + 1 frames (animated-tiles.md 4.3, AT-6/AT-7).
 // Total cycle: 8 + 4 + 4 + 4 + 8 + 4 + 4 + 4 = 40 frames
 export const SCRIPT_3_STEPS: readonly AnimatedTileStep[] = [
-  { visualFrame: 0, offsetBytes: 0x0000, durationFrames: 8 },
-  { visualFrame: 1, offsetBytes: 0x00c0, durationFrames: 4 },
-  { visualFrame: 2, offsetBytes: 0x0180, durationFrames: 4 },
-  { visualFrame: 3, offsetBytes: 0x0240, durationFrames: 4 },
-  { visualFrame: 4, offsetBytes: 0x0300, durationFrames: 8 },
-  { visualFrame: 3, offsetBytes: 0x0240, durationFrames: 4 },
-  { visualFrame: 2, offsetBytes: 0x0180, durationFrames: 4 },
-  { visualFrame: 1, offsetBytes: 0x00c0, durationFrames: 4 },
+  { visualFrame: 0, offsetBytes: 0x0000, durationFrames: 7 },
+  { visualFrame: 1, offsetBytes: 0x00c0, durationFrames: 3 },
+  { visualFrame: 2, offsetBytes: 0x0180, durationFrames: 3 },
+  { visualFrame: 3, offsetBytes: 0x0240, durationFrames: 3 },
+  { visualFrame: 4, offsetBytes: 0x0300, durationFrames: 7 },
+  { visualFrame: 3, offsetBytes: 0x0240, durationFrames: 3 },
+  { visualFrame: 2, offsetBytes: 0x0180, durationFrames: 3 },
+  { visualFrame: 1, offsetBytes: 0x00c0, durationFrames: 3 },
 ] as const;
 
 /**

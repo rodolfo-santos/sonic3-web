@@ -183,30 +183,25 @@ test('AT-6: Script 3 temporal progression (Waterfall, 8 frames wait, then step 1
   const tiles = new Uint8Array(1000 * 64);
   const animator = new AIZ1AnimatedTiles(undefined, dummyWaterArt);
 
-  // Frame 1: Activation (step 0, timer 8)
+  // Quadro 0: activation (step 0, timer 7)
   animator.update(tiles, 2, false);
   assert.equal(animator.state.script3Step, 0);
-  assert.equal(animator.state.script3Timer, 8);
+  assert.equal(animator.state.script3Timer, 7);
   assert.equal(tiles[AIZ1_ANIMATED_WATER_TILE * 64], 1);
 
-  // Next 7 frames: timer counts down from 8 to 1 (docs/specs/level/animated-tiles.md:283-285)
+  // Quadros 1..7: timer counts down 6..0, no transfer (animated-tiles.md AT-6)
   for (let i = 0; i < 7; i++) {
     animator.update(tiles, 2, false);
   }
-  assert.equal(animator.state.script3Timer, 1);
+  assert.equal(animator.state.script3Timer, 0);
   assert.equal(animator.state.script3Step, 0);
   assert.equal(tiles[AIZ1_ANIMATED_WATER_TILE * 64], 1);
 
-  // Frame 9 (quadro 8 in 0-based test sequence): timer decrements to 0
-  animator.update(tiles, 2, false);
-  assert.equal(animator.state.script3Timer, 0);
-  assert.equal(animator.state.script3Step, 0);
-
-  // Frame 10 (quadro 9 in spec): timer expires (< 0), advances to step 1 (docs/specs/level/animated-tiles.md:286-291)
+  // Quadro 8: the timer passes from 0 to -1 and step 1 appears with timer 3
   animator.update(tiles, 2, false);
   assert.equal(animator.state.script3Step, 1);
   assert.equal(animator.state.script3Timer, SCRIPT_3_STEPS[1]!.durationFrames);
-  assert.equal(animator.state.script3Timer, 4);
+  assert.equal(animator.state.script3Timer, 3);
   // Waterfall strip now has Frame 1 (value 6)
   assert.equal(tiles[AIZ1_ANIMATED_WATER_TILE * 64], 6);
 });
@@ -220,32 +215,23 @@ test('AT-7: Script 3 cyclic loop returns to Step 0 after Step 7', () => {
   const animator = new AIZ1AnimatedTiles(undefined, dummyWaterArt);
   animator.update(tiles, 2, false);
 
-  // Advance through steps until step 7 with timer 0
-  // Steps 0..6:
-  // Step 0: 8 frames + 1 (9 frames)
-  // Step 1: 4 frames + 1 (5 frames)
-  // Step 2: 4 frames + 1 (5 frames)
-  // Step 3: 4 frames + 1 (5 frames)
-  // Step 4: 8 frames + 1 (9 frames)
-  // Step 5: 4 frames + 1 (5 frames)
-  // Step 6: 4 frames + 1 (5 frames)
-  // Total frames to reach start of step 7 = 9 + 5 + 5 + 5 + 9 + 5 + 5 = 43 frames
-  for (let i = 0; i < 43; i++) {
+  // Steps 0..6 last 8, 4, 4, 4, 8, 4, 4 frames: step 7 starts 36 frames after activation
+  for (let i = 0; i < 36; i++) {
     animator.update(tiles, 2, false);
   }
   assert.equal(animator.state.script3Step, 7);
 
-  // Step 7 has duration 4 (timer starts at 4, takes 4 frames to reach 0)
-  for (let i = 0; i < 4; i++) {
+  // Step 7 has timer 3 and lasts 4 frames: 3 updates reach timer 0 still on step 7
+  for (let i = 0; i < 3; i++) {
     animator.update(tiles, 2, false);
   }
   assert.equal(animator.state.script3Step, 7);
   assert.equal(animator.state.script3Timer, 0);
 
-  // AT-7 action: 1 frame of update at timer 0 (docs/specs/level/animated-tiles.md:292-298)
+  // AT-7: next update wraps to step 0 (timer 7) at frame 40
   animator.update(tiles, 2, false);
   assert.equal(animator.state.script3Step, 0);
-  assert.equal(animator.state.script3Timer, 8);
+  assert.equal(animator.state.script3Timer, 7);
   assert.equal(tiles[AIZ1_ANIMATED_WATER_TILE * 64], 1);
 });
 
@@ -259,7 +245,7 @@ test('Script 3 complete 40-frame cycle wraps correctly', () => {
 
   // Total frames in cycle: sum of (durationFrames + 1) for each step
   const totalScript3Frames = SCRIPT_3_STEPS.reduce((sum, s) => sum + s.durationFrames + 1, 0);
-  assert.equal(totalScript3Frames, 48); // 8 steps: (8+1) + (4+1)*3 + (8+1) + (4+1)*3 = 9 + 15 + 9 + 15 = 48 frame ticks
+  assert.equal(totalScript3Frames, 40); // (7+1) + (3+1)*3 + (7+1) + (3+1)*3 = 8 + 12 + 8 + 12 = 40 frames
 
   for (let i = 0; i < totalScript3Frames; i++) {
     animator.update(tiles, 2, false);

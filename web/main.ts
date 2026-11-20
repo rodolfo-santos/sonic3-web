@@ -1,3 +1,5 @@
+import { readGameplaySongs } from './audio/gameplay-songs.ts';
+import { findSoundDriverData, readCollapseSound } from './audio/collapse.ts';
 import { AIZ1_MUSIC_BANK_SIZE, AIZ1_MUSIC_ROM_OFFSET } from '../src/audio/index.ts';
 import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
@@ -6,6 +8,7 @@ import {
   MAX_BOUNCING_RINGS,
   MAX_STAGE_BUBBLES,
   MAX_STAGE_PROJECTILES,
+  MAX_ROCK_FRAGMENTS,
   OBJECT_ID_AIZ1_TREE,
   OBJECT_ID_BLOOMINATOR,
   OBJECT_ID_CATERKILLER_JR,
@@ -29,6 +32,9 @@ import {
   createPathSwap,
   createRingManagerState,
   createStageObjectsState,
+  MAX_VINE_LINKS,
+  setHollowTreeFrameTable,
+  setRideVineTables,
   loadRings,
   resetRingManagerState,
   resetStageObjectsState,
@@ -79,11 +85,59 @@ import {
   AIZ1_ANIMATED_TILES_TOTAL_COUNT,
 } from '../src/original/animated-tiles.ts';
 import {
+  appendAiz1Foreground,
+  dashDustAnim,
   MONITOR_BREAK_ANIM_FRAMES,
+  VINE_ANCHOR_FRAME,
+  sonicVinePose,
+  vineLinkMappingFrame,
   monitorIconFrame,
+  isSpringPose,
+  isStageObjectHighPriority,
   monitorIconRise,
+  rhinobotSlotTile,
   springVisual,
 } from './video/object-visuals.ts';
+import {
+  WATER_NO_SPLIT,
+  WATER_PALETTE_COLORS,
+  WATER_PALETTE_ROM_OFFSET,
+  mergeWaterPalette,
+  parseWaterPalette,
+  waterSplit,
+} from './video/water-palette.ts';
+import { parseHollowTreeFrames } from '../src/original/hollow-tree.ts';
+import { parseRideVineTables, type RideVineRomTables } from '../src/original/ride-vine-tables.ts';
+import {
+  Aiz1WaterfallPalette,
+  parseWaterfallPaletteRom,
+  type WaterfallPaletteCycleRom,
+} from '../src/original/waterfall-palette.ts';
+import {
+  INVINCIBILITY_VRAM_TILE,
+  unpackInvincibilityArt,
+} from '../src/original/invincibility-art.ts';
+import { InvincibilityStars, STAR_PIECES, type StarSprite } from './video/invincibility-stars.ts';
+import {
+  applyTreeChunkSwap,
+  applyTreeReveal,
+  restoreTreeChunks,
+  snapshotTreeChunks,
+} from '../src/original/tree-reveal.ts';
+import {
+  AnimScriptPlayer,
+  BUBBLE_SHIELD_ANIM_COUNT,
+  BUBBLE_SHIELD_ANIM_OFFSET,
+  BUBBLE_SHIELD_TABLES,
+  BUBBLE_SHIELD_VRAM_TILE,
+  DASH_DUST_ANIM_COUNT,
+  DASH_DUST_ANIM_OFFSET,
+  DASH_DUST_TABLES,
+  DASH_DUST_VRAM_TILE,
+  extractDplcFrame,
+  parseAnimScripts,
+  type AnimScript,
+} from '../src/original/dplc-sprites.ts';
 import { RomError } from '../src/original/rom.ts';
 import {
   buildSonicSprites,
@@ -105,6 +159,7 @@ import {
 } from './controls.ts';
 import { loadRom, verifyRomBytes } from './rom/load.ts';
 import { CanvasPresenter } from './video/canvas.ts';
+import { canEmitMouthBubble, MouthBubbles } from './video/mouth-bubbles.ts';
 import type { AirBubbleSprite, BannerKind, ShieldEffectKind } from './video/effects.ts';
 
 const platformStatus = document.querySelector<HTMLElement>('[data-testid="platform-status"]');
@@ -171,6 +226,40 @@ let objectAssets: Aiz1ObjectAssets | undefined;
 
 // Cached Sonic animation set extracted from ROM
 let sonicAnims: SonicAnimationSet | undefined;
+
+interface OverlayArt {
+  readonly dust: readonly SonicSpriteFrame[];
+  readonly dustScripts: readonly AnimScript[];
+  readonly shield: readonly SonicSpriteFrame[];
+  readonly shieldScripts: readonly AnimScript[];
+}
+// Dash dust and Bubble Shield art read from the user's ROM (docs/specs/objects/dash-dust.md, bubble-shield-art.md).
+let overlayArt: OverlayArt | undefined;
+// Underwater palette from the user's ROM (docs/specs/level/aiz1-water-palette-split.md).
+let waterPaletteRom: Uint16Array | undefined;
+// 54 Sonic frames of the hollow tree spiral, read from the user's ROM.
+let hollowTreeFrames: Uint8Array | undefined;
+// Invincibility star tiles (invincibility-stars.md), read from the user's ROM.
+let invincibilityArt: Uint8Array | undefined;
+// Ride vine pose tables read from the user's ROM (aiz-ride-vine.md); parsed apart so a mismatch never blocks the level.
+let rideVineTables: RideVineRomTables | undefined;
+// Waterfall CRAM palette cycle tables (AnPal_AIZ1, aiz1-trunk-waterfall-background.md).
+let waterfallRomTables: WaterfallPaletteCycleRom | undefined;
+let waterfallPaletteCycler: Aiz1WaterfallPalette | undefined;
+
+function extractOverlayArt(rom: Uint8Array): OverlayArt | undefined {
+  if (rom.byteLength < 0x1a0d0) return undefined;
+  const dust: SonicSpriteFrame[] = [];
+  for (let f = 0; f < 30; f++) dust.push(extractDplcFrame(rom, DASH_DUST_TABLES, f));
+  const shield: SonicSpriteFrame[] = [];
+  for (let f = 0; f < 13; f++) shield.push(extractDplcFrame(rom, BUBBLE_SHIELD_TABLES, f));
+  return {
+    dust,
+    dustScripts: parseAnimScripts(rom, DASH_DUST_ANIM_OFFSET, DASH_DUST_ANIM_COUNT),
+    shield,
+    shieldScripts: parseAnimScripts(rom, BUBBLE_SHIELD_ANIM_OFFSET, BUBBLE_SHIELD_ANIM_COUNT),
+  };
+}
 let bgmPlayer: Aiz1BgmPlayer | undefined;
 let isPaused = false;
 let restartGame: (() => void) | undefined;
@@ -241,6 +330,11 @@ function releaseRom(): void {
   aiz1Level = undefined;
   objectAssets = undefined;
   sonicAnims = undefined;
+  overlayArt = undefined;
+  waterPaletteRom = undefined;
+  hollowTreeFrames = undefined;
+  invincibilityArt = undefined;
+  rideVineTables = undefined;
   restartGame = undefined;
   togglePause = undefined;
 
@@ -270,9 +364,26 @@ function onRomReady(image: Uint8Array): void {
     aiz1Level = loadAngelIslandAct1(image);
     objectAssets = extractAiz1ObjectAssets(image, aiz1Level.tiles);
     sonicAnims = extractSonicAnimations(image);
+    overlayArt = extractOverlayArt(image);
+    hollowTreeFrames = parseHollowTreeFrames(image);
+    invincibilityArt = unpackInvincibilityArt(image);
+    try {
+      rideVineTables = parseRideVineTables(image);
+    } catch {
+      rideVineTables = undefined;
+    }
+    waterPaletteRom =
+      image.byteLength >= WATER_PALETTE_ROM_OFFSET + WATER_PALETTE_COLORS * 2
+        ? parseWaterPalette(image)
+        : undefined;
+    waterfallRomTables = parseWaterfallPaletteRom(image);
+    waterfallPaletteCycler = new Aiz1WaterfallPalette(waterfallRomTables);
     if (image.byteLength >= AIZ1_MUSIC_ROM_OFFSET + AIZ1_MUSIC_BANK_SIZE) {
+      const driver = findSoundDriverData(image);
       bgmPlayer = new Aiz1BgmPlayer(
         image.subarray(AIZ1_MUSIC_ROM_OFFSET, AIZ1_MUSIC_ROM_OFFSET + AIZ1_MUSIC_BANK_SIZE),
+        readGameplaySongs(image, driver),
+        readCollapseSound(image, driver),
       );
     }
   } catch {
@@ -445,13 +556,37 @@ function startGame(): void {
     aiz1Level !== undefined ? aiz1Level.objects : [],
   );
 
+  if (hollowTreeFrames !== undefined) {
+    setHollowTreeFrameTable(stageObjects.hollowTree, hollowTreeFrames);
+  }
+  if (rideVineTables !== undefined) {
+    setRideVineTables(stageObjects.rideVine, rideVineTables);
+  }
+  // Closed trunk chunks, restored on restart (the reveal swaps them in the shared layout).
+  const treeClosedChunks = aiz1Level !== undefined ? snapshotTreeChunks(aiz1Level) : undefined;
+  let treeLayoutVersion = 0;
+
+  // Invincibility stars: own position history (3, 6 and 9 frames back for objects 1..3).
+  const stars = new InvincibilityStars();
+  const mouthBubbles = new MouthBubbles();
+  const starHistoryX = new Int32Array(16);
+  const starHistoryY = new Int32Array(16);
+  let starHistoryHead = 0;
+  let starsWereOn = false;
+  const starSprites: StarSprite[] = [];
+
   function initObjectsAndRings(): void {
+    if (aiz1Level !== undefined && treeClosedChunks !== undefined) {
+      restoreTreeChunks(aiz1Level, treeClosedChunks);
+      treeLayoutVersion = 0;
+    }
     resetRingManagerState(ringManager);
     // Ring index 0 in AIZ1_Rings ROM table is a (0,0) sentinel header entry
     if (aiz1Level !== undefined && aiz1Level.rings[0]?.x === 0 && aiz1Level.rings[0]?.y === 0) {
       ringManager.ringStatusTable[0] = 255;
     }
     resetStageObjectsState(stageObjects);
+    waterfallPaletteCycler = new Aiz1WaterfallPalette(waterfallRomTables);
     if (aiz1Level === undefined) {
       pathSwaps = [];
       return;
@@ -526,6 +661,7 @@ function startGame(): void {
 
   restartGame = () => {
     if (!gameRunning) return;
+    mouthBubbles.reset();
     coreState.reset();
     initPlayerState(
       coreState,
@@ -592,6 +728,8 @@ function startGame(): void {
   const levelTiles = aiz1Level !== undefined ? aiz1Level.tiles : new Uint8Array(64 * 64);
   const SONIC_BASE_TILE = AIZ1_OBJECT_ART_TILES.PLAYER_1;
   const combinedTiles = new Uint8Array(VRAM_TOTAL_TILES * 64);
+  const dustPlayer = overlayArt !== undefined ? new AnimScriptPlayer(overlayArt.dustScripts) : undefined;
+  const shieldPlayer = overlayArt !== undefined ? new AnimScriptPlayer(overlayArt.shieldScripts) : undefined;
   if (objectAssets !== undefined) {
     combinedTiles.set(objectAssets.vramTiles, 0);
   } else {
@@ -599,6 +737,9 @@ function startGame(): void {
   }
 
   let scene: SceneFrame;
+  const waterMerged = new Uint16Array(WATER_PALETTE_COLORS);
+  const waterSwap = { line: 0, palette: waterMerged };
+  const waterSwaps = [waterSwap];
 
   interface MutableBubbleSprite {
     x: number;
@@ -639,6 +780,8 @@ function startGame(): void {
     tick: 0,
   };
   let hasActiveEffects = false;
+
+  let rhinobotSlotsUsed = 0;
 
   function emitStageObjectSprites(
     out: SpriteDefinition[],
@@ -815,7 +958,7 @@ function startGame(): void {
           sy,
           AIZ1_OBJECT_ART_TILES.AIZ_FLOATING_PLATFORM,
           2,
-          false,
+          isStageObjectHighPriority(entry.id),
           entry.hflip,
           entry.vflip,
           80,
@@ -869,21 +1012,6 @@ function startGame(): void {
         );
         break;
       }
-      case OBJECT_ID_AIZ1_TREE: {
-        appendMappedSprites(
-          out,
-          assets.tree[0],
-          sx,
-          sy,
-          0x0001,
-          2,
-          false,
-          entry.hflip,
-          entry.vflip,
-          80,
-        );
-        break;
-      }
       case OBJECT_ID_ZIPLINE_PEG: {
         appendMappedSprites(
           out,
@@ -901,24 +1029,33 @@ function startGame(): void {
       }
       case OBJECT_ID_RIDE_VINE:
       case OBJECT_ID_GIANT_RIDE_VINE: {
-        appendMappedSprites(
-          out,
-          assets.rideVine[0x21],
-          sx,
-          sy,
-          AIZ1_OBJECT_ART_TILES.AIZ_SWING_VINE,
-          0,
-          false,
-          false,
-          false,
-          80,
-        );
-        for (let seg = 1; seg <= 3; seg++) {
+        // The engine computes the chain (anchor, segments, handle); the shell only draws it (aiz-ride-vine.md).
+        const vines = stageObjects.rideVine;
+        const vi = entry.phase;
+        const n = vi >= 0 && vi < vines.count ? (vines.linkCount[vi] ?? 0) : 0;
+        if (n === 0) {
           appendMappedSprites(
             out,
-            assets.rideVine[0],
+            assets.rideVine[VINE_ANCHOR_FRAME],
             sx,
-            sy + (seg << 4),
+            sy,
+            AIZ1_OBJECT_ART_TILES.AIZ_SWING_VINE,
+            0,
+            false,
+            false,
+            false,
+            80,
+          );
+          break;
+        }
+        for (let k = 0; k < n; k++) {
+          const idx = vi * MAX_VINE_LINKS + k;
+          const frame = vineLinkMappingFrame(k, n, vines.linkFrame[idx] ?? 0);
+          appendMappedSprites(
+            out,
+            assets.rideVine[frame],
+            (vines.linkX[idx] ?? 0) - camX,
+            (vines.linkY[idx] ?? 0) - camY,
             AIZ1_OBJECT_ART_TILES.AIZ_SWING_VINE,
             0,
             false,
@@ -927,18 +1064,6 @@ function startGame(): void {
             80,
           );
         }
-        appendMappedSprites(
-          out,
-          assets.rideVine[0x20],
-          sx,
-          sy + 64,
-          AIZ1_OBJECT_ART_TILES.AIZ_SWING_VINE,
-          0,
-          false,
-          false,
-          false,
-          80,
-        );
         break;
       }
       case OBJECT_ID_BLOOMINATOR: {
@@ -960,18 +1085,23 @@ function startGame(): void {
       }
       case OBJECT_ID_RHINOBOT: {
         if (!entry.active) break;
-        let frameIdx = entry.mappingFrame;
+        let frameIdx = Math.min(entry.mappingFrame, 2);
         if (frameIdx === 0 && (entry.routine === 2 || Math.abs(entry.xVel) > 0x0040)) {
           const stepDiv = entry.routine === 2 ? 2 : 4;
           frameIdx = Math.floor(animTick / stepDiv) & 1;
         }
-        const rhinoFrame = assets.rhinobot[frameIdx] ?? assets.rhinobot[0];
+        // DPLC: the frame's own tiles are copied to this Rhinobot's VRAM slot every time it is drawn.
+        const slotTile = rhinobotSlotTile(rhinobotSlotsUsed);
+        if (slotTile === undefined) break;
+        rhinobotSlotsUsed++;
+        const rhinoTiles = assets.rhinobotTiles[frameIdx];
+        if (rhinoTiles !== undefined) combinedTiles.set(rhinoTiles, slotTile * 64);
         appendMappedSprites(
           out,
-          rhinoFrame,
+          assets.rhinobot[frameIdx],
           sx,
           sy,
-          AIZ1_OBJECT_ART_TILES.RHINOBOT,
+          slotTile,
           1,
           false,
           entry.dir > 0,
@@ -1089,6 +1219,28 @@ function startGame(): void {
     const gVel = coreState.playerGroundVel(0);
     const absGVel = Math.abs(gVel);
 
+    // Ride vine: the engine gives the pose frame ($90..$92 hanging, $78..$7F spinning); never the rolling ball.
+    const vinePose = sonicVinePose(stageObjects.rideVine.poseFrame[0] ?? 0);
+    if (vinePose !== undefined) {
+      const vineFrame =
+        vinePose.set === 'hang' ? sonicAnims.hang[vinePose.index] : sonicAnims.vineSpin[vinePose.index];
+      if (vineFrame !== undefined) {
+        idleFrames = 0;
+        crouchLookFrames = 0;
+        return { frame: vineFrame, hFlip: facingLeft, vFlip: false };
+      }
+    }
+
+    const treeSteps = stageObjects.hollowTree;
+    if ((treeSteps.mounted[0] ?? 0) !== 0 && (treeSteps.treeFrame[0] ?? 0) >= 0x69) {
+      const treeFrame = sonicAnims.hollowTree[(treeSteps.treeFrame[0] ?? 0x69) - 0x69];
+      if (treeFrame !== undefined) {
+        idleFrames = 0;
+        crouchLookFrames = 0;
+        return { frame: treeFrame, hFlip: facingLeft, vFlip: false };
+      }
+    }
+
     const routine = coreState.playerRoutine(0);
     const anim = coreState.playerAnim(0);
     if (routine === 8 || anim === 0x17) {
@@ -1115,7 +1267,7 @@ function startGame(): void {
       sonicAnimAcc.mode = 'breathe';
       return { frame: sonicAnims.breathe, hFlip: facingLeft, vFlip: false };
     }
-    if (inAir && !rolling && anim === 0x10 && coreState.playerYVel(0) < 0 && sonicAnims.spring.length > 0) {
+    if (isSpringPose(anim, inAir, rolling, coreState.playerYVel(0)) && sonicAnims.spring.length > 0) {
       idleFrames = 0;
       crouchLookFrames = 0;
       const idx = stepSonicAnimAccumulator(sonicAnimAcc, 'spring', sonicAnims.spring.length, 4);
@@ -1230,6 +1382,7 @@ function startGame(): void {
     animTick = (animTick + 1) & 0xffff;
 
     if (aiz1Level !== undefined) {
+      const wasInvincible = (coreState.playerStatusSecondary(0) & STATUS2_INVINCIBLE) !== 0;
       const prevSpinDashFlag = coreState.playerSpinDashFlag(0);
       const prevSpinDashCounter = coreState.playerSpinDashCounter(0);
       const prevJumping = coreState.playerJumping(0);
@@ -1246,6 +1399,7 @@ function startGame(): void {
       const prevObjRingSfx = stageObjects.ringSfxCount;
       const prevSpringSfx = stageObjects.springSfxCount;
       const prevPopSfx = stageObjects.popSfxCount;
+      const prevCollapseSfx = stageObjects.collapseSfxCount;
       const prevBubbleSfx = stageObjects.bubbleSfxCount;
 
       // Step authentic physics and collision via src/core/player/modes.ts
@@ -1268,8 +1422,25 @@ function startGame(): void {
       stepAttractedRings(ringManager, coreState, 0);
       stepBouncingRings(ringManager, coreState, aiz1Level, 0);
       stepStageObjects(stageObjects, coreState, camX, camY, animTick, 0, ringManager, aiz1Level);
+      const rockBroke = stageObjects.collapseSfxCount !== prevCollapseSfx;
+
+      // Hollow tree reveal (aiz-hollow-tree.md): the engine counts bands and stages; the shell applies the
+      // chunk swaps to the shared layout (collision reads the same array) and rewrites the plane A tiles.
+      {
+        const tree = stageObjects.hollowTree;
+        if (tree.layoutVersion !== treeLayoutVersion) {
+          applyTreeChunkSwap(aiz1Level, tree.revealStage);
+          if (tree.revealStage >= 4) aiz1Level.clearFgTileOverrides();
+          treeLayoutVersion = tree.layoutVersion;
+        }
+        if (tree.revealCounter !== 0 && tree.revealStage < 4) {
+          applyTreeReveal(aiz1Level, tree.revealCounter, camY & ~0x0f, camX);
+        }
+      }
 
       if (coreState.restartLevelFlag !== 0 && coreState.lifeCount > 0) {
+        mouthBubbles.reset();
+        bgmPlayer?.restart();
         respawnPlayerAtCheckpoint(coreState, 0, aiz1Level.cameraLimits);
         cameraHistory = createCameraHistoryState(coreState.savedXPos, coreState.savedYPos);
         initObjectsAndRings();
@@ -1282,8 +1453,15 @@ function startGame(): void {
         const endByte = (AIZ1_ANIMATED_TILES_LEFT_TILE + AIZ1_ANIMATED_TILES_TOTAL_COUNT) * 64;
         combinedTiles.set(aiz1Level.tiles.subarray(startByte, endByte), startByte);
       }
+      waterfallPaletteCycler?.step(aiz1Level.palette, camX);
 
-      // Step authentic SMPS background music sequencer and trigger SFX
+      // Apply music cues after player and monitor updates, before the first note of this frame.
+      bgmPlayer?.updateGameplayMusic(
+        wasInvincible,
+        (coreState.playerStatusSecondary(0) & STATUS2_INVINCIBLE) !== 0,
+        coreState.playerAirLeft(0),
+        coreState.drownCountdownNumber,
+      );
       bgmPlayer?.stepFrame();
       if ((coreState.playerStatusSecondary(0) & STATUS2_SPEED_SHOES) !== 0 && (animTick & 3) === 0) {
         bgmPlayer?.stepFrame();
@@ -1313,6 +1491,9 @@ function startGame(): void {
       if (stageObjects.popSfxCount > prevPopSfx) {
         bgmPlayer?.playPopSfx();
       }
+      if (rockBroke) {
+        bgmPlayer?.playCollapseSfx();
+      }
       if (stageObjects.bubbleSfxCount > prevBubbleSfx) {
         bgmPlayer?.playBreatheSfx();
       }
@@ -1326,6 +1507,7 @@ function startGame(): void {
           bgmPlayer?.playLightningJumpSfx();
         } else if ((nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0) {
           bgmPlayer?.playBubbleBounceSfx();
+          if (shieldPlayer !== undefined) shieldPlayer.anim = 1;
         }
       }
       if (prevInstaTimer === 0 && coreState.instaShieldTimer > 0) {
@@ -1340,6 +1522,7 @@ function startGame(): void {
         coreState.playerYVel(0) < 0
       ) {
         bgmPlayer?.playBubbleBounceSfx();
+        if (shieldPlayer !== undefined) shieldPlayer.anim = 2;
       }
 
       const nextRoutine = coreState.playerRoutine(0);
@@ -1391,35 +1574,41 @@ function startGame(): void {
       updateHud(playerPixelX, playerPixelY, camX, camY);
 
       // Assemble scene sprites in strict hardware priority order (max 80 pieces):
-      // 1. Foreground plants -> 2. Sonic -> 3. Stage objects -> 4. Rings
+      // 1. Foreground plants and tree bark -> 2. Sonic -> 3. Stage objects -> 4. Rings
       const sprites: SpriteDefinition[] = [];
 
       if (objectAssets !== undefined) {
-        for (let i = 0; i < stageObjects.entries.length; i++) {
-          const entry = stageObjects.entries[i];
-          if (entry === undefined || entry.id !== OBJECT_ID_FOREGROUND_PLANT) continue;
-          const sx = entry.x - camX;
-          const sy = entry.y - camY;
-          if (sx < -64 || sx > 384 || sy < -80 || sy > 304) continue;
-          appendMappedSprites(
-            sprites,
-            objectAssets.foregroundPlant[entry.subtype & 1],
-            sx,
-            sy,
-            AIZ1_OBJECT_ART_TILES.AIZ_MISC_1,
-            2,
-            true,
-            entry.hflip,
-            entry.vflip,
-            48,
-          );
-          if (sprites.length >= 48) break;
-        }
+        appendAiz1Foreground(sprites, stageObjects.entries, objectAssets, camX, camY);
       }
 
       const invulnBlinkHidden =
         coreState.playerInvulnerabilityTimer(0) > 0 &&
         ((coreState.playerInvulnerabilityTimer(0) >> 2) & 1) === 1;
+      const sonicHighPriority = (coreState.playerArtTile(0) & 0x8000) !== 0;
+      if (overlayArt !== undefined && dustPlayer !== undefined) {
+        dustPlayer.anim = dashDustAnim(
+          coreState.playerSpinDashFlag(0),
+          coreState.playerAirLeft(0),
+          coreState.playerRoutine(0),
+        );
+        const dustFrame = overlayArt.dust[dustPlayer.step()];
+        if (dustFrame !== undefined && dustFrame.pieces.length > 0) {
+          combinedTiles.set(dustFrame.tiles, DASH_DUST_VRAM_TILE * 64);
+          const dustSprites = buildSonicSprites(
+            dustFrame,
+            playerPixelX - camX,
+            playerPixelY - camY,
+            facingLeft,
+            DASH_DUST_VRAM_TILE,
+            false,
+            sonicHighPriority,
+          );
+          for (let i = 0; i < dustSprites.length && sprites.length < 80; i++) {
+            const sp = dustSprites[i];
+            if (sp !== undefined) sprites.push(sp);
+          }
+        }
+      }
       const active = selectSonicFrame(facingLeft);
       if (active !== undefined && !invulnBlinkHidden) {
         combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
@@ -1438,11 +1627,95 @@ function startGame(): void {
         }
       }
 
+      starHistoryHead = (starHistoryHead + 1) & 15;
+      starHistoryX[starHistoryHead] = playerPixelX;
+      starHistoryY[starHistoryHead] = playerPixelY;
+      const starsOn = (nextStatus2 & STATUS2_INVINCIBLE) !== 0 && invincibilityArt !== undefined;
+      if (starsOn && invincibilityArt !== undefined) {
+        if (!starsWereOn) {
+          stars.reset();
+          starHistoryX.fill(playerPixelX);
+          starHistoryY.fill(playerPixelY);
+        } else {
+          stars.step(facingLeft);
+        }
+        starSprites.length = 0;
+        stars.collect(starSprites, (framesAgo) => ({
+          x: starHistoryX[(starHistoryHead - framesAgo) & 15] ?? playerPixelX,
+          y: starHistoryY[(starHistoryHead - framesAgo) & 15] ?? playerPixelY,
+        }));
+        combinedTiles.set(invincibilityArt, INVINCIBILITY_VRAM_TILE * 64);
+        for (let i = 0; i < starSprites.length && sprites.length < 80; i++) {
+          const st = starSprites[i];
+          const piece = st !== undefined ? STAR_PIECES[st.frame] : undefined;
+          if (st === undefined || piece === undefined || piece.w === 0) continue;
+          sprites.push({
+            x: st.cx - camX - piece.w * 4,
+            y: st.cy - camY - piece.h * 4,
+            widthTiles: piece.w,
+            heightTiles: piece.h,
+            baseTileId: INVINCIBILITY_VRAM_TILE + piece.tile,
+            palette: 0,
+            hflip: false,
+            vflip: false,
+            priority: false,
+          });
+        }
+      }
+      starsWereOn = starsOn;
+
+      if (
+        overlayArt !== undefined &&
+        shieldPlayer !== undefined &&
+        (nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0 &&
+        (nextStatus2 & STATUS2_INVINCIBLE) === 0 &&
+        !invulnBlinkHidden
+      ) {
+        const shieldFrame = overlayArt.shield[shieldPlayer.step()];
+        if (shieldFrame !== undefined && shieldFrame.pieces.length > 0) {
+          combinedTiles.set(shieldFrame.tiles, BUBBLE_SHIELD_VRAM_TILE * 64);
+          const shieldSprites = buildSonicSprites(
+            shieldFrame,
+            playerPixelX - camX,
+            playerPixelY - camY,
+            facingLeft,
+            BUBBLE_SHIELD_VRAM_TILE,
+            false,
+            sonicHighPriority,
+          );
+          for (let i = 0; i < shieldSprites.length && sprites.length < 80; i++) {
+            const sp = shieldSprites[i];
+            if (sp !== undefined) sprites.push(sp);
+          }
+        }
+      }
+
       if (objectAssets !== undefined) {
+        rhinobotSlotsUsed = 0;
         for (let i = 0; i < stageObjects.entries.length && sprites.length < 80; i++) {
           const entry = stageObjects.entries[i];
-          if (entry === undefined || entry.id === OBJECT_ID_FOREGROUND_PLANT) continue;
+          if (entry === undefined || entry.id === OBJECT_ID_FOREGROUND_PLANT || entry.id === OBJECT_ID_AIZ1_TREE) continue;
           emitStageObjectSprites(sprites, entry, camX, camY, objectAssets);
+        }
+
+        // Emit active rock fragments (Obj_Rock_Fragments, docs/specs/objects/aiz-breakable-rock.md)
+        for (let i = 0; i < MAX_ROCK_FRAGMENTS && sprites.length < 80; i++) {
+          if ((stageObjects.rockFragmentActive[i] ?? 0) === 0) continue;
+          const fx = positionToPixel(stageObjects.rockFragmentXPos[i] ?? 0) - camX;
+          const fy = positionToPixel(stageObjects.rockFragmentYPos[i] ?? 0) - camY;
+          const frame = stageObjects.rockFragmentFrame[i] ?? 3;
+          appendMappedSprites(
+            sprites,
+            objectAssets.rock[frame],
+            fx,
+            fy,
+            AIZ1_OBJECT_ART_TILES.AIZ_MISC_1,
+            1,
+            true,
+            false,
+            false,
+            80,
+          );
         }
 
         const ringSpinFrame = (animTick >> 3) & 3;
@@ -1607,21 +1880,30 @@ function startGame(): void {
         }
       }
 
+      mouthBubbles.step(
+        playerPixelX, playerPixelY, facingLeft, coreState.waterLevel,
+        canEmitMouthBubble(nextRoutine, coreState.playerStatus(0), nextStatus2, coreState.superSonicKnuxFlag(0)),
+      );
+      mouthBubbles.appendVisible(activeBubbles, camX, camY);
+
       let activeShield: ShieldEffectKind = 'none';
       if ((nextStatus2 & STATUS2_FIRE_SHIELD) !== 0) {
         activeShield = 'fire';
       } else if ((nextStatus2 & STATUS2_LIGHTNING_SHIELD) !== 0) {
         activeShield = 'lightning';
       } else if ((nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0) {
-        activeShield = 'bubble';
+        activeShield = overlayArt !== undefined ? 'none' : 'bubble';
       } else if (coreState.instaShieldTimer > 0) {
         activeShield = 'insta';
       }
 
       const drownDigit = coreState.drownCountdownNumber;
-      effectsState.waterScreenY = coreState.waterLevel > 0 ? coreState.waterLevel - camY : undefined;
+      // With the ROM water palette the split is done per scanline in the renderer (below);
+      // the synthetic tint overlay is only a fallback when that palette is unavailable.
+      effectsState.waterScreenY =
+        coreState.waterLevel > 0 && waterPaletteRom === undefined ? coreState.waterLevel - camY : undefined;
       effectsState.shield = activeShield;
-      effectsState.invincible = (nextStatus2 & STATUS2_INVINCIBLE) !== 0;
+      effectsState.invincible = (nextStatus2 & STATUS2_INVINCIBLE) !== 0 && invincibilityArt === undefined;
       effectsState.shieldActionActive =
         activeShield === 'insta'
           ? coreState.instaShieldTimer > 0
@@ -1639,9 +1921,24 @@ function startGame(): void {
       effectsState.tick = animTick;
       hasActiveEffects = true;
 
+      let scenePalette = aiz1Level.palette;
+      let sceneSwaps: typeof waterSwaps | undefined;
+      if (waterPaletteRom !== undefined && coreState.waterLevel > 0) {
+        const split = waterSplit(coreState.waterLevel, camY);
+        if (split.fullScreen) {
+          mergeWaterPalette(aiz1Level.palette, waterPaletteRom, waterMerged, true);
+          scenePalette = waterMerged;
+        } else if (split.line !== WATER_NO_SPLIT) {
+          mergeWaterPalette(aiz1Level.palette, waterPaletteRom, waterMerged, false);
+          waterSwap.line = split.line;
+          sceneSwaps = waterSwaps;
+        }
+      }
+
       scene = {
         tiles: combinedTiles,
-        palette: aiz1Level.palette,
+        palette: scenePalette,
+        ...(sceneSwaps !== undefined ? { paletteSwaps: sceneSwaps } : {}),
         planeA,
         planeB,
         sprites,

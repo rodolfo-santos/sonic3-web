@@ -28,6 +28,8 @@ import {
   CHARACTER_TAILS,
   CTRL_ACTION_BUTTONS,
   CTRL_DOWN,
+  CTRL_LEFT,
+  CTRL_RIGHT,
   SPINDASH_FORCED_ROLL,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
@@ -225,6 +227,15 @@ function classifyCalcRoomQuadrant(angle: number): number {
   return 0xc0;
 }
 
+/** A push pose requires a grounded player facing and pressing into the contacted side. */
+export function isPressingIntoFace(state: CoreState, slot: number, faceOnLeft: boolean): boolean {
+  const status = state.playerStatus(slot);
+  const direction = state.ctrl1HeldLogical & (CTRL_LEFT | CTRL_RIGHT);
+  return (status & (STATUS_IN_AIR | STATUS_ROLLING | STATUS_ROLL_JUMP)) === 0 &&
+    ((status & STATUS_FACING_LEFT) !== 0) === faceOnLeft &&
+    direction === (faceOnLeft ? CTRL_LEFT : CTRL_RIGHT);
+}
+
 // Predictive ground wall sensor (CalcRoomInFront / Sonic_Move, docs/specs/player/collision.md section 5).
 export function checkGroundWallCollision(
   state: CoreState,
@@ -297,14 +308,14 @@ export function checkGroundWallCollision(
     state.setPlayerGroundVel(slot, 0);
     state.setPlayerXPos(slot, sub32(xPredPos, shiftLeft32(dist, 16)));
     state.setPlayerXVel(slot, 0);
-    if ((state.playerStatus(slot) & STATUS_FACING_LEFT) !== 0) {
+    if (isPressingIntoFace(state, slot, true)) {
       state.setPlayerStatus(slot, state.playerStatus(slot) | STATUS_PUSHING);
     }
   } else {
     state.setPlayerGroundVel(slot, 0);
     state.setPlayerXPos(slot, add32(xPredPos, shiftLeft32(dist, 16)));
     state.setPlayerXVel(slot, 0);
-    if ((state.playerStatus(slot) & STATUS_FACING_LEFT) === 0) {
+    if (isPressingIntoFace(state, slot, false)) {
       state.setPlayerStatus(slot, state.playerStatus(slot) | STATUS_PUSHING);
     }
   }
@@ -597,22 +608,22 @@ function checkAirFloorLanding(
   const useSecondary = d2 <= d1;
   const minDist = useSecondary ? d2 : d1;
   const maxDist = useSecondary ? d1 : d2;
-  let winAngle = wrapU8(useSecondary ? _sensorSecondary.angle : _sensorPrimary.angle);
-  if ((winAngle & 1) !== 0) {
-    winAngle = 0x00;
-  }
-
+  let contact = useSecondary ? _sensorSecondary : _sensorPrimary;
   const tolerance = neg16(add16(wrap8(shiftRightArithmetic(yVel, 8)), 8));
   const canLand =
     minDist < 0 &&
     (minDist >= tolerance || (maxDist >= tolerance && minDist >= sub16(tolerance, 8)));
 
-  if (!canLand) {
+  // At an arch lip one foot can enter the side wall while the other hits the walkable top.
+  const other = useSecondary ? _sensorPrimary : _sensorSecondary;
+  if (minDist < tolerance && (classifyCardinalQuadrant(contact.angle) & 0x40) !== 0 &&
+      other.dist < 0 && other.dist >= tolerance && classifyCardinalQuadrant(other.angle) === 0) {
+    contact = other;
+  } else if (!canLand) {
     return;
   }
-
-  // Snap feet to surface
-  let landedYPos = add32(state.playerYPos(slot), shiftLeft32(minDist, 16));
+  const winAngle = (contact.angle & 1) !== 0 ? 0 : wrapU8(contact.angle);
+  let landedYPos = add32(state.playerYPos(slot), shiftLeft32(contact.dist, 16));
 
   // Restore standing collision radii if player was rolling in air
   const status = state.playerStatus(slot);
@@ -1334,6 +1345,8 @@ export function stepPlayerMode(
   terrain?: PlayerTerrainCollision,
   history?: CameraHistoryState,
 ): void {
+  // Terrain and objects renew contact after movement on each simulation frame.
+  state.setPlayerStatus(slot, state.playerStatus(slot) & ~STATUS_PUSHING);
   const routine = state.playerRoutine(slot);
   if (routine === 4) {
     sonicMdHurt(state, slot, terrain);

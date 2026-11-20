@@ -90,6 +90,11 @@ export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
   readonly objects: readonly LevelObjectPlacement[];
 
   getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number;
+  /** Tile entry for pixel (xInChunk, yInChunk) of a chunk, with chunk and block flips applied. */
+  tileEntryInChunk(chunkId: number, xInChunk: number, yInChunk: number): number;
+  /** Foreground tile overrides (hollow tree reveal): tile coordinates = world pixel / 8. */
+  setFgTileOverride(tileX: number, tileY: number, entry: number): void;
+  clearFgTileOverrides(): void;
   populatePlaneWindow(plane: PlaneDefinition, camX: number, camY: number, layer: 'fg' | 'bg'): void;
   updateAnimatedTiles(dynamicResizeRoutine?: number, bossFlag?: boolean): boolean;
   findFloor(x: number, y: number, solid: SolidPath | number, out: CollisionResult): void;
@@ -334,13 +339,19 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     const rows = layer === 'fg' ? fgRows : bgRows;
     if (chunkCol >= cols || chunkRow >= rows) return 0;
 
+    if (layer === 'fg' && fgOverrides.size > 0) {
+      const override = fgOverrides.get(((actualWorldY >> 3) << 12) | (actualWorldX >> 3));
+      if (override !== undefined) return override;
+    }
+
     const chunkIndex = layer === 'fg'
       ? (fgChunks[chunkRow * fgCols + chunkCol] ?? 0)
       : (bgChunks[chunkRow * bgCols + chunkCol] ?? 0);
-    const chunkOffset = chunkIndex * 64;
+    return tileEntryInChunk(chunkIndex, actualWorldX & 0x7f, actualWorldY & 0x7f);
+  }
 
-    const xInChunk = actualWorldX & 0x7f;
-    const yInChunk = actualWorldY & 0x7f;
+  function tileEntryInChunk(chunkIndex: number, xInChunk: number, yInChunk: number): number {
+    const chunkOffset = chunkIndex * 64;
 
     const blockCol = xInChunk >> 4;
     const blockRow = yInChunk >> 4;
@@ -375,6 +386,14 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     const priority = (tileWord & 0x8000) !== 0;
 
     return makeTileEntry(tileId, pal, tileHFlip, tileVFlip, priority);
+  }
+
+  const fgOverrides = new Map<number, number>();
+  function setFgTileOverride(tileX: number, tileY: number, entry: number): void {
+    fgOverrides.set((tileY << 12) | tileX, entry);
+  }
+  function clearFgTileOverrides(): void {
+    fgOverrides.clear();
   }
 
   function populatePlaneWindow(
@@ -434,6 +453,9 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     getChunkId,
     getBlockDesc,
     getTileEntryAt,
+    tileEntryInChunk,
+    setFgTileOverride,
+    clearFgTileOverrides,
     populatePlaneWindow,
     updateAnimatedTiles,
     findFloor: findFloorAt,

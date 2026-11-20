@@ -25,14 +25,12 @@ import {
   sub32,
 } from '../fixed/index.ts';
 import { bubbleShieldBounce } from '../player/jump.ts';
-import { hurtCharacter } from '../player/modes.ts';
+import { hurtCharacter, isPressingIntoFace } from '../player/modes.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_KNUCKLES,
   CHARACTER_SONIC,
   CHARACTER_TAILS,
-  CTRL_LEFT,
-  CTRL_RIGHT,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
   STATUS2_INVINCIBLE,
@@ -47,6 +45,21 @@ import {
   STATUS_ROLL_JUMP,
   STATUS_UNDERWATER,
 } from '../state/types.ts';
+import {
+  createHollowTreeState,
+  resetHollowTreeState,
+  stepHollowTree,
+  type HollowTreeState,
+} from './hollow-tree.ts';
+import {
+  addRideVine,
+  createRideVineState,
+  resetRideVineState,
+  rideVineHeld,
+  stepRideVine,
+  stepRideVineClock,
+  type RideVineState,
+} from './ride-vine.ts';
 import { addToScore, giveRing, type RingManagerState } from './rings.ts';
 
 export interface StageTerrainCollision {
@@ -86,6 +99,7 @@ export const OBJECT_ID_MONKEY_DUDE = 0x8e;
 export const OBJECT_ID_CATERKILLER_JR = 0x8f;
 
 export const MAX_STAGE_PROJECTILES = 32;
+export const MAX_ROCK_FRAGMENTS = 32;
 export const MAX_STAGE_BUBBLES = 32;
 export const MAX_CATERKILLER_SEGMENTS = 64;
 
@@ -145,7 +159,22 @@ export interface StageObjectsState {
   springSfxCount: number;
   popSfxCount: number;
   bubbleSfxCount: number;
+  /** Counts sfx_Collapse ($59) requests from breaking rocks; the shell plays them. */
+  collapseSfxCount: number;
+  /** AIZ1 hollow tree capture, spiral and reveal state (hollow-tree.ts). */
+  readonly hollowTree: HollowTreeState;
+  /** AIZ swing vines: chain geometry, grab state and the pose frame (ride-vine.ts). */
+  readonly rideVine: RideVineState;
   lastEnemyScoreAwarded: number;
+
+  // Pre-allocated breakable-rock fragment pool (docs/specs/objects/aiz-breakable-rock.md)
+  readonly rockFragmentActive: Uint8Array;
+  readonly rockFragmentFrame: Uint8Array;
+  readonly rockFragmentTimer: Uint8Array;
+  readonly rockFragmentXPos: Int32Array;
+  readonly rockFragmentYPos: Int32Array;
+  readonly rockFragmentXVel: Int16Array;
+  readonly rockFragmentYVel: Int16Array;
 
   // Pre-allocated projectile pool (Bloominator spores & MonkeyDude coconuts)
   projectileCount: number;
@@ -319,6 +348,16 @@ export function createStageObjectsState(
     springSfxCount: 0,
     popSfxCount: 0,
     bubbleSfxCount: 0,
+    collapseSfxCount: 0,
+    hollowTree: createHollowTreeState(),
+    rideVine: createRideVineState(),
+    rockFragmentActive: new Uint8Array(MAX_ROCK_FRAGMENTS),
+    rockFragmentFrame: new Uint8Array(MAX_ROCK_FRAGMENTS),
+    rockFragmentTimer: new Uint8Array(MAX_ROCK_FRAGMENTS),
+    rockFragmentXPos: new Int32Array(MAX_ROCK_FRAGMENTS),
+    rockFragmentYPos: new Int32Array(MAX_ROCK_FRAGMENTS),
+    rockFragmentXVel: new Int16Array(MAX_ROCK_FRAGMENTS),
+    rockFragmentYVel: new Int16Array(MAX_ROCK_FRAGMENTS),
     lastEnemyScoreAwarded: 0,
 
     projectileCount: 0,
@@ -359,6 +398,16 @@ export function createStageObjectsState(
 
   for (let i = 0; i < entries.length; i = add16(i, 1)) {
     const e = entries[i];
+    if (e !== undefined && (e.id === OBJECT_ID_RIDE_VINE || e.id === OBJECT_ID_GIANT_RIDE_VINE)) {
+      e.phase = addRideVine(
+        state.rideVine,
+        i,
+        e.id === OBJECT_ID_GIANT_RIDE_VINE,
+        e.subtype,
+        e.x,
+        e.y,
+      );
+    }
     if (e !== undefined && e.id === OBJECT_ID_CATERKILLER_JR) {
       initCaterSegments(state, e);
     }
@@ -372,6 +421,16 @@ export function resetStageObjectsState(state: StageObjectsState): void {
   state.springSfxCount = 0;
   state.popSfxCount = 0;
   state.bubbleSfxCount = 0;
+  state.collapseSfxCount = 0;
+  resetHollowTreeState(state.hollowTree);
+  resetRideVineState(state.rideVine);
+  state.rockFragmentActive.fill(0);
+  state.rockFragmentFrame.fill(0);
+  state.rockFragmentTimer.fill(0);
+  state.rockFragmentXPos.fill(0);
+  state.rockFragmentYPos.fill(0);
+  state.rockFragmentXVel.fill(0);
+  state.rockFragmentYVel.fill(0);
   state.lastEnemyScoreAwarded = 0;
   state.projectileCount = 0;
   state.projectileActive.fill(0);
@@ -502,9 +561,9 @@ function resolveSolidBox(
   slot: number,
   halfW: number,
   halfH: number,
-): boolean {
+): 'top' | 'side' | 'bottom' | false {
   if (updateStandingSupport(entry, coreState, slot, halfW, halfH)) {
-    return true;
+    return 'top';
   }
   const px = positionToPixel(coreState.playerXPos(slot));
   const py = positionToPixel(coreState.playerYPos(slot));
@@ -522,6 +581,7 @@ function resolveSolidBox(
     return false;
   }
   if (absDx === totalW) {
+    if (dx > 0 && (coreState.playerXPos(slot) & 0xffff) !== 0) return false;
     // Zero overlap is not penetration: only a grounded Sonic driving into the face (velocity
     // toward the object) is held there, with the subpixel drift from his own move cancelled.
     // At rest, or moving away, the contact is left alone.
@@ -535,8 +595,10 @@ function resolveSolidBox(
     coreState.setPlayerXPos(slot, pixelToPosition(px));
     coreState.setPlayerXVel(slot, 0);
     coreState.setPlayerGroundVel(slot, 0);
-    coreState.setPlayerStatus(slot, coreState.playerStatus(slot) | STATUS_PUSHING);
-    return true;
+    if (isPressingIntoFace(coreState, slot, dx > 0)) {
+      coreState.setPlayerStatus(slot, coreState.playerStatus(slot) | STATUS_PUSHING);
+    }
+    return 'side';
   }
 
   const overlapX = sub16(totalW, absDx);
@@ -545,40 +607,34 @@ function resolveSolidBox(
   if (overlapY <= overlapX && dy <= 0 && coreState.playerYVel(slot) >= 0) {
     const surfY = sub16(entry.y, halfH);
     handleObjectLanding(entry, coreState, slot, surfY, yRad);
-    return true;
+    return 'top';
   }
 
   if (overlapY <= overlapX && dy > 0 && coreState.playerYVel(slot) < 0) {
     const bottomY = add16(entry.y, halfH);
     coreState.setPlayerYPos(slot, pixelToPosition(add16(bottomY, yRad)));
     coreState.setPlayerYVel(slot, 0);
-    return true;
+    return 'bottom';
   }
+  if (overlapY === 0) return false;
 
-  // Horizontal side block: only the integer word of x_pos moves (subpixel is kept), and the
-  // push flag is raised only while Sonic is actually driving into the object.
-  const held = coreState.ctrl1HeldLogical;
-  const wasGrounded = (coreState.playerStatus(slot) & STATUS_IN_AIR) === 0;
-  let towardObject: boolean;
+  // On the right, preserving a positive subpixel would leave a gap outside the face.
+  const movingAway = dx < 0 ? coreState.playerXVel(slot) < 0 : coreState.playerXVel(slot) > 0;
   if (dx < 0) {
     const targetPx = sub16(entry.x, totalW);
     coreState.setPlayerXPos(slot, add32(coreState.playerXPos(slot), shiftLeft32(sub16(targetPx, px), 16)));
-    towardObject =
-      coreState.playerXVel(slot) > 0 || coreState.playerGroundVel(slot) > 0 || (held & CTRL_RIGHT) !== 0;
     if (coreState.playerXVel(slot) > 0) coreState.setPlayerXVel(slot, 0);
     if (coreState.playerGroundVel(slot) > 0) coreState.setPlayerGroundVel(slot, 0);
   } else {
     const targetPx = add16(entry.x, totalW);
-    coreState.setPlayerXPos(slot, add32(coreState.playerXPos(slot), shiftLeft32(sub16(targetPx, px), 16)));
-    towardObject =
-      coreState.playerXVel(slot) < 0 || coreState.playerGroundVel(slot) < 0 || (held & CTRL_LEFT) !== 0;
+    coreState.setPlayerXPos(slot, pixelToPosition(targetPx));
     if (coreState.playerXVel(slot) < 0) coreState.setPlayerXVel(slot, 0);
     if (coreState.playerGroundVel(slot) < 0) coreState.setPlayerGroundVel(slot, 0);
   }
-  if (wasGrounded && towardObject) {
+  if (!movingAway && isPressingIntoFace(coreState, slot, dx > 0)) {
     coreState.setPlayerStatus(slot, coreState.playerStatus(slot) | STATUS_PUSHING);
   }
-  return true;
+  return 'side';
 }
 
 function stepForegroundPlant(
@@ -631,7 +687,11 @@ function stepSpring(
     const dx = abs16(sub16(px, entry.x));
     const footY = add16(py, yRad);
     const topY = sub16(entry.y, 8);
-    if (dx <= add16(24, xRad) && footY >= sub16(topY, 8) && py <= add16(entry.y, 12)) {
+    // Top contact only (aiz1-objects.md 3.2): the feet reach the spring top this frame, not a
+    // player beside it, so a solid next to the spring cannot fire it from the side.
+    const fall = shiftRightArithmetic(coreState.playerYVel(slot), 8);
+    const maxFoot = add16(add16(topY, 8), fall > 0 ? fall : 0);
+    if (dx <= add16(24, xRad) && footY >= sub16(topY, 8) && footY <= maxFoot) {
       if (coreState.playerYVel(slot) >= 0) {
         coreState.setPlayerYPos(slot, pixelToPosition(sub16(topY, yRad)));
         coreState.setPlayerYVel(slot, neg16(strength));
@@ -888,7 +948,7 @@ function stepMonitor(
     (status & STATUS_IN_AIR) !== 0 &&
     yVel < 0 &&
     py > entry.y &&
-    abs16(sub16(px, entry.x)) <= add16(25, xRad) &&
+    abs16(sub16(px, entry.x)) <= add16(16, xRad) &&
     sub16(py, yRad) <= add16(entry.y, 16);
 
   if (hitFromBelow && !isSpinAttack) {
@@ -923,140 +983,13 @@ function stepMonitor(
     return;
   }
 
-  resolveSolidBox(entry, coreState, slot, 25, 16);
-}
-
-function stepRideVine(
-  entry: StageObjectEntry,
-  state: StageObjectsState,
-  coreState: CoreState,
-  slot: number,
-  frameCounter: number,
-): void {
-  if (entry.animTimer > 0) {
-    entry.animTimer = sub16(entry.animTimer, 1);
+  // A descending foot at the upper corner can land even when only its edge overlaps.
+  if (yVel > 0 && py <= sub16(entry.y, 16) &&
+      abs16(sub16(px, entry.x)) < add16(16, xRad) &&
+      resolveTopSolid(entry, coreState, slot, 16, 16)) {
+    return;
   }
-  const px = positionToPixel(coreState.playerXPos(slot));
-  const py = positionToPixel(coreState.playerYPos(slot));
-
-  if (!entry.activated) {
-    if (entry.id === OBJECT_ID_GIANT_RIDE_VINE || entry.subtype === 0) {
-      const angle = shiftLeft16(frameCounter, 1) & 0xff;
-      const swingX = shiftRightArithmetic(mulSigned16(getSine(angle), 24), 8);
-      entry.x = add16(entry.spawnX, swingX);
-      entry.y = entry.spawnY;
-    }
-    const tipX = entry.x;
-    const tipY = add16(entry.y, 64);
-    if (
-      entry.animTimer === 0 &&
-      (coreState.playerStatus(slot) & STATUS_IN_AIR) !== 0 &&
-      abs16(sub16(px, tipX)) <= 16 &&
-      abs16(sub16(py, tipY)) <= 20
-    ) {
-      entry.activated = true;
-      entry.subPhase = 1;
-      coreState.setPlayerXPos(slot, pixelToPosition(tipX));
-      coreState.setPlayerYPos(slot, pixelToPosition(tipY));
-      coreState.setPlayerXVel(slot, 0);
-      coreState.setPlayerYVel(slot, 0);
-      coreState.setPlayerGroundVel(slot, 0);
-      coreState.setPlayerJumping(slot, 0);
-      coreState.setPlayerDoubleJumpFlag(slot, 0);
-      coreState.setPlayerAnim(slot, 0x22);
-      state.springSfxCount = add16(state.springSfxCount, 1);
-      return;
-    }
-  }
-
-  if (entry.activated && entry.subPhase === 1) {
-    if ((coreState.ctrl1PressedLogical & 0x70) !== 0) {
-      entry.subPhase = 0;
-      entry.activated = false;
-      entry.animTimer = 24;
-      const dirSign = (coreState.playerStatus(slot) & STATUS_FACING_LEFT) !== 0 ? -1 : 1;
-      coreState.setPlayerXVel(slot, dirSign < 0 ? -0x0400 : 0x0400);
-      coreState.setPlayerYVel(slot, -0x0580);
-      coreState.setPlayerStatus(
-        slot,
-        (coreState.playerStatus(slot) | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_ON_OBJECT,
-      );
-      coreState.setPlayerJumping(slot, 1);
-      coreState.setPlayerAnim(slot, 2);
-      return;
-    }
-
-    if (entry.id === OBJECT_ID_RIDE_VINE && entry.subtype !== 0) {
-      entry.x = add16(entry.x, 4);
-      if ((entry.x & 4) === 0) {
-        entry.y = add16(entry.y, 1);
-      }
-      if (sub16(entry.x, entry.spawnX) >= 256) {
-        entry.subPhase = 0;
-        entry.activated = false;
-        entry.animTimer = 30;
-        coreState.setPlayerXVel(slot, 0x0400);
-        coreState.setPlayerYVel(slot, -0x0200);
-        coreState.setPlayerAnim(slot, 2);
-        coreState.setPlayerStatus(
-          slot,
-          (coreState.playerStatus(slot) | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_ON_OBJECT,
-        );
-        return;
-      }
-    } else {
-      const angle = shiftLeft16(frameCounter, 1) & 0xff;
-      const swingX = shiftRightArithmetic(mulSigned16(getSine(angle), 24), 8);
-      entry.x = add16(entry.spawnX, swingX);
-    }
-
-    coreState.setPlayerXPos(slot, pixelToPosition(entry.x));
-    coreState.setPlayerYPos(slot, pixelToPosition(add16(entry.y, 64)));
-    coreState.setPlayerXVel(slot, 0);
-    coreState.setPlayerYVel(slot, 0);
-    coreState.setPlayerAnim(slot, 0x22);
-  }
-}
-
-function stepHollowTree(
-  entry: StageObjectEntry,
-  coreState: CoreState,
-  slot: number,
-): void {
-  const px = positionToPixel(coreState.playerXPos(slot));
-  const py = positionToPixel(coreState.playerYPos(slot));
-  if (
-    !entry.activated &&
-    abs16(sub16(px, entry.x)) <= 56 &&
-    py <= add16(entry.y, 48) &&
-    py >= sub16(entry.y, 32) &&
-    abs16(coreState.playerGroundVel(slot)) >= 0x0400
-  ) {
-    entry.activated = true;
-    entry.phase = 0;
-    entry.yPos = coreState.playerYPos(slot);
-  }
-  if (entry.activated) {
-    entry.phase = add16(entry.phase, 12) & 0xff;
-    const spiralX = add16(
-      entry.x,
-      shiftRightArithmetic(mulSigned16(getSine(entry.phase), 44), 8),
-    );
-    const nextY = sub16(positionToPixel(coreState.playerYPos(slot)), 4);
-    coreState.setPlayerXPos(slot, pixelToPosition(spiralX));
-    coreState.setPlayerYPos(slot, pixelToPosition(nextY));
-    coreState.setPlayerAnim(slot, 0x1f);
-    if (nextY <= sub16(entry.y, 180)) {
-      entry.activated = false;
-      coreState.setPlayerYVel(slot, -0x0700);
-      coreState.setPlayerXVel(slot, 0x0300);
-      coreState.setPlayerStatus(
-        slot,
-        (coreState.playerStatus(slot) | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_ON_OBJECT,
-      );
-      coreState.setPlayerAnim(slot, 2);
-    }
-  }
+  resolveSolidBox(entry, coreState, slot, 16, 16);
 }
 
 function stepTwistedRamp(
@@ -1223,61 +1156,211 @@ function stepCorkFloor(
   resolveSolidBox(entry, coreState, slot, 16, 40);
 }
 
+// Fragment tables from docs/specs/objects/aiz-breakable-rock.md section 2. Offsets in pixels,
+// velocities in 8.8. Frame 0 uses 8 pieces, frame 1 uses 5 and frame 2 uses 4.
+const ROCK_OFFSETS_X: readonly (readonly number[])[] = [
+  [-8, 11, -4, 12, -12, 4, -12, 12],
+  [-4, 11, -4, -12, 12],
+  [-4, 12, -12, 12],
+];
+const ROCK_OFFSETS_Y: readonly (readonly number[])[] = [
+  [-24, -28, -12, -4, 4, 12, 28, 28],
+  [-12, -12, -4, 12, 12],
+  [-4, -4, 4, 4],
+];
+// Lateral break, player on the right (running left): X is negative.
+const ROCK_LATERAL_RIGHT_X = [-0x300, -0x2c0, -0x2c0, -0x280, -0x280, -0x240, -0x240, -0x200];
+const ROCK_LATERAL_RIGHT_Y = [-0x300, -0x280, -0x280, -0x200, -0x180, -0x180, -0x100, -0x100];
+// Lateral break, player on the left (running right).
+const ROCK_LATERAL_LEFT_X = [0x2c0, 0x300, 0x280, 0x2c0, 0x240, 0x280, 0x200, 0x240];
+const ROCK_LATERAL_LEFT_Y = [-0x280, -0x300, -0x200, -0x280, -0x180, -0x180, -0x100, -0x100];
+// Vertical and landing breaks for frames 1 and 2.
+const ROCK_VERTICAL_X: readonly (readonly number[])[] = [
+  [],
+  [-0x200, 0x200, -0x100, -0x1b0, 0x1c0],
+  [-0x100, 0x100, -0x1b0, 0x1c0],
+];
+const ROCK_VERTICAL_Y: readonly (readonly number[])[] = [
+  [],
+  [-0x200, -0x200, -0x1e0, -0x1c0, -0x1c0],
+  [-0x200, -0x1e0, -0x1c0, -0x1c0],
+];
+const ROCK_FRAGMENT_GRAVITY = 0x18;
+const ROCK_BREAK_MIN_SPEED = 0x480;
+const ROCK_LANDING_BOUNCE = -0x300;
+const ROCK_SOLID_MARGIN = 11;
+
+function rockFrame(subtype: number): number {
+  return shiftRightLogical16(subtype, 4) & 0x07;
+}
+
+// Spawns the fragments of a rock. mode: 0 lateral (side = -1 player on the right, +1 on the left),
+// 1 vertical or landing.
+function spawnRockFragments(
+  state: StageObjectsState,
+  entry: StageObjectEntry,
+  lateral: boolean,
+  side: number,
+): void {
+  const frame = Math.min(rockFrame(entry.subtype), 2);
+  const offsetsX = ROCK_OFFSETS_X[frame] ?? [];
+  const offsetsY = ROCK_OFFSETS_Y[frame] ?? [];
+  let velX: readonly number[];
+  let velY: readonly number[];
+  if (lateral) {
+    velX = side < 0 ? ROCK_LATERAL_RIGHT_X : ROCK_LATERAL_LEFT_X;
+    velY = side < 0 ? ROCK_LATERAL_RIGHT_Y : ROCK_LATERAL_LEFT_Y;
+  } else if (frame === 0) {
+    velX = ROCK_LATERAL_LEFT_X;
+    velY = ROCK_LATERAL_LEFT_Y;
+  } else {
+    velX = ROCK_VERTICAL_X[frame] ?? [];
+    velY = ROCK_VERTICAL_Y[frame] ?? [];
+  }
+
+  let next = 0;
+  for (let n = 0; n < offsetsX.length; n = add16(n, 1)) {
+    while (next < MAX_ROCK_FRAGMENTS && (state.rockFragmentActive[next] ?? 0) !== 0) {
+      next = add16(next, 1);
+    }
+    if (next >= MAX_ROCK_FRAGMENTS) {
+      break;
+    }
+    state.rockFragmentActive[next] = 1;
+    state.rockFragmentFrame[next] = add16(3, n & 3);
+    state.rockFragmentTimer[next] = 3;
+    state.rockFragmentXPos[next] = pixelToPosition(add16(entry.x, offsetsX[n] ?? 0));
+    state.rockFragmentYPos[next] = pixelToPosition(add16(entry.y, offsetsY[n] ?? 0));
+    state.rockFragmentXVel[next] = velX[n] ?? 0;
+    state.rockFragmentYVel[next] = velY[n] ?? 0;
+  }
+  state.collapseSfxCount = add16(state.collapseSfxCount, 1);
+}
+
+function stepRockFragments(state: StageObjectsState, camX: number, camY: number): void {
+  for (let i = 0; i < MAX_ROCK_FRAGMENTS; i = add16(i, 1)) {
+    if ((state.rockFragmentActive[i] ?? 0) === 0) {
+      continue;
+    }
+    const xPos = add32(state.rockFragmentXPos[i] ?? 0, speedToPositionDelta(state.rockFragmentXVel[i] ?? 0));
+    const yPos = add32(state.rockFragmentYPos[i] ?? 0, speedToPositionDelta(state.rockFragmentYVel[i] ?? 0));
+    state.rockFragmentXPos[i] = xPos;
+    state.rockFragmentYPos[i] = yPos;
+    state.rockFragmentYVel[i] = add16(state.rockFragmentYVel[i] ?? 0, ROCK_FRAGMENT_GRAVITY);
+
+    const timer = sub16(state.rockFragmentTimer[i] ?? 0, 1);
+    if (timer <= 0) {
+      const frame = state.rockFragmentFrame[i] ?? 3;
+      state.rockFragmentFrame[i] = frame >= 6 ? 3 : add16(frame, 1);
+      state.rockFragmentTimer[i] = 3;
+    } else {
+      state.rockFragmentTimer[i] = timer;
+    }
+
+    const curX = positionToPixel(xPos);
+    const curY = positionToPixel(yPos);
+    if (
+      curX < sub16(camX, 12) ||
+      curX > add16(camX, 332) ||
+      curY < sub16(camY, 12) ||
+      curY > add16(camY, 236)
+    ) {
+      state.rockFragmentActive[i] = 0;
+    }
+  }
+}
+
+function breakRock(entry: StageObjectEntry): void {
+  entry.broken = true;
+  entry.active = false;
+  entry.standing = false;
+  entry.explosionTimer = 0;
+}
+
 function stepRock(
   entry: StageObjectEntry,
   state: StageObjectsState,
   coreState: CoreState,
   slot: number,
 ): void {
-  if (entry.explosionTimer > 0) {
-    entry.explosionTimer = sub16(entry.explosionTimer, 1);
-  }
   if (entry.broken) {
     return;
   }
 
-  const frame = shiftRightLogical16(entry.subtype, 4) & 0x07;
-  let halfW = 24;
-  let halfH = 36;
-  if (frame === 1) {
-    halfW = 24;
-    halfH = 24;
-  } else if (frame >= 2) {
-    halfW = 16;
-    halfH = 16;
-  }
+  // Frames 0..2 are the AIZ1 sizes from the spec. Frames 3..7 belong to other zones and have no
+  // spec yet, so they keep the old 16 x 16 box.
+  const rawFrame = rockFrame(entry.subtype);
+  const frame = Math.min(rawFrame, 2);
+  const halfH = rawFrame > 2 ? 16 : frame === 0 ? 39 : frame === 1 ? 23 : 15;
+  // The original box is halfWidth + 11, wide enough for the player's own radius; ours adds the
+  // radius, so the solid width is trimmed to land on the same 24 + 11 edge.
+  const xRad = coreState.playerXRadius(slot);
+  const halfW = rawFrame > 2 ? 16 : sub16(add16(24, ROCK_SOLID_MARGIN), xRad);
 
-  const lowBits = entry.subtype & 0x0f;
-  const breakable = lowBits === 1 || lowBits === 2 || lowBits === 4;
+  const nibble = entry.subtype & 0x0f;
+  const lateralRule = nibble !== 0x0f && (nibble & 0x04) !== 0;
+  const verticalRule = nibble !== 0x0f && !lateralRule && (nibble & 0x08) !== 0;
+  const landingRule = nibble !== 0x0f && !lateralRule && !verticalRule;
 
-  if (breakable) {
-    const px = positionToPixel(coreState.playerXPos(slot));
-    const py = positionToPixel(coreState.playerYPos(slot));
-    const xRad = coreState.playerXRadius(slot);
-    const yRad = coreState.playerYRadius(slot);
-    const status = coreState.playerStatus(slot);
-    const isRolling = (status & (STATUS_ROLLING | STATUS_ROLL_JUMP)) !== 0;
+  const px = positionToPixel(coreState.playerXPos(slot));
+  const status = coreState.playerStatus(slot);
+  const savedXVel = coreState.playerXVel(slot);
+  const savedYVel = coreState.playerYVel(slot);
+  const wasStanding = entry.standing;
+  const contact = resolveSolidBox(entry, coreState, slot, halfW, halfH);
 
-    if (
-      isRolling &&
-      abs16(sub16(px, entry.x)) <= add16(halfW, add16(xRad, 4)) &&
-      abs16(sub16(py, entry.y)) <= add16(halfH, yRad)
-    ) {
-      entry.broken = true;
-      entry.active = false;
-      entry.standing = false;
-      entry.explosionTimer = 20;
-      state.popSfxCount = add16(state.popSfxCount, 1);
-      if ((status & STATUS_ON_OBJECT) !== 0) {
-        coreState.setPlayerStatus(slot, (status & ~STATUS_ON_OBJECT) | STATUS_IN_AIR);
-      } else if ((status & STATUS_IN_AIR) !== 0 && coreState.playerYVel(slot) > 0) {
-        coreState.setPlayerYVel(slot, neg16(coreState.playerYVel(slot)));
-      }
+  const spinning = (status & (STATUS_ROLLING | STATUS_ROLL_JUMP)) !== 0;
+  if (lateralRule && contact === 'side') {
+    const dx = sub16(px, entry.x);
+    const towards = dx > 0 ? savedXVel < 0 : savedXVel > 0;
+    const grounded = (status & STATUS_IN_AIR) === 0;
+    const fireShield = (coreState.playerStatusSecondary(slot) & STATUS2_FIRE_SHIELD) !== 0;
+    const knuckles = coreState.playerCharacterId(slot) === CHARACTER_KNUCKLES;
+    const superForm = coreState.superSonicKnuxFlag(slot) !== 0;
+    const fast = abs16(savedXVel) >= ROCK_BREAK_MIN_SPEED;
+    const knuxOnly = (entry.subtype & 0x80) !== 0;
+    const canBreak = knuxOnly
+      ? knuckles
+      : knuckles || superForm || (spinning && fast);
+    if (towards && (grounded || (fireShield && spinning && fast)) && canBreak) {
+      breakRock(entry);
+      spawnRockFragments(state, entry, true, dx > 0 ? -1 : 1);
+      coreState.setPlayerXVel(slot, savedXVel);
+      coreState.setPlayerGroundVel(slot, savedXVel);
+      coreState.setPlayerStatus(slot, status & ~STATUS_PUSHING);
+      coreState.setPlayerXPos(
+        slot,
+        add32(coreState.playerXPos(slot), pixelToPosition(dx > 0 ? 4 : -4)),
+      );
       return;
     }
   }
 
-  resolveSolidBox(entry, coreState, slot, halfW, halfH);
+  if (landingRule && contact === 'top' && !wasStanding && spinning) {
+    breakRock(entry);
+    spawnRockFragments(state, entry, false, 0);
+    coreState.setPlayerYVel(slot, ROCK_LANDING_BOUNCE);
+    coreState.setPlayerStatus(
+      slot,
+      (coreState.playerStatus(slot) | STATUS_IN_AIR | STATUS_ROLLING) & ~STATUS_ON_OBJECT,
+    );
+    coreState.setPlayerXRadius(slot, 7);
+    coreState.setPlayerYRadius(slot, 14);
+    return;
+  }
+
+  if (verticalRule) {
+    const above = contact === 'top';
+    const below = contact === 'bottom';
+    if (above || below) {
+      breakRock(entry);
+      spawnRockFragments(state, entry, false, 0);
+      if (above) {
+        coreState.setPlayerStatus(slot, (coreState.playerStatus(slot) & ~STATUS_ON_OBJECT) | STATUS_IN_AIR);
+      }
+      coreState.setPlayerYVel(slot, savedYVel);
+    }
+  }
 }
 
 function spawnStageProjectile(
@@ -2227,6 +2310,10 @@ export function stepStageObjects(
   const minActiveX = sub16(camX, 192);
   const maxActiveX = add16(camX, 512);
 
+  // Fragments spawned this frame start moving on the next one.
+  stepRockFragments(state, camX, camY);
+  stepRideVineClock(state.rideVine);
+
   for (let i = 0; i < state.entries.length; i = add16(i, 1)) {
     const entry = state.entries[i];
     if (entry === undefined) continue;
@@ -2277,10 +2364,18 @@ export function stepStageObjects(
         break;
       case OBJECT_ID_RIDE_VINE:
       case OBJECT_ID_GIANT_RIDE_VINE:
-        stepRideVine(entry, state, coreState, slot, frameCounter);
+        if (entry.phase >= 0) {
+          stepRideVine(state.rideVine, coreState, entry.phase, frameCounter, slot);
+          entry.activated = rideVineHeld(state.rideVine, entry.phase);
+          entry.x = positionToPixel(state.rideVine.anchorX[entry.phase] ?? 0);
+          entry.y = positionToPixel(state.rideVine.anchorY[entry.phase] ?? 0);
+        }
         break;
       case OBJECT_ID_HOLLOW_TREE:
-        stepHollowTree(entry, coreState, slot);
+        stepHollowTree(state.hollowTree, entry.x, entry.y, coreState, slot, camX);
+        // The trunk carries the player: keep the on-object bit from being treated as orphaned.
+        entry.standing =
+          (state.hollowTree.mounted[0] ?? 0) !== 0 || (state.hollowTree.mounted[1] ?? 0) !== 0;
         break;
       case OBJECT_ID_TWISTED_RAMP:
         stepTwistedRamp(entry, coreState, slot);

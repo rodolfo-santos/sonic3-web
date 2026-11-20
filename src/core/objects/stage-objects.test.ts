@@ -142,57 +142,42 @@ test('Obj_Monitor sets animTimer=62 (icon life, monitor-icon.md) on break and de
   assert.equal(objects.entries[0]!.animTimer, 61);
 });
 
-test('Obj_RideVine and Obj_GiantRideVine support pendulum swing, zipline travel beyond spawn window, and jump dismount', () => {
+test('Obj_RideVine and Obj_GiantRideVine: grab, slide beyond the spawn window, release (aiz-ride-vine.md)', () => {
   const core = new CoreState();
-  // Vine at (1000, 400) has tip at (1000, 464) on frame 0
-  initPlayerState(core, 0, 1000, 464);
+  // Vine at (1000, 400): the handle hangs 64 px below the anchor, at (1000, 464)
+  initPlayerState(core, 0, 1000, 470);
   core.setPlayerStatus(0, STATUS_IN_AIR);
 
   const objects = createStageObjectsState([
-    { id: OBJECT_ID_RIDE_VINE, subtype: 1, x: 1000, y: 400, hflip: false, vflip: false },
+    { id: OBJECT_ID_RIDE_VINE, subtype: 0x20, x: 1000, y: 400, hflip: false, vflip: false },
     { id: OBJECT_ID_GIANT_RIDE_VINE, subtype: 0, x: 1600, y: 400, hflip: false, vflip: false },
   ]);
 
-  // Grab zipline on frame 0
   stepStageObjects(objects, core, 840, 380, 0, 0);
   assert.equal(objects.entries[0]!.activated, true);
-  assert.equal(objects.entries[0]!.subPhase, 1);
-  assert.equal(core.playerAnim(0), 0x22);
-  assert.equal(objects.springSfxCount, 1);
+  assert.equal(core.playerAnim(0), 0x14);
+  assert.equal(objects.rideVine.grabSfxCount, 1);
 
-  // Ride zipline even when camera moves far past spawnX + 512 (activated keeps it stepping)
+  // The slide carries the vine far past spawnX + 512; being grabbed keeps it stepping.
   for (let f = 1; f <= 64; f = add16(f, 1)) {
     stepStageObjects(objects, core, 1600, 380, f, 0);
   }
-  assert.equal(objects.entries[0]!.activated, false);
-  assert.equal(objects.entries[0]!.animTimer, 30);
-  assert.equal(core.playerXVel(0), 0x0400);
-  assert.equal(core.playerYVel(0), -0x0200);
-  assert.equal(core.playerAnim(0), 2);
-
-  // Grab GiantRideVine pendulum at frame 0 (tip at 1600, 464), swing 1 frame, then press jump to dismount
-  initPlayerState(core, 0, 1600, 464);
-  core.setPlayerStatus(0, STATUS_IN_AIR | STATUS_FACING_LEFT);
-  stepStageObjects(objects, core, 1440, 380, 0, 0);
-  assert.equal(objects.entries[1]!.activated, true);
-
-  stepStageObjects(objects, core, 1440, 380, 16, 0);
-  assert.equal(positionToPixel(core.playerXPos(0)) > 1600, true);
+  assert.equal(objects.entries[0]!.activated, true);
 
   core.ctrl1PressedLogical = CTRL_BUTTON_A;
-  stepStageObjects(objects, core, 1440, 380, 17, 0);
-  assert.equal(objects.entries[1]!.activated, false);
-  assert.equal(objects.entries[1]!.animTimer, 24);
-  assert.equal(core.playerXVel(0), -0x0400);
-  assert.equal(core.playerYVel(0), -0x0580);
+  stepStageObjects(objects, core, 1600, 380, 65, 0);
+  assert.equal(objects.entries[0]!.activated, false);
+  assert.equal(core.playerAnim(0), 2);
   assert.equal(core.playerJumping(0), 1);
 });
 
 test('Obj_HollowTree, Obj_TwistedRamp, Obj_AutoTunnel, and Obj_AutoSpin behaviors', () => {
-  // 1) HollowTree spirals Sonic upward by 4px/frame and launches at y - 180
+  // 1) HollowTree captures a fast grounded Sonic and spirals him (hollow-tree.test.ts has the
+  // numbers from aiz-hollow-tree.md)
   const treeCore = new CoreState();
-  initPlayerState(treeCore, 0, 1000, 500);
-  treeCore.setPlayerGroundVel(0, 0x0500);
+  initPlayerState(treeCore, 0, 990, 550);
+  treeCore.setPlayerXVel(0, 0x0700);
+  treeCore.setPlayerGroundVel(0, 0x0700);
   const objects = createStageObjectsState([
     { id: OBJECT_ID_HOLLOW_TREE, subtype: 0, x: 1000, y: 500, hflip: false, vflip: false },
     { id: OBJECT_ID_TWISTED_RAMP, subtype: 0, x: 1300, y: 500, hflip: false, vflip: false },
@@ -201,16 +186,16 @@ test('Obj_HollowTree, Obj_TwistedRamp, Obj_AutoTunnel, and Obj_AutoSpin behavior
   ]);
 
   stepStageObjects(objects, treeCore, 840, 380, 1, 0);
-  assert.equal(objects.entries[0]!.activated, true);
-  assert.equal(treeCore.playerAnim(0), 0x1f);
+  assert.equal(objects.hollowTree.mounted[0], 1);
+  assert.equal(treeCore.playerObjectControl(0) & 0x42, 0x42);
 
-  for (let f = 0; f < 45; f = add16(f, 1)) {
+  for (let f = 0; f < 10; f = add16(f, 1)) {
     stepStageObjects(objects, treeCore, 840, 380, add16(f, 2), 0);
   }
-  assert.equal(objects.entries[0]!.activated, false);
-  assert.equal(treeCore.playerYVel(0), -0x0700);
-  assert.equal(treeCore.playerXVel(0), 0x0300);
-  assert.equal(treeCore.playerAnim(0), 2);
+  assert.equal((objects.hollowTree.phase[0] ?? 0) > 0, true);
+
+  // The remaining cases use other players, so Sonic leaves the trunk first.
+  objects.hollowTree.mounted[0] = 0;
 
   // 2) TwistedRamp launches grounded fast Sonic with ±0x0700 X, -0x0480 Y, anim 0x1f
   const rampCore = new CoreState();

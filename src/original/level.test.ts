@@ -218,3 +218,14 @@ test('parseLevelRings decodes 4-byte big-endian X, Y ring words and stops at $FF
   assert.deepEqual(rings[0], { x: 0x0200, y: 0x0140 });
   assert.deepEqual(rings[1], { x: 0x0218, y: 0x0140 });
 });
+
+test('foreground tile overrides replace getTileEntryAt until cleared (hollow tree reveal)', () => {
+  const level = loadAngelIslandAct1(createSynthetic4MibRom());
+  const before = level.getTileEntryAt(16, 16, 'fg');
+  level.setFgTileOverride(2, 2, 0x12345);
+  assert.equal(level.getTileEntryAt(16, 16, 'fg'), 0x12345);
+  assert.equal(level.getTileEntryAt(16, 16, 'bg') === 0x12345, false);
+  level.clearFgTileOverrides();
+  assert.equal(level.getTileEntryAt(16, 16, 'fg'), before);
+  assert.equal(level.tileEntryInChunk(level.getChunkId(0, 0), 16, 16), before);
+});

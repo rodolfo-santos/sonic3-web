@@ -1,0 +1,3851 @@
+{
+  "version": 1,
+  "facing": "right",
+  "atlasSize": [
+    512,
+    448
+  ],
+  "tileSize": [
+    8,
+    8
+  ],
+  "artBank": "ghost.4bpp",
+  "atlases": {
+    "normal": "ghost-normal.png",
+    "alternate": "ghost-alternate.png",
+    "super": "ghost-super.png"
+  },
+  "cram": {
+    "normal": [
+      "0x0000",
+      "0x0000",
+      "0x0222",
+      "0x0444",
+      "0x0666",
+      "0x0888",
+      "0x0CCC",
+      "0x0EEE",
+      "0x0204",
+      "0x0226",
+      "0x022A",
+      "0x044E",
+      "0x06AE",
+      "0x0644",
+      "0x0A66",
+      "0x0ECA"
+    ],
+    "alternate": [
+      "0x0000",
+      "0x0000",
+      "0x0222",
+      "0x0442",
+      "0x0644",
+      "0x0A86",
+      "0x0CC8",
+      "0x0EEE",
+      "0x0204",
+      "0x0206",
+      "0x020A",
+      "0x024E",
+      "0x04CE",
+      "0x0842",
+      "0x0C84",
+      "0x0EC8"
+    ],
+    "super": [
+      "0x0000",
+      "0x0222",
+      "0x0644",
+      "0x0866",
+      "0x0A88",
+      "0x0CAA",
+      "0x0ECC",
+      "0x0EEE",
+      "0x0204",
+      "0x0226",
+      "0x022A",
+      "0x044E",
+      "0x08EE",
+      "0x0864",
+      "0x0CA8",
+      "0x0EEC"
+    ]
+  },
+  "animations": {
+    "idle": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "idle-01",
+          "ticks": 15
+        },
+        {
+          "frame": "idle-02",
+          "ticks": 8
+        },
+        {
+          "frame": "idle-03",
+          "ticks": 9
+        },
+        {
+          "frame": "idle-04",
+          "ticks": 13
+        },
+        {
+          "frame": "idle-05",
+          "ticks": 9
+        },
+        {
+          "frame": "idle-03",
+          "ticks": 8
+        },
+        {
+          "frame": "idle-02",
+          "ticks": 8
+        }
+      ]
+    },
+    "wait": {
+      "playback": "once",
+      "steps": [
+        {
+          "frame": "wait-01",
+          "ticks": 12
+        },
+        {
+          "frame": "wait-02",
+          "ticks": 9
+        },
+        {
+          "frame": "wait-03",
+          "ticks": 26
+        },
+        {
+          "frame": "wait-04",
+          "ticks": 8
+        },
+        {
+          "frame": "wait-05",
+          "ticks": 8
+        },
+        {
+          "frame": "wait-06",
+          "ticks": 16
+        }
+      ]
+    },
+    "walk": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "walk-01",
+          "ticks": 5
+        },
+        {
+          "frame": "walk-02",
+          "ticks": 5
+        },
+        {
+          "frame": "walk-03",
+          "ticks": 5
+        },
+        {
+          "frame": "walk-04",
+          "ticks": 5
+        },
+        {
+          "frame": "walk-05",
+          "ticks": 5
+        },
+        {
+          "frame": "walk-06",
+          "ticks": 5
+        },
+        {
+          "frame": "walk-07",
+          "ticks": 5
+        },
+        {
+          "frame": "walk-08",
+          "ticks": 5
+        }
+      ]
+    },
+    "run": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "run-01",
+          "ticks": 3
+        },
+        {
+          "frame": "run-02",
+          "ticks": 3
+        },
+        {
+          "frame": "run-03",
+          "ticks": 3
+        },
+        {
+          "frame": "run-04",
+          "ticks": 3
+        },
+        {
+          "frame": "run-05",
+          "ticks": 3
+        },
+        {
+          "frame": "run-06",
+          "ticks": 3
+        }
+      ]
+    },
+    "spin": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "spin-01",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-02",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-03",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-04",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-05",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-06",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-07",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-08",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-09",
+          "ticks": 3
+        },
+        {
+          "frame": "spin-10",
+          "ticks": 3
+        }
+      ]
+    },
+    "dash": {
+      "playback": "introLoop",
+      "steps": [
+        {
+          "frame": "dash-01",
+          "ticks": 4
+        },
+        {
+          "frame": "dash-02",
+          "ticks": 4
+        },
+        {
+          "frame": "dash-03",
+          "ticks": 2
+        },
+        {
+          "frame": "dash-04",
+          "ticks": 2
+        }
+      ],
+      "loopFrom": 2
+    },
+    "balance": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "balance-01",
+          "ticks": 8
+        },
+        {
+          "frame": "balance-02",
+          "ticks": 10
+        }
+      ]
+    },
+    "skid": {
+      "playback": "hold",
+      "steps": [
+        {
+          "frame": "skid-01",
+          "ticks": 1
+        }
+      ]
+    },
+    "stop": {
+      "playback": "hold",
+      "steps": [
+        {
+          "frame": "stop-01",
+          "ticks": 1
+        }
+      ]
+    },
+    "push": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "push-01",
+          "ticks": 7
+        },
+        {
+          "frame": "push-02",
+          "ticks": 7
+        }
+      ]
+    },
+    "hurt": {
+      "playback": "once",
+      "steps": [
+        {
+          "frame": "hurt-01",
+          "ticks": 4
+        },
+        {
+          "frame": "hurt-02",
+          "ticks": 4
+        },
+        {
+          "frame": "hurt-03",
+          "ticks": 7
+        }
+      ]
+    },
+    "fall": {
+      "playback": "once",
+      "steps": [
+        {
+          "frame": "fall-01",
+          "ticks": 6
+        },
+        {
+          "frame": "fall-02",
+          "ticks": 8
+        }
+      ]
+    },
+    "death": {
+      "playback": "hold",
+      "steps": [
+        {
+          "frame": "death-01",
+          "ticks": 1
+        }
+      ]
+    },
+    "rope": {
+      "playback": "hold",
+      "steps": [
+        {
+          "frame": "rope-01",
+          "ticks": 1
+        }
+      ]
+    },
+    "zipline": {
+      "playback": "hold",
+      "steps": [
+        {
+          "frame": "zipline-01",
+          "ticks": 1
+        }
+      ]
+    },
+    "hang": {
+      "playback": "hold",
+      "steps": [
+        {
+          "frame": "hang-01",
+          "ticks": 1
+        }
+      ]
+    },
+    "swim": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "swim-01",
+          "ticks": 8
+        },
+        {
+          "frame": "swim-02",
+          "ticks": 8
+        }
+      ]
+    },
+    "leap": {
+      "playback": "once",
+      "steps": [
+        {
+          "frame": "leap-01",
+          "ticks": 5
+        },
+        {
+          "frame": "leap-02",
+          "ticks": 7
+        }
+      ]
+    },
+    "cheer": {
+      "playback": "hold",
+      "steps": [
+        {
+          "frame": "cheer-01",
+          "ticks": 1
+        }
+      ]
+    },
+    "board": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "board-01",
+          "ticks": 8
+        },
+        {
+          "frame": "board-02",
+          "ticks": 8
+        }
+      ]
+    },
+    "super": {
+      "playback": "loop",
+      "steps": [
+        {
+          "frame": "super-01",
+          "ticks": 8
+        },
+        {
+          "frame": "super-02",
+          "ticks": 8
+        }
+      ]
+    }
+  },
+  "frames": [
+    {
+      "id": "idle-01",
+      "atlas": [
+        16,
+        8,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        0,
+        27,
+        40
+      ],
+      "feet": [
+        19,
+        40
+      ],
+      "center": [
+        19,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -19,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -19,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61440,
+        12304
+      ],
+      "sourceBox": [
+        4,
+        124,
+        62,
+        211
+      ]
+    },
+    {
+      "id": "idle-02",
+      "atlas": [
+        80,
+        0,
+        32,
+        48
+      ],
+      "ink": [
+        2,
+        3,
+        28,
+        41
+      ],
+      "feet": [
+        19,
+        44
+      ],
+      "center": [
+        19,
+        25
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -19,
+          "y": -25,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -19,
+          "y": 7,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61460,
+        28708
+      ],
+      "sourceBox": [
+        63,
+        124,
+        122,
+        211
+      ]
+    },
+    {
+      "id": "idle-03",
+      "atlas": [
+        144,
+        8,
+        32,
+        40
+      ],
+      "ink": [
+        3,
+        0,
+        26,
+        40
+      ],
+      "feet": [
+        20,
+        40
+      ],
+      "center": [
+        20,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -20,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -20,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61484,
+        12348
+      ],
+      "sourceBox": [
+        122,
+        124,
+        180,
+        211
+      ]
+    },
+    {
+      "id": "idle-04",
+      "atlas": [
+        208,
+        0,
+        32,
+        48
+      ],
+      "ink": [
+        2,
+        3,
+        27,
+        41
+      ],
+      "feet": [
+        18,
+        44
+      ],
+      "center": [
+        18,
+        25
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -25,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -18,
+          "y": 7,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61504,
+        28752
+      ],
+      "sourceBox": [
+        180,
+        124,
+        237,
+        211
+      ]
+    },
+    {
+      "id": "idle-05",
+      "atlas": [
+        272,
+        8,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        0,
+        27,
+        40
+      ],
+      "feet": [
+        19,
+        40
+      ],
+      "center": [
+        19,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -19,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -19,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61528,
+        12392
+      ],
+      "sourceBox": [
+        255,
+        124,
+        313,
+        211
+      ]
+    },
+    {
+      "id": "wait-01",
+      "atlas": [
+        328,
+        8,
+        40,
+        40
+      ],
+      "ink": [
+        3,
+        0,
+        33,
+        39
+      ],
+      "feet": [
+        21,
+        39
+      ],
+      "center": [
+        21,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -21,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 11,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -21,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 11,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        61548,
+        12412,
+        12416,
+        132
+      ],
+      "sourceBox": [
+        316,
+        131,
+        383,
+        213
+      ]
+    },
+    {
+      "id": "wait-02",
+      "atlas": [
+        392,
+        8,
+        40,
+        40
+      ],
+      "ink": [
+        2,
+        1,
+        36,
+        38
+      ],
+      "feet": [
+        20,
+        39
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        61573,
+        12437,
+        12441,
+        157
+      ],
+      "sourceBox": [
+        386,
+        131,
+        467,
+        213
+      ]
+    },
+    {
+      "id": "wait-03",
+      "atlas": [
+        456,
+        8,
+        40,
+        40
+      ],
+      "ink": [
+        1,
+        1,
+        37,
+        38
+      ],
+      "feet": [
+        19,
+        39
+      ],
+      "center": [
+        19,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -19,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 13,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -19,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 13,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        61598,
+        12462,
+        12466,
+        182
+      ],
+      "sourceBox": [
+        468,
+        131,
+        552,
+        213
+      ]
+    },
+    {
+      "id": "wait-04",
+      "atlas": [
+        16,
+        64,
+        32,
+        40
+      ],
+      "ink": [
+        1,
+        0,
+        30,
+        40
+      ],
+      "feet": [
+        19,
+        40
+      ],
+      "center": [
+        19,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -19,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -19,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61623,
+        12487
+      ],
+      "sourceBox": [
+        554,
+        131,
+        622,
+        213
+      ]
+    },
+    {
+      "id": "wait-05",
+      "atlas": [
+        80,
+        64,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        0,
+        28,
+        40
+      ],
+      "feet": [
+        20,
+        40
+      ],
+      "center": [
+        20,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -20,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -20,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61643,
+        12507
+      ],
+      "sourceBox": [
+        626,
+        131,
+        691,
+        213
+      ]
+    },
+    {
+      "id": "wait-06",
+      "atlas": [
+        144,
+        64,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        0,
+        28,
+        40
+      ],
+      "feet": [
+        20,
+        40
+      ],
+      "center": [
+        20,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -20,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -20,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61663,
+        12527
+      ],
+      "sourceBox": [
+        691,
+        131,
+        752,
+        213
+      ]
+    },
+    {
+      "id": "walk-01",
+      "atlas": [
+        208,
+        64,
+        32,
+        40
+      ],
+      "ink": [
+        3,
+        0,
+        26,
+        39
+      ],
+      "feet": [
+        19,
+        39
+      ],
+      "center": [
+        19,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -19,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -19,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61683,
+        12547
+      ],
+      "sourceBox": [
+        6,
+        233,
+        65,
+        318
+      ]
+    },
+    {
+      "id": "walk-02",
+      "atlas": [
+        272,
+        64,
+        32,
+        40
+      ],
+      "ink": [
+        3,
+        1,
+        25,
+        38
+      ],
+      "feet": [
+        18,
+        39
+      ],
+      "center": [
+        18,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -18,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61703,
+        12567
+      ],
+      "sourceBox": [
+        71,
+        233,
+        127,
+        318
+      ]
+    },
+    {
+      "id": "walk-03",
+      "atlas": [
+        336,
+        64,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        1,
+        27,
+        37
+      ],
+      "feet": [
+        16,
+        38
+      ],
+      "center": [
+        16,
+        19
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -19,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 13,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61723,
+        12587
+      ],
+      "sourceBox": [
+        129,
+        233,
+        190,
+        318
+      ]
+    },
+    {
+      "id": "walk-04",
+      "atlas": [
+        400,
+        64,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        1,
+        27,
+        38
+      ],
+      "feet": [
+        17,
+        39
+      ],
+      "center": [
+        17,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -17,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -17,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61743,
+        12607
+      ],
+      "sourceBox": [
+        192,
+        233,
+        254,
+        318
+      ]
+    },
+    {
+      "id": "walk-05",
+      "atlas": [
+        464,
+        64,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        1,
+        27,
+        38
+      ],
+      "feet": [
+        18,
+        39
+      ],
+      "center": [
+        18,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -18,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61763,
+        12627
+      ],
+      "sourceBox": [
+        324,
+        233,
+        384,
+        318
+      ]
+    },
+    {
+      "id": "walk-06",
+      "atlas": [
+        16,
+        120,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        1,
+        28,
+        37
+      ],
+      "feet": [
+        18,
+        38
+      ],
+      "center": [
+        18,
+        19
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -19,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -18,
+          "y": 13,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61783,
+        12647
+      ],
+      "sourceBox": [
+        486,
+        233,
+        547,
+        318
+      ]
+    },
+    {
+      "id": "walk-07",
+      "atlas": [
+        80,
+        120,
+        32,
+        40
+      ],
+      "ink": [
+        3,
+        0,
+        26,
+        39
+      ],
+      "feet": [
+        17,
+        39
+      ],
+      "center": [
+        17,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -17,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -17,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61803,
+        12667
+      ],
+      "sourceBox": [
+        549,
+        233,
+        605,
+        318
+      ]
+    },
+    {
+      "id": "walk-08",
+      "atlas": [
+        144,
+        120,
+        32,
+        40
+      ],
+      "ink": [
+        1,
+        0,
+        29,
+        40
+      ],
+      "feet": [
+        16,
+        40
+      ],
+      "center": [
+        16,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61823,
+        12687
+      ],
+      "sourceBox": [
+        611,
+        233,
+        674,
+        318
+      ]
+    },
+    {
+      "id": "run-01",
+      "atlas": [
+        208,
+        120,
+        32,
+        40
+      ],
+      "ink": [
+        1,
+        1,
+        30,
+        37
+      ],
+      "feet": [
+        16,
+        38
+      ],
+      "center": [
+        16,
+        19
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -19,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 13,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61843,
+        12707
+      ],
+      "sourceBox": [
+        255,
+        233,
+        320,
+        318
+      ]
+    },
+    {
+      "id": "run-02",
+      "atlas": [
+        272,
+        120,
+        24,
+        40
+      ],
+      "ink": [
+        1,
+        1,
+        22,
+        37
+      ],
+      "feet": [
+        13,
+        38
+      ],
+      "center": [
+        13,
+        19
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -13,
+          "y": -19,
+          "wTiles": 3,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -13,
+          "y": 13,
+          "wTiles": 3,
+          "hTiles": 1,
+          "tile": 12
+        }
+      ],
+      "dplc": [
+        45479,
+        8627
+      ],
+      "sourceBox": [
+        485,
+        232,
+        548,
+        316
+      ],
+      "lowerStudyBox": [
+        134,
+        319,
+        177,
+        368
+      ],
+      "lowerStudyOffset": [
+        362,
+        -50
+      ]
+    },
+    {
+      "id": "run-03",
+      "atlas": [
+        336,
+        120,
+        32,
+        40
+      ],
+      "ink": [
+        0,
+        1,
+        32,
+        37
+      ],
+      "feet": [
+        16,
+        38
+      ],
+      "center": [
+        16,
+        19
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -19,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 13,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61878,
+        12742
+      ],
+      "sourceBox": [
+        415,
+        233,
+        480,
+        318
+      ]
+    },
+    {
+      "id": "run-04",
+      "atlas": [
+        400,
+        120,
+        32,
+        40
+      ],
+      "ink": [
+        1,
+        1,
+        30,
+        38
+      ],
+      "feet": [
+        17,
+        39
+      ],
+      "center": [
+        17,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -17,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -17,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61898,
+        12762
+      ],
+      "sourceBox": [
+        415,
+        232,
+        480,
+        316
+      ],
+      "lowerStudyBox": [
+        7,
+        319,
+        64,
+        368
+      ],
+      "lowerStudyOffset": [
+        410,
+        -50
+      ]
+    },
+    {
+      "id": "run-05",
+      "atlas": [
+        464,
+        112,
+        32,
+        48
+      ],
+      "ink": [
+        2,
+        3,
+        28,
+        41
+      ],
+      "feet": [
+        15,
+        44
+      ],
+      "center": [
+        15,
+        25
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -15,
+          "y": -25,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -15,
+          "y": 7,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61918,
+        29166
+      ],
+      "sourceBox": [
+        675,
+        242,
+        747,
+        339
+      ]
+    },
+    {
+      "id": "run-06",
+      "atlas": [
+        16,
+        176,
+        32,
+        40
+      ],
+      "ink": [
+        2,
+        0,
+        28,
+        39
+      ],
+      "feet": [
+        18,
+        39
+      ],
+      "center": [
+        18,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -18,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        61942,
+        12806
+      ],
+      "sourceBox": [
+        549,
+        232,
+        610,
+        316
+      ],
+      "lowerStudyBox": [
+        189,
+        319,
+        247,
+        368
+      ],
+      "lowerStudyOffset": [
+        359,
+        -50
+      ]
+    },
+    {
+      "id": "spin-01",
+      "atlas": [
+        80,
+        176,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        27,
+        27
+      ],
+      "feet": [
+        15,
+        30
+      ],
+      "center": [
+        15,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -15,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        61962
+      ],
+      "sourceBox": [
+        7,
+        389,
+        65,
+        453
+      ]
+    },
+    {
+      "id": "spin-02",
+      "atlas": [
+        144,
+        176,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        27,
+        27
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        61978
+      ],
+      "sourceBox": [
+        77,
+        389,
+        135,
+        453
+      ]
+    },
+    {
+      "id": "spin-03",
+      "atlas": [
+        208,
+        176,
+        32,
+        32
+      ],
+      "ink": [
+        1,
+        3,
+        29,
+        26
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        61994
+      ],
+      "sourceBox": [
+        144,
+        389,
+        207,
+        453
+      ]
+    },
+    {
+      "id": "spin-04",
+      "atlas": [
+        272,
+        176,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        28,
+        28
+      ],
+      "feet": [
+        17,
+        30
+      ],
+      "center": [
+        17,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -17,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62010
+      ],
+      "sourceBox": [
+        215,
+        389,
+        278,
+        453
+      ]
+    },
+    {
+      "id": "spin-05",
+      "atlas": [
+        336,
+        176,
+        32,
+        32
+      ],
+      "ink": [
+        1,
+        2,
+        29,
+        28
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62026
+      ],
+      "sourceBox": [
+        284,
+        389,
+        346,
+        453
+      ]
+    },
+    {
+      "id": "spin-06",
+      "atlas": [
+        400,
+        176,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        27,
+        28
+      ],
+      "feet": [
+        17,
+        30
+      ],
+      "center": [
+        17,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -17,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62042
+      ],
+      "sourceBox": [
+        351,
+        389,
+        412,
+        453
+      ]
+    },
+    {
+      "id": "spin-07",
+      "atlas": [
+        464,
+        176,
+        32,
+        32
+      ],
+      "ink": [
+        1,
+        2,
+        29,
+        27
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62058
+      ],
+      "sourceBox": [
+        416,
+        389,
+        479,
+        453
+      ]
+    },
+    {
+      "id": "spin-08",
+      "atlas": [
+        16,
+        232,
+        32,
+        32
+      ],
+      "ink": [
+        3,
+        3,
+        26,
+        25
+      ],
+      "feet": [
+        16,
+        29
+      ],
+      "center": [
+        16,
+        15
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -15,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62074
+      ],
+      "sourceBox": [
+        484,
+        389,
+        543,
+        453
+      ]
+    },
+    {
+      "id": "spin-09",
+      "atlas": [
+        80,
+        232,
+        32,
+        32
+      ],
+      "ink": [
+        3,
+        1,
+        25,
+        29
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62090
+      ],
+      "sourceBox": [
+        547,
+        389,
+        603,
+        453
+      ]
+    },
+    {
+      "id": "spin-10",
+      "atlas": [
+        144,
+        232,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        1,
+        27,
+        30
+      ],
+      "feet": [
+        17,
+        31
+      ],
+      "center": [
+        17,
+        17
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -17,
+          "y": -17,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62106
+      ],
+      "sourceBox": [
+        610,
+        389,
+        669,
+        453
+      ]
+    },
+    {
+      "id": "dash-01",
+      "atlas": [
+        200,
+        232,
+        40,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        36,
+        28
+      ],
+      "feet": [
+        18,
+        30
+      ],
+      "center": [
+        18,
+        16
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 14,
+          "y": -16,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        62122,
+        12986
+      ],
+      "sourceBox": [
+        11,
+        483,
+        88,
+        545
+      ]
+    },
+    {
+      "id": "dash-02",
+      "atlas": [
+        264,
+        232,
+        40,
+        32
+      ],
+      "ink": [
+        2,
+        1,
+        36,
+        29
+      ],
+      "feet": [
+        20,
+        30
+      ],
+      "center": [
+        20,
+        16
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -20,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -16,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        62142,
+        13006
+      ],
+      "sourceBox": [
+        96,
+        483,
+        176,
+        545
+      ]
+    },
+    {
+      "id": "dash-03",
+      "atlas": [
+        336,
+        232,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        27,
+        27
+      ],
+      "feet": [
+        16,
+        29
+      ],
+      "center": [
+        16,
+        15
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -15,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62162
+      ],
+      "sourceBox": [
+        181,
+        484,
+        243,
+        545
+      ]
+    },
+    {
+      "id": "dash-04",
+      "atlas": [
+        400,
+        232,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        27,
+        28
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feetRole": "virtual",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62178
+      ],
+      "sourceBox": [
+        244,
+        483,
+        310,
+        545
+      ]
+    },
+    {
+      "id": "balance-01",
+      "atlas": [
+        456,
+        232,
+        40,
+        40
+      ],
+      "ink": [
+        2,
+        0,
+        35,
+        40
+      ],
+      "feet": [
+        18,
+        40
+      ],
+      "center": [
+        18,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 14,
+          "y": -21,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -18,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 14,
+          "y": 11,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        62194,
+        13058,
+        13062,
+        778
+      ],
+      "sourceBox": [
+        16,
+        567,
+        93,
+        648
+      ]
+    },
+    {
+      "id": "balance-02",
+      "atlas": [
+        8,
+        288,
+        40,
+        40
+      ],
+      "ink": [
+        1,
+        0,
+        38,
+        40
+      ],
+      "feet": [
+        18,
+        40
+      ],
+      "center": [
+        18,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 14,
+          "y": -21,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -18,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 14,
+          "y": 11,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        62219,
+        13083,
+        13087,
+        803
+      ],
+      "sourceBox": [
+        114,
+        568,
+        198,
+        649
+      ]
+    },
+    {
+      "id": "skid-01",
+      "atlas": [
+        72,
+        288,
+        40,
+        40
+      ],
+      "ink": [
+        1,
+        0,
+        37,
+        39
+      ],
+      "feet": [
+        20,
+        39
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        62244,
+        13108,
+        13112,
+        828
+      ],
+      "sourceBox": [
+        249,
+        568,
+        329,
+        648
+      ]
+    },
+    {
+      "id": "stop-01",
+      "atlas": [
+        136,
+        288,
+        40,
+        40
+      ],
+      "ink": [
+        2,
+        0,
+        35,
+        39
+      ],
+      "feet": [
+        22,
+        39
+      ],
+      "center": [
+        22,
+        20
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -22,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 10,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -22,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 10,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        62269,
+        13133,
+        13137,
+        853
+      ],
+      "sourceBox": [
+        357,
+        567,
+        433,
+        649
+      ]
+    },
+    {
+      "id": "push-01",
+      "atlas": [
+        200,
+        288,
+        40,
+        40
+      ],
+      "ink": [
+        1,
+        3,
+        38,
+        33
+      ],
+      "feet": [
+        10,
+        36
+      ],
+      "center": [
+        10,
+        17
+      ],
+      "grip": [
+        39,
+        21
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -10,
+          "y": -17,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 22,
+          "y": -17,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -10,
+          "y": 15,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 22,
+          "y": 15,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        62294,
+        13158,
+        13162,
+        878
+      ],
+      "sourceBox": [
+        505,
+        579,
+        587,
+        649
+      ]
+    },
+    {
+      "id": "push-02",
+      "atlas": [
+        272,
+        280,
+        32,
+        48
+      ],
+      "ink": [
+        1,
+        3,
+        29,
+        41
+      ],
+      "feet": [
+        18,
+        44
+      ],
+      "center": [
+        18,
+        25
+      ],
+      "grip": [
+        29,
+        23
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -25,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -18,
+          "y": 7,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        62319,
+        29567
+      ],
+      "sourceBox": [
+        589,
+        568,
+        646,
+        654
+      ]
+    },
+    {
+      "id": "hurt-01",
+      "atlas": [
+        336,
+        288,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        28,
+        27
+      ],
+      "feet": [
+        18,
+        29
+      ],
+      "center": [
+        18,
+        10
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -10,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62343
+      ],
+      "sourceBox": [
+        5,
+        679,
+        64,
+        741
+      ]
+    },
+    {
+      "id": "hurt-02",
+      "atlas": [
+        400,
+        288,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        1,
+        27,
+        29
+      ],
+      "feet": [
+        17,
+        30
+      ],
+      "center": [
+        17,
+        11
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -17,
+          "y": -11,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62359
+      ],
+      "sourceBox": [
+        71,
+        679,
+        130,
+        741
+      ]
+    },
+    {
+      "id": "hurt-03",
+      "atlas": [
+        464,
+        288,
+        32,
+        32
+      ],
+      "ink": [
+        2,
+        2,
+        28,
+        28
+      ],
+      "feet": [
+        18,
+        30
+      ],
+      "center": [
+        18,
+        11
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -11,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62375
+      ],
+      "sourceBox": [
+        135,
+        679,
+        196,
+        741
+      ]
+    },
+    {
+      "id": "fall-01",
+      "atlas": [
+        16,
+        344,
+        32,
+        32
+      ],
+      "ink": [
+        1,
+        1,
+        29,
+        30
+      ],
+      "feet": [
+        12,
+        31
+      ],
+      "center": [
+        17,
+        20
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -17,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        62391
+      ],
+      "sourceBox": [
+        204,
+        677,
+        267,
+        741
+      ]
+    },
+    {
+      "id": "fall-02",
+      "atlas": [
+        72,
+        344,
+        40,
+        32
+      ],
+      "ink": [
+        3,
+        3,
+        34,
+        26
+      ],
+      "feet": [
+        25,
+        24
+      ],
+      "center": [
+        18,
+        17
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -18,
+          "y": -17,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 14,
+          "y": -17,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        62407,
+        13271
+      ],
+      "sourceBox": [
+        342,
+        683,
+        412,
+        742
+      ]
+    },
+    {
+      "id": "death-01",
+      "atlas": [
+        144,
+        352,
+        32,
+        24
+      ],
+      "ink": [
+        1,
+        0,
+        30,
+        23
+      ],
+      "feet": [
+        15,
+        23
+      ],
+      "center": [
+        16,
+        12
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -12,
+          "wTiles": 4,
+          "hTiles": 3,
+          "tile": 0
+        }
+      ],
+      "dplc": [
+        46043
+      ],
+      "sourceBox": [
+        270,
+        686,
+        335,
+        741
+      ]
+    },
+    {
+      "id": "rope-01",
+      "atlas": [
+        208,
+        336,
+        32,
+        48
+      ],
+      "ink": [
+        1,
+        3,
+        29,
+        42
+      ],
+      "feet": [
+        23,
+        43
+      ],
+      "center": [
+        15,
+        24
+      ],
+      "grip": [
+        21,
+        13
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -15,
+          "y": -24,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -15,
+          "y": 8,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        62439,
+        29687
+      ],
+      "sourceBox": [
+        9,
+        795,
+        74,
+        880
+      ]
+    },
+    {
+      "id": "zipline-01",
+      "atlas": [
+        272,
+        344,
+        32,
+        40
+      ],
+      "ink": [
+        1,
+        0,
+        30,
+        39
+      ],
+      "feet": [
+        22,
+        36
+      ],
+      "center": [
+        14,
+        20
+      ],
+      "grip": [
+        21,
+        10
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -14,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -14,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        62463,
+        13327
+      ],
+      "sourceBox": [
+        96,
+        794,
+        161,
+        882
+      ]
+    },
+    {
+      "id": "hang-01",
+      "atlas": [
+        328,
+        336,
+        40,
+        56
+      ],
+      "ink": [
+        2,
+        2,
+        35,
+        51
+      ],
+      "feet": [
+        32,
+        28
+      ],
+      "center": [
+        16,
+        29
+      ],
+      "grip": [
+        17,
+        6
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -16,
+          "y": -29,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 16,
+          "y": -29,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -16,
+          "y": 3,
+          "wTiles": 4,
+          "hTiles": 3,
+          "tile": 20
+        },
+        {
+          "x": 16,
+          "y": 3,
+          "wTiles": 1,
+          "hTiles": 3,
+          "tile": 32
+        }
+      ],
+      "dplc": [
+        62483,
+        13347,
+        46119,
+        9267
+      ],
+      "sourceBox": [
+        192,
+        761,
+        270,
+        865
+      ]
+    },
+    {
+      "id": "swim-01",
+      "atlas": [
+        392,
+        344,
+        48,
+        32
+      ],
+      "ink": [
+        0,
+        2,
+        47,
+        27
+      ],
+      "feet": [
+        8,
+        24
+      ],
+      "center": [
+        22,
+        16
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -22,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 10,
+          "y": -16,
+          "wTiles": 2,
+          "hTiles": 4,
+          "tile": 16
+        }
+      ],
+      "dplc": [
+        62518,
+        29766
+      ],
+      "sourceBox": [
+        312,
+        768,
+        413,
+        830
+      ]
+    },
+    {
+      "id": "swim-02",
+      "atlas": [
+        456,
+        344,
+        48,
+        40
+      ],
+      "ink": [
+        3,
+        1,
+        42,
+        37
+      ],
+      "feet": [
+        10,
+        33
+      ],
+      "center": [
+        23,
+        24
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -23,
+          "y": -24,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 9,
+          "y": -24,
+          "wTiles": 2,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -23,
+          "y": 8,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 24
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "wTiles": 2,
+          "hTiles": 1,
+          "tile": 28
+        }
+      ],
+      "dplc": [
+        62542,
+        29790,
+        13414,
+        5226
+      ],
+      "sourceBox": [
+        418,
+        753,
+        512,
+        834
+      ]
+    },
+    {
+      "id": "leap-01",
+      "atlas": [
+        8,
+        400,
+        40,
+        40
+      ],
+      "ink": [
+        2,
+        0,
+        35,
+        39
+      ],
+      "feet": [
+        12,
+        34
+      ],
+      "center": [
+        19,
+        25
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -19,
+          "y": -25,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 13,
+          "y": -25,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -19,
+          "y": 7,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 13,
+          "y": 7,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        62572,
+        13436,
+        13440,
+        1156
+      ],
+      "sourceBox": [
+        516,
+        754,
+        592,
+        838
+      ]
+    },
+    {
+      "id": "leap-02",
+      "atlas": [
+        72,
+        400,
+        40,
+        40
+      ],
+      "ink": [
+        3,
+        0,
+        34,
+        39
+      ],
+      "feet": [
+        11,
+        33
+      ],
+      "center": [
+        19,
+        21
+      ],
+      "feetRole": "free",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -19,
+          "y": -21,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 13,
+          "y": -21,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -19,
+          "y": 11,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 13,
+          "y": 11,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ],
+      "dplc": [
+        62597,
+        13461,
+        13465,
+        1181
+      ],
+      "sourceBox": [
+        603,
+        750,
+        676,
+        838
+      ]
+    },
+    {
+      "id": "cheer-01",
+      "atlas": [
+        136,
+        392,
+        40,
+        48
+      ],
+      "ink": [
+        3,
+        3,
+        33,
+        42
+      ],
+      "feet": [
+        20,
+        45
+      ],
+      "center": [
+        20,
+        26
+      ],
+      "feetRole": "ground",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -20,
+          "y": -26,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -26,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 6,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 6,
+          "wTiles": 1,
+          "hTiles": 2,
+          "tile": 28
+        }
+      ],
+      "dplc": [
+        62622,
+        13486,
+        29874,
+        5306
+      ],
+      "sourceBox": [
+        680,
+        748,
+        750,
+        836
+      ]
+    },
+    {
+      "id": "board-01",
+      "atlas": [
+        192,
+        392,
+        56,
+        48
+      ],
+      "ink": [
+        0,
+        1,
+        55,
+        45
+      ],
+      "feet": [
+        32,
+        37
+      ],
+      "center": [
+        32,
+        18
+      ],
+      "boardContact": [
+        33,
+        43
+      ],
+      "feetRole": "bootsOnBoard",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -32,
+          "y": -18,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 0,
+          "y": -18,
+          "wTiles": 3,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -32,
+          "y": 14,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 28
+        },
+        {
+          "x": 0,
+          "y": 14,
+          "wTiles": 3,
+          "hTiles": 2,
+          "tile": 36
+        }
+      ],
+      "dplc": [
+        62652,
+        46284,
+        29912,
+        21728
+      ],
+      "sourceBox": [
+        338,
+        846,
+        456,
+        942
+      ]
+    },
+    {
+      "id": "board-02",
+      "atlas": [
+        264,
+        392,
+        48,
+        48
+      ],
+      "ink": [
+        3,
+        1,
+        42,
+        46
+      ],
+      "feet": [
+        25,
+        38
+      ],
+      "center": [
+        25,
+        19
+      ],
+      "boardContact": [
+        25,
+        43
+      ],
+      "feetRole": "bootsOnBoard",
+      "palette": "normal",
+      "pieces": [
+        {
+          "x": -25,
+          "y": -19,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 7,
+          "y": -19,
+          "wTiles": 2,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -25,
+          "y": 13,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 24
+        },
+        {
+          "x": 7,
+          "y": 13,
+          "wTiles": 2,
+          "hTiles": 2,
+          "tile": 32
+        }
+      ],
+      "dplc": [
+        62694,
+        29942,
+        29950,
+        13574
+      ],
+      "sourceBox": [
+        469,
+        846,
+        558,
+        942
+      ]
+    },
+    {
+      "id": "super-01",
+      "atlas": [
+        328,
+        392,
+        40,
+        56
+      ],
+      "ink": [
+        3,
+        3,
+        34,
+        49
+      ],
+      "feet": [
+        24,
+        52
+      ],
+      "center": [
+        24,
+        33
+      ],
+      "feetRole": "ground",
+      "palette": "super",
+      "pieces": [
+        {
+          "x": -24,
+          "y": -33,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 8,
+          "y": -33,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -24,
+          "y": -1,
+          "wTiles": 4,
+          "hTiles": 3,
+          "tile": 20
+        },
+        {
+          "x": 8,
+          "y": -1,
+          "wTiles": 1,
+          "hTiles": 3,
+          "tile": 32
+        }
+      ],
+      "dplc": [
+        62730,
+        13594,
+        46366,
+        9514
+      ],
+      "sourceBox": [
+        577,
+        840,
+        652,
+        944
+      ]
+    },
+    {
+      "id": "super-02",
+      "atlas": [
+        392,
+        392,
+        40,
+        56
+      ],
+      "ink": [
+        2,
+        3,
+        35,
+        50
+      ],
+      "feet": [
+        22,
+        53
+      ],
+      "center": [
+        22,
+        34
+      ],
+      "feetRole": "ground",
+      "palette": "super",
+      "pieces": [
+        {
+          "x": -22,
+          "y": -34,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 10,
+          "y": -34,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -22,
+          "y": -2,
+          "wTiles": 4,
+          "hTiles": 3,
+          "tile": 20
+        },
+        {
+          "x": 10,
+          "y": -2,
+          "wTiles": 1,
+          "hTiles": 3,
+          "tile": 32
+        }
+      ],
+      "dplc": [
+        62765,
+        13629,
+        46401,
+        9549
+      ],
+      "sourceBox": [
+        665,
+        838,
+        743,
+        943
+      ]
+    }
+  ]
+}

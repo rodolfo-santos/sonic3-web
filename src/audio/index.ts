@@ -8,3 +8,7 @@ export {
   type SmpsTrackKind,
   type SmpsTrackState,
 } from './smps-aiz1.ts';
+export * from './smps-sfx.ts';
+export * from './smps-fm-voice.ts';
+export * from './smps-psg-envelope.ts';
+export * from './smps-sfx-table.ts';

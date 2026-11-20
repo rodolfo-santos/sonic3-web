@@ -12,6 +12,17 @@ const START_MIN_AIR_EXCLUSIVE = 12;
 const RESTORE_MIN_AIR_INCLUSIVE = 12;
 
 /**
+ * Bubble shield pickup (docs/specs/player/shields-powerups.md, section 2.4): the shield refills the
+ * air to 30, and the stage music returns when the air was 12 or less. Only player 1 touches music.
+ */
+export function bubbleShieldMusicCue(airBefore: number, slot: number, bossFlag = 0): number {
+  if (slot !== 0 || bossFlag !== 0) {
+    return MUSIC_CUE_NONE;
+  }
+  return airBefore <= RESTORE_MIN_AIR_INCLUSIVE ? MUSIC_CUE_RESTORE_STAGE : MUSIC_CUE_NONE;
+}
+
+/**
  * Compare the invincibility bit across one frame. `airLeft` is the player's remaining air counter
  * in that frame; `bossFlag` is non-zero while a boss owns the music.
  */
