@@ -25,3 +25,25 @@ test('Ghost follows the player motion, held vine, idle timer and damage state', 
   core.setPlayerRoutine(0, 6);
   assert.equal(action(), 'death');
 });
+
+test('Ghost stays upright from takeoff through the apex and descent of an unrolled jump or ledge drop', () => {
+  const core = new CoreState();
+  core.setPlayerRoutine(0, 2);
+  core.setPlayerStatus(0, STATUS_IN_AIR);
+  for (const yVel of [-0x200, 0, 0x200]) {
+    core.setPlayerYVel(0, yVel);
+    assert.equal(ghostAction(core, 0, 0), 'leap');
+  }
+});
+
+test('Ghost uses the damage fall only while descending in hit recovery', () => {
+  const core = new CoreState();
+  core.setPlayerRoutine(0, 4);
+  core.setPlayerStatus(0, STATUS_IN_AIR);
+  core.setPlayerYVel(0, -0x200);
+  assert.equal(ghostAction(core, 0, 0), 'hurt');
+  core.setPlayerYVel(0, 0x200);
+  assert.equal(ghostAction(core, 0, 0), 'fall');
+  core.setPlayerRoutine(0, 2);
+  assert.equal(ghostAction(core, 0, 0), 'leap');
+});

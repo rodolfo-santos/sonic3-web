@@ -8,15 +8,14 @@ export function ghostAction(core: CoreState, vineFrame: number, idleTicks: numbe
   const anim = core.playerAnim(0);
   const status = core.playerStatus(0);
   if (routine >= 6 || anim === 0x17) return 'death';
-  if (routine === 4) return 'hurt';
+  if (routine === 4) {
+    return (status & STATUS_IN_AIR) !== 0 && core.playerYVel(0) > 0 ? 'fall' : 'hurt';
+  }
   const vine = sonicVinePose(vineFrame);
   if (vine) return vine.set === 'hang' ? 'hang' : 'rope';
   if (core.playerSpinDashFlag(0)) return 'dash';
   if ((status & (STATUS_ROLLING | STATUS_ROLL_JUMP)) !== 0) return 'spin';
-  if (status & STATUS_IN_AIR) {
-    if (status & STATUS_UNDERWATER) return 'swim';
-    return core.playerYVel(0) < 0 ? 'leap' : 'fall';
-  }
+  if (status & STATUS_IN_AIR) return status & STATUS_UNDERWATER ? 'swim' : 'leap';
   if (status & STATUS_PUSHING) return 'push';
   if (anim === 4) return 'skid';
   if (anim === 8) return 'dash';
