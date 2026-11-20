@@ -327,6 +327,7 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | c | `Obj_Invincibility` | 33791 | — | objetos | especificada | `docs/specs/objects/invincibility-stars.md` | 8 estrelas em órbita com rastro, arte, animação e fim |
 | c | `Obj_Rhinobot`, `Perform_DPLC`, `DPLC_Rhinobot`, `Map_Rhinobot` | 182458, 178988 | — | objetos | especificada | `docs/specs/objects/rhinobot-art.md` | arte por DPLC, quadros e fumaça do Rhinobot |
 | c | `AnPal_AIZ1`, `AIZ1_Deform`, `AIZ1SE_ChangeChunk1` a `4` | 3205, 104428 | 70328 | fase | especificada | `docs/specs/level/aiz1-trunk-waterfall-background.md` | ciclo de paleta da água, deformação do fundo e troca de chunks do tronco |
+| c | `Obj_AIZMinibossCutscene`, `Obj_AIZMiniboss`, `Obj_AIZMiniboss_Flame`, `AIZ1_AIZ2_Transition`, `Obj_EndSignControl` | 136799, 137287, 137169, 104673, 180463 | 82396, 82883 | objetos / fase | especificada | [Fire Breath de Angel Island](objects/aiz1-miniboss.md) | incêndio da floresta, luta de seis acertos, armas por personagem, arte, áudio, derrota e placa de fim de ato |
 
 Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
 
