@@ -27,14 +27,15 @@ Playbook operacional para atuar como **Maestro** de uma fabrica de software mult
 
 ## 2. Matriz de Roteamento de Modelos & Presets
 
-Politica padrao (**Prioridade Antigravity**, reservando Claude CLI para Arquitetura e Revisao cruzada):
+Politica padrao (**Prioridade Antigravity**, usando cota nativa Gemini para Builders/Ops e reservando Claude CLI para Arquitetura e Revisao cruzada):
 
 | Papel | Preset Maestri | Comando CLI (preserva session resume) | Quando usar |
 |---|---|---|---|
 | **Maestro / Orquestrador** | `Antigravity` (Orchestrator) | `agy` (ou `gemini-pro-orchestrator-neon`) | Quebrar demandas, gerenciar Floors, `Factory Board`, `ask --batch` e decisoes |
 | **Arquiteto / Spec / Strike 2+** | `Factory Architect (Fable)` | `claude --model fable --effort high` | Decomposicao arquitetural, specs limpas, investigacao profunda e desbloqueio apos falha |
-| **Builder Paralelo A** | `Factory Builder (AGY Sonnet)` | `agy --model claude-sonnet-5-5-high` | Modulos de UI/casca web, integracoes e refatoracoes complexas |
-| **Builder Paralelo B** | `Factory Builder (AGY Carbon)` | `agy --model gemini-4-carbon-high` | Motor/core, harness, testes automatizados e documentacao tecnica |
+| **Builder Paralelo A** | `Factory Builder (AGY Carbon)` | `agy --model gemini-4-carbon-high` | Builders paralelos na cota nativa Gemini (casca web, core, harness) |
+| **Builder Paralelo B** | `Factory Builder (AGY Carbon)` | `agy --model gemini-4-carbon-high` | Builders paralelos em Floors isolados (evitar `claude-sonnet-5-5-*` no `agy` por cota 3P reduzida) |
+| **Builder Alt (cota 3P/curta)** | `Factory Builder (AGY Sonnet)` | `agy --model claude-sonnet-5-5-high` | Apenas tarefas curtas quando houver folga 3P; em caso de limite, usar `claude --model sonnet` |
 | **Revisor Cruzado (Read-Only)** | `Factory Reviewer RO (Opus)` | `claude --model opus --effort high --disallowedTools Edit,Write,NotebookEdit` | Auditoria adversaria de `git diff`, contrato, arquitetura e validacao em portal |
 | **Verificador / Plano (AGY)** | `Factory Verifier (AGY Neon)` | `agy --model gemini-4-neon-high --mode plan` | Segunda opiniao arquitetural, revisao read-only na cota Antigravity |
 | **Integrador / Ops / Release** | `Factory Ops (AGY Flash)` | `agy --model gemini-3.8-flash-high` | `git status`, commits limpos, `floor land`, portao pos-merge e rebuild de servicos |
@@ -64,4 +65,5 @@ Politica padrao (**Prioridade Antigravity**, reservando Claude CLI para Arquitet
 - **Sempre rode `maestri list` antes de `maestri recruit`** para evitar duplicar terminais.
 - **Verifique onde o `Ground` aponta (`maestri floor list`):** se o `Ground` do workspace estiver em outra pasta, passe explicitamente `--dir "<caminho-real>"` em recrutas do Ground e `--from "<caminho-real>"` em `maestri floor create`.
 - **Conexoes de notas e portais:** no Maestri, notas e portais conectam apenas dentro do **mesmo floor**. Mantenha o `Factory Board` conectado ao Maestro, Revisor e Integrador no Ground, e envie o contrato integral dentro do prompt para Builders em Floors isolados.
+- **Docker Compose em Floors paralelos:** se o `compose.yaml` do projeto fixar `name:` (volumes `dist`/`node_modules` compartilhados), **serializar os portoes `check.sh`** entre worktrees ou isolar com `COMPOSE_PROJECT_NAME` por floor, e sempre reconstruir `dist`/servico web no Ground apos o `floor land`.
 - **Nunca edite arquivos que outro agente esta modificando** e nunca confie em resumo sem conferir `git diff` e a saida do portao.

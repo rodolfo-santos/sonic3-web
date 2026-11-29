@@ -12,8 +12,9 @@
 ## Baseline atual
 
 - **Commit publicado (`origin/main`):** `622dc06` (`feat(web,art): Ghost and Super Ghost refined catalog (132 frames), hover poses and dedicated actions`)
+- **Commit local mais recente (`main`):** `033d26a` (integração local das Ondas A, B, C e D; sem push — governança ADR-0022)
 - **Ramo ativo:** `main`
-- **Data da última revisão:** 2026-11-25
+- **Data da última revisão:** 2026-11-29
 - **Fase no Roadmap:** Fase 2 em andamento (Fatia Vertical AIZ1 jogável + Sonic/Super Sonic + Ghost/Super Ghost)
 - **Servidor local:** `http://127.0.0.1:8080/` (container `sonic3-web-web-1`)
 - **ROM do usuário (não versionada):** montagem local somente leitura em `/Users/rodolfo/sonic3-rom/`
@@ -23,6 +24,9 @@
 ```sh
 # Portão oficial completo (12 etapas Node + Playwright Chromium no Docker, sem rede)
 sh tools/check/check.sh
+
+# Iteração rápida opcional (12 etapas Node + Playwright excluindo o teste B5 de privacidade de 60s)
+sh tools/check/check-fast.sh
 
 # Iteração rápida: só metade Node (tipos, lint, depcruise, ip-check, ram-map, ci-policy, licenças, node --test)
 docker compose run --rm check
@@ -38,17 +42,19 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 
 | Prioridade | Item | Estado atual | Próximo passo concreto |
 |---:|---|---|---|
+| 0 | **5 regressões pré-existentes sob `/rom`** (achado do Lens em `00403d0`) | `aiz1-roll-slope` passa com `/rom`, mas 5 testes falham quando `/rom` é montado | Corrigir `tests/harness/aiz1-hollow-tree.test.ts:91` (X=11300/11400), `tests/harness/rom-level.test.ts:183` e `:261`, e `web/server/server.test.ts:10` |
 | 1 | **Personagem Tails** (pedido ativo do Rodolfo) | `CHARACTER_TAILS = 1` reservado em `src/core/state/types.ts` | Spec limpa (`skdisasm@73de97c`) de física/voo/nado + sprites/caudas/SFX -> Engine -> extração ROM + card na seleção |
 | 2 | **Minichefe Fire Breath (AIZ1) e transição AIZ1 → AIZ2** | Spec pronta em `docs/specs/objects/aiz1-miniboss.md` | Implementar cutscene, luta de 6 acertos, incêndio da floresta e placa de fim de ato |
 | 3 | **SFX dedicado `sfx_SuperTransform` (0x9F)** | Flagado pela Engine; música `0x2C` e paleta dourada já funcionam (`4dd5a73`, `8ea8928`) | Implementar disparo do SFX `0x9F` na borda da transformação no Web Audio |
-| 4 | **Angel Island Ato 2 e abertura da Fase 3** | Não iniciado | Carregamento pós-transição da AIZ1, terreno/objetos/chefe do Ato 2 e avanço pelas zonas restantes |
+| 4 | **Angel Island Ato 2 e abertura da Fase 3** | Stub `AIZ2_STAGE` (`loadable: false`) preparado em `web/stage-loader.ts` | Carregamento pós-transição da AIZ1, terreno/objetos/chefe do Ato 2 e avanço pelas zonas restantes |
 
 ## Regressões ativas (precisam continuar verdes em toda entrega)
 
-- `sh tools/check/check.sh` completo (12 etapas Node + suíte Playwright Chromium).
-- Carregamento local da ROM sem vazamento de rede e invariantes de privacidade (`web/rom/` e testes de navegador).
+- `sh tools/check/check.sh` completo (12 etapas Node + suíte Playwright Chromium; sem `/rom`).
+- Carregamento local da ROM sem vazamento de rede e invariantes de privacidade (`web/rom-session.ts` e testes de navegador).
 - Física de AIZ1, colisão dupla, loops, anéis, badniks, escudos, água em `1284 px`, Spin Dash e transformação Super de 300 quadros com paleta pulsante (`src/core/player/super-sonic.test.ts`).
 - Ghost e Super Ghost com catálogo de 132 quadros / 42 animações e orientação correta em queda (`web/video/ghost.spec.ts`, `web/character-select.spec.ts`).
+- **Pendência conhecida sob `/rom` (não coberta pelo `check` sem ROM, vinda de `00403d0`):** `tests/harness/aiz1-hollow-tree.test.ts:91`, `tests/harness/rom-level.test.ts:183`, `tests/harness/rom-level.test.ts:261`, `web/server/server.test.ts:10` (5 falhas; `aiz1-roll-slope` passa 7/7).
 
 ## Circuit Breaker (Strikes abertos)
 
@@ -67,6 +73,9 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 - **Editar skills apenas em `.agents/skills/`** deixa mudanças fora do git porque `.agents/` está no `.gitignore` -> mantenha `.claude/skills/` como fonte versionada e espelhe em `.agents/skills/`.
 - **Extrair helpers de dano/água que chamam `initPlayerState` para fora de `src/core/player/modes.ts`** cria ciclo de importação no `dependency-cruiser` -> mantenha `respawnPlayerAtCheckpoint` em `modes.ts` e delegue o estado inicial de aceleração/teto pelo contrato `CharacterProfile` (`src/core/player/character-profile.ts`).
 - **Centralizar novos personagens ou objetos em `switch`/`if-else` gigantes** dificulta escala para Tails, Fire Breath e próximas zonas -> registre perfis em `CharacterProfile` e handlers de objeto em `STAGE_OBJECT_HANDLERS` (`src/core/objects/stage-objects.ts`) mantendo buffers `_scratch` pré-alocados fora do laço.
+- **Rodar `claude-sonnet-5-5-*` dentro do `agy` para builders pesados** esgota rápido a cota third-party -> use `Factory Builder (AGY Carbon)` (`gemini-4-carbon-high`) na cota nativa Gemini ou `claude --model sonnet` direto na cota Claude (`Factory Routing`).
+- **`compose.yaml` fixa `name: sonic3-web`**, compartilhando os volumes `dist`/`node_modules` entre worktrees -> execute `sh tools/check/check.sh` em série entre Floors (ou defina `COMPOSE_PROJECT_NAME` por floor) e reconstrua o container `web` no Ground após `maestri floor land`.
+- **Mudanças de comportamento em refatoração (`web/game-loop.ts` e `web/stage-loader.ts`)**: `game-loop.ts` guarda `delta < 0` e `this.running` em `stop` no meio do passo, e `stage-loader.ts` inclui o stub `AIZ2_STAGE` (`loadable: false`).
 
 ## Becos Sem Saída (não repetir)
 
@@ -79,4 +88,7 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 |---|---|---|---|
 | 2026-11-25 | `622dc06` | Integração híbrida curada de skills (`sonic3-port-state`, `sonic3-port-loop` + 4 skills agnósticas do `awesome-gamedev-agent-skills`), criação de `docs/STATE.md` e `docs/DESIGN_MAP.md`, registro em `THIRD_PARTY.md`. | `sh tools/check/check.sh` PASS (`node-checks` 539 pass / 0 fail / 18 skipped; `browser-tests` 18/18) |
 | 2026-11-25 | `622dc06` | Onda A de organização para escala: adição de `platformer`, `game-feel`, `camera-systems`, `input-systems`, `level-design`, `audio-design` e `sonic3-pixel-sprites`, e sincronização total `.claude/skills/` ↔ `.agents/skills/` (28 skills). | `sh tools/check/check.sh` PASS (`node-checks` 539 pass / 0 fail / 18 skipped; `browser-tests` 18/18) |
-| 2026-11-25 | `622dc06` | Onda B (refatoração do núcleo `src/core/`): decomposição de `src/core/player/modes.ts` com `CharacterProfile` (`character-profile.ts`, `camera.ts`, `water-and-damage.ts`, `terrain-collision.ts`) e de `src/core/objects/stage-objects.ts` com registro `STAGE_OBJECT_HANDLERS` (`stage-types.ts`, `solid-support.ts`, `combat-touch.ts`, `gimmicks.ts`, `breakable-rock.ts`, `aiz1-badniks.ts`), além de testes unitários de perfil e registro. | `docker compose run --rm check` PASS (`12/12` etapas, `541` pass / `0` fail / `18` skipped); portão completo `sh tools/check/check.sh` executado em seguida |
+| 2026-11-25 | `622dc06` | Onda B (refatoração do núcleo `src/core/`): decomposição de `src/core/player/modes.ts` com `CharacterProfile` e de `src/core/objects/stage-objects.ts` com registro `STAGE_OBJECT_HANDLERS`, além de testes unitários de perfil e registro. | `sh tools/check/check.sh` PASS (`node-checks` 541 pass / 0 fail / 18 skipped; `browser-tests` 18/18; commitada em `00403d0`) |
+| 2026-11-29 | `00403d0` | Onda C (`871151a`, floor `refactor/onda-c-web` via `Loom` + review `Lens`): decomposição de `web/main.ts` (2.186 → 63 linhas) em 14 módulos focados + `web/game-loop.test.ts` e `web/stage-loader.test.ts`. | `sh tools/check/check.sh` PASS (`node-checks` 545 pass / 0 fail / 18 skipped; `browser-tests` 18/18) + portal `127.0.0.1:8080` aprovado pelo `Lens` |
+| 2026-11-29 | `00403d0` | Onda D (`660e8ef` + `966c1c4`, floor `refactor/onda-d-harness` via `Anvil` + review `Lens`): `tools/check/check-fast.sh`, `tools/check/skills-sync.test.ts`, 5 novos `tests/golden/*.hashes` + `tests/harness/engine-golden.test.ts`, reconciliação de `STATUS.md`/`ROADMAP.md`/`VERIFICATION.md` §8 e `GENESIS_PLUS_GX_DOCKER.md`. | `sh tools/check/check.sh` PASS (`node-checks` 552 pass / 0 fail / 19 skipped; `browser-tests` 18/18); `aiz1-roll-slope` validado com `/rom` |
+| 2026-11-29 | `033d26a` | Integração no `main` das Ondas C + D via Fábrica de Software no Maestri (`floor land`), atualização de `docs/STATE.md` e do playbook `software-factory-orchestrator`. | Validado pelo portão pós-merge `sh tools/check/check.sh` antes do commit de fechamento |
