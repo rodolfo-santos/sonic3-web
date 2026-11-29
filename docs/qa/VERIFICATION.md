@@ -301,11 +301,37 @@ frames: 300
   propriedade intelectual.
 - Conferir: `node tools/harness/cli.ts verify <replay> <gabarito>` (no container) recalcula e aponta
   `FIRST DIVERGENCE at frame N`. Gravar: `node tools/harness/cli.ts record <replay> <gabarito>
-  --simulation <nome>`. Simulações conhecidas: `synthetic-v1` (`tools/harness/synthetic-sim.ts`,
-  constantes inventadas, diferentes das do jogo); a engine entra no E2.
+  --simulation <nome>`. `tools/harness/cli.ts` conhece **apenas** `synthetic-v1`
+  (`tools/harness/synthetic-sim.ts`, constantes inventadas, diferentes das do jogo). Os gabaritos do
+  motor real adicionados na Onda D são verificados diretamente pela suíte
+  `tests/harness/engine-golden.test.ts` (descoberta na etapa `tests` de `tools/check/run.ts`), e não por
+  `tools/harness/cli.ts`.
 - Só o Engenheiro de Verificacao altera gabarito, com o motivo registrado no commit e neste documento
   (`docs/team/roles/verification-engineer.md:36-38`); tolerância só com aprovação da Gerente de
   Engenharia.
+
+### 8.1 Gabaritos registrados em `tests/golden/` (atualizado em 2026-11-29, Onda D)
+
+- **Motivo da ampliação na Onda D (2026-11-29):** os 5 replays de motor já existentes em
+  `tests/replays/` (`e1-*`, `e2-*`, `e5-*` e `aiz1-roll-slope`) validavam invariantes comportamentais
+  em seus testes específicos, mas ainda não possuíam gabarito `.hashes` quadro a quadro em
+  `tests/golden/`. Os 5 novos arquivos `.hashes` foram gravados a partir do baseline modularizado da
+  Onda B (`00403d0`) para travar regressões determinísticas de `CoreState` (256 bytes little-endian)
+  sem alterar `tests/golden/synthetic-walk.hashes` nem `tools/harness/cli.ts`.
+
+| Gabarito (`tests/golden/`) | Replay (`tests/replays/`) | Quadros | Cena (`simulation`) e configuração inicial | Onde é verificado | Execução no portão |
+|---|---|---:|---|---|---|
+| `synthetic-walk.hashes` | `synthetic-walk.replay` | 300 | `synthetic-v1` (`tools/harness/synthetic-sim.ts`) | `tests/harness/determinism.test.ts` e `tools/harness/cli.ts` | Sempre (sem `/rom`) |
+| `e1-object-jump-land.hashes` | `e1-object-jump-land.replay` | 162 | `synthetic:aiz1-rock-top`: chão plano `Y=500`, pedra `OBJECT_ID_ROCK` (`subtype: 0x20`) em `(1000, 485)`, partida `(1000, 430)` via `createFrameSim` (`tests/harness/aiz1-sim.ts`) | `tests/harness/engine-golden.test.ts` | Sempre (sem `/rom`) |
+| `e1-walk-off-object.hashes` | `e1-walk-off-object.replay` | 180 | `synthetic:aiz1-rock-top`: mesma cena sintética acima | `tests/harness/engine-golden.test.ts` | Sempre (sem `/rom`) |
+| `e2-rock-push-release.hashes` | `e2-rock-push-release.replay` | 180 | `synthetic:aiz1-rock-floor`: chão plano `Y=500`, pedra `OBJECT_ID_ROCK` (`subtype: 0x20`) em `(1000, 485)`, partida `(900, 481)` via `createFrameSim` | `tests/harness/engine-golden.test.ts` | Sempre (sem `/rom`) |
+| `e5-vine-grab-slide-release.hashes` | `e5-vine-grab-slide-release.replay` | 40 | `synthetic:aiz1-ride-vine`: chão `Y=2000`, cipó `OBJECT_ID_RIDE_VINE` (`subtype: 5`) em `(1000, 300)`, partida `(994, 374)` com `STATUS_IN_AIR` ligado | `tests/harness/engine-golden.test.ts` | Sempre (sem `/rom`) |
+| `aiz1-roll-slope.hashes` | `aiz1-roll-slope.replay` | 300 | `aiz1:x=5500,y=1049`: fase real `loadAngelIslandAct1(rom)` com objetos e `cameraLimits`, partida `(5500, 1049)` via `createFrameSim` | `tests/harness/engine-golden.test.ts` | Formato/contagem sempre; simulação dos 300 quadros só com `/rom` montada |
+
+- **Como regenerar os hashes do motor (exclusivo do Engenheiro de Verificacao, com motivo registrado):**
+  - `synthetic-walk.hashes`: `docker compose run --rm check node tools/harness/cli.ts record tests/replays/synthetic-walk.replay tests/golden/synthetic-walk.hashes --simulation synthetic-v1`.
+  - Os 4 gabaritos sintéticos do motor (`e1-*`, `e2-*`, `e5-*`): dentro de `docker compose run --rm check`, instanciando as cenas de `SYNTHETIC_ENGINE_SCENES` (`tests/harness/engine-golden.test.ts`), rodando `runReplay(sim, parseReplay(...).inputs)` e gravando com `formatGolden(...)`.
+  - `aiz1-roll-slope.hashes`: dentro do serviço `web` que já monta `/rom` somente leitura (`docker compose --profile web run --rm -T --no-deps --entrypoint node web ...`), executando `runReplay` sobre `createFrameSim(level, level.objects, 5500, 1049, level.cameraLimits)` e redirecionando a saída de `formatGolden` no host para `tests/golden/aiz1-roll-slope.hashes`.
 
 ## 9. Mapa de RAM: formato combinado com o Analista de Disassembly
 

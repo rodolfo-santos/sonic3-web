@@ -42,15 +42,15 @@ intocado até a ativação formal pela Gerente de Engenharia.
 
 Para cumprir a ADR-0003 e a ADR-0020 (`docs/DECISIONS.md:557-579`), o container do oráculo reutiliza
 a mesma imagem base multiplataforma (`linux/arm64` no Mac Apple M4 e `linux/amd64`) já fixada por
-tag e digest em `tools/docker/Dockerfile:4`, compilando o core a partir do tarball auditado em
-`docs/qa/EMULATOR_LIST.md:79-85`:
+tag e digest em `tools/docker/Dockerfile:4`, compilando o core a partir do commit SHA verificado
+(ou de espelho fixo do tarball auditado em `docs/qa/EMULATOR_LIST.md:79-85`):
 
 - **Imagem base fixada:**
   `node:24.20.0-trixie-slim@sha256:50c3b2f6988dfc307b86e5301d69611af31f4789bdf232863b07d3b02fe55ae0`
   (`tools/docker/Dockerfile:4`).
 - **Commit fixado do Genesis Plus GX:** `49c584764893b0505ac7f768a754f97330fa4392` (de 2026-10-06,
   `docs/qa/EMULATOR_LIST.md:79`).
-- **SHA-256 do tarball oficial do código-fonte:**
+- **SHA-256 do tarball auditado em `2026-10-19` (caso usado via espelho local fixo, sem depender do `/archive/<commit>.tar.gz` dinâmico do GitHub):**
   `cb6e0d92619853a82d2aadd779da791548e2043f5fc48778b77cccee6250849d`
   (`docs/qa/EMULATOR_LIST.md:84`).
 
@@ -58,7 +58,7 @@ tag e digest em `tools/docker/Dockerfile:4`, compilando o core a partir do tarba
 
 ```text
 tools/docker/oracle-gx/
-  Dockerfile          # Build multi-stage: verifica SHA-256 do fonte, compila .so e runner C
+  Dockerfile          # Build multi-stage: verifica commit SHA do fonte, compila .so e runner C
   gx_runner.c         # Frontend headless mínimo (~160 linhas C11, sem código da Sega)
 tools/harness/
   gx-oracle.ts        # Adaptador Node: lê JSONL do runner, aplica RAM_MAP e chama compareRuns
@@ -67,20 +67,24 @@ tools/harness/
 ### Esqueleto do `tools/docker/oracle-gx/Dockerfile`
 
 ```dockerfile
-# Estágio 1: compilação verificada por SHA-256 (rede usada apenas no docker compose build).
+# Estágio 1: compilação verificada por commit SHA (rede usada apenas no docker compose build).
 FROM node:24.20.0-trixie-slim@sha256:50c3b2f6988dfc307b86e5301d69611af31f4789bdf232863b07d3b02fe55ae0 AS builder
 
 ARG GX_COMMIT=49c584764893b0505ac7f768a754f97330fa4392
-ARG GX_SHA256=cb6e0d92619853a82d2aadd779da791548e2043f5fc48778b77cccee6250849d
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl gcc libc6-dev make \
+ && apt-get install -y --no-install-recommends ca-certificates gcc git libc6-dev make \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
-RUN curl -fsSL "https://github.com/ekeeke/Genesis-Plus-GX/archive/${GX_COMMIT}.tar.gz" -o gx.tar.gz \
- && echo "${GX_SHA256}  gx.tar.gz" | sha256sum -c - \
- && tar -xzf gx.tar.gz --strip-components=1 \
+# Evita archive/${GX_COMMIT}.tar.gz dinâmico do GitHub (cujo gzip/cabeçalho tar pode mudar no servidor):
+# faz fetch raso e confere o SHA completo do commit antes de compilar. Alternativa offline: espelho local
+# do tarball auditado (SHA-256 cb6e0d92619853a82d2aadd779da791548e2043f5fc48778b77cccee6250849d).
+RUN git init \
+ && git remote add origin https://github.com/ekeeke/Genesis-Plus-GX.git \
+ && git fetch --depth 1 origin "${GX_COMMIT}" \
+ && test "$(git rev-parse FETCH_HEAD)" = "${GX_COMMIT}" \
+ && git checkout --detach FETCH_HEAD \
  && make -f Makefile.libretro platform=unix -j"$(nproc)"
 
 COPY gx_runner.c /build/gx_runner.c
@@ -236,10 +240,18 @@ flowchart LR
 
 Quando a Gerente de Engenharia autorizar a materialização do `oracle-gx` em código:
 
-1. **Aprovação da cadeia de build:** confirmar com a Gerente de Engenharia se os pacotes Debian
-   (`gcc`, `make`, `libc6-dev`, `curl`, `ca-certificates`) do estágio `builder` exigem fixação
-   adicional de snapshot Debian além do digest da imagem base `node:24.20.0-trixie-slim` (ADR-0003,
-   ADR-0020).
+1. **Aprovação da cadeia de build e reprodutibilidade do código-fonte:**
+   - **Risco de `archive/<commit>.tar.gz` no GitHub:** URLs do tipo
+     `https://github.com/<org>/<repo>/archive/<commit>.tar.gz` são geradas dinamicamente pelo
+     `git archive` dos servidores do GitHub e **não garantem bytes idênticos ao longo do tempo**
+     (mudanças de versão do Git ou de nível de compressão gzip invalidam `sha256sum` mesmo para o
+     mesmo commit). Por isso, a ativação deve usar `git fetch --depth 1` validando o SHA completo
+     do commit/árvore (`49c584764893b0505ac7f768a754f97330fa4392`, como no `Dockerfile` da seção 2)
+     ou um tarball fixo espelhado fora do repositório com o SHA-256 auditado
+     (`cb6e0d92619853a82d2aadd779da791548e2043f5fc48778b77cccee6250849d`).
+   - Confirmar também com a Gerente de Engenharia se os pacotes Debian (`gcc`, `git`, `make`,
+     `libc6-dev`, `ca-certificates`) do estágio `builder` exigem fixação adicional de snapshot
+     Debian além do digest da imagem base `node:24.20.0-trixie-slim` (ADR-0003, ADR-0020).
 2. **Prova de autodeterminismo do emulador (`replay-parity-verification`):** rodar o mesmo replay de
    300+ quadros duas vezes seguidas em containers `oracle-gx` novos e exigir 100% de igualdade nos
    hashes SHA-256 tanto da projeção `RAM_MAP` quanto do framebuffer.
