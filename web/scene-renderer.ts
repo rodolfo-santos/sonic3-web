@@ -1,0 +1,231 @@
+// Builds the SceneFrame the canvas presenter draws: plane A/B windows, the VRAM-sized tile buffer,
+// sprites, the water palette split and the overlay effects. Buffers are allocated once per game.
+import { positionToPixel } from '../src/core/fixed/index.ts';
+import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
+import type { CoreState } from '../src/core/state/core-state.ts';
+import { STATUS_FACING_LEFT } from '../src/core/state/types.ts';
+import type { AngelIslandAct1Level } from '../src/original/level.ts';
+import { AIZ1_OBJECT_ART_TILES, VRAM_TOTAL_TILES } from '../src/original/level-objects.ts';
+import { buildSonicSprites } from '../src/original/sonic-sprites.ts';
+import type { PlayerFrameSelector } from './player-frame.ts';
+import type { RomSession } from './rom-session.ts';
+import { SceneEffects, type EffectsArtAvailability } from './scene-effects.ts';
+import { SpriteAssembler, type StageFrameInput } from './scene-sprites.ts';
+import type { StageDefinition, StageRuntime } from './stage-loader.ts';
+import type { CanvasPresenter } from './video/canvas.ts';
+import type { SuperSonicPaletteCycle } from './video/super-sonic-palette.ts';
+import type { GhostArt } from './video/ghost.ts';
+import {
+  WATER_NO_SPLIT,
+  WATER_PALETTE_COLORS,
+  mergeWaterPalette,
+  waterSplit,
+} from './video/water-palette.ts';
+
+const SONIC_BASE_TILE = AIZ1_OBJECT_ART_TILES.PLAYER_1;
+
+function createPlane(): PlaneDefinition {
+  return {
+    widthTiles: 64,
+    heightTiles: 32,
+    entries: new Int32Array(64 * 32),
+    hscroll: new Int16Array(224),
+    vscroll: new Int16Array(20),
+  };
+}
+
+export interface SceneRendererOptions {
+  readonly coreState: CoreState;
+  readonly session: RomSession;
+  readonly level: AngelIslandAct1Level | undefined;
+  readonly runtime: StageRuntime;
+  readonly definition: StageDefinition;
+  readonly selector: PlayerFrameSelector;
+  /** Ghost art when Ghost is the chosen character. */
+  readonly art: GhostArt | undefined;
+  readonly sonicPaletteCycle: SuperSonicPaletteCycle | undefined;
+}
+
+export class SceneRenderer {
+  readonly effects = new SceneEffects();
+  readonly sprites: SpriteAssembler | undefined;
+  private readonly planeA = createPlane();
+  private readonly planeB = createPlane();
+  // Full 2048-tile Mega Drive VRAM tile buffer: level + object PLC art + active Sonic tiles at $0680
+  private readonly levelTiles: Uint8Array;
+  private readonly combinedTiles = new Uint8Array(VRAM_TOTAL_TILES * 64);
+  private scene: SceneFrame | undefined;
+
+  private readonly customPalette: Uint16Array | undefined;
+  private readonly surfacePalette: Uint16Array;
+  private readonly waterMerged: Uint16Array;
+  private readonly waterSwap: { line: number; palette: Uint16Array };
+  private readonly waterSwaps: { line: number; palette: Uint16Array }[];
+  private readonly effectsArt: EffectsArtAvailability;
+
+  private readonly options: SceneRendererOptions;
+
+  constructor(options: SceneRendererOptions) {
+    this.options = options;
+    const { level, session, art } = options;
+    this.levelTiles = level !== undefined ? level.tiles : new Uint8Array(64 * 64);
+    const objectAssets = session.stage.objectAssets;
+    if (objectAssets !== undefined) {
+      this.combinedTiles.set(objectAssets.vramTiles, 0);
+    } else {
+      this.combinedTiles.set(
+        this.levelTiles.subarray(0, Math.min(this.levelTiles.length, this.combinedTiles.length)),
+        0,
+      );
+    }
+    this.customPalette = art ? new Uint16Array(WATER_PALETTE_COLORS + 16) : undefined;
+    this.surfacePalette = this.customPalette ?? new Uint16Array(WATER_PALETTE_COLORS);
+    this.waterMerged = new Uint16Array(this.surfacePalette.length);
+    this.waterSwap = { line: 0, palette: this.waterMerged };
+    this.waterSwaps = [this.waterSwap];
+    this.effectsArt = {
+      hasOverlayArt: session.overlayArt !== undefined,
+      hasInvincibilityArt: session.invincibilityArt !== undefined,
+      hasWaterPalette: session.stage.waterPaletteRom !== undefined,
+    };
+    this.sprites = level !== undefined
+      ? new SpriteAssembler(
+        options.coreState,
+        options.runtime.stageObjects,
+        options.runtime.ringManager,
+        level,
+        session,
+        this.combinedTiles,
+        options.selector,
+      )
+      : undefined;
+  }
+
+  /** The tile buffer animated tiles are written into. */
+  get tiles(): Uint8Array {
+    return this.combinedTiles;
+  }
+
+  /** Draws the last rendered scene (and its overlays) onto the canvas. */
+  present(presenter: CanvasPresenter): void {
+    if (this.scene === undefined) return;
+    presenter.present(this.scene, this.effects.hasActive ? this.effects.state : undefined);
+  }
+
+  /** Scene of the real AIZ1 level for the frame the engine just stepped. */
+  renderStage(frame: StageFrameInput): void {
+    const { coreState, level, runtime, definition } = this.options;
+    if (level === undefined || this.sprites === undefined) return;
+    const { camX, camY, animTick } = frame;
+
+    // Update Foreground (Plane A) and Background (Plane B)
+    level.populatePlaneWindow(this.planeA, camX, camY, 'fg');
+    definition.scrollBackground?.(level, this.planeB, camX, camY, animTick);
+
+    // Assemble scene sprites in strict hardware priority order (max 80 pieces).
+    const sprites = this.sprites.assemble(frame);
+
+    this.effects.update(
+      coreState,
+      runtime.stageObjects,
+      this.effectsArt,
+      animTick,
+      camX,
+      camY,
+      frame.playerPixelX,
+      frame.playerPixelY,
+      frame.facingLeft,
+    );
+
+    this.scene = this.composeStageScene(level, camY, sprites);
+  }
+
+  /** Synthetic scene used when the ROM level could not be read (or no ROM-derived art exists). */
+  renderFallback(activeInputMask: number): { playerPixelX: number; playerPixelY: number; camX: number; facingLeft: boolean } {
+    const { coreState, selector, art } = this.options;
+    const { planeA, planeB, combinedTiles, customPalette } = this;
+    const playerPixelX = positionToPixel(coreState.playerXPos(0));
+    const playerPixelY = positionToPixel(coreState.playerYPos(0));
+    const camX = playerPixelX - 152;
+    const facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
+
+    for (let y = 0; y < 224; y++) {
+      planeA.hscroll[y] = -camX;
+      planeB.hscroll[y] = (-(camX >> 2) + ((y >> 2) & 0x7f));
+    }
+    this.effects.hasActive = false;
+
+    let syntheticSprites: SpriteDefinition[];
+    if (art && customPalette) {
+      const active = selector.select(facingLeft, activeInputMask)!;
+      combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
+      syntheticSprites = buildSonicSprites(active.frame, 152, playerPixelY, active.hFlip,
+        SONIC_BASE_TILE, active.vFlip);
+      const powered = coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0;
+      customPalette.set(powered ? art.superPalette : art.normalPalette, WATER_PALETTE_COLORS);
+    } else {
+      syntheticSprites = [{
+        x: 152,
+        y: playerPixelY,
+        widthTiles: 1,
+        heightTiles: 1,
+        baseTileId: 4,
+        palette: 1,
+        hflip: facingLeft,
+        vflip: false,
+        priority: true,
+      }];
+    }
+
+    this.scene = {
+      tiles: art ? combinedTiles : this.levelTiles,
+      palette: this.surfacePalette,
+      planeA,
+      planeB,
+      sprites: syntheticSprites,
+      backgroundColorIndex: 0,
+      spriteLimits: true,
+    };
+    return { playerPixelX, playerPixelY, camX, facingLeft };
+  }
+
+  private composeStageScene(level: AngelIslandAct1Level, camY: number, sprites: SpriteDefinition[]): SceneFrame {
+    const { coreState, session, art, sonicPaletteCycle, definition } = this.options;
+    const { customPalette, surfacePalette, waterMerged, waterSwap, waterSwaps } = this;
+    const waterPaletteRom = session.stage.waterPaletteRom;
+
+    const powered = coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0;
+    sonicPaletteCycle?.tick(powered);
+    surfacePalette.set(level.palette);
+    let scenePalette = surfacePalette;
+    if (art && customPalette) {
+      customPalette.set(powered ? art.superPalette : art.normalPalette, WATER_PALETTE_COLORS);
+      waterMerged.set(powered ? art.superPalette : art.alternatePalette, WATER_PALETTE_COLORS);
+    }
+    let sceneSwaps: typeof waterSwaps | undefined;
+    if (waterPaletteRom !== undefined && coreState.waterLevel > 0) {
+      const split = waterSplit(coreState.waterLevel, camY);
+      if (split.fullScreen) {
+        mergeWaterPalette(level.palette, waterPaletteRom, waterMerged, true);
+        scenePalette = waterMerged;
+      } else if (split.line !== WATER_NO_SPLIT) {
+        mergeWaterPalette(level.palette, waterPaletteRom, waterMerged, false);
+        waterSwap.line = split.line;
+        sceneSwaps = waterSwaps;
+      }
+    }
+
+    sonicPaletteCycle?.apply(surfacePalette, waterMerged);
+
+    return {
+      tiles: this.combinedTiles,
+      palette: scenePalette,
+      ...(sceneSwaps !== undefined ? { paletteSwaps: sceneSwaps } : {}),
+      planeA: this.planeA,
+      planeB: this.planeB,
+      sprites,
+      backgroundColorIndex: definition.backgroundColorIndex,
+      spriteLimits: true,
+    };
+  }
+}

@@ -1,0 +1,197 @@
+// Turns frame-to-frame changes in the engine state into BGM and SFX events for the Web Audio player.
+// The engine only counts and flags; the shell decides which cue plays (docs/specs/audio/*).
+import type { AnimScriptPlayer } from '../src/original/dplc-sprites.ts';
+import type { RingManagerState, StageObjectsState } from '../src/core/objects/index.ts';
+import type { CoreState } from '../src/core/state/core-state.ts';
+import {
+  STATUS2_BUBBLE_SHIELD,
+  STATUS2_FIRE_SHIELD,
+  STATUS2_INVINCIBLE,
+  STATUS2_LIGHTNING_SHIELD,
+  STATUS2_SPEED_SHOES,
+} from '../src/core/state/types.ts';
+import { readGameplaySongs } from './audio/gameplay-songs.ts';
+import { findSoundDriverData, readCollapseSound, readMissileThrowSound } from './audio/collapse.ts';
+import { Aiz1BgmPlayer } from './audio/bgm-player.ts';
+import type { StageMusic } from './stage-loader.ts';
+
+/** Builds the BGM/SFX player from the music bank of the verified ROM (undefined when the image is too small). */
+export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined): Aiz1BgmPlayer | undefined {
+  if (music === undefined || image.byteLength < music.romOffset + music.bankSize) return undefined;
+  const driver = findSoundDriverData(image);
+  return new Aiz1BgmPlayer(
+    image.subarray(music.romOffset, music.romOffset + music.bankSize),
+    readGameplaySongs(image, driver),
+    readCollapseSound(image, driver),
+    readMissileThrowSound(image, driver),
+  );
+}
+
+export class AudioBridge {
+  private readonly getBgm: () => Aiz1BgmPlayer | undefined;
+  private readonly shieldPlayer: AnimScriptPlayer | undefined;
+
+  // Values captured before the frame steps, compared with the state after it.
+  private wasInvincible = false;
+  private prevSpinDashFlag = 0;
+  private prevSpinDashCounter = 0;
+  private prevJumping = 0;
+  private prevAnim = 0;
+  private prevDoubleJumpFlag = 0;
+  private prevInstaTimer = 0;
+  private prevRoutine = 0;
+  private prevRingCount = 0;
+  private prevLifeCount = 0;
+  private prevWaterEntered = 0;
+  private prevAirLeft = 0;
+  private prevYVel = 0;
+  private prevRingSfx = 0;
+  private prevObjRingSfx = 0;
+  private prevSpringSfx = 0;
+  private prevPopSfx = 0;
+  private prevMissileThrow = 0;
+  private prevCollapseSfx = 0;
+  private prevBubbleSfx = 0;
+  private rockBroke = false;
+
+  /** `shieldPlayer` is animated by the Bubble Shield bounce cues, so the cue sets its animation too. */
+  constructor(getBgm: () => Aiz1BgmPlayer | undefined, shieldPlayer: AnimScriptPlayer | undefined) {
+    this.getBgm = getBgm;
+    this.shieldPlayer = shieldPlayer;
+  }
+
+  /** Snapshot of everything the cues compare; call right before `stepPlayerFrame`. */
+  capture(coreState: CoreState, ringManager: RingManagerState, stageObjects: StageObjectsState): void {
+    this.wasInvincible = (coreState.playerStatusSecondary(0) & STATUS2_INVINCIBLE) !== 0;
+    this.prevSpinDashFlag = coreState.playerSpinDashFlag(0);
+    this.prevSpinDashCounter = coreState.playerSpinDashCounter(0);
+    this.prevJumping = coreState.playerJumping(0);
+    this.prevAnim = coreState.playerAnim(0);
+    this.prevDoubleJumpFlag = coreState.playerDoubleJumpFlag(0);
+    this.prevInstaTimer = coreState.instaShieldTimer;
+    this.prevRoutine = coreState.playerRoutine(0);
+    this.prevRingCount = coreState.ringCount;
+    this.prevLifeCount = coreState.lifeCount;
+    this.prevWaterEntered = coreState.waterEnteredCounter;
+    this.prevAirLeft = coreState.playerAirLeft(0);
+    this.prevYVel = coreState.playerYVel(0);
+    this.prevRingSfx = ringManager.sfxRingCount;
+    this.prevObjRingSfx = stageObjects.ringSfxCount;
+    this.prevSpringSfx = stageObjects.springSfxCount;
+    this.prevPopSfx = stageObjects.popSfxCount;
+    this.prevMissileThrow = stageObjects.missileThrowSfxCount;
+    this.prevCollapseSfx = stageObjects.collapseSfxCount;
+    this.prevBubbleSfx = stageObjects.bubbleSfxCount;
+  }
+
+  /** Cues owned by the stage objects; call right after `stepStageObjects`, before any respawn. */
+  afterObjects(stageObjects: StageObjectsState): void {
+    if (stageObjects.missileThrowSfxCount !== this.prevMissileThrow) this.getBgm()?.playMissileThrowSfx();
+    this.rockBroke = stageObjects.collapseSfxCount !== this.prevCollapseSfx;
+  }
+
+  /** Music cues, sequencer steps and every player/object SFX of the frame. */
+  afterFrame(
+    coreState: CoreState,
+    ringManager: RingManagerState,
+    stageObjects: StageObjectsState,
+    animTick: number,
+  ): void {
+    const bgm = this.getBgm();
+    // Apply music cues after player and monitor updates, before the first note of this frame.
+    bgm?.updateGameplayMusic(
+      this.wasInvincible,
+      (coreState.playerStatusSecondary(0) & STATUS2_INVINCIBLE) !== 0,
+      coreState.playerAirLeft(0),
+      coreState.drownCountdownNumber,
+      false, // AIZ1 has no active boss encounter yet.
+      coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0,
+    );
+    bgm?.stepFrame();
+    if ((coreState.playerStatusSecondary(0) & STATUS2_SPEED_SHOES) !== 0 && (animTick & 3) === 0) {
+      bgm?.stepFrame();
+    }
+    if (ringManager.sfxRingCount > this.prevRingSfx || stageObjects.ringSfxCount > this.prevObjRingSfx) {
+      bgm?.playRingSfx((ringManager.sfxRingChannel & 1) === 1);
+    }
+    const nextSpinDashFlag = coreState.playerSpinDashFlag(0);
+    const nextSpinDashCounter = coreState.playerSpinDashCounter(0);
+    if (
+      nextSpinDashFlag !== 0 &&
+      (this.prevSpinDashFlag === 0 || nextSpinDashCounter > this.prevSpinDashCounter)
+    ) {
+      bgm?.playSpinDashSfx(nextSpinDashCounter);
+    } else if (this.prevSpinDashFlag !== 0 && nextSpinDashFlag === 0 && coreState.playerRoutine(0) < 4) {
+      bgm?.sfx_Release();
+    }
+    if (this.prevJumping === 0 && coreState.playerJumping(0) === 1) {
+      bgm?.sfx_Jump();
+    }
+    if (this.prevAnim !== 4 && coreState.playerAnim(0) === 4) {
+      bgm?.sfx_Skid();
+    }
+    if (stageObjects.springSfxCount > this.prevSpringSfx) {
+      bgm?.playSpringSfx();
+    }
+    if (stageObjects.popSfxCount > this.prevPopSfx) {
+      bgm?.playPopSfx();
+    }
+    if (this.rockBroke) {
+      bgm?.playCollapseSfx();
+    }
+    if (stageObjects.bubbleSfxCount > this.prevBubbleSfx) {
+      bgm?.playBreatheSfx();
+    }
+
+    const nextStatus2 = coreState.playerStatusSecondary(0);
+    const nextDoubleJumpFlag = coreState.playerDoubleJumpFlag(0);
+    if (this.prevDoubleJumpFlag === 0 && nextDoubleJumpFlag === 1) {
+      if ((nextStatus2 & STATUS2_FIRE_SHIELD) !== 0) {
+        bgm?.playFireDashSfx();
+      } else if ((nextStatus2 & STATUS2_LIGHTNING_SHIELD) !== 0) {
+        bgm?.playLightningJumpSfx();
+      } else if ((nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0) {
+        bgm?.playBubbleBounceSfx();
+        if (this.shieldPlayer !== undefined) this.shieldPlayer.anim = 1;
+      }
+    }
+    if (this.prevInstaTimer === 0 && coreState.instaShieldTimer > 0) {
+      bgm?.playInstaShieldSfx();
+    }
+    if (
+      (nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0 &&
+      this.prevDoubleJumpFlag === 1 &&
+      nextDoubleJumpFlag === 0 &&
+      coreState.playerJumping(0) === 1 &&
+      this.prevYVel > 0 &&
+      coreState.playerYVel(0) < 0
+    ) {
+      bgm?.playBubbleBounceSfx();
+      if (this.shieldPlayer !== undefined) this.shieldPlayer.anim = 2;
+    }
+
+    const nextRoutine = coreState.playerRoutine(0);
+    if (this.prevRoutine < 4 && nextRoutine === 4) {
+      if (this.prevRingCount > 0 && coreState.ringCount === 0) {
+        bgm?.playRingLossSfx();
+      } else {
+        bgm?.playHurtSfx();
+      }
+    } else if (this.prevRoutine < 6 && nextRoutine === 6) {
+      bgm?.playDeathSfx();
+    } else if (this.prevRoutine < 8 && nextRoutine === 8 && (coreState.deathSfxKind === 3 || coreState.drownSubPhase === 1)) {
+      bgm?.playDrownSfx();
+    }
+
+    if (coreState.waterEnteredCounter !== this.prevWaterEntered) {
+      bgm?.playSplashSfx();
+    }
+    const nextAirLeft = coreState.playerAirLeft(0);
+    if (nextAirLeft < this.prevAirLeft && (nextAirLeft === 25 || nextAirLeft === 20 || nextAirLeft === 15)) {
+      bgm?.playAirDingSfx();
+    }
+    if (coreState.lifeCount > this.prevLifeCount) {
+      bgm?.playExtraLifeJingle();
+    }
+  }
+}
