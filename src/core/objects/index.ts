@@ -111,11 +111,13 @@ export {
   OBJECT_ID_TWISTED_RAMP,
   OBJECT_ID_ZIPLINE_PEG,
   createStageObjectsState,
+  getStageObjectHandler,
   resetStageObjectsState,
   stepStageObjects,
   type StageObjectEntry,
   type StageObjectPlacement,
   type StageObjectsState,
+  type StageObjectStepFn,
   type StageTerrainCollision,
 } from './stage-objects.ts';
 export {

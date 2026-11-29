@@ -1,3 +1,4 @@
+export { getCharacterProfile, type CharacterProfile } from './character-profile.ts';
 export { sonicKnuxRoll, sonicMove, sonicRollSpeed } from './ground-movement.ts';
 export {
   MUSIC_CUE_NONE,

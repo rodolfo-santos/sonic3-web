@@ -1,0 +1,66 @@
+# Mapa Completo do Jogo (`DESIGN_MAP.md`)
+
+> Visão viva de tudo o que falta para terminar o **Sonic 3 & Knuckles no navegador** (Objetivo 1) com **arquitetura extensível** (Objetivo 2), mantida pela skill `sonic3-port-state`.
+>
+> **Legenda:** `VISTO` (verificado em código + testes) · `PARCIAL` (parcialmente pronto) · `SPEC` (especificado em `docs/specs/`) · `PENDENTE` (não iniciado) · `DITO` (pedido/requisito sem spec ainda)
+
+## 1. Fluxo de telas e menus
+
+| Tela / Fluxo | Status | Arquivos / Specs | Observações |
+|---|---|---|---|
+| Carregador local de ROM (4 MiB ou S3+S&K) | `VISTO` | `web/rom/load.ts`, `src/original/rom.ts`, `docs/specs/rom/` | 100% local, zero rede, validação de cabeçalho e hash |
+| Seleção de personagem pré-jogo | `VISTO` | `web/public/index.html`, `web/video/character-preview.ts` | Oferece Sonic e Ghost; adicionar Tails (e depois Knuckles) |
+| Tela Título e menu principal / Save Select | `PENDENTE` | `docs/specs/compression/` (`Eni_Decomp` planejada) | Necessário para fluxo arcade completo e slots de save |
+| HUD clássico + telemetria de debug | `VISTO` | `web/public/index.html`, `web/main.ts` | Score, Tempo, Anéis, Vidas, Escudo, Ar, Pos/G-Vel/Cam |
+| Placa de Fim de Ato e contagem de pontos | `SPEC` | `docs/specs/objects/aiz1-miniboss.md` | Especificada junto ao fechamento da AIZ1 |
+| Special Stage (Blue Spheres) | `PENDENTE` | — | Ring gigante e estágio 3D para Esmeraldas do Caos |
+| Bonus Stages (Gumball / Glowing Spheres / Slot) | `PENDENTE` | — | Ativados pelos postes de checkpoint com >= 20 anéis |
+| Game Over / Continue / Créditos finais | `PENDENTE` | — | Ciclo completo de progressão e término do jogo |
+
+## 2. Personagens jogáveis
+
+| Personagem | ID (`CoreState`) | Status | O que já existe | Pendências para fechar |
+|---|---|---|---|---|
+| **Sonic** (+ Super Sonic) | `0` (`CHARACTER_SONIC`) | `PARCIAL` | Física, Spin Dash, Insta-Shield, 3 escudos, sprites/DPLC da ROM, Super Sonic (carga 5s, paleta pulsante, música `0x2C`) | SFX dedicado `0x9F` no Web Audio; Hyper Sonic |
+| **Tails** (+ Super Tails) | `1` (`CHARACTER_TAILS`) | `DITO` | ID reservado em `src/core/state/types.ts` (`usesSonicMoves` já isola Sonic/Ghost) | Pedido ativo do Rodolfo: spec limpa, voo/nado/cansaço, sprites + objeto das caudas da ROM, SFX voo, card na seleção |
+| **Knuckles** (+ Super Knuckles) | `2` (`CHARACTER_KNUCKLES`) | `PENDENTE` | ID reservado em `src/core/state/types.ts` | Planar, escalar paredes, quebrar pedras específicas, rotas próprias, sprites/paleta da ROM |
+| **Ghost** (+ Super Ghost) | `3` (`CHARACTER_GHOST`) | `VISTO` | Catálogo refinado 132 quadros / 42 animações (`docs/specs/characters/ghost/ghost.json`), regra de queda corrigida (`1ea5645`), regras Sonic/Super (ADR-0025) | Manter compatibilidade conforme novas zonas/ações entrarem |
+
+## 3. Zonas, Atos e Chefes (`Sonic 3 & Knuckles` completo)
+
+| Ordem | Zona | Ato 1 | Minichefe (Ato 1) | Ato 2 | Chefe (Ato 2) | Observações / Specs |
+|---:|---|---|---|---|---|---|
+| 1 | **Angel Island Zone (AIZ)** | `VISTO` | `SPEC` (`aiz1-miniboss.md`) | `PENDENTE` | `PENDENTE` | AIZ1 jogável (terreno, água `1284 px`, cipós, árvore oca, badniks, pedra quebrável, plataforma que desaba, música/SFX). Falta implementar Fire Breath + incêndio + AIZ2 |
+| 2 | **Hydrocity Zone (HCZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Mecânica subaquática parcial já preparada no núcleo |
+| 3 | **Marble Garden Zone (MGZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Inclui lutas aéreas / interação de Tails em S3&K |
+| 4 | **Carnival Night Zone (CNZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Barris, molas especiais, eletricidade |
+| 5 | **IceCap Zone (ICZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Abertura em snowboard + blocos de gelo |
+| 6 | **Launch Base Zone (LBZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Final da metade Sonic 3 (chefes em sequência) |
+| 7 | **Mushroom Hill Zone (MHZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Início da metade Sonic & Knuckles |
+| 8 | **Flying Battery Zone (FBZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | |
+| 9 | **Sandopolis Zone (SOZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | |
+| 10 | **Lava Reef Zone (LRZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | |
+| 11 | **Hidden Palace Zone (HPZ)** | `PENDENTE` | — | — | `PENDENTE` | Ato único + duelo com Knuckles / Master Emerald |
+| 12 | **Sky Sanctuary Zone (SSZ)** | `PENDENTE` | `PENDENTE` | — | `PENDENTE` | Ato único + Mecha Sonic |
+| 13 | **Death Egg Zone (DEZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | |
+| 14 | **The Doomsday Zone (DDZ)** | `PENDENTE` | — | — | `PENDENTE` | Batalha final espacial (Super/Hyper) |
+
+## 4. Sistemas centrais do motor e da plataforma Web
+
+| Subsistema | Status | Onde mora | Lacunas conhecidas |
+|---|---|---|---|
+| Física e colisão em ponto fixo 32 bits | `VISTO` | `src/core/fixed/`, `src/core/player/`, `src/core/collision/` | Expandir habilidades de Tails e Knuckles e objetos das próximas zonas |
+| Descompressores (Kosinski, KosM, Nemesis) | `VISTO` | `src/original/kosinski*.ts`, `src/original/nemesis.ts` | `Eni_Decomp` (`docs/specs/compression/enigma.md` planejada para menus/telas) |
+| Renderizador 320x224 + Water Split | `VISTO` | `src/render/renderer.ts`, `web/video/` | Suporte a transições de ato, efeitos de fogo da AIZ e segunda camada de caudas (Tails) |
+| Áudio SMPS (BGM + SFX) | `PARCIAL` | `src/audio/`, `web/audio/bgm-player.ts` | Falta SFX dedicado `0x9F` (Super Transform), SFX de voo do Tails e músicas das próximas zonas |
+| Entrada (Teclado + Gamepad + SOCD) | `VISTO` | `web/controls.ts`, `src/core/frame/input.ts` | Manter remapeamento acessível |
+| Persistência / Saves (FRAM / IndexedDB) | `PENDENTE` | — (consultar skill `save-systems`) | Implementar formato versionado compatível com progressão por zona e seleção de personagem |
+| Oráculo de paridade com emulador (ADR-0011) | `PARCIAL` | `docs/qa/EMULATOR_LIST.md`, `tools/harness/` | Genesis Plus GX escolhido; amarrar lockstep automatizado por rotina/quadro com a ROM |
+
+## 5. Extensibilidade (Objetivo 2 — ADR-0006 / ADR-0019)
+
+| Capacidade | Status | Evidência / Próximo passo |
+|---|---|---|
+| Separação estrita núcleo (`src/core/`) vs. conteúdo (`content/`, `src/original/`) | `VISTO` | Validado em toda execução de `check.sh` via `depcruise` e `eslint` |
+| Primeiro personagem autoral fora da ROM (Ghost + Super Ghost) | `VISTO` | `content/characters/ghost/`, `docs/specs/characters/ghost/`, ADR-0025 |
+| Kit documentado e validador de pacotes de fase/personagem novos | `PENDENTE` | Formalizar na conclusão da Fase 2 / entrada da Fase 3 |
