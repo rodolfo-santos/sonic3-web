@@ -4,7 +4,7 @@
 |-------|-------|
 | Dono | Analista de Disassembly (`docs/KICKOFF.md:87`) |
 | Tarefa | D2 (`docs/KICKOFF.md:163-165`) |
-| Atualizado em | 2026-11-16 |
+| Atualizado em | 2026-11-29 |
 | Fonte | clone parcial da skdisasm no commit `73de97c`, conferido em `docs/specs/SOURCES.md` |
 | Responde | pergunta 4 de `docs/research/sonic3-internals.md:242` ("qual a fração real de rotinas sem nome?") |
 
@@ -331,6 +331,8 @@ no D3. Linhas no S3&K (`sonic3k.asm`) e no Sonic 3 sozinho (`s3.asm`), commit `7
 | c | `Obj_Rhinobot`, `Perform_DPLC`, `DPLC_Rhinobot`, `Map_Rhinobot` | 182458, 178988 | — | objetos | especificada | `docs/specs/objects/rhinobot-art.md` | arte por DPLC, quadros e fumaça do Rhinobot |
 | c | `AnPal_AIZ1`, `AIZ1_Deform`, `AIZ1SE_ChangeChunk1` a `4` | 3205, 104428 | 70328 | fase | especificada | `docs/specs/level/aiz1-trunk-waterfall-background.md` | ciclo de paleta da água, deformação do fundo e troca de chunks do tronco |
 | c | `Obj_AIZMinibossCutscene`, `Obj_AIZMiniboss`, `Obj_AIZMiniboss_Flame`, `AIZ1_AIZ2_Transition`, `Obj_EndSignControl` | 136799, 137287, 137169, 104673, 180463 | 82396, 82883 | objetos / fase | especificada | [Fire Breath de Angel Island](objects/aiz1-miniboss.md) | incêndio da floresta, luta de seis acertos, armas por personagem, arte, áudio, derrota e placa de fim de ato |
+| e | `Obj_Tails`, `Tails_Move_FlySwim`, `Tails_Test_For_Flight`, `Tails_Set_Flying_Animation`, `Tails_Spindash`, `Tails_Water`, `Tails_Transform`, `Tails_Super` | 26096, 27632, 28663, 27690, 28735, 27460, 28712, 23607 | 23456, 24874, 25813, 25849 | física do jogador | especificada | `docs/specs/player/tails.md` | hitbox `15×9`/`14×7` (`±1` px), voo e nado de 480 quadros com fadiga, ataque aéreo, Spin Dash, SFX `$BA`/`$BB` e recorte Super Tails (Fase 2 vs. Fase 3) |
+| e | `ArtUnc_Tails`, `ArtUnc_Tails_Extra`, `Map_Tails`, `PLC_Tails`, `Animate_Tails`, `Tails_Load_PLC`, `Obj_Tails_Tail`, `ArtUnc_Tails_Tail`, `Map_Tails_Tail`, `PLC_Tails_Tail` | 201536, 201545, 201547, 29393, 29671, 30057 | 118396, 26550, 26820, 27203 | jogador | especificada | `docs/specs/player/tails-sprites.md` | contratos de extração runtime na ROM de 4 MiB (S&K + S3), paletas normal/água/Super, animações do corpo e acoplamento/rotação em 8 direções de `Obj_Tails_Tail` |
 
 Os caminhos de especificação são propostos e podem mudar na entrega de cada item.
 
