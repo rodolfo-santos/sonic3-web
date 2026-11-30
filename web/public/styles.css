@@ -497,7 +497,7 @@ body:not(.game-active) .menu-header .status {
 
 .character-roster {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(0.6rem, 2vw, 1.15rem);
 }
 
@@ -582,6 +582,21 @@ body:not(.game-active) .menu-header .status {
   border-radius: 50%;
   box-shadow: 3px 2px 0 #aa6a12, inset 3px 2px 0 #aa6a12;
   transform: rotate(12deg);
+}
+
+.character-card--tails .character-stage {
+  background: repeating-linear-gradient(-38deg, transparent 0 23px, #e08420 24px 26px, transparent 27px 45px), #c76410;
+}
+
+.character-card--tails .character-stage:not(:has([data-ready="true"]))::before {
+  content: '';
+  position: absolute;
+  width: 3rem;
+  height: 3rem;
+  border: 0.5rem solid #ffe49c;
+  border-radius: 50% 50% 50% 0.25rem;
+  box-shadow: 3px 2px 0 #7b3904, inset 3px 2px 0 #7b3904;
+  transform: rotate(-35deg);
 }
 
 .character-card--ghost .character-stage {
@@ -682,17 +697,49 @@ body:not(.game-active) .actions button {
   font-size: 0.8rem;
 }
 
+.hud-character-name {
+  font-weight: 800;
+  color: #94c6ff;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.hud-lives[data-character="tails"] .hud-character-name {
+  color: #ffb84d;
+}
+
+.hud-lives[data-character="ghost"] .hud-character-name {
+  color: #c6e4ee;
+}
+
+#hud-tails-preview,
 #hud-ghost-preview {
   display: none;
   image-rendering: pixelated;
 }
 
-body:has(#character-ghost:checked) #hud-ghost-preview {
+body:has(#character-tails:checked) #hud-tails-preview,
+.hud-lives[data-character="tails"] #hud-tails-preview {
   display: inline-block;
 }
 
-body.game-active .character-select, body:has(#character-ghost:checked) .hud-sonic-icon {
+body:has(#character-ghost:checked) #hud-ghost-preview,
+.hud-lives[data-character="ghost"] #hud-ghost-preview {
+  display: inline-block;
+}
+
+body.game-active .character-select,
+body:has(#character-tails:checked) .hud-sonic-icon,
+body:has(#character-ghost:checked) .hud-sonic-icon,
+.hud-lives[data-character="tails"] .hud-sonic-icon,
+.hud-lives[data-character="ghost"] .hud-sonic-icon {
   display: none;
+}
+
+@media (max-width: 34rem) {
+  .character-roster {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 30rem) {

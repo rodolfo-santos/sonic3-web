@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseFmVoice } from '../../src/audio/index.ts';
-import { findSoundDriverData, readCollapseSound, readMissileThrowSound, type EffectNote } from './collapse.ts';
+import {
+  SFX_TAILS_FLYING_ID,
+  SFX_TAILS_FLY_TIRED_ID,
+  findSoundDriverData,
+  readCollapseSound,
+  readMissileThrowSound,
+  readTailsFlyTiredSound,
+  readTailsFlyingSound,
+  type EffectNote,
+} from './collapse.ts';
 import { modulationOffset, renderCollapse } from './collapse-render.ts';
 
 function literalBlock(data: Uint8Array): number[] {
@@ -155,4 +164,41 @@ test('missile throw follows its own SFX directory slot and plays the track from 
   assert.equal(tracks[0]?.notes[0]?.voice?.algorithm, 7);
   assert.ok(renderCollapse(tracks, 8000)[0].some(s => Math.abs(s) > 0.05));
   assert.equal(readMissileThrowSound(image), undefined);
+});
+
+test('Tails flight ($BA) and tired ($BB) SFX decode from the Z80 SFX directory at runtime', () => {
+  const driver = new Uint8Array(400);
+  const d = new DataView(driver.buffer);
+  d.setUint16(6, 0x1320, true);
+  d.setUint16(32 + (SFX_TAILS_FLYING_ID - 0x33) * 2, 0xe200, true);
+  d.setUint16(32 + (SFX_TAILS_FLY_TIRED_ID - 0x33) * 2, 0xe240, true);
+
+  const image = new Uint8Array(0x100000);
+  // Synthetic FM4 track for $BA (3 notes x 6 ticks)
+  image.set([0x80, 0xe2, 1, 1, 0x80, 4, 0x0a, 0xe2, 0x0a, 0x0b], 0xfe200);
+  image.set([0xef, 0, 0x95, 6, 0x95, 6, 0x95, 6, 0xf2], 0xfe20a);
+  // Synthetic FM4 track for $BB (2 notes x 8 ticks, lower transpose -6)
+  image.set([0x80, 0xe2, 1, 1, 0x80, 4, 0x4a, 0xe2, 0xfa, 0x0b], 0xfe240);
+  image.set([0xef, 0, 0x95, 8, 0x95, 8, 0xf2], 0xfe24a);
+  // Shared synthetic FM voice (algorithm 4, feedback 7)
+  const voice = new Uint8Array(25);
+  voice[0] = (7 << 3) | 4;
+  voice.fill(1, 1, 5);
+  voice.fill(31, 5, 9);
+  voice.fill(0x80, 21);
+  image.set(voice, 0xfe280);
+
+  const flying = readTailsFlyingSound(image, driver);
+  assert.ok(flying && flying.length === 1);
+  assert.deepEqual(flying[0]?.notes.map(n => n.ticks), [6, 6, 6]);
+  assert.equal(flying[0]?.notes[0]?.voice?.algorithm, 4);
+  assert.ok(renderCollapse(flying, 8000)[0].some(s => Math.abs(s) > 0.02));
+
+  const tired = readTailsFlyTiredSound(image, driver);
+  assert.ok(tired && tired.length === 1);
+  assert.deepEqual(tired[0]?.notes.map(n => n.ticks), [8, 8]);
+  assert.ok((tired[0]?.notes[0]?.semitone ?? 0) < (flying[0]?.notes[0]?.semitone ?? 0));
+  assert.ok(renderCollapse(tired, 8000)[0].some(s => Math.abs(s) > 0.02));
+  assert.equal(readTailsFlyingSound(image), undefined);
+  assert.equal(readTailsFlyTiredSound(image), undefined);
 });

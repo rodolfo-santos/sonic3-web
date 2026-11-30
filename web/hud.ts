@@ -1,6 +1,8 @@
 // Game HUD, toolbar buttons and keyboard shortcuts (pause, restart, mute, game keys).
 import type { CoreState } from '../src/core/state/core-state.ts';
 import {
+  CHARACTER_GHOST,
+  CHARACTER_TAILS,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
   STATUS2_INVINCIBLE,
@@ -16,6 +18,8 @@ const hudScore = document.querySelector<HTMLElement>('#hud-score');
 const hudTime = document.querySelector<HTMLElement>('#hud-time');
 const hudRings = document.querySelector<HTMLElement>('#hud-rings');
 const hudLives = document.querySelector<HTMLElement>('#hud-lives');
+const hudLivesItem = document.querySelector<HTMLElement>('#hud-lives-item');
+const hudCharacterName = document.querySelector<HTMLElement>('#hud-character-name');
 const hudShield = document.querySelector<HTMLElement>('#hud-shield');
 const hudShieldItem = document.querySelector<HTMLElement>('#hud-shield-item');
 const hudAir = document.querySelector<HTMLElement>('#hud-air');
@@ -50,6 +54,15 @@ export function updateHud(
   }
   if (hudLives !== null) {
     hudLives.textContent = String(coreState.lifeCount);
+  }
+  const characterId = coreState.playerCharacterId(0);
+  const characterKey =
+    characterId === CHARACTER_TAILS ? 'tails' : characterId === CHARACTER_GHOST ? 'ghost' : 'sonic';
+  const characterLabel =
+    characterId === CHARACTER_TAILS ? 'Tails' : characterId === CHARACTER_GHOST ? 'Ghost' : 'Sonic';
+  hudLivesItem?.setAttribute('data-character', characterKey);
+  if (hudCharacterName !== null) {
+    hudCharacterName.textContent = characterLabel;
   }
 
   const status2 = coreState.playerStatusSecondary(0);

@@ -4,16 +4,38 @@ import type { AnimScriptPlayer } from '../src/original/dplc-sprites.ts';
 import type { RingManagerState, StageObjectsState } from '../src/core/objects/index.ts';
 import type { CoreState } from '../src/core/state/core-state.ts';
 import {
+  CHARACTER_TAILS,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
   STATUS2_INVINCIBLE,
   STATUS2_LIGHTNING_SHIELD,
   STATUS2_SPEED_SHOES,
+  STATUS_UNDERWATER,
 } from '../src/core/state/types.ts';
 import { readGameplaySongs } from './audio/gameplay-songs.ts';
-import { findSoundDriverData, readCollapseSound, readMissileThrowSound } from './audio/collapse.ts';
+import {
+  findSoundDriverData,
+  readCollapseSound,
+  readMissileThrowSound,
+  readTailsFlyTiredSound,
+  readTailsFlyingSound,
+} from './audio/collapse.ts';
 import { Aiz1BgmPlayer } from './audio/bgm-player.ts';
 import type { StageMusic } from './stage-loader.ts';
+
+/**
+ * Tails flight SFX cadence (docs/specs/player/tails.md §5):
+ * fires every 16 frames at phase 8 (((levelFrameCounter + 8) & 0x0f) === 0) while Tails
+ * is actively flying outside water (playerDoubleJumpFlag > 0, routine < 4).
+ */
+export function tailsFlightSfxCue(coreState: CoreState): 'flying' | 'tired' | undefined {
+  if (coreState.playerCharacterId(0) !== CHARACTER_TAILS) return undefined;
+  if (coreState.playerRoutine(0) >= 4) return undefined;
+  if (coreState.playerDoubleJumpFlag(0) <= 0) return undefined;
+  if ((coreState.playerStatus(0) & STATUS_UNDERWATER) !== 0) return undefined;
+  if (((coreState.levelFrameCounter + 8) & 0x0f) !== 0) return undefined;
+  return coreState.playerDoubleJumpProperty(0) > 0 ? 'flying' : 'tired';
+}
 
 /** Builds the BGM/SFX player from the music bank of the verified ROM (undefined when the image is too small). */
 export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined): Aiz1BgmPlayer | undefined {
@@ -24,6 +46,8 @@ export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined
     readGameplaySongs(image, driver),
     readCollapseSound(image, driver),
     readMissileThrowSound(image, driver),
+    readTailsFlyingSound(image, driver),
+    readTailsFlyTiredSound(image, driver),
   );
 }
 
@@ -143,9 +167,10 @@ export class AudioBridge {
       bgm?.playBreatheSfx();
     }
 
+    const characterId = coreState.playerCharacterId(0);
     const nextStatus2 = coreState.playerStatusSecondary(0);
     const nextDoubleJumpFlag = coreState.playerDoubleJumpFlag(0);
-    if (this.prevDoubleJumpFlag === 0 && nextDoubleJumpFlag === 1) {
+    if (characterId !== CHARACTER_TAILS && this.prevDoubleJumpFlag === 0 && nextDoubleJumpFlag === 1) {
       if ((nextStatus2 & STATUS2_FIRE_SHIELD) !== 0) {
         bgm?.playFireDashSfx();
       } else if ((nextStatus2 & STATUS2_LIGHTNING_SHIELD) !== 0) {
@@ -159,6 +184,7 @@ export class AudioBridge {
       bgm?.playInstaShieldSfx();
     }
     if (
+      characterId !== CHARACTER_TAILS &&
       (nextStatus2 & STATUS2_BUBBLE_SHIELD) !== 0 &&
       this.prevDoubleJumpFlag === 1 &&
       nextDoubleJumpFlag === 0 &&
@@ -168,6 +194,13 @@ export class AudioBridge {
     ) {
       bgm?.playBubbleBounceSfx();
       if (this.shieldPlayer !== undefined) this.shieldPlayer.anim = 2;
+    }
+
+    const flightCue = tailsFlightSfxCue(coreState);
+    if (flightCue === 'flying') {
+      bgm?.playTailsFlyingSfx();
+    } else if (flightCue === 'tired') {
+      bgm?.playTailsFlyTiredSfx();
     }
 
     const nextRoutine = coreState.playerRoutine(0);

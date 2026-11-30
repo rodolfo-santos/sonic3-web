@@ -70,7 +70,7 @@ export class Aiz1BgmPlayer {
   private musicBus: GainNode | undefined;
   private sfxBus: GainNode | undefined;
   private noiseBuffer: AudioBuffer | undefined;
-  private readonly effects: Record<'collapse' | 'missileThrow', {
+  private readonly effects: Record<'collapse' | 'missileThrow' | 'tailsFlying' | 'tailsFlyTired', {
     tracks?: readonly EffectTrack[] | undefined;
     buffer?: AudioBuffer | undefined;
     source?: AudioBufferSourceNode | undefined;
@@ -81,9 +81,20 @@ export class Aiz1BgmPlayer {
   private paused = false;
   private muted = false;
 
-  constructor(songBank: Uint8Array, songs?: GameplaySongs, collapse?: readonly EffectTrack[],
-    missileThrow?: readonly EffectTrack[]) {
-    this.effects = { collapse: { tracks: collapse }, missileThrow: { tracks: missileThrow } };
+  constructor(
+    songBank: Uint8Array,
+    songs?: GameplaySongs,
+    collapse?: readonly EffectTrack[],
+    missileThrow?: readonly EffectTrack[],
+    tailsFlying?: readonly EffectTrack[],
+    tailsFlyTired?: readonly EffectTrack[],
+  ) {
+    this.effects = {
+      collapse: { tracks: collapse },
+      missileThrow: { tracks: missileThrow },
+      tailsFlying: { tracks: tailsFlying },
+      tailsFlyTired: { tracks: tailsFlyTired },
+    };
     this.stage = new SmpsSequencer(new Uint8Array(songBank));
     this.sequencer = this.stage;
     this.drowning = createSong(songs?.drowning);
@@ -592,7 +603,9 @@ export class Aiz1BgmPlayer {
     this.scheduleNoiseSweep(ctx, master, 'lowpass', now, 0.12, 1400, 900, 0.8, 0.22);
   }
 
-  private playCartridgeEffect(name: 'collapse' | 'missileThrow'): boolean {
+  private playCartridgeEffect(
+    name: 'collapse' | 'missileThrow' | 'tailsFlying' | 'tailsFlyTired',
+  ): boolean {
     const target = this.getSfxTarget();
     const effect = this.effects[name];
     if (!target || !effect.buffer) return false;
@@ -611,6 +624,19 @@ export class Aiz1BgmPlayer {
 
   playMissileThrowSfx(): void {
     this.playCartridgeEffect('missileThrow');
+  }
+
+  playTailsFlyingSfx(): void {
+    // Both $BA and $BB share FM4; starting either preempts the other cleanly.
+    this.effects.tailsFlyTired.source?.stop();
+    this.effects.tailsFlyTired.source = undefined;
+    this.playCartridgeEffect('tailsFlying');
+  }
+
+  playTailsFlyTiredSfx(): void {
+    this.effects.tailsFlying.source?.stop();
+    this.effects.tailsFlying.source = undefined;
+    this.playCartridgeEffect('tailsFlyTired');
   }
 
   playCollapseSfx(): void {

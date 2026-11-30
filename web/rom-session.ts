@@ -16,6 +16,12 @@ import {
 import { unpackInvincibilityArt } from '../src/original/invincibility-art.ts';
 import { extractSonicAnimations, type SonicAnimationSet, type SonicSpriteFrame } from '../src/original/sonic-sprites.ts';
 import { readSuperSonicPalettes, type SuperSonicPalettes } from '../src/original/super-sonic-palette.ts';
+import {
+  TAILS_KEY_FRAMES,
+  TAILS_MIN_ROM_SIZE,
+  extractTailsSpriteAssets,
+  type TailsSpriteAssets,
+} from '../src/original/tails-sprites.ts';
 import { createBgmPlayer } from './audio-bridge.ts';
 import type { Aiz1BgmPlayer } from './audio/bgm-player.ts';
 import type { CharacterSelect } from './character-select.ts';
@@ -63,9 +69,10 @@ export class RomSession implements PlayerAnimationSource {
   /** Stage whose assets are read from the ROM; AIZ1 until the next act exists. */
   stageDefinition: StageDefinition = STAGE_DEFINITIONS[DEFAULT_STAGE_ID];
   readonly stage: StageAssets = createStageAssets();
-  // Cached Sonic animation sets extracted from the ROM.
+  // Cached Sonic and Tails animation sets extracted from the ROM.
   normalSonicAnims: SonicAnimationSet | undefined;
   superSonicAnims: SonicAnimationSet | undefined;
+  tailsAssets: TailsSpriteAssets | undefined;
   superPalettes: SuperSonicPalettes | undefined;
   overlayArt: OverlayArt | undefined;
   /** Invincibility star tiles (invincibility-stars.md). */
@@ -138,7 +145,9 @@ export class RomSession implements PlayerAnimationSource {
     clearStageAssets(this.stage);
     this.normalSonicAnims = undefined;
     this.superSonicAnims = undefined;
+    this.tailsAssets = undefined;
     this.characters.clearSonicPreview();
+    this.characters.clearTailsPreview();
     if (dom.canvas) dom.canvas.tabIndex = -1;
     this.overlayArt = undefined;
     this.superPalettes = undefined;
@@ -162,9 +171,17 @@ export class RomSession implements PlayerAnimationSource {
   private loadSharedAssets(image: Uint8Array): void {
     this.normalSonicAnims = extractSonicAnimations(image);
     this.superSonicAnims = extractSonicAnimations(image, true);
+    this.tailsAssets = image.byteLength >= TAILS_MIN_ROM_SIZE ? extractTailsSpriteAssets(image) : undefined;
     this.superPalettes = readSuperSonicPalettes(image);
     const palette = this.stage.level?.palette;
     if (palette !== undefined) this.characters.drawSonicPreview(this.normalSonicAnims.stand, palette);
+    if (this.tailsAssets !== undefined) {
+      const stand = this.tailsAssets.bodyFrames[TAILS_KEY_FRAMES.STAND];
+      const idleTail = this.tailsAssets.tailFrames[TAILS_KEY_FRAMES.TAIL_IDLE_FIRST];
+      if (stand !== undefined) {
+        this.characters.drawTailsPreview(stand, idleTail, this.tailsAssets.normalPalette);
+      }
+    }
     this.overlayArt = extractOverlayArt(image);
     this.invincibilityArt = unpackInvincibilityArt(image);
   }

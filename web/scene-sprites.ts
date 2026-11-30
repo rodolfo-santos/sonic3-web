@@ -24,6 +24,7 @@ import { INVINCIBILITY_VRAM_TILE } from '../src/original/invincibility-art.ts';
 import type { AngelIslandAct1Level } from '../src/original/level.ts';
 import { AIZ1_OBJECT_ART_TILES } from '../src/original/level-objects.ts';
 import { buildSonicSprites } from '../src/original/sonic-sprites.ts';
+import { TAILS_VRAM_TILES } from '../src/original/tails-sprites.ts';
 import type { PlayerFrameSelector } from './player-frame.ts';
 import type { RomSession } from './rom-session.ts';
 import { emitStageObjectSprites, type StageSpriteContext } from './stage-object-sprites.ts';
@@ -90,7 +91,9 @@ export class SpriteAssembler {
     const { overlayArt, invincibilityArt } = this.assets;
     const objectAssets = this.assets.stage.objectAssets;
     const { animTick, activeInputMask, camX, camY, playerPixelX, playerPixelY, facingLeft } = frame;
-    const SONIC_BASE_TILE = AIZ1_OBJECT_ART_TILES.PLAYER_1;
+    // Player 1 body uses the 32-tile $0680..$069F bank so Tails' 22-tile walk frames never overlap
+    // Obj_Tails_Tail ($06B0..$06BB) or RING ($06BC).
+    const playerBaseTile = AIZ1_OBJECT_ART_TILES.PLAYER_1;
     const nextStatus2 = coreState.playerStatusSecondary(0);
 
     // Assemble scene sprites in strict hardware priority order (max 80 pieces):
@@ -130,20 +133,42 @@ export class SpriteAssembler {
       }
     }
     const active = this.selector.select(facingLeft, activeInputMask);
-    if (active !== undefined && !invulnBlinkHidden) {
-      combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
-      const sonicSprites = buildSonicSprites(
-        active.frame,
-        (active.origin?.x ?? playerPixelX) - camX,
-        (active.origin?.y ?? playerPixelY) - camY,
-        active.hFlip,
-        SONIC_BASE_TILE,
-        active.vFlip,
-        (coreState.playerArtTile(0) & 0x8000) !== 0,
-      );
-      for (let i = 0; i < sonicSprites.length && sprites.length < 80; i++) {
-        const sp = sonicSprites[i];
-        if (sp !== undefined) sprites.push(sp);
+    if (active !== undefined) {
+      const playerScreenX = (active.origin?.x ?? playerPixelX) - camX;
+      const playerScreenY = (active.origin?.y ?? playerPixelY) - camY;
+      // In Mega Drive SAT order (SoftwareRenderer picks the first opaque sprite pixel),
+      // emit the player body BEFORE Obj_Tails_Tail so the tails render behind the body.
+      if (!invulnBlinkHidden) {
+        combinedTiles.set(active.frame.tiles, playerBaseTile * 64);
+        const bodySprites = buildSonicSprites(
+          active.frame,
+          playerScreenX,
+          playerScreenY,
+          active.hFlip,
+          playerBaseTile,
+          active.vFlip,
+          sonicHighPriority,
+        );
+        for (let i = 0; i < bodySprites.length && sprites.length < 80; i++) {
+          const sp = bodySprites[i];
+          if (sp !== undefined) sprites.push(sp);
+        }
+      }
+      if (active.tail !== undefined && active.tail.frame.pieces.length > 0) {
+        combinedTiles.set(active.tail.frame.tiles, TAILS_VRAM_TILES.PLAYER_2_TAIL * 64);
+        const tailSprites = buildSonicSprites(
+          active.tail.frame,
+          playerPixelX - camX,
+          playerPixelY - camY,
+          active.tail.hFlip,
+          TAILS_VRAM_TILES.PLAYER_2_TAIL,
+          active.tail.vFlip,
+          sonicHighPriority,
+        );
+        for (let i = 0; i < tailSprites.length && sprites.length < 80; i++) {
+          const sp = tailSprites[i];
+          if (sp !== undefined) sprites.push(sp);
+        }
       }
     }
 
