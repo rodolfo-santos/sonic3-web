@@ -11,12 +11,12 @@
 
 ## Baseline atual
 
-- **Commit publicado (`origin/main`):** `622dc06` (`feat(web,art): Ghost and Super Ghost refined catalog (132 frames), hover poses and dedicated actions`)
-- **Commit local mais recente (`main`):** `033d26a` (integração local das Ondas A, B, C e D; sem push — governança ADR-0022)
+- **Commit publicado (`origin/main`):** `83114ef` (Ondas A → D integradas; próxima publicação com Onda 2 via `Lock`)
+- **Commit local mais recente (`main`):** `66e819b` (integração local da Onda 2: `faa09f5` fix/rom + `629d144` feat/tails-spec)
 - **Ramo ativo:** `main`
-- **Data da última revisão:** 2026-11-29
-- **Fase no Roadmap:** Fase 2 em andamento (Fatia Vertical AIZ1 jogável + Sonic/Super Sonic + Ghost/Super Ghost)
-- **Servidor local:** `http://127.0.0.1:8080/` (container `sonic3-web-web-1`)
+- **Data da última revisão:** 2026-11-30
+- **Fase no Roadmap:** Fase 2 em andamento (Fatia Vertical AIZ1 jogável + Sonic/Super Sonic + Ghost/Super Ghost; Onda 3 Tails normal pronta para iniciar)
+- **Servidor local:** `http://127.0.0.1:8080/` (container `sonic3-web-web-1`, `/api/rom` retorna `204` por padrão para paridade com hospedagem pública online)
 - **ROM do usuário (não versionada):** montagem local somente leitura em `/Users/rodolfo/sonic3-rom/`
 
 ## Comandos canônicos (nunca reconstruir de memória)
@@ -27,6 +27,9 @@ sh tools/check/check.sh
 
 # Iteração rápida opcional (12 etapas Node + Playwright excluindo o teste B5 de privacidade de 60s)
 sh tools/check/check-fast.sh
+
+# Verificação completa Node incluindo testes dependentes de ROM (montagem somente leitura)
+docker compose run --rm -v /Users/rodolfo/sonic3-rom:/rom:ro check
 
 # Iteração rápida: só metade Node (tipos, lint, depcruise, ip-check, ram-map, ci-policy, licenças, node --test)
 docker compose run --rm check
@@ -42,8 +45,7 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 
 | Prioridade | Item | Estado atual | Próximo passo concreto |
 |---:|---|---|---|
-| 0 | **5 regressões pré-existentes sob `/rom`** (achado do Lens em `00403d0`) | `aiz1-roll-slope` passa com `/rom`, mas 5 testes falham quando `/rom` é montado | Corrigir `tests/harness/aiz1-hollow-tree.test.ts:91` (X=11300/11400), `tests/harness/rom-level.test.ts:183` e `:261`, e `web/server/server.test.ts:10` |
-| 1 | **Personagem Tails** (pedido ativo do Rodolfo) | `CHARACTER_TAILS = 1` reservado em `src/core/state/types.ts` | Spec limpa (`skdisasm@73de97c`) de física/voo/nado + sprites/caudas/SFX -> Engine -> extração ROM + card na seleção |
+| 1 | **Personagem Tails (Fase 2: Tails normal)** | **SPEC APPROVED (`629d144`):** `docs/specs/player/tails.md`, `tails-sprites.md`, `INDEX.md` (`CHARACTER_TAILS = 1` reservado) | Onda 3 paralela: Floor Engine (`src/core/**`: hitbox, voo/nado/fadiga, hélice, Spin Dash) + Floor ROM/UI (`src/original/**`, `web/**`: extração em runtime, caudas, SFX `0xBA`/`0xBB`, card) |
 | 2 | **Minichefe Fire Breath (AIZ1) e transição AIZ1 → AIZ2** | Spec pronta em `docs/specs/objects/aiz1-miniboss.md` | Implementar cutscene, luta de 6 acertos, incêndio da floresta e placa de fim de ato |
 | 3 | **SFX dedicado `sfx_SuperTransform` (0x9F)** | Flagado pela Engine; música `0x2C` e paleta dourada já funcionam (`4dd5a73`, `8ea8928`) | Implementar disparo do SFX `0x9F` na borda da transformação no Web Audio |
 | 4 | **Angel Island Ato 2 e abertura da Fase 3** | Stub `AIZ2_STAGE` (`loadable: false`) preparado em `web/stage-loader.ts` | Carregamento pós-transição da AIZ1, terreno/objetos/chefe do Ato 2 e avanço pelas zonas restantes |
@@ -51,10 +53,10 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 ## Regressões ativas (precisam continuar verdes em toda entrega)
 
 - `sh tools/check/check.sh` completo (12 etapas Node + suíte Playwright Chromium; sem `/rom`).
-- Carregamento local da ROM sem vazamento de rede e invariantes de privacidade (`web/rom-session.ts` e testes de navegador).
-- Física de AIZ1, colisão dupla, loops, anéis, badniks, escudos, água em `1284 px`, Spin Dash e transformação Super de 300 quadros com paleta pulsante (`src/core/player/super-sonic.test.ts`).
+- Suíte completa com `/rom` montada somente leitura (`docker compose run --rm -v /Users/rodolfo/sonic3-rom:/rom:ro check` — **576/576 pass / 0 fail / 0 skipped** após `faa09f5`).
+- Carregamento local da ROM sem vazamento de rede, `/api/rom` em `204` por padrão (`SONIC3_ROM_DIR` opcional), e invariantes de privacidade (`web/rom-session.ts`, `web/server/` e testes de navegador).
+- Física de AIZ1, colisão dupla, árvore oca (`playerObjectControl & 0x40`), loops, anéis, badniks, escudos, água em `1284 px`, Spin Dash e transformação Super de 300 quadros com paleta pulsante (`src/core/player/super-sonic.test.ts`).
 - Ghost e Super Ghost com catálogo de 132 quadros / 42 animações e orientação correta em queda (`web/video/ghost.spec.ts`, `web/character-select.spec.ts`).
-- **Pendência conhecida sob `/rom` (não coberta pelo `check` sem ROM, vinda de `00403d0`):** `tests/harness/aiz1-hollow-tree.test.ts:91`, `tests/harness/rom-level.test.ts:183`, `tests/harness/rom-level.test.ts:261`, `web/server/server.test.ts:10` (5 falhas; `aiz1-roll-slope` passa 7/7).
 
 ## Circuit Breaker (Strikes abertos)
 
@@ -76,6 +78,8 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 - **Rodar `claude-sonnet-5-5-*` dentro do `agy` para builders pesados** esgota rápido a cota third-party -> use `Factory Builder (AGY Carbon)` (`gemini-4-carbon-high`) na cota nativa Gemini ou `claude --model sonnet` direto na cota Claude (`Factory Routing`).
 - **`compose.yaml` fixa `name: sonic3-web`**, compartilhando os volumes `dist`/`node_modules` entre worktrees -> execute `sh tools/check/check.sh` em série entre Floors (ou defina `COMPOSE_PROJECT_NAME` por floor) e reconstrua o container `web` no Ground após `maestri floor land`.
 - **Mudanças de comportamento em refatoração (`web/game-loop.ts` e `web/stage-loader.ts`)**: `game-loop.ts` guarda `delta < 0` e `this.running` em `stop` no meio do passo, e `stage-loader.ts` inclui o stub `AIZ2_STAGE` (`loadable: false`).
+- **Hardcoding de `/rom` no servidor HTTP local (`web/server/server.ts`)** quebrava `server.test.ts` com `/rom` montado e criaria risco em hospedagem pública -> mantenha `/api/rom` retornando `204` por padrão com `romDir` / `SONIC3_ROM_DIR` apenas opt-in (`faa09f5`).
+- **`Fable 5.2` exigindo usage credits e cota de 5h do `Claude Pro`** bloqueia sessões `claude` no canvas -> faça failover in-place (`maestri recruit --replace`) para `agy --model gemini-4-neon-high` em Arquiteto/Spec e Revisor Read-Only sem perder contexto do Floor (`Factory Routing`).
 
 ## Becos Sem Saída (não repetir)
 
@@ -91,4 +95,5 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 | 2026-11-25 | `622dc06` | Onda B (refatoração do núcleo `src/core/`): decomposição de `src/core/player/modes.ts` com `CharacterProfile` e de `src/core/objects/stage-objects.ts` com registro `STAGE_OBJECT_HANDLERS`, além de testes unitários de perfil e registro. | `sh tools/check/check.sh` PASS (`node-checks` 541 pass / 0 fail / 18 skipped; `browser-tests` 18/18; commitada em `00403d0`) |
 | 2026-11-29 | `00403d0` | Onda C (`871151a`, floor `refactor/onda-c-web` via `Loom` + review `Lens`): decomposição de `web/main.ts` (2.186 → 63 linhas) em 14 módulos focados + `web/game-loop.test.ts` e `web/stage-loader.test.ts`. | `sh tools/check/check.sh` PASS (`node-checks` 545 pass / 0 fail / 18 skipped; `browser-tests` 18/18) + portal `127.0.0.1:8080` aprovado pelo `Lens` |
 | 2026-11-29 | `00403d0` | Onda D (`660e8ef` + `966c1c4`, floor `refactor/onda-d-harness` via `Anvil` + review `Lens`): `tools/check/check-fast.sh`, `tools/check/skills-sync.test.ts`, 5 novos `tests/golden/*.hashes` + `tests/harness/engine-golden.test.ts`, reconciliação de `STATUS.md`/`ROADMAP.md`/`VERIFICATION.md` §8 e `GENESIS_PLUS_GX_DOCKER.md`. | `sh tools/check/check.sh` PASS (`node-checks` 552 pass / 0 fail / 19 skipped; `browser-tests` 18/18); `aiz1-roll-slope` validado com `/rom` |
-| 2026-11-29 | `033d26a` | Integração no `main` das Ondas C + D via Fábrica de Software no Maestri (`floor land`), atualização de `docs/STATE.md` e do playbook `software-factory-orchestrator`. | Validado pelo portão pós-merge `sh tools/check/check.sh` antes do commit de fechamento |
+| 2026-11-29 | `033d26a` | Integração no `main` das Ondas C + D via Fábrica de Software no Maestri (`floor land`), atualização de `docs/STATE.md` e do playbook `software-factory-orchestrator` (`83114ef`). | `sh tools/check/check.sh` PASS (`node-checks` 556 pass / 0 fail / 19 skipped; `browser-tests` 18/18) + `origin/main` atualizado |
+| 2026-11-30 | `83114ef` | Onda 2 (`faa09f5` fix/rom via `Vex` + `ce853e7`/`629d144` feat/tails-spec via `Quill`, ambos `APPROVED` por `Lens`, integrados em `66e819b`): correção das 5 regressões sob `/rom`, isolamento `/api/rom` (`204` default) e specs limpas `tails.md` + `tails-sprites.md` + `INDEX.md`. | `/rom` montada: `576 pass / 0 fail / 0 skipped`; portão completo pós-merge executado antes do fechamento |

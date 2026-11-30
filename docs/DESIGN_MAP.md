@@ -22,7 +22,7 @@
 | Personagem | ID (`CoreState`) | Status | O que já existe | Pendências para fechar |
 |---|---|---|---|---|
 | **Sonic** (+ Super Sonic) | `0` (`CHARACTER_SONIC`) | `PARCIAL` | Física, Spin Dash, Insta-Shield, 3 escudos, sprites/DPLC da ROM, Super Sonic (carga 5s, paleta pulsante, música `0x2C`) | SFX dedicado `0x9F` no Web Audio; Hyper Sonic |
-| **Tails** (+ Super Tails) | `1` (`CHARACTER_TAILS`) | `DITO` | ID reservado em `src/core/state/types.ts` (`usesSonicMoves` já isola Sonic/Ghost) | Pedido ativo do Rodolfo: spec limpa, voo/nado/cansaço, sprites + objeto das caudas da ROM, SFX voo, card na seleção |
+| **Tails** | `1` (`CHARACTER_TAILS`) | `SPEC` | ID reservado em `src/core/state/types.ts`; especificações limpas aprovadas em `docs/specs/player/tails.md` e `tails-sprites.md` (`629d144`) | Implementação Fase 2 (Tails normal sem Super Tails — Onda 3): voo/nado/fadiga, hélice, Spin Dash, extração ROM em runtime, caudas, SFX `0xBA`/`0xBB` e card na seleção |
 | **Knuckles** (+ Super Knuckles) | `2` (`CHARACTER_KNUCKLES`) | `PENDENTE` | ID reservado em `src/core/state/types.ts` | Planar, escalar paredes, quebrar pedras específicas, rotas próprias, sprites/paleta da ROM |
 | **Ghost** (+ Super Ghost) | `3` (`CHARACTER_GHOST`) | `VISTO` | Catálogo refinado 132 quadros / 42 animações (`docs/specs/characters/ghost/ghost.json`), regra de queda corrigida (`1ea5645`), regras Sonic/Super (ADR-0025) | Manter compatibilidade conforme novas zonas/ações entrarem |
 
