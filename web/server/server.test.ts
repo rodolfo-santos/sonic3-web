@@ -109,4 +109,39 @@ test('static server serves only published files and rejects traversal, symlinks 
   } finally {
     delete process.env.SONIC3_ROM_PATH;
   }
+
+  // /api/rom uses an explicit injected romDir without leaking ambient host/container paths
+  const injectedRomDir = join(root, 'injected-rom-dir');
+  await mkdir(injectedRomDir, { recursive: true });
+  const dirServer = createLocalServer(root, { romDir: injectedRomDir });
+  t.after(() => new Promise<void>((resolve, reject) => {
+    dirServer.close((error) => error ? reject(error) : resolve());
+    dirServer.closeAllConnections();
+  }));
+  dirServer.listen(0, '127.0.0.1');
+  await once(dirServer, 'listening');
+  const dirAddress = dirServer.address();
+  assert(dirAddress && typeof dirAddress !== 'string');
+  const dirPort = dirAddress.port;
+  async function getFromDirServer(path: string) {
+    return new Promise<{ status: number; body: string; headers: import('node:http').IncomingHttpHeaders }>((resolve, reject) => {
+      const outgoing = request({ hostname: '127.0.0.1', port: dirPort, method: 'GET', path, headers: { host: `127.0.0.1:${dirPort}` } }, (response) => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk: string) => { body += chunk; });
+        response.on('end', () => resolve({ status: response.statusCode ?? 0, body, headers: response.headers }));
+      });
+      outgoing.on('error', reject);
+      outgoing.end();
+    });
+  }
+
+  assert.equal((await getFromDirServer('/api/rom')).status, 204);
+  await writeFile(join(injectedRomDir, 'synthetic-cartridge.md'), romBytes);
+  const dirRomRes = await getFromDirServer('/api/rom');
+  assert.equal(dirRomRes.status, 200);
+  assert.equal(dirRomRes.headers['content-type'], 'application/octet-stream');
+  assert.equal(dirRomRes.headers['content-length'], String(romBytes.byteLength));
+  // Default server without romDir remains isolated (204 No Content)
+  assert.equal((await get('/api/rom')).status, 204);
 });

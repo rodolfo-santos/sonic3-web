@@ -31,7 +31,11 @@ function reply(response: ServerResponse, method: string, status: number, body: s
   response.end(method === 'HEAD' ? undefined : body);
 }
 
-async function findLocalRomFile(): Promise<string | undefined> {
+export interface LocalServerOptions {
+  readonly romDir?: string | undefined;
+}
+
+async function findLocalRomFile(romDir: string | undefined): Promise<string | undefined> {
   const envPath = process.env.SONIC3_ROM_PATH;
   if (envPath) {
     try {
@@ -41,33 +45,21 @@ async function findLocalRomFile(): Promise<string | undefined> {
       // Path from environment variable is not accessible
     }
   }
-  const searchCandidates = [
-    '/rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md',
-    '/rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).bin',
-    '/Users/rodolfo/sonic3-rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md',
-    '/Users/rodolfo/sonic3-rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).bin',
-  ];
-  for (const candidate of searchCandidates) {
-    try {
-      const s = await stat(candidate);
-      if (s.isFile() && s.size === 4 * 1024 * 1024) return candidate;
-    } catch {
-      // Candidate not present or not accessible
-    }
-  }
-  for (const dir of ['/rom', '/Users/rodolfo/sonic3-rom']) {
-    try {
-      const entries = await readdir(dir);
-      for (const entry of entries) {
-        if (entry.endsWith('.md') || entry.endsWith('.bin') || entry.endsWith('.gen')) {
-          const fullPath = resolve(dir, entry);
-          const s = await stat(fullPath);
-          if (s.isFile() && s.size === 4 * 1024 * 1024) return fullPath;
-        }
+  if (!romDir) return undefined;
+  try {
+    const realDir = await realpath(resolve(romDir));
+    const entries = (await readdir(realDir)).sort();
+    for (const entry of entries) {
+      if (entry.endsWith('.md') || entry.endsWith('.bin') || entry.endsWith('.gen')) {
+        const fullPath = resolve(realDir, entry);
+        if (!fullPath.startsWith(`${realDir}${sep}`)) continue;
+        if (await realpath(fullPath) !== fullPath) continue;
+        const s = await stat(fullPath);
+        if (s.isFile() && s.size === 4 * 1024 * 1024) return fullPath;
       }
-    } catch {
-      // Directory not present or not readable
     }
+  } catch {
+    // Directory not present or not readable
   }
   return undefined;
 }
@@ -109,7 +101,12 @@ function publishedPath(url: string, repositoryRoot: string): string | undefined 
   return candidate.startsWith(`${root}${sep}`) ? candidate : undefined;
 }
 
-async function serve(request: IncomingMessage, response: ServerResponse, repositoryRoot: string): Promise<void> {
+async function serve(
+  request: IncomingMessage,
+  response: ServerResponse,
+  repositoryRoot: string,
+  romDir: string | undefined,
+): Promise<void> {
   for (const [name, value] of Object.entries(HEADERS)) response.setHeader(name, value);
   const method = request.method ?? '';
   // Do not accept arbitrary Host names, including DNS rebinding to the local server.
@@ -123,7 +120,7 @@ async function serve(request: IncomingMessage, response: ServerResponse, reposit
   }
   const rawPath = request.url?.split('?')[0] ?? '';
   if (rawPath === '/api/rom') {
-    const romFile = await findLocalRomFile();
+    const romFile = await findLocalRomFile(romDir);
     if (romFile === undefined) {
       response.writeHead(204, {
         'Cache-Control': 'no-store',
@@ -169,10 +166,14 @@ async function serve(request: IncomingMessage, response: ServerResponse, reposit
   }
 }
 
-export function createLocalServer(repositoryRoot = fileURLToPath(new URL('../../', import.meta.url))) {
+export function createLocalServer(
+  repositoryRoot = fileURLToPath(new URL('../../', import.meta.url)),
+  options: LocalServerOptions = {},
+) {
   const root = resolve(repositoryRoot);
+  const { romDir } = options;
   return createServer((request, response) => {
-    void serve(request, response, root).catch(() => {
+    void serve(request, response, root, romDir).catch(() => {
       if (!response.headersSent) reply(response, request.method ?? '', 500, 'Unable to serve file.\n');
       else response.destroy();
     });

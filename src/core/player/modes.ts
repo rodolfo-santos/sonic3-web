@@ -361,20 +361,24 @@ export function stepPlayerMode(
     return;
   }
 
-  const modeBits = state.playerStatus(slot) & 0x06;
-  switch (modeBits) {
-    case 0x00:
-      sonicMdNormal(state, slot, terrain, history);
-      break;
-    case 0x02:
-      sonicMdAir(state, slot, terrain);
-      break;
-    case 0x04:
-      sonicMdRoll(state, slot, terrain);
-      break;
-    case 0x06:
-      sonicMdJump(state, slot, terrain);
-      break;
+  // Bit 6 (0x40) of playerObjectControl suspends normal mode physics while a stage object
+  // (such as AIZ hollow tree with 0x42, docs/specs/objects/aiz-hollow-tree.md:35-36) drives the player.
+  if ((state.playerObjectControl(slot) & 0x40) === 0) {
+    const modeBits = state.playerStatus(slot) & 0x06;
+    switch (modeBits) {
+      case 0x00:
+        sonicMdNormal(state, slot, terrain, history);
+        break;
+      case 0x02:
+        sonicMdAir(state, slot, terrain);
+        break;
+      case 0x04:
+        sonicMdRoll(state, slot, terrain);
+        break;
+      case 0x06:
+        sonicMdJump(state, slot, terrain);
+        break;
+    }
   }
 
   if (history !== undefined && state.playerRoutine(slot) < 6) {

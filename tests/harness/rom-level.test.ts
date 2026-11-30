@@ -24,7 +24,6 @@ function findRealRom(): Uint8Array | undefined {
   const candidates = [
     process.env.SONIC3_ROM_PATH,
     '/rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md',
-    '/Users/rodolfo/sonic3-rom/Sonic & Knuckles + Sonic The Hedgehog 3 (USA).md',
   ];
   for (const c of candidates) {
     if (!c) continue;
@@ -188,6 +187,11 @@ test('stepPlayerFrame cliff drop and high-speed landing in AIZ1 converts air vel
   const state = new CoreState();
   initPlayerState(state, 0, 6150, 702, level.cameraLimits);
 
+  let sawAirborne = false;
+  let wasAirborne = false;
+  let landingX = -1;
+  let landingGroundVel = 0;
+
   for (let frame = 0; frame < 150; frame += 1) {
     stepPlayerFrame(state, PAD_RIGHT, level, 0);
     const py = positionToPixel(state.playerYPos(0));
@@ -195,9 +199,38 @@ test('stepPlayerFrame cliff drop and high-speed landing in AIZ1 converts air vel
       py >= 700 && py <= 1060,
       `frame ${frame}: Sonic Y (${py}) must remain within valid vertical terrain bounds`,
     );
+    const inAir = (state.playerStatus(0) & STATUS_IN_AIR) !== 0;
+    if (inAir) {
+      sawAirborne = true;
+    } else if (wasAirborne && landingX < 0) {
+      landingX = positionToPixel(state.playerXPos(0));
+      landingGroundVel = state.playerGroundVel(0);
+      assert.equal(state.playerYVel(0), 0, 'yVel must zero upon landing on lower terrain');
+    }
+    wasAirborne = inAir;
   }
 
-  // After 150 frames, Sonic should have landed cleanly on the lower terrain and resumed running
+  assert.ok(sawAirborne, 'Sonic must drop off the upper cliff into air');
+  assert.ok(
+    landingX >= 6500 && landingX <= 6525,
+    `Sonic must land on the lower valley floor around X=6512 (got X=${landingX})`,
+  );
+  assert.ok(
+    landingGroundVel >= 0x0700,
+    `Slope landing must convert cliff-drop velocity to high groundVel (got ${landingGroundVel})`,
+  );
+
+  // Real AIZ1 lower valley floor (Y_surface = 1068 at X = 6716) terminates at a 26px solid stone
+  // ledge at X = 6720 (Y_surface = 1042, solid LRB bit 13). With WALL_PUSH_RADIUS = 10, Sonic
+  // runs across the valley and stops cleanly at X = 6720 - 1 - 10 = 6709 without wall-clipping.
+  const probe = { dist: 0, angle: 0 };
+  level.findFloor(6716, 1068, 12, probe);
+  assert.equal(probe.dist, 0, 'lower valley surface before X=6720 is at Y=1068');
+  level.findFloor(6720, 1068, 12, probe);
+  assert.equal(probe.dist, -26, 'solid 26px stone ledge rises to Y=1042 at X=6720');
+  level.findWall(6720, 1057, 13, probe, 'right');
+  assert.ok(probe.dist < 0, 'X=6720 ledge is solid on LRB bit 13');
+
   assert.equal(
     state.playerStatus(0) & STATUS_IN_AIR,
     0,
@@ -205,8 +238,9 @@ test('stepPlayerFrame cliff drop and high-speed landing in AIZ1 converts air vel
   );
   const finalX = positionToPixel(state.playerXPos(0));
   const finalY = positionToPixel(state.playerYPos(0));
-  assert.ok(finalX > 6800, `Sonic advanced right across lower terrain (final X=${finalX})`);
-  assert.ok(finalY >= 1045 && finalY <= 1055, `Sonic running on lower terrain surface (final Y=${finalY})`);
+  assert.ok(finalX - landingX >= 190, `Sonic must run across lower valley floor (ran ${finalX - landingX}px)`);
+  assert.equal(finalX, 6709, `Sonic stops cleanly against the X=6720 stone ledge without clipping (final X=${finalX})`);
+  assert.ok(finalY >= 1045 && finalY <= 1055, `Sonic on lower terrain surface (final Y=${finalY})`);
 });
 
 test('extractSonicAnimations extracts authentic lookUp frames ($C3, $C4) from ROM', () => {
@@ -273,7 +307,16 @@ test('extractAiz1ObjectAssets loads Ring and AIZ1 object VRAM art and ROM mappin
   assert.equal(assets.spikes.length, 8);
   assert.equal(assets.rock.length, 7);
   assert.equal(assets.foregroundPlant.length, 2);
-  assert.equal(assets.rhinobot.length, 4);
+  // docs/specs/objects/rhinobot-art.md: 8 frames (0..3 body, 4..7 exhaust smoke) + per-frame DPLC tiles
+  assert.equal(assets.rhinobot.length, 8);
+  assert.deepEqual(
+    assets.rhinobot.map((f) => f.pieces.length),
+    [3, 3, 1, 2, 1, 1, 1, 1],
+  );
+  assert.deepEqual(
+    assets.rhinobotTiles.map((t) => t.length / 64),
+    [21, 16, 12, 18, 3, 6, 6, 3],
+  );
   assert.equal(assets.bloominator.length, 5);
 
   const hasNonZeroTile = (tileIdx: number): boolean => {

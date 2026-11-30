@@ -20,6 +20,7 @@ import { sonicMove } from './ground-movement.ts';
 import {
   checkGroundWallCollision,
   computeSonicSlopeAnimation,
+  createCameraHistoryState,
   initPlayerState,
   moveCameraX,
   moveCameraY,
@@ -1085,3 +1086,29 @@ function assertArchLanding(sideDepth: number, sideOnLeft: boolean): void {
   assert.equal(state.playerAngle(0), 0xf8);
   assert.equal(state.playerYVel(0), 0);
 }
+
+test('stepPlayerMode suspends normal mode physics when playerObjectControl bit 6 (0x40) is set', () => {
+  const state = new CoreState();
+  initPlayerState(state, 0, 512, 640);
+  state.setPlayerGroundVel(0, 0x0732);
+  state.setPlayerXVel(0, 0x0700);
+  state.setPlayerYVel(0, -0x0100);
+  state.setPlayerAngle(0, 0x20);
+  state.setPlayerStatus(0, STATUS_PUSHING);
+  state.setPlayerObjectControl(0, 0x42);
+  state.ctrl1HeldLogical = CTRL_RIGHT;
+
+  const history = createCameraHistoryState();
+  const initialIndex = history.posTableIndex;
+  const terrain = createFlatFloorTerrain(700);
+
+  stepPlayerMode(state, 0, terrain, history);
+
+  assert.equal(state.playerGroundVel(0), 0x0732, 'groundVel must remain invariant while controlled by object');
+  assert.equal(state.playerXVel(0), 0x0700, 'xVel must not be mutated by mode physics');
+  assert.equal(state.playerYVel(0), -0x0100, 'yVel must not be mutated by mode physics');
+  assert.equal(state.playerXPos(0), 512 << 16, 'xPos must not advance before object step');
+  assert.equal(state.playerYPos(0), 640 << 16, 'yPos must not advance before object step');
+  assert.equal(state.playerStatus(0) & STATUS_PUSHING, 0, 'STATUS_PUSHING still resets per frame');
+  assert.equal(history.posTableIndex, (initialIndex + 4) & 0xff, 'camera position history still records');
+});

@@ -8,7 +8,7 @@ if (args.length > 1 || (args.length === 1 && args[0] !== '--host=0.0.0.0')) {
 
 // Container publishing is restricted to the Mac loopback by the Compose web service.
 const host = args.length === 1 ? '0.0.0.0' : '127.0.0.1';
-const server = createLocalServer();
+const server = createLocalServer(undefined, { romDir: process.env.SONIC3_ROM_DIR });
 server.on('error', () => {
   console.error('Unable to start local platform server.');
   process.exitCode = 1;
