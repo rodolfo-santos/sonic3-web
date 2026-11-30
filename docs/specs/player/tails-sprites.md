@@ -78,7 +78,7 @@ Conversões verificadas com `printf '%s = %d\n'`.
 | `ArtUnc_Tails_Tail` | Sonic 3 (`+$200000`) | `$336620` | `$337780` | `$01160` (`4448` B) | `139` azulejos 8x8 em 4bpp descomprimidos (`32` B/tile) para `Obj_Tails_Tail` | `Lockon S3/LockOn Pointers.asm:381@73de97c`; `Split/s3.txt:122@73de97c` |
 | `Map_Tails_Tail` | Sonic 3 (`+$200000`) | `$344BB8` | `$344D74` | `$001BC` (`444` B) | `45` ponteiros de 16 bits (`$00..$2C`, `$5A` B); listas de peças a partir de `$344C12` | `Lockon S3/LockOn Pointers.asm:388@73de97c`; `General/Sprites/Tails/Map - Tails tails.asm:1-135@73de97c` |
 | `PLC_Tails_Tail` (`DPLC_Tails_Tail`) | Sonic 3 (`+$200000`) | `$344D74` | `$344E80` | `$0010C` (`268` B) | `45` ponteiros de 16 bits (`$00..$2C`, `$5A` B); listas DPLC a partir de `$344DCE` | `Lockon S3/LockOn Pointers.asm:389@73de97c`; `General/Sprites/Tails/DPLC - Tails tails.asm:1-135@73de97c` |
-| `Obj_Tails_Tail_AniSelection` | S&K | `$016164` | `$016196` | `$00032` (`50` B) | `49` bytes de mapeamento (`parent.anim -> tail.anim`, índices `$00..$30`) + 1 byte de alinhamento | `sonic3k.asm:30116-30157@73de97c` |
+| `Obj_Tails_Tail_AniSelection` | S&K | `$016164` | `$016196` | `$00032` (`50` B) | `50` bytes de mapeamento (`parent.anim -> tail.anim`, índices `$00..$31`) e `0` bytes de alinhamento | `sonic3k.asm:30116-30157@73de97c` |
 | `AniTails_Tail` | S&K | `$016196` | `$0161FA` | `$00064` (`100` B) | `13` ponteiros de 16 bits (`$00..$0C`, `26` B) + scripts `AniTails_Tail00..0C` | `sonic3k.asm:30158-30159@73de97c`; `General/Sprites/Tails/Anim - Tails Tail.asm:1-28@73de97c` |
 | `Pal_SonicTails` | S&K | `$0A8A3C` | `$0A8A5C` (ativo) | `$00020` (`32` B carregados; arquivo `$40` B) | `16` cores CRAM linha 0 compartilhadas por Sonic e Tails (`PalID_SonicTails = $03`) | `Levels/Misc/Palette pointers.asm:12@73de97c`; `Split/sk.txt:160@73de97c` |
 | `Pal_AIZ_Water` (linha 0) | S&K | `$0A8C9C` | `$0A8D1C` (`$0A8CBC` linha 0) | `$00080` (`128` B; `32` B linha 0) | Paleta subaquática completa da AIZ1 (`PalID_AIZ_Water = $2B`); linha 0 nos primeiros 32 bytes | `Levels/Misc/Palette pointers.asm:52@73de97c`; `Split/sk.txt:167@73de97c` |
@@ -173,7 +173,7 @@ em `docs/specs/player/sprites.md` (seções 1 a 4), com as seguintes regras espe
        - `abs_vel >= $0700` (`>= 7,0` px/q): usa **`AniTails1F`** (corrida máxima / dash, 2 quadros base `$C3, $C4`), deslocamento de banco `bank_offset = bank_pair` (`0, 2, 4, 6`).
      - Lê `base_frame = script[1 + player_anim_frame]` (reiniciando em `0` se `$FF`), grava `player_mapping_frame = base_frame + bank_offset`.
      - Decrementa `player_anim_frame_timer`; se `< 0`, recarrega `player_anim_frame_timer = max(0, ($0800 - abs_vel) >> 8)` e incrementa `player_anim_frame += 1`.
-   - **Empurrar (`header == $FD`, `sonic3k.asm:29584-29600@73de97c`):** usa `AniTails04` (`$A9..$AC`) com período `max(0, ($0800 - abs_vel) >> 6)`.
+   - **Empurrar (`sonic3k.asm:29584-29600@73de97c`) e despacho de outros cabeçalhos negativos (`:29552-29603@73de97c`):** o ramo de empurrar (`AniTails04`, quadros `$A9..$AC`, período `max(0, ($0800 - abs_vel) >> 6)`) **não** é despachado por `header == $FD`; após testar `$FF` (`:29469@73de97c`) e `$FE` (`:29554@73de97c`), qualquer outro cabeçalho negativo desvia diretamente para o ramo direcional das caudas (`$FC`, `:29603-29646@73de97c`), pulando `:29584-29600@73de97c`. Assim, o ramo de empurrar só é alcançado quando `Status_Push == 1` dentro do ramo `$FF` (`:29497-29498@73de97c`).
    - **Nota sobre gravidade invertida (`sonic3k.asm:26295-26297@73de97c`):** após `Animate_Tails`, se `reverse_gravity_flag != 0`, o bit 1 (V-flip) de `player_render_flags` é invertido.
 
 ### 2. Catálogo Principal de Animações (`AniTails`, `General/Sprites/Tails/Anim - Tails.asm:1-90@73de97c`)
@@ -184,7 +184,7 @@ em `docs/specs/player/sprites.md` (seções 1 a 4), com as seguintes regras espe
 | `$01` | Correndo (`Run`) | `$21..$24` (+`0/4/8/12` por ângulo) | Modo `$FF` (`$0600 <= vel < $0700`) |
 | `$02` | Rolando / Pulando (`Roll`) | `$96, $97, $98` | Período fixo `1` (`2` q/passo), `$FF` |
 | `$03` | Rolando rápido (`Roll2`) | `$96, $97, $98` | Período fixo `0` (`1` q/passo), `$FF` |
-| `$04` | Empurrando (`Push`) | `$A9, $AA, $AB, $AC` | Modo `$FD`, `max(0, ($0800 - abs_vel) >> 6)` |
+| `$04` | Empurrando (`Push`) | `$A9, $AA, $AB, $AC` | Cabeçalho `$FD` no dado, mas só alcançado via `Status_Push == 1` dentro do ramo `$FF` (`max(0, ($0800 - abs_vel) >> 6)`) |
 | `$05` | Em pé / Espera (`Wait` / `Idle`) | Pose inicial **`$AD`** (`173` dec), piscar `$AF/$AE`, espera sentado `$B1`, bocejo `$B2..$B4` | Período fixo `7` (`8` q/passo), loop `$FE, $1C` |
 | `$06` | Equilibrando na borda (`Balance`) | Alternância `$9A, $9B` | Período fixo `9`, `$FF` |
 | `$07` | Olhando para cima (`LookUp`) | `$B0` | Período fixo `$3F`, `$FF` |
