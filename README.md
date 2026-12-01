@@ -16,9 +16,11 @@ O minichefe de Angel Island, a transição para o Ato 2 e as demais zonas ainda 
 
 ## Hospedagem pública e ROM
 
-O jogo pode ser hospedado publicamente porque a ROM nunca chega ao servidor. Quem joga escolhe ou arrasta o arquivo da própria ROM na página, e ele é processado só na memória daquela aba. Nada é enviado nem salvo, e recarregar a página apaga tudo.
+Por decisão do Rodolfo, a execução e a publicação são só locais até a fase 4 (D-P5, [docs/BRIEF.md](docs/BRIEF.md)). Nada é hospedado publicamente hoje, e o repositório continua privado.
 
-O servidor estático (`web/server/`) responde `204` em `/api/rom` por padrão, que é o comportamento esperado em hospedagem pública online. Para desenvolvimento local, `SONIC3_ROM_DIR` (ou `SONIC3_ROM_PATH`) aponta uma pasta ou arquivo de ROM, e esse uso continua opcional.
+O servidor já fica pronto para uma futura hospedagem pública, caso o Rodolfo a aprove na fase 4. Para isso a ROM nunca chega ao servidor: quem joga escolhe ou arrasta o arquivo da própria ROM na página, e ele é processado só na memória daquela aba. Nada é enviado nem salvo, e recarregar a página apaga tudo.
+
+O servidor estático (`web/server/`) responde `204` em `/api/rom` por padrão, o comportamento que uma hospedagem pública precisaria ter. Para desenvolvimento local, `SONIC3_ROM_DIR` (ou `SONIC3_ROM_PATH`) aponta uma pasta ou arquivo de ROM, e esse uso continua opcional.
 
 ## Rodar localmente
 
