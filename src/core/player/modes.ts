@@ -10,6 +10,7 @@ import { updateController } from '../frame/input.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_SONIC,
+  CHARACTER_TAILS,
   CTRL_ACTION_BUTTONS,
   CTRL_DOWN,
   SPINDASH_FORCED_ROLL,
@@ -42,6 +43,7 @@ import {
   stepSuperTransformation,
   SUPER_GRAVITY,
 } from './super-sonic.ts';
+import { tailsFlyingSwimming, tailsJumpHeight } from './tails-flight.ts';
 import {
   checkGroundWallCollision,
   measureCeilingClearance,
@@ -86,8 +88,12 @@ export function initPlayerState(
   state.setPlayerTopSolidBit(slot, 0x0c);
   state.setPlayerLrbSolidBit(slot, 0x0d);
   state.setPlayerArtTile(slot, 0x0000);
+  // Solo spawn (slot 0) aligns the feet with Sonic's: Tails is 4 px shorter, so Y gains +4 px
+  // (docs/specs/player/tails.md section 1, sonic3k.asm:8420@73de97c). The saved checkpoint keeps the
+  // unadjusted Y so respawning never accumulates the offset.
+  const spawnY = slot === 0 ? add16(startY, profile.soloSpawnYOffset) : startY;
   state.setPlayerXPos(slot, pixelToPosition(startX));
-  state.setPlayerYPos(slot, pixelToPosition(startY));
+  state.setPlayerYPos(slot, pixelToPosition(spawnY));
   state.setPlayerAirLeft(slot, 30);
 
   if (slot === 0) {
@@ -106,7 +112,9 @@ export function initPlayerState(
     state.acceleration = DEFAULT_ACCELERATION;
     state.deceleration = DEFAULT_DECELERATION;
     state.distanceFromTop = DEFAULT_DISTANCE_FROM_TOP;
-  } else {
+  }
+  // Tails always runs on the *_p2 speed parameters, even as Player_1 (sonic3k.asm:26153-26155@73de97c).
+  if (slot !== 0 || charId === CHARACTER_TAILS) {
     state.maxSpeedP2 = DEFAULT_MAX_SPEED;
     state.accelerationP2 = DEFAULT_ACCELERATION;
     state.decelerationP2 = DEFAULT_DECELERATION;
@@ -128,7 +136,7 @@ export function initPlayerState(
     }
 
     const distTop = state.distanceFromTop > 0 ? state.distanceFromTop : DEFAULT_DISTANCE_FROM_TOP;
-    let initialCamY = sub16(startY, distTop);
+    let initialCamY = sub16(spawnY, distTop);
     if (initialCamY < state.cameraMinYPos) initialCamY = state.cameraMinYPos;
     if (initialCamY > state.cameraMaxYPos) initialCamY = state.cameraMaxYPos;
     state.cameraYPos = initialCamY;
@@ -238,7 +246,12 @@ export function sonicMdAir(
   slot: number,
   terrain?: PlayerTerrainCollision,
 ): void {
-  sonicJumpHeight(state, slot);
+  if (state.playerCharacterId(slot) === CHARACTER_TAILS) {
+    // Tails_JumpHeight: same release cap, but the second press starts flight/swimming instead of a shield move.
+    tailsJumpHeight(state, slot);
+  } else {
+    sonicJumpHeight(state, slot);
+  }
   sonicChgJumpDir(state, slot);
   const moveLock = state.playerMoveLock(slot);
   if (moveLock > 0) {
@@ -361,6 +374,15 @@ export function stepPlayerMode(
     return;
   }
 
+  // Tails_Control: an external object grabbing the player (object_control bit 0, such as a ride vine)
+  // cancels flight/swimming immediately (docs/specs/player/tails.md edge case 5, sonic3k.asm:26251-26253@73de97c).
+  if (
+    state.playerCharacterId(slot) === CHARACTER_TAILS &&
+    (state.playerObjectControl(slot) & 0x01) !== 0
+  ) {
+    state.setPlayerDoubleJumpFlag(slot, 0);
+  }
+
   // Bit 6 (0x40) of playerObjectControl suspends normal mode physics while a stage object
   // (such as AIZ hollow tree with 0x42, docs/specs/objects/aiz-hollow-tree.md:35-36) drives the player.
   if ((state.playerObjectControl(slot) & 0x40) === 0) {
@@ -370,7 +392,15 @@ export function stepPlayerMode(
         sonicMdNormal(state, slot, terrain, history);
         break;
       case 0x02:
-        sonicMdAir(state, slot, terrain);
+        // Tails_Stand_Freespace: an active flight/swim state (double_jump_flag != 0) takes over the airborne step.
+        if (
+          state.playerCharacterId(slot) === CHARACTER_TAILS &&
+          state.playerDoubleJumpFlag(slot) !== 0
+        ) {
+          tailsFlyingSwimming(state, slot, terrain);
+        } else {
+          sonicMdAir(state, slot, terrain);
+        }
         break;
       case 0x04:
         sonicMdRoll(state, slot, terrain);

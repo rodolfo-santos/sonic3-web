@@ -97,9 +97,13 @@ export function isPlayerInstaShieldActive(coreState: CoreState, slot: number): b
   );
 }
 
+const TAILS_PROPELLER_CONE_START = 0x20;
+const TAILS_PROPELLER_CONE_SIZE = 0x40;
+
 function isPlayerAttackingEnemy(
   coreState: CoreState,
   slot: number,
+  enemyX: number,
   enemyY: number,
   isInstaShield: boolean,
 ): boolean {
@@ -117,13 +121,13 @@ function isPlayerAttackingEnemy(
   if (charId === CHARACTER_KNUCKLES && (dbl === 1 || dbl === 3)) {
     return true;
   }
-  if (
-    charId === CHARACTER_TAILS &&
-    dbl !== 0 &&
-    (status & STATUS_UNDERWATER) === 0 &&
-    positionToPixel(coreState.playerYPos(slot)) > enemyY
-  ) {
-    return true;
+  if (charId === CHARACTER_TAILS && dbl !== 0 && (status & STATUS_UNDERWATER) === 0) {
+    // Propeller attack (Touch_Enemy, docs/specs/player/tails.md section 3.4): only enemies inside the
+    // upper 90-degree cone count, i.e. GetArcTan(player - enemy) in [$20, $5F].
+    const dx = sub16(positionToPixel(coreState.playerXPos(slot)), enemyX);
+    const dy = sub16(positionToPixel(coreState.playerYPos(slot)), enemyY);
+    const theta = getArcTan(dx, dy);
+    return (sub16(theta, TAILS_PROPELLER_CONE_START) & 0xff) < TAILS_PROPELLER_CONE_SIZE;
   }
   return false;
 }
@@ -214,7 +218,7 @@ export function checkTouchVulnerableEnemy(
     return;
   }
 
-  if (isPlayerAttackingEnemy(coreState, slot, entry.y, isInstaShield)) {
+  if (isPlayerAttackingEnemy(coreState, slot, entry.x, entry.y, isInstaShield)) {
     destroyBadnikOnAttack(entry, state, coreState, slot);
     return;
   }

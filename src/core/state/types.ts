@@ -25,6 +25,12 @@ export function usesSonicMoves(characterId: number): boolean {
   return characterId === CHARACTER_SONIC || characterId === CHARACTER_GHOST;
 }
 
+// Tails reads max_speed_p2 / acceleration_p2 / deceleration_p2 even when it occupies slot 0
+// (docs/specs/player/tails.md: Entradas e Estado de RAM, sonic3k.asm:26153-26155@73de97c).
+export function usesPlayer2SpeedParams(slot: number, characterId: number): boolean {
+  return slot !== 0 || characterId === CHARACTER_TAILS;
+}
+
 // player_status bits (RAM_MAP.md:209-221, sonic3k.constants.asm:174-180@73de97c)
 export const STATUS_FACING_LEFT = 1 << 0; // bit 0: facing left
 export const STATUS_IN_AIR = 1 << 1; // bit 1: in air

@@ -13,6 +13,7 @@ import {
 } from '../fixed/index.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
+  CHARACTER_TAILS,
   CTRL_ACTION_BUTTONS,
   CTRL_DOWN,
   SPINDASH_CHARGING,
@@ -24,6 +25,8 @@ import type { CameraHistoryState } from './modes.ts';
 const CAMERA_DEFAULT_DISTANCE_FROM_TOP = 0x0060;
 const SPINDASH_MAX_COUNTER = 0x0800;
 const SPINDASH_PUMP_DELTA = 0x0200;
+const SPINDASH_BASE_VELOCITY = 0x0800;
+const TAILS_SUPER_SPINDASH_BASE = 0x0a00;
 
 function recenterDistanceFromTopStep(state: CoreState): void {
   const distTop = state.distanceFromTop;
@@ -91,13 +94,22 @@ export function sonicKnuxSpindash(
   state.setPlayerXRadius(slot, 7);
   state.setPlayerAnim(slot, 2);
 
-  const dyPx = state.reverseGravityFlag !== 0 ? -5 : 5;
+  // Tails shifts 15 - 14 = 1 px instead of Sonic's 19 - 14 = 5 px (docs/specs/player/tails.md section 4).
+  const isTails = state.playerCharacterId(slot) === CHARACTER_TAILS;
+  const shiftPx = isTails ? 1 : 5;
+  const dyPx = state.reverseGravityFlag !== 0 ? neg16(shiftPx) : shiftPx;
   state.setPlayerYPos(slot, add32(state.playerYPos(slot), pixelToPosition(dyPx)));
   state.setPlayerSpinDashFlag(slot, 0);
 
   const counter = state.playerSpinDashCounter(slot) & 0xffff;
   const idx = shiftRightLogical16(counter, 8) & 0xff;
-  const baseVel = state.superSonicKnuxFlag(slot) !== 0 ? 0x0b00 : 0x0800;
+  // Normal Tails matches Sonic ($0800..$0C00); the Super Tails contract uses $0A00..$0E00 (inactive in Phase 2).
+  let baseVel: number;
+  if (isTails) {
+    baseVel = state.superTailsFlag(slot) !== 0 ? TAILS_SUPER_SPINDASH_BASE : SPINDASH_BASE_VELOCITY;
+  } else {
+    baseVel = state.superSonicKnuxFlag(slot) !== 0 ? 0x0b00 : SPINDASH_BASE_VELOCITY;
+  }
   const groundVelAbs = add16(baseVel, shiftLeft16(idx, 7));
 
   const hScrollOffset = sub16(

@@ -30,6 +30,7 @@ import {
   STATUS_PUSHING,
   STATUS_ROLLING,
   STATUS_ROLL_JUMP,
+  usesSonicMoves,
 } from '../state/types.ts';
 import { bubbleShieldBounce } from './jump.ts';
 import { killCharacter } from './water-and-damage.ts';
@@ -564,8 +565,11 @@ function checkAirFloorLanding(
 
   state.chainBonusCounter = 0;
   state.instaShieldTimer = 0;
+  // Tails flight/swim uses double_jump_flag too, but it never bounces: only Sonic-style
+  // characters (Sonic, Ghost) can have used the Bubble Shield dive.
   if (
     state.playerDoubleJumpFlag(slot) !== 0 &&
+    usesSonicMoves(state.playerCharacterId(slot)) &&
     (state.playerStatusSecondary(slot) & STATUS2_BUBBLE_SHIELD) !== 0
   ) {
     bubbleShieldBounce(state, slot);

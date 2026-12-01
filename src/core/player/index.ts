@@ -61,3 +61,32 @@ export {
 } from './move-sprite.ts';
 export { playerRollRepel, playerSlopeRepel, playerSlopeResist } from './slope-resist.ts';
 export { sonicKnuxSpindash } from './spindash.ts';
+export {
+  SFX_ID_TAILS_FLYING,
+  SFX_ID_TAILS_FLY_TIRED,
+  SFX_TAILS_FLIGHT_NONE,
+  TAILS_ANIM_FLY_ASCEND,
+  TAILS_ANIM_FLY_CARRY_ASCEND,
+  TAILS_ANIM_FLY_CARRY_DESCEND,
+  TAILS_ANIM_FLY_DESCEND,
+  TAILS_ANIM_FLY_TIRED,
+  TAILS_ANIM_SWIM_ASCEND,
+  TAILS_ANIM_SWIM_CARRY,
+  TAILS_ANIM_SWIM_DESCEND,
+  TAILS_ANIM_SWIM_TIRED,
+  TAILS_FLIGHT_ASCENT_ACCEL,
+  TAILS_FLIGHT_ASCENT_COUNTER_LIMIT,
+  TAILS_FLIGHT_GRAVITY,
+  TAILS_FLIGHT_INITIAL_STAMINA,
+  TAILS_FLIGHT_MAX_ASCENT_VEL,
+  TAILS_FLIGHT_MAX_FRAMES,
+  TAILS_FLIGHT_TOP_MARGIN_PX,
+  isTailsFlightTired,
+  isTailsFlyingOrSwimming,
+  tailsFlightSfxCue,
+  tailsFlyingSwimming,
+  tailsJumpHeight,
+  tailsMoveFlySwim,
+  tailsSetFlyingAnimation,
+  tailsTestForFlight,
+} from './tails-flight.ts';
