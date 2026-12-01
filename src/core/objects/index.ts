@@ -139,3 +139,4 @@ export {
   type RideVineState,
   type RideVineTables,
 } from './ride-vine.ts';
+export * from './aiz1-miniboss.ts';

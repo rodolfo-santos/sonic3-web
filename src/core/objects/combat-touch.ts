@@ -100,7 +100,7 @@ export function isPlayerInstaShieldActive(coreState: CoreState, slot: number): b
 const TAILS_PROPELLER_CONE_START = 0x20;
 const TAILS_PROPELLER_CONE_SIZE = 0x40;
 
-function isPlayerAttackingEnemy(
+export function isPlayerAttackingEnemy(
   coreState: CoreState,
   slot: number,
   enemyX: number,

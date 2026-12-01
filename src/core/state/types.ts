@@ -77,3 +77,21 @@ export const PAD_BUTTON_X = 1 << 8;
 export const PAD_BUTTON_Y = 1 << 9;
 export const PAD_BUTTON_Z = 1 << 10;
 export const PAD_BUTTON_MODE = 1 << 11;
+
+// AIZ1 miniboss "Fire Breath" (docs/specs/objects/aiz1-miniboss.md, sonic3k.asm@73de97c)
+export const AIZ1_MINIBOSS_MODE_IDLE = 0;
+export const AIZ1_MINIBOSS_MODE_CUTSCENE = 1;
+export const AIZ1_MINIBOSS_MODE_COMBAT = 2;
+export const AIZ1_MINIBOSS_MODE_DONE = 3;
+
+// Sound and music requests (spec "Audio" table, sonic3k.constants.asm@73de97c)
+export const CUE_FADE_OUT = 0xe1;
+export const CUE_MUS_MINIBOSS = 0x2e;
+export const CUE_MUS_GOT_THROUGH_ACT = 0x29;
+export const CUE_SFX_PROJECTILE = 0x4d;
+export const CUE_SFX_MISSILE_EXPLODE = 0x4e;
+export const CUE_SFX_FLAMETHROWER = 0x4f;
+export const CUE_SFX_MISSILE_THROW = 0x51;
+export const CUE_SFX_BOSS_HIT = 0x6e;
+export const CUE_SFX_EXPLODE = 0xb4;
+export const CUE_SFX_SIGNPOST = 0xb8;
