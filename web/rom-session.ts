@@ -1,6 +1,8 @@
 // ROM session: file selection, drag and drop, validation, the in-memory ROM image and its
 // lifecycle. ROM bytes stay private to this module, in memory only: no URL, storage, log or global
 // exposure, and the image is zeroed on release (chrome-web-platform skill, "ROM do usuário").
+import { extractAiz1MinibossArt, AIZ1_MINIBOSS_MIN_ROM_SIZE } from '../src/original/aiz1-miniboss-art.ts';
+import { readMinibossVisuals, type MinibossVisuals } from '../src/original/aiz1-miniboss-visuals.ts';
 import { RomError } from '../src/original/rom.ts';
 import {
   DASH_DUST_ANIM_COUNT,
@@ -75,6 +77,7 @@ export class RomSession implements PlayerAnimationSource {
   tailsAssets: TailsSpriteAssets | undefined;
   superPalettes: SuperSonicPalettes | undefined;
   overlayArt: OverlayArt | undefined;
+  minibossVisuals: MinibossVisuals | undefined;
   /** Invincibility star tiles (invincibility-stars.md). */
   invincibilityArt: Uint8Array | undefined;
   bgm: Aiz1BgmPlayer | undefined;
@@ -150,6 +153,7 @@ export class RomSession implements PlayerAnimationSource {
     this.characters.clearTailsPreview();
     if (dom.canvas) dom.canvas.tabIndex = -1;
     this.overlayArt = undefined;
+    this.minibossVisuals = undefined;
     this.superPalettes = undefined;
     this.invincibilityArt = undefined;
 
@@ -184,6 +188,13 @@ export class RomSession implements PlayerAnimationSource {
     }
     this.overlayArt = extractOverlayArt(image);
     this.invincibilityArt = unpackInvincibilityArt(image);
+    if (image.length >= AIZ1_MINIBOSS_MIN_ROM_SIZE) {
+      try {
+        this.minibossVisuals = readMinibossVisuals(image, extractAiz1MinibossArt(image));
+      } catch {
+        this.minibossVisuals = undefined;
+      }
+    }
   }
 
   private onRomReady(image: Uint8Array): void {

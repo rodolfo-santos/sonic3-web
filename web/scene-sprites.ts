@@ -2,6 +2,8 @@
 // foreground plants and tree bark, dash dust, the player, invincibility stars, the Bubble Shield,
 // stage objects, rock fragments, rings and projectiles. Tiles that change per frame (player frame,
 // dust, shield, stars, Rhinobot DPLC) are copied into the shared VRAM-sized tile buffer.
+import type { Aiz1MinibossState } from '../src/core/objects/aiz1-miniboss.ts';
+import { MinibossSprites } from './video/miniboss-sprites.ts';
 import type { SpriteDefinition } from '../src/core/frame/scene.ts';
 import {
   OBJECT_ID_AIZ1_TREE,
@@ -22,7 +24,7 @@ import {
 } from '../src/original/dplc-sprites.ts';
 import { INVINCIBILITY_VRAM_TILE } from '../src/original/invincibility-art.ts';
 import type { AngelIslandAct1Level } from '../src/original/level.ts';
-import { AIZ1_OBJECT_ART_TILES } from '../src/original/level-objects.ts';
+import { AIZ1_OBJECT_ART_TILES, VRAM_TOTAL_TILES } from '../src/original/level-objects.ts';
 import { buildSonicSprites } from '../src/original/sonic-sprites.ts';
 import { TAILS_VRAM_TILES } from '../src/original/tails-sprites.ts';
 import type { PlayerFrameSelector } from './player-frame.ts';
@@ -34,6 +36,7 @@ import { appendProjectileSprites, appendRingSprites, appendRockFragments } from 
 
 /** Per-frame values shared by the sprite assembly and the overlay effects. */
 export interface StageFrameInput {
+  miniboss?: Readonly<Aiz1MinibossState>;
   animTick: number;
   activeInputMask: number;
   camX: number;
@@ -44,6 +47,7 @@ export interface StageFrameInput {
 }
 
 export class SpriteAssembler {
+  readonly miniboss: MinibossSprites | undefined;
   readonly dustPlayer: AnimScriptPlayer | undefined;
   readonly shieldPlayer: AnimScriptPlayer | undefined;
   private readonly coreState: CoreState;
@@ -78,6 +82,7 @@ export class SpriteAssembler {
     this.level = level;
     this.assets = assets;
     this.combinedTiles = combinedTiles;
+    this.miniboss = assets.minibossVisuals && new MinibossSprites(assets.minibossVisuals, combinedTiles, VRAM_TOTAL_TILES);
     this.selector = selector;
     this.objectContext = { animTick: 0, stageObjects, combinedTiles, rhinobotSlotsUsed: 0 };
     const overlayArt = assets.overlayArt;
@@ -235,6 +240,7 @@ export class SpriteAssembler {
       }
     }
 
+    this.miniboss?.append(sprites, frame, frame.miniboss);
     if (objectAssets !== undefined) {
       const ctx = this.objectContext;
       ctx.animTick = animTick;

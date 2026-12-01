@@ -1,6 +1,7 @@
 import {
   AIZ1_MUSIC_BANK_SIZE as BANK, AIZ1_MUSIC_ROM_OFFSET, DRIVER_DATA_Z80_BASE,
 } from '../../src/audio/index.ts';
+import { CUE_MUS_GOT_THROUGH_ACT, CUE_MUS_MINIBOSS } from '../../src/core/state/types.ts';
 import { MUSIC_ID_INVINCIBILITY } from '../../src/core/player/invincibility-music.ts';
 
 export interface SongData {
@@ -10,6 +11,7 @@ export interface SongData {
 
 export interface GameplaySongs {
   readonly boss?: SongData;
+  readonly results?: SongData;
   readonly drowning?: SongData;
   readonly invincibility?: SongData;
 }
@@ -72,8 +74,12 @@ export function readGameplaySongs(image: Uint8Array, driver: Uint8Array | undefi
   if (word(driver, first) !== BANK || first + DROWNING_ID * 2 > driver.length) return undefined;
   const inv = uniqueSongAddress(image, word(driver, first + 2 * (MUSIC_ID_INVINCIBILITY - 1)), true);
   const drown = uniqueSongAddress(image, word(driver, first + 2 * (DROWNING_ID - 1)), false);
-  if (inv === undefined && drown === undefined) return undefined;
+  const boss = uniqueSongAddress(image, word(driver, first + 2 * (CUE_MUS_MINIBOSS - 1)), false);
+  const results = uniqueSongAddress(image, word(driver, first + 2 * (CUE_MUS_GOT_THROUGH_ACT - 1)), false);
+  if ([inv, drown, boss, results].every(address => address === undefined)) return undefined;
   return {
+    ...(boss === undefined ? {} : { boss: song(image, boss) }),
+    ...(results === undefined ? {} : { results: song(image, results) }),
     ...(inv === undefined ? {} : { invincibility: song(image, inv) }),
     ...(drown === undefined || drown === inv ? {} : { drowning: song(image, drown) }),
   };
