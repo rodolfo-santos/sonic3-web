@@ -5,12 +5,14 @@ import {
   createCameraHistoryState,
   initPlayerState,
   respawnPlayerAtCheckpoint,
+  setKnucklesClimbLedgeFrames,
   stepPlayerFrame,
-} from '../src/core/player/modes.ts';
+} from '../src/core/player/index.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
 import {
   CHARACTER_GHOST, CHARACTER_SONIC, PAD_BUTTON_A, PAD_BUTTON_B, PAD_BUTTON_C, STATUS_FACING_LEFT,
 } from '../src/core/state/types.ts';
+import type { KnucklesLedgeFrame } from '../src/original/knuckles-sprites.ts';
 import { ActTransition, type Aiz2Events } from './act-transition.ts';
 import { AudioBridge } from './audio-bridge.ts';
 import type { CharacterSelect } from './character-select.ts';
@@ -38,6 +40,21 @@ export interface GameSessionDeps {
   readonly characters: CharacterSelect;
   readonly loop: GameLoop;
   readonly aiz2Events?: Aiz2Events;
+}
+
+/** Packs the four ROM climb-ledge records [frame, dx, dy, timer] for the core setter. */
+function packKnucklesClimbLedge(frames: readonly KnucklesLedgeFrame[]): Uint8Array {
+  const packed = new Uint8Array(16);
+  for (let i = 0; i < 4; i++) {
+    const entry = frames[i];
+    if (!entry) break;
+    const offset = i * 4;
+    packed[offset] = entry.frame & 0xff;
+    packed[offset + 1] = entry.dx & 0xff;
+    packed[offset + 2] = entry.dy & 0xff;
+    packed[offset + 3] = entry.timer & 0xff;
+  }
+  return packed;
 }
 
 /** Starts the game on the stage of the ROM session; does nothing when a game runs or no ROM is loaded. */
@@ -69,6 +86,9 @@ export function startGame(deps: GameSessionDeps): void {
   focusCanvas();
 
   const coreState = new CoreState();
+  if (session.knucklesAssets?.climbLedge.length === 4) {
+    setKnucklesClimbLedgeFrames(coreState, packKnucklesClimbLedge(session.knucklesAssets.climbLedge));
+  }
   const transition = new ActTransition(coreState, deps.aiz2Events);
   const prepareAiz2 = () => session.prepareAiz2();
   let { x: startX, y: startY } = level?.startPosition ?? definition.fallbackStart;
