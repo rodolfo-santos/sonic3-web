@@ -645,6 +645,7 @@ export function stepStarPost(
       entry.activated = true;
       coreState.savedXPos = entry.x & 0xffff;
       coreState.savedYPos = entry.y & 0xffff;
+      if (coreState.aiz2.waterTarget !== 0) coreState.aiz2.checkpointWaterLevel = coreState.waterLevel;
       state.springSfxCount = add16(state.springSfxCount, 1);
     }
   }

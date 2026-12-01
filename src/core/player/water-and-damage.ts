@@ -131,7 +131,7 @@ export function sonicWater(state: CoreState, slot = 0): void {
   const py = positionToPixel(state.playerYPos(slot));
   const status = state.playerStatus(slot);
 
-  if (py > state.waterLevel) {
+  if (state.waterActive && py > state.waterLevel) {
     if ((status & STATUS_UNDERWATER) !== 0) {
       return;
     }
