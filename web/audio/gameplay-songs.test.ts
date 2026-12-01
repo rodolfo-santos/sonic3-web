@@ -21,11 +21,12 @@ test('resolves both music IDs through the same anchored ROM directory, including
     image.set([note, 2, 0xf2], bank * 0x8000 + 0x40);
   }
   entry(1, 0x2c8000, 0x1f, 0x82);
+  entry(2, 0x24080, 0x23, 0x99);
   entry(0x2c, 0x12080, 0x70, 0x8d);
   entry(0x31, 0x32800, 0, 0x99);
   const songs = readGameplaySongs(image, driver);
   assert.ok(songs);
-  for (const [data, hz] of [[songs.drowning, 65], [songs.invincibility, 33]] as const) {
+  for (const [data, hz] of [[songs.aiz2, 65], [songs.drowning, 65], [songs.invincibility, 33]] as const) {
     assert.ok(data);
     const seq = new SmpsSequencer(data.bytes, data.base);
     seq.stepFrame();

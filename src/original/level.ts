@@ -71,9 +71,8 @@ export interface LevelObjectPlacement {
   readonly vflip: boolean;
 }
 
-export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
+export interface AngelIslandLevel extends LevelLayout, ChunkTable {
   readonly tiles: Uint8Array;
-  readonly animatedTiles: AIZ1AnimatedTiles;
   readonly palette: Uint16Array;
   readonly fgCols: number;
   readonly fgRows: number;
@@ -106,6 +105,25 @@ export interface AngelIslandAct1Level extends LevelLayout, ChunkTable {
     out: CollisionResult,
     direction?: WallDirection,
   ): void;
+}
+
+export interface AngelIslandAct1Level extends AngelIslandLevel {
+  readonly animatedTiles: AIZ1AnimatedTiles;
+}
+
+interface TerrainSources {
+  tilesPrimary: number;
+  tilesSecondary: number;
+  blocksPrimary: number;
+  blocksSecondary: number;
+  chunks: number;
+  layout: Uint8Array;
+  palette: number;
+  solid: number;
+  rings: Uint8Array;
+  objects: Uint8Array;
+  startPosition: AngelIslandLevel['startPosition'];
+  cameraLimits: AngelIslandLevel['cameraLimits'];
 }
 
 /**
@@ -183,10 +201,6 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     throw new Error(`Invalid ROM size: expected at least 4194304 bytes, got ${rom.byteLength}`);
   }
 
-  // 1. Decompress 8x8 Tile patterns (KosM)
-  const kosM1 = decompressKosinskiModuled(rom.subarray(AIZ1_ROM_OFFSETS.TILES_PRIMARY_KOSM)).output;
-  const kosM2 = decompressKosinskiModuled(rom.subarray(AIZ1_ROM_OFFSETS.TILES_SECONDARY_KOSM)).output;
-  const tiles = unpackTiles(kosM1, kosM2);
 
   // Initialize Animated Tiles (foliage palm tree ArtUnc_AniAIZ1_0 and waterfall ArtUnc_AniAIZ1_1, docs/specs/level/animated-tiles.md)
   const artUncSlice = rom.subarray(
@@ -198,33 +212,50 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     AIZ1_ROM_OFFSETS.ANIMATED_WATER_AIZ1 + AIZ1_ROM_OFFSETS.ANIMATED_WATER_SIZE,
   );
   const animatedTiles = new AIZ1AnimatedTiles(artUncSlice, artUncWaterSlice);
-  animatedTiles.applyInitialFrame(tiles);
+  const offsets = AIZ1_ROM_OFFSETS;
+  const terrain = readAngelIslandTerrain(rom, {
+    tilesPrimary: offsets.TILES_PRIMARY_KOSM,
+    tilesSecondary: offsets.TILES_SECONDARY_KOSM,
+    blocksPrimary: offsets.BLOCKS_PRIMARY_KOS,
+    blocksSecondary: offsets.BLOCKS_SECONDARY_KOS,
+    chunks: offsets.CHUNKS_128_KOS,
+    layout: rom.subarray(offsets.LAYOUT_AIZ1, offsets.LAYOUT_AIZ1 + offsets.LAYOUT_SIZE),
+    palette: offsets.PALETTE_AIZ_MAIN,
+    solid: offsets.SOLID_AIZ1 + 1,
+    objects: rom.subarray(offsets.SPRITES_AIZ1, offsets.SPRITES_AIZ1 + offsets.SPRITES_AIZ1_SIZE),
+    rings: rom.subarray(offsets.RINGS_AIZ1, offsets.RINGS_AIZ1 + offsets.RINGS_AIZ1_SIZE),
+    startPosition: { x: 5024, y: 1050 },
+    cameraLimits: { minX: 4872, maxX: 24576, minY: 0, maxY: 1216 },
+  }, animatedTiles);
+  terrain.palette[47] = 0x020e;
+  return { ...terrain, animatedTiles };
+}
 
-  // 2. Decompress 16x16 Blocks (Kosinski)
-  const blocksKos1 = decompressKosinski(rom.subarray(AIZ1_ROM_OFFSETS.BLOCKS_PRIMARY_KOS)).output;
-  const blocksKos2 = decompressKosinski(rom.subarray(AIZ1_ROM_OFFSETS.BLOCKS_SECONDARY_KOS)).output;
-  const combinedBlocks = new Uint8Array(blocksKos1.length + blocksKos2.length);
-  combinedBlocks.set(blocksKos1, 0);
-  combinedBlocks.set(blocksKos2, blocksKos1.length);
-  const totalBlockWords = Math.floor(combinedBlocks.length / 2);
-  const blockWords = new Uint16Array(totalBlockWords);
-  for (let i = 0; i < totalBlockWords; i++) {
-    blockWords[i] = ((combinedBlocks[i * 2] ?? 0) << 8) | (combinedBlocks[i * 2 + 1] ?? 0);
-  }
+function unpackWords(bytes: Uint8Array): Uint16Array {
+  const words = new Uint16Array(bytes.length >> 1);
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let i = 0; i < words.length; i++) words[i] = data.getUint16(i * 2);
+  return words;
+}
 
-  // 3. Decompress 128x128 Chunks (Kosinski)
-  const chunksKos = decompressKosinski(rom.subarray(AIZ1_ROM_OFFSETS.CHUNKS_128_KOS)).output;
-  const totalChunkWords = Math.floor(chunksKos.length / 2);
-  const chunkWords = new Uint16Array(totalChunkWords);
-  for (let i = 0; i < totalChunkWords; i++) {
-    chunkWords[i] = ((chunksKos[i * 2] ?? 0) << 8) | (chunksKos[i * 2 + 1] ?? 0);
-  }
+// Os bancos secundários seguem os primários (docs/specs/level/load-block.md).
+export function readAngelIslandTerrain(
+  rom: Uint8Array, sources: TerrainSources, animatedTiles?: AIZ1AnimatedTiles,
+): AngelIslandLevel {
+  const primaryTiles = decompressKosinskiModuled(rom.subarray(sources.tilesPrimary)).output;
+  const secondaryTiles = sources.tilesPrimary === sources.tilesSecondary ? new Uint8Array(0)
+    : decompressKosinskiModuled(rom.subarray(sources.tilesSecondary)).output;
+  const tiles = unpackTiles(primaryTiles, secondaryTiles);
+  animatedTiles?.applyInitialFrame(tiles);
 
-  // 4. Parse Layout
-  const layoutBytes = rom.subarray(
-    AIZ1_ROM_OFFSETS.LAYOUT_AIZ1,
-    AIZ1_ROM_OFFSETS.LAYOUT_AIZ1 + AIZ1_ROM_OFFSETS.LAYOUT_SIZE,
-  );
+  const primaryBlocks = unpackWords(decompressKosinski(rom.subarray(sources.blocksPrimary)).output);
+  const secondaryBlocks = sources.blocksPrimary === sources.blocksSecondary ? new Uint16Array(0)
+    : unpackWords(decompressKosinski(rom.subarray(sources.blocksSecondary)).output);
+  const blockWords = new Uint16Array(primaryBlocks.length + secondaryBlocks.length);
+  blockWords.set(primaryBlocks);
+  blockWords.set(secondaryBlocks, primaryBlocks.length);
+  const chunkWords = unpackWords(decompressKosinski(rom.subarray(sources.chunks)).output);
+  const layoutBytes = sources.layout;
   const fgCols = ((layoutBytes[0] ?? 0) << 8) | (layoutBytes[1] ?? 0);
   const bgCols = ((layoutBytes[2] ?? 0) << 8) | (layoutBytes[3] ?? 0);
   const fgRows = ((layoutBytes[4] ?? 0) << 8) | (layoutBytes[5] ?? 0);
@@ -255,18 +286,16 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
       (rom[AIZ1_ROM_OFFSETS.PALETTE_SONIC_TAILS + i * 2 + 1] ?? 0);
   }
   for (let i = 0; i < 48; i++) {
-    palette[16 + i] = ((rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_MAIN + i * 2] ?? 0) << 8) |
-      (rom[AIZ1_ROM_OFFSETS.PALETTE_AIZ_MAIN + i * 2 + 1] ?? 0);
+    palette[16 + i] = ((rom[sources.palette + i * 2] ?? 0) << 8) |
+      (rom[sources.palette + i * 2 + 1] ?? 0);
   }
-  // Line 2 Color 15 is 0x020e (CRAM index 47)
-  palette[47] = 0x020e;
 
   // 6. Collision Tables
   const solidIndexPrimary = new Uint8Array(1536);
   const solidIndexSecondary = new Uint8Array(1536);
   for (let i = 0; i < 768; i++) {
-    solidIndexPrimary[i] = rom[AIZ1_ROM_OFFSETS.SOLID_AIZ1 + (i * 2) + 1] ?? 0;
-    solidIndexSecondary[i] = rom[AIZ1_ROM_OFFSETS.SOLID_AIZ1 + 1536 + (i * 2) + 1] ?? 0;
+    solidIndexPrimary[i] = rom[sources.solid + i * 2] ?? 0;
+    solidIndexSecondary[i] = rom[sources.solid + 1536 + i * 2] ?? 0;
   }
 
   const collision: LevelCollisionData = {
@@ -278,18 +307,8 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
   };
 
   // 7. Rings and Objects (docs/specs/level/objects.md:53-82)
-  const rings = parseLevelRings(
-    rom.subarray(
-      AIZ1_ROM_OFFSETS.RINGS_AIZ1,
-      AIZ1_ROM_OFFSETS.RINGS_AIZ1 + AIZ1_ROM_OFFSETS.RINGS_AIZ1_SIZE,
-    ),
-  );
-  const objects = parseLevelObjects(
-    rom.subarray(
-      AIZ1_ROM_OFFSETS.SPRITES_AIZ1,
-      AIZ1_ROM_OFFSETS.SPRITES_AIZ1 + AIZ1_ROM_OFFSETS.SPRITES_AIZ1_SIZE,
-    ),
-  );
+  const rings = parseLevelRings(sources.rings);
+  const objects = parseLevelObjects(sources.objects);
 
   function getChunkId(chunkRow: number, chunkCol: number): number {
     if (chunkCol < 0 || chunkCol >= fgCols || chunkRow < 0 || chunkRow >= fgRows) return 0;
@@ -322,16 +341,17 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
     findWallTwoBlocks(x, y, solid, layout, chunkTable, collision, out, direction);
   }
 
-  // Start locations and camera limits from docs/specs/level/layout.md:94-118 and camera.md:210-221
-  // Normal game start: X = 5024 (0x13A0), Y = 1050 (0x041A). Dynamic maxY up to 1216 via updateAIZ1CameraBounds.
-  const startPosition = { x: 5024, y: 1050 };
-  const cameraLimits = { minX: 4872, maxX: 24576, minY: 0, maxY: 1216 };
+  const { startPosition, cameraLimits } = sources;
 
   function getTileEntryAt(worldX: number, worldY: number, layer: 'fg' | 'bg'): number {
     if (worldX < 0 || worldY < 0) return 0;
     // On AIZ1, jungle background chunks reside strictly in columns 0..3 (512px).
     // Wrap modulo 512 for upper BG area (Y_BG < 0x0220 = 544px) per docs/specs/level/layout.md:157-185.
-    const actualWorldX = (layer === 'bg' && worldY < 0x0220) ? (worldX & 0x01ff) : worldX;
+    let actualWorldX = worldX;
+    if (layer === 'bg') {
+      if (animatedTiles === undefined && bgCols > 0) actualWorldX %= bgCols << 7;
+      else if (worldY < 0x0220) actualWorldX &= 0x01ff;
+    }
     const actualWorldY = layer === 'bg' && bgRows > 0 ? (worldY % (bgRows << 7)) : worldY;
     const chunkCol = actualWorldX >> 7;
     const chunkRow = actualWorldY >> 7;
@@ -430,12 +450,11 @@ export function loadAngelIslandAct1(rom: Uint8Array): AngelIslandAct1Level {
   }
 
   function updateAnimatedTiles(dynamicResizeRoutine = 2, bossFlag = false): boolean {
-    return animatedTiles.update(tiles, dynamicResizeRoutine, bossFlag);
+    return animatedTiles?.update(tiles, dynamicResizeRoutine, bossFlag) ?? false;
   }
 
   return {
     tiles,
-    animatedTiles,
     palette,
     fgCols,
     fgRows,

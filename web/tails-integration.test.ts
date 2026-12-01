@@ -394,7 +394,7 @@ function assertAudibleFm(tracks: EffectTrack[] | undefined): void {
   assert.ok(renderCollapse(tracks!, 24000).some(channel => channel.some(sample => Math.abs(sample) > 0.01)));
 }
 
-test('mounted ROM supplies audible Fire Breath effects and both playable songs', t => {
+test('mounted ROM supplies audible Fire Breath effects, encounter songs and the second act theme', t => {
   const rom = tryLoadMountedRom();
   if (!rom) return t.skip('ROM local ausente');
   const driver = findSoundDriverData(rom);
@@ -407,7 +407,7 @@ test('mounted ROM supplies audible Fire Breath effects and both playable songs',
     assert.ok(pcm.some(channel => channel.some(sample => Math.abs(sample) > 0.001)), `efeito ${id} audível`);
   }
   const songs = readGameplaySongs(rom, driver);
-  for (const data of [songs?.boss, songs?.results]) {
+  for (const data of [songs?.boss, songs?.results, songs?.aiz2]) {
     assert.ok(data);
     const song = new SmpsSequencer(data.bytes, data.base);
     let pitched = false;

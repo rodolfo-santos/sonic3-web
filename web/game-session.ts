@@ -8,12 +8,15 @@ import {
   stepPlayerFrame,
 } from '../src/core/player/modes.ts';
 import { CoreState } from '../src/core/state/core-state.ts';
-import { CHARACTER_GHOST, CHARACTER_SONIC, STATUS_FACING_LEFT } from '../src/core/state/types.ts';
+import {
+  CHARACTER_GHOST, CHARACTER_SONIC, PAD_BUTTON_A, PAD_BUTTON_B, PAD_BUTTON_C, STATUS_FACING_LEFT,
+} from '../src/core/state/types.ts';
+import { ActTransition, type Aiz2Events } from './act-transition.ts';
 import { AudioBridge } from './audio-bridge.ts';
 import type { CharacterSelect } from './character-select.ts';
 import { dom, focusCanvas } from './dom.ts';
 import type { GameLoop } from './game-loop.ts';
-import { enterGameLayout, setPauseLabel, updateHud } from './hud.ts';
+import { enterGameLayout, setActCard, setPauseLabel, updateHud } from './hud.ts';
 import { PlayerFrameSelector } from './player-frame.ts';
 import type { RomSession } from './rom-session.ts';
 import { SceneRenderer } from './scene-renderer.ts';
@@ -34,6 +37,7 @@ export interface GameSessionDeps {
   readonly session: RomSession;
   readonly characters: CharacterSelect;
   readonly loop: GameLoop;
+  readonly aiz2Events?: Aiz2Events;
 }
 
 /** Starts the game on the stage of the ROM session; does nothing when a game runs or no ROM is loaded. */
@@ -46,8 +50,8 @@ export function startGame(deps: GameSessionDeps): void {
     void characters.prepareGhost();
     return;
   }
-  const definition = session.stageDefinition;
-  const level = session.stage.level;
+  let definition = session.stageDefinition;
+  let level = session.stage.level;
   const sonicPaletteCycle = characterId === CHARACTER_SONIC && session.superPalettes
     ? new SuperSonicPaletteCycle(session.superPalettes) : undefined;
   if (dom.canvas) dom.canvas.tabIndex = 0;
@@ -65,26 +69,26 @@ export function startGame(deps: GameSessionDeps): void {
   focusCanvas();
 
   const coreState = new CoreState();
-  const startX = level !== undefined ? level.startPosition.x : definition.fallbackStart.x;
-  const startY = level !== undefined ? level.startPosition.y : definition.fallbackStart.y;
-  const cameraLimits = level !== undefined ? level.cameraLimits : undefined;
-
-  initPlayerState(coreState, 0, startX, startY, cameraLimits, characterId);
+  const transition = new ActTransition(coreState, deps.aiz2Events);
+  const prepareAiz2 = () => session.prepareAiz2();
+  let { x: startX, y: startY } = level?.startPosition ?? definition.fallbackStart;
+  function initPlayer(): void {
+    initPlayerState(coreState, 0, startX, startY, level?.cameraLimits, characterId);
+    if (definition.id === 'aiz2') deps.aiz2Events?.activateAiz2(coreState, 'direct');
+  }
+  initPlayer();
   let cameraHistory = createCameraHistoryState(startX, startY);
 
-  const runtime = createStageRuntime(session.stage);
-  const selector = new PlayerFrameSelector(coreState, runtime.stageObjects, session, art);
-  const renderer = new SceneRenderer({
-    coreState,
-    session,
-    level,
-    runtime,
-    definition,
-    selector,
-    art,
-    sonicPaletteCycle,
-  });
-  const audio = new AudioBridge(() => session.bgm, renderer.sprites?.shieldPlayer);
+  function buildStageView() {
+    const runtime = createStageRuntime(session.stage);
+    const selector = new PlayerFrameSelector(coreState, runtime.stageObjects, session, art);
+    const renderer = new SceneRenderer({
+      coreState, session, level, runtime, definition, selector, art, sonicPaletteCycle,
+    });
+    const audio = new AudioBridge(() => session.bgm, renderer.sprites?.shieldPlayer);
+    return { runtime, selector, renderer, audio };
+  }
+  let { runtime, selector, renderer, audio } = buildStageView();
 
   function initObjectsAndRings(): void {
     sonicPaletteCycle?.reset();
@@ -111,7 +115,9 @@ export function startGame(deps: GameSessionDeps): void {
     if (!loop.running) return;
     renderer.effects.mouthBubbles.reset();
     coreState.reset();
-    initPlayerState(coreState, 0, startX, startY, cameraLimits, characterId);
+    transition.reset();
+    setActCard(undefined);
+    initPlayer();
     cameraHistory = createCameraHistoryState(startX, startY);
     initObjectsAndRings();
     updateHud(coreState, startX, startY, coreState.cameraXPos, coreState.cameraYPos);
@@ -139,7 +145,40 @@ export function startGame(deps: GameSessionDeps): void {
     }
   };
 
+  function syncStage(): void {
+    transition.step(definition.id, prepareAiz2);
+    if (definition !== session.stageDefinition) {
+      definition = session.stageDefinition;
+      level = session.stage.level;
+      ({ x: startX, y: startY } = level?.startPosition ?? definition.fallbackStart);
+      ({ runtime, selector, renderer, audio } = buildStageView());
+      const x = positionToPixel(coreState.playerXPos(0));
+      const y = positionToPixel(coreState.playerYPos(0));
+      resetStageRuntime(runtime, session.stage, x, y);
+      cameraHistory = createCameraHistoryState(x, y);
+    }
+  }
+
+  function advanceCard(): void {
+    transition.advance();
+    if (transition.card === 'title') {
+      session.bgm?.restoreEncounterMusic();
+      if (dom.status) dom.status.textContent = definition.statusMessage;
+    }
+    setActCard(transition.card, advanceCard);
+    focusCanvas();
+  }
+
+  let advanceHeld = false;
   function stepSimulation(): void {
+    const advancePressed = (loop.activeInputMask & (PAD_BUTTON_A | PAD_BUTTON_B | PAD_BUTTON_C)) !== 0;
+    const newPress = advancePressed && !advanceHeld;
+    advanceHeld = advancePressed;
+    if (transition.card) {
+      session.bgm?.stepFrame();
+      if (newPress) advanceCard();
+      return;
+    }
     animTick = (animTick + 1) & 0xffff;
 
     if (level === undefined) {
@@ -154,13 +193,15 @@ export function startGame(deps: GameSessionDeps): void {
 
     // Step authentic physics and collision via src/core/player/modes.ts
     stepPlayerFrame(coreState, loop.activeInputMask, level, 0, cameraHistory);
+    // A 6A também pode confirmar o ato dentro do passo físico, antes dos objetos.
+    if (definition.id === 'aiz1' && coreState.currentAct === 1) syncStage();
     stepPathSwaps(runtime, coreState);
 
     const camX = coreState.cameraXPos;
     const camY = coreState.cameraYPos;
     stepRingsAndObjects(runtime, coreState, level, animTick, camX, camY);
     audio.afterObjects(runtime.stageObjects);
-    applyHollowTreeReveal(runtime, level, camX, camY);
+    if (definition.id === 'aiz1') applyHollowTreeReveal(runtime, level, camX, camY);
 
     if (coreState.restartLevelFlag !== 0 && coreState.lifeCount > 0) {
       renderer.effects.mouthBubbles.reset();
@@ -174,17 +215,19 @@ export function startGame(deps: GameSessionDeps): void {
     stepStageAnimation(runtime, level, renderer.tiles, camX);
     audio.afterFrame(coreState, runtime.ringManager, runtime.stageObjects, animTick, coreState.miniboss);
 
+    syncStage();
+    if (transition.card === 'results') setActCard('results', advanceCard);
     frame.animTick = animTick;
     frame.activeInputMask = loop.activeInputMask;
-    frame.camX = camX;
-    frame.camY = camY;
+    frame.camX = coreState.cameraXPos;
+    frame.camY = coreState.cameraYPos;
     frame.playerPixelX = positionToPixel(coreState.playerXPos(0));
     frame.playerPixelY = positionToPixel(coreState.playerYPos(0));
     frame.facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
 
     renderer.renderStage(frame);
     // Update real-time metrics and classic Sonic 3 HUD
-    updateHud(coreState, frame.playerPixelX, frame.playerPixelY, camX, camY);
+    updateHud(coreState, frame.playerPixelX, frame.playerPixelY, frame.camX, frame.camY);
   }
 
   loop.run(stepSimulation, () => { renderer.present(presenter); });

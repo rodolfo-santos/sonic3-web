@@ -23,7 +23,7 @@ import {
   DASH_DUST_VRAM_TILE,
 } from '../src/original/dplc-sprites.ts';
 import { INVINCIBILITY_VRAM_TILE } from '../src/original/invincibility-art.ts';
-import type { AngelIslandAct1Level } from '../src/original/level.ts';
+import type { AngelIslandLevel } from '../src/original/level.ts';
 import { AIZ1_OBJECT_ART_TILES, VRAM_TOTAL_TILES } from '../src/original/level-objects.ts';
 import { buildSonicSprites } from '../src/original/sonic-sprites.ts';
 import { TAILS_VRAM_TILES } from '../src/original/tails-sprites.ts';
@@ -53,7 +53,7 @@ export class SpriteAssembler {
   private readonly coreState: CoreState;
   private readonly stageObjects: StageObjectsState;
   private readonly ringManager: RingManagerState;
-  private readonly level: AngelIslandAct1Level;
+  private readonly level: AngelIslandLevel;
   private readonly assets: RomSession;
   private readonly combinedTiles: Uint8Array;
   private readonly selector: PlayerFrameSelector;
@@ -71,7 +71,7 @@ export class SpriteAssembler {
     coreState: CoreState,
     stageObjects: StageObjectsState,
     ringManager: RingManagerState,
-    level: AngelIslandAct1Level,
+    level: AngelIslandLevel,
     assets: RomSession,
     combinedTiles: Uint8Array,
     selector: PlayerFrameSelector,

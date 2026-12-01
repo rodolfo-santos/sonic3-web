@@ -4,7 +4,7 @@ import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
 import type { CoreState } from '../src/core/state/core-state.ts';
 import { CHARACTER_TAILS, STATUS_FACING_LEFT } from '../src/core/state/types.ts';
-import type { AngelIslandAct1Level } from '../src/original/level.ts';
+import type { AngelIslandLevel } from '../src/original/level.ts';
 import { AIZ1_OBJECT_ART_TILES, VRAM_TOTAL_TILES } from '../src/original/level-objects.ts';
 import { buildSonicSprites } from '../src/original/sonic-sprites.ts';
 import { TAILS_VRAM_TILES } from '../src/original/tails-sprites.ts';
@@ -39,7 +39,7 @@ function createPlane(): PlaneDefinition {
 export interface SceneRendererOptions {
   readonly coreState: CoreState;
   readonly session: RomSession;
-  readonly level: AngelIslandAct1Level | undefined;
+  readonly level: AngelIslandLevel | undefined;
   readonly runtime: StageRuntime;
   readonly definition: StageDefinition;
   readonly selector: PlayerFrameSelector;
@@ -225,7 +225,7 @@ export class SceneRenderer {
     return { playerPixelX, playerPixelY, camX, facingLeft };
   }
 
-  private composeStageScene(level: AngelIslandAct1Level, frame: StageFrameInput, sprites: SpriteDefinition[]): SceneFrame {
+  private composeStageScene(level: AngelIslandLevel, frame: StageFrameInput, sprites: SpriteDefinition[]): SceneFrame {
     const { camY, miniboss } = frame;
     const { coreState, session, art, sonicPaletteCycle, definition } = this.options;
     const { customPalette, surfacePalette, waterMerged, waterSwap, waterSwaps } = this;
@@ -240,13 +240,14 @@ export class SceneRenderer {
       waterMerged.set(powered ? art.superPalette : art.alternatePalette, WATER_PALETTE_COLORS);
     }
     let sceneSwaps: typeof waterSwaps | undefined;
-    if (waterPaletteRom !== undefined && coreState.waterLevel > 0) {
+    const { waterActive } = coreState as CoreState & { waterActive?: boolean | number };
+    if (waterPaletteRom !== undefined && (definition.id === 'aiz1' || (waterActive ?? true)) && coreState.waterLevel > 0) {
       const split = waterSplit(coreState.waterLevel, camY);
       if (split.fullScreen) {
         mergeWaterPalette(level.palette, waterPaletteRom, waterMerged, true);
         scenePalette = waterMerged;
       } else if (split.line !== WATER_NO_SPLIT) {
-        mergeWaterPalette(level.palette, waterPaletteRom, waterMerged, false);
+        mergeWaterPalette(level.palette, waterPaletteRom, waterMerged, definition.id === 'aiz2');
         waterSwap.line = split.line;
         sceneSwaps = waterSwaps;
       }

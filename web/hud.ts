@@ -112,11 +112,22 @@ export function enterGameLayout(): void {
 
 /** Back to the ROM loader layout; the pause and mute labels return to their defaults. */
 export function leaveGameLayout(): void {
+  setActCard(undefined);
   document.body.classList.remove('game-active');
   dom.mainContainer?.classList.remove('game-active');
   if (dom.gameToolbar !== null) dom.gameToolbar.hidden = true;
   setPauseLabel(false);
   if (dom.muteButton !== null) dom.muteButton.textContent = SOUND_LABEL;
+}
+
+export function setActCard(card: 'results' | 'title' | undefined, advance?: () => void): void {
+  const panel = document.querySelector<HTMLElement>('#act-card');
+  const title = document.querySelector<HTMLElement>('#act-card-title');
+  const button = document.querySelector<HTMLButtonElement>('#act-continue');
+  if (!panel || !title || !button) return;
+  panel.hidden = !card;
+  button.onclick = card && advance ? advance : null;
+  if (card) title.textContent = card === 'results' ? 'Angel Island · Ato 1 concluído' : 'Angel Island · Ato 2';
 }
 
 export function setPauseLabel(paused: boolean): void {
