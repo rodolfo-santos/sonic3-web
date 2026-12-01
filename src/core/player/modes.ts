@@ -12,6 +12,7 @@ import { resetAiz1MinibossState } from '../state/aiz1-miniboss-state.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_SONIC,
+  CHARACTER_KNUCKLES,
   CHARACTER_TAILS,
   CTRL_ACTION_BUTTONS,
   CTRL_DOWN,
@@ -45,6 +46,7 @@ import {
   stepSuperTransformation,
   SUPER_GRAVITY,
 } from './super-sonic.ts';
+import { stepKnucklesAbility } from './knuckles-glide.ts';
 import { tailsFlyingSwimming, tailsJumpHeight } from './tails-flight.ts';
 import {
   checkGroundWallCollision,
@@ -196,6 +198,16 @@ export function sonicMdNormal(
   terrain?: PlayerTerrainCollision,
   history?: CameraHistoryState,
 ): void {
+  const frame = state.playerMappingFrame(slot);
+  if (state.playerCharacterId(slot) === CHARACTER_KNUCKLES && (frame === 0xcd || frame === 0x9c) &&
+      state.playerMoveLock(slot) > 0) {
+    playerLevelBound(state, slot);
+    playerAnglePos(state, slot, terrain);
+    const remaining = sub16(state.playerMoveLock(slot), 1);
+    state.setPlayerMoveLock(slot, remaining);
+    if (remaining === 0) state.setPlayerMappingFrame(slot, 0);
+    return;
+  }
   if (
     state.playerGroundVel(slot) === 0 &&
     ((add16(state.playerAngle(slot), 0x20) & 0xc0) === 0) &&
@@ -354,6 +366,35 @@ export function sonicMdDeadWait(state: CoreState, slot: number): void {
   }
 }
 
+function stepMovement(state: CoreState, slot: number, terrain?: PlayerTerrainCollision, history?: CameraHistoryState): void {
+  if (state.playerCharacterId(slot) === CHARACTER_KNUCKLES && state.playerDoubleJumpFlag(slot) !== 0) {
+    stepKnucklesAbility(state, slot, terrain);
+    return;
+  }
+  switch (state.playerStatus(slot) & 0x06) {
+    case 0x00:
+      sonicMdNormal(state, slot, terrain, history);
+      break;
+    case 0x02:
+      // Tails_Stand_Freespace: an active flight/swim state (double_jump_flag != 0) takes over the airborne step.
+      if (
+        state.playerCharacterId(slot) === CHARACTER_TAILS &&
+        state.playerDoubleJumpFlag(slot) !== 0
+      ) {
+        tailsFlyingSwimming(state, slot, terrain);
+      } else {
+        sonicMdAir(state, slot, terrain);
+      }
+      break;
+    case 0x04:
+      sonicMdRoll(state, slot, terrain);
+      break;
+    case 0x06:
+      sonicMdJump(state, slot, terrain);
+      break;
+  }
+}
+
 export function stepPlayerMode(
   state: CoreState,
   slot: number,
@@ -386,38 +427,21 @@ export function stepPlayerMode(
   // Tails_Control: an external object grabbing the player (object_control bit 0, such as a ride vine)
   // cancels flight/swimming immediately (docs/specs/player/tails.md edge case 5, sonic3k.asm:26251-26253@73de97c).
   if (
-    state.playerCharacterId(slot) === CHARACTER_TAILS &&
+    (state.playerCharacterId(slot) === CHARACTER_TAILS || state.playerCharacterId(slot) === CHARACTER_KNUCKLES) &&
     (state.playerObjectControl(slot) & 0x01) !== 0
   ) {
+    if (state.playerCharacterId(slot) === CHARACTER_KNUCKLES && state.playerDoubleJumpFlag(slot) !== 0) {
+      state.setPlayerXRadius(slot, state.playerDefaultXRadius(slot));
+      state.setPlayerYRadius(slot, state.playerDefaultYRadius(slot));
+      state.setPlayerJumping(slot, 0);
+    }
     state.setPlayerDoubleJumpFlag(slot, 0);
   }
 
   // Bit 6 (0x40) of playerObjectControl suspends normal mode physics while a stage object
   // (such as AIZ hollow tree with 0x42, docs/specs/objects/aiz-hollow-tree.md:35-36) drives the player.
   if ((state.playerObjectControl(slot) & 0x40) === 0) {
-    const modeBits = state.playerStatus(slot) & 0x06;
-    switch (modeBits) {
-      case 0x00:
-        sonicMdNormal(state, slot, terrain, history);
-        break;
-      case 0x02:
-        // Tails_Stand_Freespace: an active flight/swim state (double_jump_flag != 0) takes over the airborne step.
-        if (
-          state.playerCharacterId(slot) === CHARACTER_TAILS &&
-          state.playerDoubleJumpFlag(slot) !== 0
-        ) {
-          tailsFlyingSwimming(state, slot, terrain);
-        } else {
-          sonicMdAir(state, slot, terrain);
-        }
-        break;
-      case 0x04:
-        sonicMdRoll(state, slot, terrain);
-        break;
-      case 0x06:
-        sonicMdJump(state, slot, terrain);
-        break;
-    }
+    stepMovement(state, slot, terrain, history);
   }
 
   if (history !== undefined && state.playerRoutine(slot) < 6) {
@@ -440,7 +464,8 @@ export function stepPlayerFrame(
   updateController(state, padMask);
   stepPlayerTimers(state, slot);
   stepLevelClock(state, slot);
-  if (state.playerRoutine(slot) < 6) {
+  const waterAfterMovement = state.playerCharacterId(slot) === CHARACTER_KNUCKLES;
+  if (!waterAfterMovement && state.playerRoutine(slot) < 6) {
     sonicWater(state, slot);
     stepAirCountdown(state, slot);
   }
@@ -451,6 +476,10 @@ export function stepPlayerFrame(
     recordCameraPosition(history, positionToPixel(state.playerXPos(slot)), positionToPixel(state.playerYPos(slot)));
   }
   if (state.playerRoutine(slot) < 6) {
+    if (waterAfterMovement) {
+      sonicWater(state, slot);
+      stepAirCountdown(state, slot);
+    }
     updateCamera(state, slot, history);
   }
   state.levelFrameCounter = add16(state.levelFrameCounter, 1);

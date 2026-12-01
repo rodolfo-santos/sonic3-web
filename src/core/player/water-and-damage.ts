@@ -11,6 +11,7 @@ import {
 import { spillRings, type RingManagerState } from '../objects/rings.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
+  CHARACTER_KNUCKLES,
   CHARACTER_TAILS,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
@@ -169,10 +170,11 @@ export function sonicWater(state: CoreState, slot = 0): void {
 
   if (state.playerRoutine(slot) !== 4 && state.playerObjectControl(slot) === 0) {
     const curYVel = state.playerYVel(slot);
-    if (curYVel < 0 && curYVel >= -0x0400) {
+    if ((curYVel < 0 || state.playerCharacterId(slot) === CHARACTER_KNUCKLES) && curYVel >= -0x0400) {
       // Tails keeps the original -$1000 exit ceiling (docs/specs/player/tails.md section 3.3);
       // Sonic and Ghost keep the existing controlled -$0400 cap.
-      const exitCeiling = state.playerCharacterId(slot) === CHARACTER_TAILS ? -0x1000 : -0x0400;
+      const exitCeiling = (state.playerCharacterId(slot) === CHARACTER_TAILS ||
+        state.playerCharacterId(slot) === CHARACTER_KNUCKLES) ? -0x1000 : -0x0400;
       let doubled = shiftLeft16(curYVel, 1);
       if (doubled < exitCeiling) {
         doubled = exitCeiling;

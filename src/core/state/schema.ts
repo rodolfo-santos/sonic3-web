@@ -76,6 +76,8 @@ export const OFFSET_SUPER_RING_TIMERS = 249;
 // Project transformation state in reserved snapshot space: two u8 timers and two u16 holds.
 export const OFFSET_SUPER_TRANSFORM_TIMERS = 38;
 export const OFFSET_JUMP_HOLD_FRAMES = 252;
+export const OFFSET_DISABLE_DEATH_PLANE = 37;
+export const OFFSET_KNUCKLES_GRIP_FLAGS = 251;
 
 // Relative offsets within each player slot (+$xx from slot base)
 export const SLOT_OFFSET_ROUTINE = 0x05;
@@ -90,6 +92,7 @@ export const SLOT_OFFSET_X_RADIUS = 0x1f;
 export const SLOT_OFFSET_ANIM = 0x20;
 export const SLOT_OFFSET_PREV_ANIM = 0x21;
 export const SLOT_OFFSET_MAPPING_FRAME = 0x22;
+export const SLOT_OFFSET_ANIM_TIMER = 0x24;
 export const SLOT_OFFSET_DOUBLE_JUMP_PROPERTY = 0x25;
 export const SLOT_OFFSET_ANGLE = 0x26;
 export const SLOT_OFFSET_FLIP_ANGLE = 0x27;

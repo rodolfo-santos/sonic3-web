@@ -101,6 +101,10 @@ export function sonicJump(state: CoreState, slot: number, ceilingDist = 16): boo
   state.setPlayerStickToConvex(slot, 0);
 
   if (wasRolling) {
+    if (charId === CHARACTER_KNUCKLES) {
+      state.setPlayerXRadius(slot, state.playerDefaultXRadius(slot));
+      state.setPlayerYRadius(slot, state.playerDefaultYRadius(slot));
+    }
     status = status | STATUS_ROLL_JUMP;
   } else {
     state.setPlayerYRadius(slot, ROLL_Y_RADIUS);
@@ -223,7 +227,26 @@ export function sonicJumpHeight(state: CoreState, slot: number): void {
       }
       return;
     }
-    sonicShieldMoves(state, slot);
+    if (state.playerCharacterId(slot) === CHARACTER_KNUCKLES) {
+      if (state.playerDoubleJumpFlag(slot) !== 0 || (state.playerObjectControl(slot) & 1) !== 0 ||
+          (state.ctrl1PressedLogical & CTRL_ACTION_BUTTONS) === 0) return;
+      const status = state.playerStatus(slot);
+      const left = (status & STATUS_FACING_LEFT) !== 0;
+      state.setPlayerStatus(slot, status & ~(STATUS_ROLLING | STATUS_ROLL_JUMP));
+      state.setPlayerXRadius(slot, 10);
+      state.setPlayerYRadius(slot, 10);
+      state.setPlayerAngle(slot, 0);
+      state.setPlayerGroundVel(slot, 0x400);
+      state.setPlayerXVel(slot, left ? -0x400 : 0x400);
+      const entryY = add16(yVel, 0x200);
+      state.setPlayerYVel(slot, entryY < 0 ? 0 : entryY);
+      state.setPlayerDoubleJumpFlag(slot, 1);
+      state.setPlayerDoubleJumpProperty(slot, left ? 0x80 : 0);
+      state.setPlayerAnim(slot, 0x20);
+      state.setPlayerMappingFrame(slot, 0xc0);
+    } else {
+      sonicShieldMoves(state, slot);
+    }
   } else if (state.playerSpinDashFlag(slot) === 0) {
     if (yVel < UPWARD_VELOCITY_CEILING) {
       state.setPlayerYVel(slot, UPWARD_VELOCITY_CEILING);
@@ -245,7 +268,9 @@ export function sonicChgJumpDir(state: CoreState, slot: number): void {
     if ((ctrl & CTRL_LEFT) !== 0) {
       status = status | STATUS_FACING_LEFT;
       const wasBeyondMax = xVel <= -maxSpeed;
-      xVel = sub16(xVel, airAccel);
+      if (!wasBeyondMax || state.playerCharacterId(slot) !== CHARACTER_KNUCKLES) {
+        xVel = sub16(xVel, airAccel);
+      }
       if (!wasBeyondMax && xVel < -maxSpeed) {
         xVel = -maxSpeed;
       }
@@ -253,7 +278,9 @@ export function sonicChgJumpDir(state: CoreState, slot: number): void {
     if ((ctrl & CTRL_RIGHT) !== 0) {
       status = status & ~STATUS_FACING_LEFT;
       const wasBeyondMax = xVel >= maxSpeed;
-      xVel = add16(xVel, airAccel);
+      if (!wasBeyondMax || state.playerCharacterId(slot) !== CHARACTER_KNUCKLES) {
+        xVel = add16(xVel, airAccel);
+      }
       if (!wasBeyondMax && xVel > maxSpeed) {
         xVel = maxSpeed;
       }

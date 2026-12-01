@@ -14,6 +14,7 @@ import {
 } from '../fixed/index.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
+  CHARACTER_KNUCKLES,
   CHARACTER_TAILS,
   CTRL_DOWN,
   CTRL_LEFT,
@@ -119,8 +120,7 @@ export function sonicMove(state: CoreState, slot: number): void {
       status = status & ~STATUS_PUSHING;
       state.setPlayerPrevAnim(slot, 1);
       if (groundVel <= -maxSpeed) {
-        // Preserves supersonic speeds obtained by springs/ramps
-        groundVel = sub16(groundVel, acceleration);
+        if (state.playerCharacterId(slot) !== CHARACTER_KNUCKLES) groundVel = sub16(groundVel, acceleration);
       } else {
         groundVel = sub16(groundVel, acceleration);
         if (groundVel < -maxSpeed) {
@@ -148,7 +148,7 @@ export function sonicMove(state: CoreState, slot: number): void {
       status = status & ~STATUS_PUSHING;
       state.setPlayerPrevAnim(slot, 1);
       if (groundVel >= maxSpeed) {
-        groundVel = add16(groundVel, acceleration);
+        if (state.playerCharacterId(slot) !== CHARACTER_KNUCKLES) groundVel = add16(groundVel, acceleration);
       } else {
         groundVel = add16(groundVel, acceleration);
         if (groundVel > maxSpeed) {
@@ -208,7 +208,7 @@ export function sonicKnuxRoll(state: CoreState, slot: number): void {
   // Tails_Roll refuses to start rolling while Left or Right is held (docs/specs/player/tails.md section 2);
   // the Sonic/Ghost path is intentionally left untouched to keep their goldens bit-identical.
   if (
-    state.playerCharacterId(slot) === CHARACTER_TAILS &&
+    (state.playerCharacterId(slot) === CHARACTER_TAILS || state.playerCharacterId(slot) === CHARACTER_KNUCKLES) &&
     (state.ctrl1HeldLogical & (CTRL_LEFT | CTRL_RIGHT)) !== 0
   ) {
     return;
