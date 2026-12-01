@@ -529,7 +529,9 @@ test('extractTailsSpriteAssets validates real /rom when mounted (skips gracefull
   assert.ok(superFrame && superFrame.pieces.length > 0 && superFrame.tileCount > 0);
 
   // Body frames with visible Obj_Tails_Tail fit in ArtTile_Player_2 ($06A0..$06AF = 16 tiles); the
-  // ArtTile_Player_1 bank ($0680) stays free for Super Flickies (sonic3k.constants.asm:1431-1434@73de97c),
+  // ArtTile_Player_1 bank ($0680) is meant to stay free for Super Flickies (sonic3k.constants.asm:1431-1434@73de97c).
+  // Note: web/scene-sprites.ts:94-96 currently places the Tails body at $0680, so the Super Flickies of
+  // Phase 3 will need another bank to avoid colliding with it,
   // while locomotion frames (tail invisible) may span up to $06BB (28 tiles before RING at $06BC).
   for (const frame of assets.bodyFrames) {
     assert.ok(

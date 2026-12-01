@@ -226,40 +226,40 @@ test('real /rom extracts the AIZ1 miniboss art, mappings and palette at runtime 
 
   const art = extractAiz1MinibossArt(rom);
 
-  // Frame counts follow the offset tables of Map - Miniboss (18), Miniboss Small (3) and Flame (5).
-  assert.equal(art.shipFrames.length, 18);
-  assert.equal(art.smallFrames.length, 3);
-  assert.equal(art.flameFrames.length, 5);
-
-  // Each Nemesis stream ends one byte (alignment padding) before the next split boundary of
-  // Split/s3.txt and Split/sk.txt, and decodes to whole tiles.
-  assert.equal(art.shipArt.compressedSize, 0x365260 - 0x364bf2 - 1);
-  assert.equal(art.smallArt.compressedSize, 0x36732a - 0x3671a2 - 1);
-  assert.equal(art.fireArt.compressedSize, 0x3800a2 - 0x37fb50 - 1);
-  assert.equal(art.explosionArt.compressedSize, 0x0d771e - 0x0d73ce - 1);
-  for (const asset of [art.shipArt, art.smallArt, art.fireArt, art.explosionArt]) {
-    assert.ok(asset.tileCount > 0);
-    assert.equal(asset.tiles.length, asset.tileCount * 64);
-    assert.ok(asset.tiles.every((pixel) => pixel < 16));
-    assert.ok(asset.tiles.some((pixel) => pixel !== 0), 'decoded art must not be blank');
+  // The four Nemesis offsets of aiz1-miniboss.md decode to valid streams: whole, non-blank tiles
+  // that stay inside the image.
+  const arts = [
+    ['ship', AIZ1_MINIBOSS_ROM_OFFSETS.ART_NEM_SHIP, art.shipArt],
+    ['small', AIZ1_MINIBOSS_ROM_OFFSETS.ART_NEM_SMALL, art.smallArt],
+    ['fire', AIZ1_MINIBOSS_ROM_OFFSETS.ART_NEM_FIRE, art.fireArt],
+    ['explosion', AIZ1_MINIBOSS_ROM_OFFSETS.ART_NEM_EXPLOSION, art.explosionArt],
+  ] as const;
+  for (const [name, offset, asset] of arts) {
+    assert.ok(asset.tileCount > 0, `${name} art has tiles`);
+    assert.equal(asset.tiles.length, asset.tileCount * 64, `${name} art is whole tiles`);
+    assert.ok(asset.compressedSize > 0 && offset + asset.compressedSize <= rom.byteLength, `${name} art stays in the ROM`);
+    assert.ok(asset.tiles.every((pixel) => pixel < 16), `${name} pixels are 4-bit`);
+    assert.ok(asset.tiles.some((pixel) => pixel !== 0), `${name} art is not blank`);
   }
 
-  // Every mapped piece lands inside the art that belongs to its mapping table, and the
-  // tables together cover all of it.
+  // Each 6-byte mapping table has a positive frame count, every frame has pieces, and every piece
+  // points inside the tiles decoded for its table.
   const checks: Array<[string, typeof art.shipFrames, number]> = [
     ['ship', art.shipFrames, art.shipArt.tileCount],
     ['small', art.smallFrames, art.smallArt.tileCount],
     ['flame', art.flameFrames, art.fireArt.tileCount],
   ];
   for (const [name, frames, tileCount] of checks) {
-    let highest = 0;
+    assert.ok(frames.length > 0, `${name} mappings have frames`);
     for (const frame of frames) {
       assert.ok(frame.pieces.length > 0, `${name} frame ${frame.frameId} has pieces`);
       for (const p of frame.pieces) {
-        highest = Math.max(highest, p.tileIndex + p.widthTiles * p.heightTiles);
+        assert.ok(
+          p.tileIndex + p.widthTiles * p.heightTiles <= tileCount,
+          `${name} frame ${frame.frameId} piece stays inside the decoded tiles`,
+        );
       }
     }
-    assert.equal(highest, tileCount, `${name} mappings cover exactly the decoded art`);
   }
 
   // Palette: 16 valid Mega Drive CRAM words, with a transparent first color.

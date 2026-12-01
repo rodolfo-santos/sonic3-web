@@ -219,10 +219,10 @@ test('SuperTransform ($9F) decodes both FM tracks from the Z80 SFX directory at 
     0x80, 4, 0x20, 0xe3, 0x00, 0x08,
     0x80, 5, 0x40, 0xe3, 0xfc, 0x0a,
   ], 0xfe300);
-  // Track A: voice 0, five rising notes of 19 ticks.
-  image.set([0xef, 0, 0x95, 19, 0x97, 19, 0x99, 19, 0x9b, 19, 0x9d, 19, 0xf2], 0xfe320);
-  // Track B: pan left, voice 0, five notes of 19 ticks, transposed by -4.
-  image.set([0xe0, 0x80, 0xef, 0, 0x90, 19, 0x92, 19, 0x94, 19, 0x96, 19, 0x98, 19, 0xf2], 0xfe340);
+  // Track A: voice 0, four rising notes of 11 ticks (44 ticks in total).
+  image.set([0xef, 0, 0x95, 11, 0x97, 11, 0x99, 11, 0x9b, 11, 0xf2], 0xfe320);
+  // Track B: pan left, voice 0, four notes of 11 ticks, transposed by -4.
+  image.set([0xe0, 0x80, 0xef, 0, 0x90, 11, 0x92, 11, 0x94, 11, 0x96, 11, 0xf2], 0xfe340);
   const voice = new Uint8Array(25);
   voice[0] = (7 << 3) | 4;
   voice.fill(1, 1, 5);
@@ -232,9 +232,10 @@ test('SuperTransform ($9F) decodes both FM tracks from the Z80 SFX directory at 
 
   const tracks = readSuperTransformSound(image, driver);
   assert.ok(tracks && tracks.length === 2);
-  assert.deepEqual(tracks[0]?.notes.map(n => n.ticks), [19, 19, 19, 19, 19]);
-  assert.deepEqual(tracks[1]?.notes.map(n => n.ticks), [19, 19, 19, 19, 19]);
-  assert.deepEqual(tracks[0]?.notes.map(n => n.semitone), [20, 22, 24, 26, 28]);
+  assert.deepEqual(tracks[0]?.notes.map(n => n.ticks), [11, 11, 11, 11]);
+  assert.deepEqual(tracks[1]?.notes.map(n => n.ticks), [11, 11, 11, 11]);
+  assert.equal(tracks[0]?.notes.reduce((sum, n) => sum + n.ticks, 0), 44);
+  assert.deepEqual(tracks[0]?.notes.map(n => n.semitone), [20, 22, 24, 26]);
   assert.equal(tracks[1]?.notes[0]?.semitone, 0x90 - 0x81 - 4);
   assert.equal(tracks[0]?.notes[0]?.pan, 0);
   assert.equal(tracks[1]?.notes[0]?.pan, -1);
