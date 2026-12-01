@@ -10,10 +10,12 @@ import {
   shiftRightLogical16,
   sub16,
 } from '../fixed/index.ts';
+import { landKnucklesOnObject } from '../player/knuckles-glide.ts';
 import { bubbleShieldBounce } from '../player/jump.ts';
 import { isPressingIntoFace } from '../player/terrain-collision.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
+  CHARACTER_KNUCKLES,
   STATUS2_BUBBLE_SHIELD,
   STATUS_IN_AIR,
   STATUS_ON_OBJECT,
@@ -80,6 +82,11 @@ export function handleObjectLanding(
   coreState.chainBonusCounter = 0;
   coreState.instaShieldTimer = 0;
 
+  if (coreState.playerCharacterId(slot) === CHARACTER_KNUCKLES && coreState.playerDoubleJumpFlag(slot) !== 0) {
+    landKnucklesOnObject(coreState, slot);
+    entry.standing = (coreState.playerStatus(slot) & STATUS_IN_AIR) === 0;
+    return;
+  }
   if (
     coreState.playerDoubleJumpFlag(slot) !== 0 &&
     (coreState.playerStatusSecondary(slot) & STATUS2_BUBBLE_SHIELD) !== 0

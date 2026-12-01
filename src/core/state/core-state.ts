@@ -85,6 +85,9 @@ import {
   SLOT_OFFSET_JUMPING,
   SLOT_OFFSET_LRB_SOLID_BIT,
   SLOT_OFFSET_MAPPING_FRAME,
+  SLOT_OFFSET_ANIM_TIMER,
+  OFFSET_DISABLE_DEATH_PLANE,
+  OFFSET_KNUCKLES_GRIP_FLAGS,
   SLOT_OFFSET_MOVE_LOCK,
   SLOT_OFFSET_NEXT_TILT,
   SLOT_OFFSET_OBJECT_CONTROL,
@@ -577,6 +580,19 @@ export class CoreState {
   setPlayerMappingFrame(slot: number, value: number): void {
     this.view.setUint8(playerSlotBase(slot) + SLOT_OFFSET_MAPPING_FRAME, value);
   }
+
+  playerAnimTimer(slot: number): number {
+    return this.view.getUint8(playerSlotBase(slot) + SLOT_OFFSET_ANIM_TIMER);
+  }
+  setPlayerAnimTimer(slot: number, value: number): void {
+    this.view.setUint8(playerSlotBase(slot) + SLOT_OFFSET_ANIM_TIMER, value);
+  }
+
+  get disableDeathPlane(): number { return this.view.getUint8(OFFSET_DISABLE_DEATH_PLANE); }
+  set disableDeathPlane(value: number) { this.view.setUint8(OFFSET_DISABLE_DEATH_PLANE, value); }
+
+  get knucklesGripFlags(): number { return this.view.getUint8(OFFSET_KNUCKLES_GRIP_FLAGS); }
+  set knucklesGripFlags(value: number) { this.view.setUint8(OFFSET_KNUCKLES_GRIP_FLAGS, value); }
 
   playerDoubleJumpProperty(slot: number): number {
     return this.view.getUint8(playerSlotBase(slot) + SLOT_OFFSET_DOUBLE_JUMP_PROPERTY);

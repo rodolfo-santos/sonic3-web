@@ -7,6 +7,7 @@ import {
   add16,
   add32,
   getArcTan,
+  mul32,
   neg16,
   pixelToPosition,
   positionToPixel,
@@ -17,10 +18,12 @@ import {
   sub16,
   sub32,
   wrap8,
+  wrap16,
   wrapU8,
 } from '../fixed/index.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
+  CHARACTER_KNUCKLES,
   CTRL_LEFT,
   CTRL_RIGHT,
   STATUS2_BUBBLE_SHIELD,
@@ -62,12 +65,15 @@ export function activeSolidPath(state: CoreState, slot: number): SolidPath {
 }
 
 export function playerLevelBound(state: CoreState, slot: number): void {
+  const knuckles = state.playerCharacterId(slot) === CHARACTER_KNUCKLES;
   const minX = state.effectiveCameraMinXPos;
   const maxX = state.effectiveCameraMaxXPos;
   if (maxX !== 0 || minX !== 0) {
     const minPixelX = add16(minX, 16);
     const maxPixelX = add16(maxX, 296);
-    const curPixelX = positionToPixel(state.playerXPos(slot));
+    const curPixelX = positionToPixel(knuckles
+      ? add32(state.playerXPos(slot), speedToPositionDelta(state.playerXVel(slot)))
+      : state.playerXPos(slot));
 
     if (curPixelX < minPixelX) {
       state.setPlayerXPos(slot, pixelToPosition(minPixelX));
@@ -82,10 +88,33 @@ export function playerLevelBound(state: CoreState, slot: number): void {
 
   if (state.cameraMaxYPos > 0) {
     const curPixelY = positionToPixel(state.playerYPos(slot));
-    const bottomBoundary = add16(state.cameraMaxYPos, 256);
-    if (curPixelY > bottomBoundary) {
+    const bottomBoundary = add16(state.cameraMaxYPos, knuckles ? 224 : 256);
+    if (knuckles && state.disableDeathPlane !== 0) return;
+    if (knuckles && state.reverseGravityFlag !== 0
+      ? curPixelY <= wrap16(state.cameraMinYPos)
+      : curPixelY > bottomBoundary) {
       killCharacter(state, slot, false);
     }
+  }
+}
+
+function invertedKnuckles(state: CoreState, slot: number): boolean {
+  return state.reverseGravityFlag !== 0 && state.playerCharacterId(slot) === CHARACTER_KNUCKLES;
+}
+
+// As sondas trabalham no mundo. O ângulo devolvido acompanha a gravidade do jogador.
+function probeVerticalPair(terrain: PlayerTerrainCollision, x: number, y: number, radius: number,
+  solid: number, towardFloor: boolean, inverted: boolean): void {
+  if (towardFloor !== inverted) {
+    terrain.findFloor(add16(x, radius), y, solid, _sensorPrimary);
+    terrain.findFloor(sub16(x, radius), y, solid, _sensorSecondary);
+  } else {
+    terrain.findCeiling(add16(x, radius), y, solid, _sensorPrimary);
+    terrain.findCeiling(sub16(x, radius), y, solid, _sensorSecondary);
+  }
+  if (inverted) {
+    _sensorPrimary.angle = wrapU8(128 - _sensorPrimary.angle);
+    _sensorSecondary.angle = wrapU8(128 - _sensorSecondary.angle);
   }
 }
 
@@ -104,6 +133,21 @@ export function measureCeilingClearance(
   const headY = sub16(y, yRadius);
   const lrbSolidBit = state.playerLrbSolidBit(slot);
 
+  if (state.playerCharacterId(slot) === CHARACTER_KNUCKLES) {
+    const quadrant = classifyCardinalQuadrant(state.playerAngle(slot));
+    const inverted = invertedKnuckles(state, slot);
+    if ((quadrant & 0x40) !== 0) {
+      const left = quadrant === 0xc0;
+      const sideX = add16(x, left ? -yRadius : yRadius);
+      terrain.findWall(sideX, sub16(y, xRadius), lrbSolidBit, _sensorPrimary, left ? 'left' : 'right');
+      terrain.findWall(sideX, add16(y, xRadius), lrbSolidBit, _sensorSecondary, left ? 'left' : 'right');
+    } else {
+      const above = quadrant === 0;
+      const normalY = above !== inverted ? headY : add16(y, yRadius);
+      probeVerticalPair(terrain, x, normalY, xRadius, lrbSolidBit, !above, inverted);
+    }
+    return _sensorPrimary.dist < _sensorSecondary.dist ? _sensorPrimary.dist : _sensorSecondary.dist;
+  }
   terrain.findCeiling(sub16(x, xRadius), headY, lrbSolidBit, _sensorSecondary);
   terrain.findCeiling(add16(x, xRadius), headY, lrbSolidBit, _sensorPrimary);
 
@@ -357,9 +401,9 @@ export function playerAnglePos(
 
   if (quadrant === 0x00) {
     // Mode Floor ($00): Primary = right foot, Secondary = left foot
-    const feetY = add16(y, yRadius);
-    terrain.findFloor(add16(x, xRadius), feetY, topSolidBit, _sensorPrimary);
-    terrain.findFloor(sub16(x, xRadius), feetY, topSolidBit, _sensorSecondary);
+    const inverted = invertedKnuckles(state, slot);
+    const feetY = add16(y, inverted ? -yRadius : yRadius);
+    probeVerticalPair(terrain, x, feetY, xRadius, topSolidBit, true, inverted);
     state.setPlayerNextTilt(slot, _sensorPrimary.angle);
     state.setPlayerTilt(slot, _sensorSecondary.angle);
     const minDist = playerAngle(
@@ -370,7 +414,7 @@ export function playerAnglePos(
       _sensorPrimary.angle,
       _sensorSecondary.angle,
     );
-    applyPerpendicularSnap(state, slot, minDist, state.playerXVel(slot), 'y', 1);
+    applyPerpendicularSnap(state, slot, minDist, state.playerXVel(slot), 'y', inverted ? -1 : 1);
     return;
   }
 
@@ -397,9 +441,9 @@ export function playerAnglePos(
 
   if (quadrant === 0x80) {
     // Mode Ceiling ($80, Player_WalkCeiling): Primary = right, Secondary = left
-    const headY = sub16(y, yRadius);
-    terrain.findCeiling(add16(x, xRadius), headY, topSolidBit, _sensorPrimary);
-    terrain.findCeiling(sub16(x, xRadius), headY, topSolidBit, _sensorSecondary);
+    const inverted = invertedKnuckles(state, slot);
+    const headY = add16(y, inverted ? yRadius : -yRadius);
+    probeVerticalPair(terrain, x, headY, xRadius, topSolidBit, false, inverted);
     state.setPlayerNextTilt(slot, _sensorPrimary.angle);
     state.setPlayerTilt(slot, _sensorSecondary.angle);
     const minDist = playerAngle(
@@ -410,7 +454,7 @@ export function playerAnglePos(
       _sensorPrimary.angle,
       _sensorSecondary.angle,
     );
-    applyPerpendicularSnap(state, slot, minDist, state.playerXVel(slot), 'y', -1);
+    applyPerpendicularSnap(state, slot, minDist, state.playerXVel(slot), 'y', inverted ? 1 : -1);
     return;
   }
 
@@ -454,12 +498,12 @@ function probeAirCeiling(
   y: number,
   xRadius: number,
   yRadius: number,
+  inverted: boolean,
 ): number {
-  const headY = sub16(y, yRadius);
+  const headY = add16(y, inverted ? yRadius : -yRadius);
   _sensorPrimary.angle = SENTINEL_ANGLE;
   _sensorSecondary.angle = SENTINEL_ANGLE;
-  terrain.findCeiling(add16(x, xRadius), headY, lrbSolidBit, _sensorPrimary);
-  terrain.findCeiling(sub16(x, xRadius), headY, lrbSolidBit, _sensorSecondary);
+  probeVerticalPair(terrain, x, headY, xRadius, lrbSolidBit, false, inverted);
   const useSecondary = _sensorSecondary.dist <= _sensorPrimary.dist;
   const minDist = useSecondary ? _sensorSecondary.dist : _sensorPrimary.dist;
   let ceilAngle = wrapU8(useSecondary ? _sensorSecondary.angle : _sensorPrimary.angle);
@@ -488,11 +532,11 @@ function checkAirFloorLanding(
   const yRadius = state.playerYRadius(slot);
   const yVel = state.playerYVel(slot);
 
-  const feetY = add16(y, yRadius);
+  const inverted = invertedKnuckles(state, slot);
+  const feetY = add16(y, inverted ? -yRadius : yRadius);
   _sensorPrimary.angle = SENTINEL_ANGLE;
   _sensorSecondary.angle = SENTINEL_ANGLE;
-  terrain.findFloor(add16(x, xRadius), feetY, topSolidBit, _sensorPrimary);
-  terrain.findFloor(sub16(x, xRadius), feetY, topSolidBit, _sensorSecondary);
+  probeVerticalPair(terrain, x, feetY, xRadius, topSolidBit, true, inverted);
 
   // Reject ceiling angles ($60..$9F) from pretending to be floor when falling
   if (_sensorPrimary.dist < 0 && isCeilingAngleRange(_sensorPrimary.angle)) {
@@ -522,13 +566,14 @@ function checkAirFloorLanding(
     return;
   }
   const winAngle = (contact.angle & 1) !== 0 ? 0 : wrapU8(contact.angle);
-  let landedYPos = add32(state.playerYPos(slot), shiftLeft32(contact.dist, 16));
+  let landedYPos = add32(state.playerYPos(slot), shiftLeft32(inverted ? -contact.dist : contact.dist, 16));
 
   // Restore standing collision radii if player was rolling in air
   const status = state.playerStatus(slot);
   const defaultYRadius = state.playerDefaultYRadius(slot);
   const defaultXRadius = state.playerDefaultXRadius(slot);
-  if ((status & STATUS_ROLLING) !== 0 && defaultYRadius > 0) {
+  const glideEntry = state.playerCharacterId(slot) === CHARACTER_KNUCKLES && state.playerDoubleJumpFlag(slot) === 1;
+  if (((status & STATUS_ROLLING) !== 0 || glideEntry) && defaultYRadius > 0) {
     let dy = sub16(defaultYRadius, yRadius);
     if (state.reverseGravityFlag !== 0) {
       dy = neg16(dy);
@@ -580,6 +625,18 @@ function checkAirFloorLanding(
   }
 }
 
+// O despacho usa somente o quadrante após arredondar o rumo a um byte.
+// A primeira fronteira está em 31,5 unidades angulares. A razão 34809/35674
+// fica entre os vizinhos de Farey 5996/6145 e 28813/29529 de sua tangente.
+// Nenhum par de velocidades i16 distingue estas retas. As outras são ortogonais.
+function integerAirQuadrant(x: number, y: number): number {
+  if ((x | y) === 0) return 0xc0;
+  const aboveFirst = mul32(y, 35674) >= mul32(x, 34809);
+  const aboveSecond = mul32(y, 34809) >= -mul32(x, 35674);
+  if (aboveFirst) return aboveSecond ? 0 : 0x40;
+  return aboveSecond ? 0xc0 : 0x80;
+}
+
 export function sonicKnuxDoLevelCollision(
   state: CoreState,
   slot: number,
@@ -597,9 +654,12 @@ export function sonicKnuxDoLevelCollision(
   const xRadius = state.playerXRadius(slot);
   const yRadius = state.playerYRadius(slot);
 
+  const inverted = invertedKnuckles(state, slot);
+
   // Dispatch airborne sensors by velocity vector quadrant Q_air = (GetArcTan(xVel, yVel) - $20) & $C0
-  const moveAngle = getArcTan(xVel, yVel);
-  const qAir = sub16(moveAngle, 0x20) & 0xc0;
+  const qAir = state.playerCharacterId(slot) === CHARACTER_KNUCKLES
+    ? integerAirQuadrant(xVel, yVel)
+    : sub16(getArcTan(xVel, yVel), 0x20) & 0xc0;
 
   if (qAir === 0x00) {
     // Moving downward: left wall, right wall, then floor
@@ -630,9 +690,9 @@ export function sonicKnuxDoLevelCollision(
     }
 
     if (state.playerYVel(slot) < 0) {
-      const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius);
+      const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius, inverted);
       if (minCeilDist < 0 && minCeilDist > -20) {
-        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(inverted ? -minCeilDist : minCeilDist, 16)));
         state.setPlayerYVel(slot, 0);
       }
       return;
@@ -656,12 +716,12 @@ export function sonicKnuxDoLevelCollision(
       state.setPlayerXVel(slot, 0);
       x = positionToPixel(state.playerXPos(slot));
     }
-    const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius);
+    const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius, inverted);
     if (minCeilDist < 0 && minCeilDist > -20) {
       const ceilAngle = _sensorCeiling.angle;
       if (((ceilAngle + 0x20) & 0x40) !== 0) {
         // Curved loop ceiling (0x20..0x5F or 0xA0..0xDF): attach to loop surface
-        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(inverted ? -minCeilDist : minCeilDist, 16)));
         state.setPlayerAngle(slot, ceilAngle);
         let gVel = state.playerYVel(slot);
         if ((ceilAngle & 0x80) !== 0) {
@@ -690,7 +750,7 @@ export function sonicKnuxDoLevelCollision(
           state.setPlayerXRadius(slot, defaultXRadius);
         }
       } else {
-        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+        state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(inverted ? -minCeilDist : minCeilDist, 16)));
         if (state.playerYVel(slot) < 0) {
           state.setPlayerYVel(slot, 0);
         }
@@ -709,9 +769,9 @@ export function sonicKnuxDoLevelCollision(
   }
 
   if (state.playerYVel(slot) < 0) {
-    const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius);
+    const minCeilDist = probeAirCeiling(terrain, lrbSolidBit, x, y, xRadius, yRadius, inverted);
     if (minCeilDist < 0 && minCeilDist > -20) {
-      state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(minCeilDist, 16)));
+      state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(inverted ? -minCeilDist : minCeilDist, 16)));
       state.setPlayerYVel(slot, 0);
     }
     return;
