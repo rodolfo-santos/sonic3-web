@@ -25,6 +25,28 @@ import {
   sub8,
 } from '../fixed/index.ts';
 import { hurtCharacter } from '../player/water-and-damage.ts';
+import {
+  MINIBOSS_ROUTE_SONIC_TAILS,
+  FLAME_SEGMENTS,
+  LAUNCHER_COUNT,
+  MAX_IMPACT_EXPLOSIONS,
+  DEFEAT_EXPLOSION_COUNT,
+  DEFEAT_DEBRIS,
+  CUE_RING_SIZE,
+  type Aiz1MinibossState,
+} from '../state/aiz1-miniboss-state.ts';
+export {
+  MINIBOSS_ROUTE_SONIC_TAILS,
+  FLAME_SEGMENTS,
+  LAUNCHER_COUNT,
+  MAX_IMPACT_EXPLOSIONS,
+  DEFEAT_EXPLOSION_COUNT,
+  DEFEAT_DEBRIS,
+  createAiz1MinibossState,
+  resetAiz1MinibossState,
+  hashAiz1MinibossState,
+  type Aiz1MinibossState,
+} from '../state/aiz1-miniboss-state.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   AIZ1_MINIBOSS_MODE_COMBAT,
@@ -55,7 +77,6 @@ import type { StageTerrainCollision } from './stage-types.ts';
 // Constants (spec tables; line references in docs/specs/objects/aiz1-miniboss.md)
 // ---------------------------------------------------------------------------------------------
 
-export const MINIBOSS_ROUTE_SONIC_TAILS = 0;
 export const MINIBOSS_ROUTE_KNUCKLES = 1;
 
 // Cutscene encounter
@@ -106,16 +127,13 @@ export const MISSILE_FLOOR_RADIUS = 8;
 export const IMPACT_HALF = 8;
 
 // Flame breath
-export const FLAME_SEGMENTS = 4;
 export const FLAME_SEGMENT_STAGGER = 4;
 export const FLAME_TIP_START_DISTANCE = 96;
 export const FLAME_TIP_STEP = 8; // [dedução] placeholder for the ROM advance table
 export const FLAME_TIP_FRAME_UPDATES = 4; // [dedução]
 export const FLAME_ACTIVE_UPDATES = 24; // [dedução] animation length
-const FLAME_SEGMENT_OFFSET_DEFAULT = [32, 48, 64, 80] as const; // [dedução]
 
 // Dorsal launchers and missiles
-export const LAUNCHER_COUNT = 3;
 export const LAUNCHER_OPEN_STAGGER = 16;
 export const MISSILE_RISE_UPDATES = 97;
 export const MISSILE_PAUSE_UPDATES = 9;
@@ -126,22 +144,16 @@ export const MISSILE_DESPAWN_BELOW_CAMERA = 256; // fallback without terrain
 export const IMPACT_EXPLOSIONS = 7;
 export const IMPACT_STAGGER = 4;
 export const IMPACT_LIFETIME = 16; // [dedução] animation length
-export const MAX_IMPACT_EXPLOSIONS = 24;
 export const MISSILE_COLUMN_GROUPS = 4;
-const MISSILE_COLUMN_COUNT = 12; // groups x launchers
-// [dedução] arena columns (pixels from the left camera edge) when the ship faces left.
-const MISSILE_COLUMN_DEFAULT = [48, 128, 208, 80, 160, 240, 32, 112, 192, 64, 144, 224] as const;
 const CAMERA_WIDTH = 320;
 const CAMERA_HEIGHT = 224;
 
 // Defeat
 export const DEFEAT_SCORE_TENS = 100; // 1000 points; the score counter is stored in tens
-export const DEFEAT_EXPLOSION_COUNT = 31;
 export const DEFEAT_EXPLOSION_INTERVAL = 3;
 export const DEFEAT_EXPLOSION_SPREAD = 32;
 export const DEFEAT_EXPLOSION_LIFETIME = 24; // [dedução]
 export const DEFEAT_WAIT = 64;
-export const DEFEAT_DEBRIS = 4;
 export const DEFEAT_RELEASE_WAIT = 120;
 export const DEBRIS_GRAVITY = 0x0038;
 const DEBRIS_X_VEL = [-0x0200, -0x0100, 0x0100, 0x0200] as const; // [dedução]
@@ -183,266 +195,6 @@ const MISSILE_PAUSED = 2;
 const MISSILE_WAITING = 3;
 const MISSILE_FALLING = 4;
 
-const CUE_RING_SIZE = 64;
-
-// ---------------------------------------------------------------------------------------------
-// State
-// ---------------------------------------------------------------------------------------------
-
-export interface Aiz1MinibossState {
-  mode: number;
-  routine: number;
-  route: number;
-  /** 1 once the combat object was created; the arena event never creates a second one. */
-  combatSpawned: number;
-  /** 1 once the cutscene object finished its exit. */
-  cutsceneDone: number;
-  /** Position longwords (16.16) and signed 8.8 velocities. */
-  xPos: number;
-  yPos: number;
-  xVel: number;
-  yVel: number;
-  wait: number;
-  facingLeft: number;
-  /** 0: acceleration pulls up (negative Y), 1: pulls down. */
-  swingDir: number;
-  swingCount: number;
-  swingInverted: number;
-  crossingSign: number;
-  hp: number;
-  hitTimer: number;
-  bodyActive: number;
-  defeated: number;
-  escapeActive: number;
-  accessoriesActive: number;
-  dorsalEnabled: number;
-  lockCameraX: number;
-  savedCameraMaxX: number;
-  // Shared engine-facing signals
-  bossFlag: number;
-  eventsFg5: number;
-  currentMusic: number;
-  hudTimerStopped: number;
-  musicRestoreRequests: number;
-  artRequests: number;
-  paletteRestoreRequests: number;
-  formationShips: number;
-  forestResourcesRestored: number;
-  signpostCreated: number;
-  signpostTimer: number;
-  resultsRequested: number;
-  // Defeat sequence
-  defeatEmitted: number;
-  defeatEmitTimer: number;
-  defeatControllerActive: number;
-  explosionCenterX: number;
-  explosionCenterY: number;
-  // Audio request ring (drained by the shell)
-  cueWrite: number;
-  cueRead: number;
-  readonly cueBuffer: Uint8Array;
-  // Flame breath: segment j=0 is the one nearest the mouth.
-  readonly flameTimer: Uint8Array;
-  readonly flameOffsetX: Int16Array;
-  flameDir: number;
-  flameTipActive: number;
-  flameTipTimer: number;
-  flameTipX: number;
-  flameTipY: number;
-  // Dorsal launchers
-  readonly launcherState: Uint8Array;
-  readonly launcherTimer: Uint8Array;
-  readonly launcherSequence: Uint8Array;
-  // One missile per launcher
-  readonly missileState: Uint8Array;
-  readonly missileHarmful: Uint8Array;
-  readonly missileTimer: Uint16Array;
-  readonly missileDelay: Uint8Array;
-  readonly missileXPos: Int32Array;
-  readonly missileYPos: Int32Array;
-  readonly missileColumnX: Int16Array;
-  // Impact explosions at the floor (7 per missile)
-  readonly impactActive: Uint8Array;
-  readonly impactHarmful: Uint8Array;
-  readonly impactTimer: Uint8Array;
-  readonly impactX: Int16Array;
-  readonly impactY: Int16Array;
-  // Defeat visual explosions and debris
-  readonly defeatExplosionTimer: Uint8Array;
-  readonly defeatExplosionX: Int16Array;
-  readonly defeatExplosionY: Int16Array;
-  readonly debrisActive: Uint8Array;
-  readonly debrisXPos: Int32Array;
-  readonly debrisYPos: Int32Array;
-  readonly debrisXVel: Int16Array;
-  readonly debrisYVel: Int16Array;
-}
-
-export function createAiz1MinibossState(): Aiz1MinibossState {
-  const state: Aiz1MinibossState = {
-    mode: AIZ1_MINIBOSS_MODE_IDLE,
-    routine: 0,
-    route: MINIBOSS_ROUTE_SONIC_TAILS,
-    combatSpawned: 0,
-    cutsceneDone: 0,
-    xPos: 0,
-    yPos: 0,
-    xVel: 0,
-    yVel: 0,
-    wait: 0,
-    facingLeft: 1,
-    swingDir: 0,
-    swingCount: 0,
-    swingInverted: 0,
-    crossingSign: -1,
-    hp: 0,
-    hitTimer: 0,
-    bodyActive: 0,
-    defeated: 0,
-    escapeActive: 0,
-    accessoriesActive: 0,
-    dorsalEnabled: 0,
-    lockCameraX: 0,
-    savedCameraMaxX: 0,
-    bossFlag: 0,
-    eventsFg5: 0,
-    currentMusic: 0,
-    hudTimerStopped: 0,
-    musicRestoreRequests: 0,
-    artRequests: 0,
-    paletteRestoreRequests: 0,
-    formationShips: 0,
-    forestResourcesRestored: 0,
-    signpostCreated: 0,
-    signpostTimer: 0,
-    resultsRequested: 0,
-    defeatEmitted: 0,
-    defeatEmitTimer: 0,
-    defeatControllerActive: 0,
-    explosionCenterX: 0,
-    explosionCenterY: 0,
-    cueWrite: 0,
-    cueRead: 0,
-    cueBuffer: new Uint8Array(CUE_RING_SIZE),
-    flameTimer: new Uint8Array(FLAME_SEGMENTS),
-    flameOffsetX: new Int16Array(FLAME_SEGMENTS),
-    flameDir: -1,
-    flameTipActive: 0,
-    flameTipTimer: 0,
-    flameTipX: 0,
-    flameTipY: 0,
-    launcherState: new Uint8Array(LAUNCHER_COUNT),
-    launcherTimer: new Uint8Array(LAUNCHER_COUNT),
-    launcherSequence: new Uint8Array(LAUNCHER_COUNT),
-    missileState: new Uint8Array(LAUNCHER_COUNT),
-    missileHarmful: new Uint8Array(LAUNCHER_COUNT),
-    missileTimer: new Uint16Array(LAUNCHER_COUNT),
-    missileDelay: new Uint8Array(LAUNCHER_COUNT),
-    missileXPos: new Int32Array(LAUNCHER_COUNT),
-    missileYPos: new Int32Array(LAUNCHER_COUNT),
-    missileColumnX: new Int16Array(MISSILE_COLUMN_COUNT),
-    impactActive: new Uint8Array(MAX_IMPACT_EXPLOSIONS),
-    impactHarmful: new Uint8Array(MAX_IMPACT_EXPLOSIONS),
-    impactTimer: new Uint8Array(MAX_IMPACT_EXPLOSIONS),
-    impactX: new Int16Array(MAX_IMPACT_EXPLOSIONS),
-    impactY: new Int16Array(MAX_IMPACT_EXPLOSIONS),
-    defeatExplosionTimer: new Uint8Array(DEFEAT_EXPLOSION_COUNT),
-    defeatExplosionX: new Int16Array(DEFEAT_EXPLOSION_COUNT),
-    defeatExplosionY: new Int16Array(DEFEAT_EXPLOSION_COUNT),
-    debrisActive: new Uint8Array(DEFEAT_DEBRIS),
-    debrisXPos: new Int32Array(DEFEAT_DEBRIS),
-    debrisYPos: new Int32Array(DEFEAT_DEBRIS),
-    debrisXVel: new Int16Array(DEFEAT_DEBRIS),
-    debrisYVel: new Int16Array(DEFEAT_DEBRIS),
-  };
-  loadDefaultGeometry(state);
-  return state;
-}
-
-function loadDefaultGeometry(state: Aiz1MinibossState): void {
-  for (let j = 0; j < FLAME_SEGMENTS; j = add16(j, 1)) {
-    state.flameOffsetX[j] = FLAME_SEGMENT_OFFSET_DEFAULT[j] ?? 0;
-  }
-  for (let k = 0; k < MISSILE_COLUMN_DEFAULT.length; k = add16(k, 1)) {
-    state.missileColumnX[k] = MISSILE_COLUMN_DEFAULT[k] ?? 0;
-  }
-}
-
-export function resetAiz1MinibossState(state: Aiz1MinibossState): void {
-  state.mode = AIZ1_MINIBOSS_MODE_IDLE;
-  state.routine = 0;
-  state.route = MINIBOSS_ROUTE_SONIC_TAILS;
-  state.combatSpawned = 0;
-  state.cutsceneDone = 0;
-  state.xPos = 0;
-  state.yPos = 0;
-  state.xVel = 0;
-  state.yVel = 0;
-  state.wait = 0;
-  state.facingLeft = 1;
-  state.swingDir = 0;
-  state.swingCount = 0;
-  state.swingInverted = 0;
-  state.crossingSign = -1;
-  state.hp = 0;
-  state.hitTimer = 0;
-  state.bodyActive = 0;
-  state.defeated = 0;
-  state.escapeActive = 0;
-  state.accessoriesActive = 0;
-  state.dorsalEnabled = 0;
-  state.lockCameraX = 0;
-  state.savedCameraMaxX = 0;
-  state.bossFlag = 0;
-  state.eventsFg5 = 0;
-  state.currentMusic = 0;
-  state.hudTimerStopped = 0;
-  state.musicRestoreRequests = 0;
-  state.artRequests = 0;
-  state.paletteRestoreRequests = 0;
-  state.formationShips = 0;
-  state.forestResourcesRestored = 0;
-  state.signpostCreated = 0;
-  state.signpostTimer = 0;
-  state.resultsRequested = 0;
-  state.defeatEmitted = 0;
-  state.defeatEmitTimer = 0;
-  state.defeatControllerActive = 0;
-  state.explosionCenterX = 0;
-  state.explosionCenterY = 0;
-  state.cueWrite = 0;
-  state.cueRead = 0;
-  state.cueBuffer.fill(0);
-  state.flameTimer.fill(0);
-  state.flameDir = -1;
-  state.flameTipActive = 0;
-  state.flameTipTimer = 0;
-  state.flameTipX = 0;
-  state.flameTipY = 0;
-  state.launcherState.fill(0);
-  state.launcherTimer.fill(0);
-  state.launcherSequence.fill(0);
-  state.missileState.fill(0);
-  state.missileHarmful.fill(0);
-  state.missileTimer.fill(0);
-  state.missileDelay.fill(0);
-  state.missileXPos.fill(0);
-  state.missileYPos.fill(0);
-  state.impactActive.fill(0);
-  state.impactHarmful.fill(0);
-  state.impactTimer.fill(0);
-  state.impactX.fill(0);
-  state.impactY.fill(0);
-  state.defeatExplosionTimer.fill(0);
-  state.defeatExplosionX.fill(0);
-  state.defeatExplosionY.fill(0);
-  state.debrisActive.fill(0);
-  state.debrisXPos.fill(0);
-  state.debrisYPos.fill(0);
-  state.debrisXVel.fill(0);
-  state.debrisYVel.fill(0);
-  loadDefaultGeometry(state);
-}
 
 // ---------------------------------------------------------------------------------------------
 // Public observation helpers
@@ -473,50 +225,6 @@ export function drainAiz1MinibossCues(state: Aiz1MinibossState, out: Uint8Array)
   return n;
 }
 
-/** Stable 32-bit hash of the whole boss state, for per-frame determinism checks. */
-export function hashAiz1MinibossState(state: Aiz1MinibossState): number {
-  let h = 0x811c9dc5 | 0;
-  const mix = (v: number): void => {
-    h = Math.imul(h ^ (v | 0), 0x01000193);
-  };
-  mix(state.mode); mix(state.routine); mix(state.route); mix(state.combatSpawned);
-  mix(state.cutsceneDone); mix(state.xPos); mix(state.yPos); mix(state.xVel); mix(state.yVel);
-  mix(state.wait); mix(state.facingLeft); mix(state.swingDir); mix(state.swingCount);
-  mix(state.swingInverted); mix(state.crossingSign); mix(state.hp); mix(state.hitTimer);
-  mix(state.bodyActive); mix(state.defeated); mix(state.escapeActive);
-  mix(state.accessoriesActive); mix(state.dorsalEnabled); mix(state.lockCameraX);
-  mix(state.savedCameraMaxX); mix(state.bossFlag); mix(state.eventsFg5);
-  mix(state.currentMusic); mix(state.hudTimerStopped); mix(state.musicRestoreRequests);
-  mix(state.artRequests); mix(state.paletteRestoreRequests); mix(state.formationShips);
-  mix(state.forestResourcesRestored); mix(state.signpostCreated); mix(state.signpostTimer);
-  mix(state.resultsRequested); mix(state.defeatEmitted); mix(state.defeatEmitTimer);
-  mix(state.defeatControllerActive); mix(state.explosionCenterX); mix(state.explosionCenterY);
-  mix(state.cueWrite); mix(state.cueRead); mix(state.flameDir); mix(state.flameTipActive);
-  mix(state.flameTipTimer); mix(state.flameTipX); mix(state.flameTipY);
-  for (let i = 0; i < CUE_RING_SIZE; i = add16(i, 1)) mix(state.cueBuffer[i] ?? 0);
-  for (let i = 0; i < FLAME_SEGMENTS; i = add16(i, 1)) mix(state.flameTimer[i] ?? 0);
-  for (let i = 0; i < LAUNCHER_COUNT; i = add16(i, 1)) {
-    mix(state.launcherState[i] ?? 0); mix(state.launcherTimer[i] ?? 0);
-    mix(state.launcherSequence[i] ?? 0); mix(state.missileState[i] ?? 0);
-    mix(state.missileHarmful[i] ?? 0); mix(state.missileTimer[i] ?? 0);
-    mix(state.missileDelay[i] ?? 0); mix(state.missileXPos[i] ?? 0);
-    mix(state.missileYPos[i] ?? 0);
-  }
-  for (let i = 0; i < MAX_IMPACT_EXPLOSIONS; i = add16(i, 1)) {
-    mix(state.impactActive[i] ?? 0); mix(state.impactHarmful[i] ?? 0);
-    mix(state.impactTimer[i] ?? 0); mix(state.impactX[i] ?? 0); mix(state.impactY[i] ?? 0);
-  }
-  for (let i = 0; i < DEFEAT_EXPLOSION_COUNT; i = add16(i, 1)) {
-    mix(state.defeatExplosionTimer[i] ?? 0); mix(state.defeatExplosionX[i] ?? 0);
-    mix(state.defeatExplosionY[i] ?? 0);
-  }
-  for (let i = 0; i < DEFEAT_DEBRIS; i = add16(i, 1)) {
-    mix(state.debrisActive[i] ?? 0); mix(state.debrisXPos[i] ?? 0);
-    mix(state.debrisYPos[i] ?? 0); mix(state.debrisXVel[i] ?? 0); mix(state.debrisYVel[i] ?? 0);
-  }
-  return h;
-}
-
 // ---------------------------------------------------------------------------------------------
 // Internals
 // ---------------------------------------------------------------------------------------------
@@ -524,6 +232,8 @@ export function hashAiz1MinibossState(state: Aiz1MinibossState): number {
 const _floorScratch: CollisionResult = { dist: 0, angle: 0 };
 
 function pushCue(state: Aiz1MinibossState, cue: number): void {
+  // Quando a saída de áudio fica atrasada, descarta apenas a solicitação mais antiga.
+  if (((state.cueWrite - state.cueRead) & 0xffff) === CUE_RING_SIZE) state.cueRead = add16(state.cueRead, 1);
   state.cueBuffer[state.cueWrite & (CUE_RING_SIZE - 1)] = cue;
   state.cueWrite = add16(state.cueWrite, 1);
 }
@@ -980,13 +690,15 @@ export function armAiz1MinibossCutscene(state: Aiz1MinibossState, core: CoreStat
   state.artRequests = add16(state.artRequests, 1);
 }
 
-function stepCutscene(state: Aiz1MinibossState, core: CoreState, camX: number, camY: number): void {
+type HorizontalLimits = Pick<CoreState, 'cameraMinXPos' | 'cameraMaxXPos'>;
+
+function stepCutscene(state: Aiz1MinibossState, limits: HorizontalLimits, camX: number, camY: number): void {
   switch (state.routine) {
     case R_CUTSCENE_ARMED:
       if (camX >= CUTSCENE_TRIGGER_CAMERA_X) {
         state.lockCameraX = CUTSCENE_TRIGGER_CAMERA_X;
-        core.cameraMinXPos = CUTSCENE_TRIGGER_CAMERA_X;
-        core.cameraMaxXPos = CUTSCENE_TRIGGER_CAMERA_X;
+        limits.cameraMinXPos = CUTSCENE_TRIGGER_CAMERA_X;
+        limits.cameraMaxXPos = CUTSCENE_TRIGGER_CAMERA_X;
         state.bossFlag = 1;
         state.paletteRestoreRequests = add16(state.paletteRestoreRequests, 1);
         pushCue(state, CUE_FADE_OUT);
@@ -1040,7 +752,7 @@ function stepCutscene(state: Aiz1MinibossState, core: CoreState, camX: number, c
         state.bossFlag = 0;
         state.musicRestoreRequests = add16(state.musicRestoreRequests, 1);
         state.accessoriesActive = 0;
-        core.cameraMaxXPos = state.savedCameraMaxX;
+        limits.cameraMaxXPos = state.savedCameraMaxX;
         state.cutsceneDone = 1;
         state.routine = R_CUTSCENE_DONE;
         state.mode = AIZ1_MINIBOSS_MODE_DONE;
@@ -1053,7 +765,7 @@ function stepCutscene(state: Aiz1MinibossState, core: CoreState, camX: number, c
 
 // --- Combat ----------------------------------------------------------------------------------
 
-function spawnCombatBoss(state: Aiz1MinibossState, core: CoreState, knuckles: boolean): void {
+function spawnCombatBoss(state: Aiz1MinibossState, limits: HorizontalLimits, stageMaxX: number, knuckles: boolean): void {
   state.mode = AIZ1_MINIBOSS_MODE_COMBAT;
   state.combatSpawned = 1;
   state.route = knuckles ? MINIBOSS_ROUTE_KNUCKLES : MINIBOSS_ROUTE_SONIC_TAILS;
@@ -1069,20 +781,21 @@ function spawnCombatBoss(state: Aiz1MinibossState, core: CoreState, knuckles: bo
   state.crossingSign = -1;
   state.bossFlag = 1;
   state.lockCameraX = knuckles ? COMBAT_LOCK_CAMERA_X_KNUCKLES : COMBAT_LOCK_CAMERA_X;
+  limits.cameraMaxXPos = stageMaxX;
   // The creation event fixes the left camera limit at the creation threshold.
-  core.cameraMinXPos = knuckles ? COMBAT_SPAWN_CAMERA_X_KNUCKLES : COMBAT_SPAWN_CAMERA_X;
+  limits.cameraMinXPos = knuckles ? COMBAT_SPAWN_CAMERA_X_KNUCKLES : COMBAT_SPAWN_CAMERA_X;
   state.artRequests = add16(state.artRequests, 1);
   state.paletteRestoreRequests = add16(state.paletteRestoreRequests, 1);
   state.routine = R_COMBAT_ARMED;
   state.wait = 0;
 }
 
-function stepCombat(state: Aiz1MinibossState, core: CoreState, camX: number): void {
+function stepCombat(state: Aiz1MinibossState, limits: HorizontalLimits, camX: number): void {
   switch (state.routine) {
     case R_COMBAT_ARMED:
       if (camX >= state.lockCameraX) {
-        core.cameraMinXPos = state.lockCameraX;
-        core.cameraMaxXPos = state.lockCameraX;
+        limits.cameraMinXPos = state.lockCameraX;
+        limits.cameraMaxXPos = state.lockCameraX;
         pushCue(state, CUE_FADE_OUT);
         setRoutine(state, R_COMBAT_ENTER, COMBAT_ENTER_WAIT);
       }
@@ -1205,16 +918,18 @@ export function stepAiz1Miniboss(
   core: CoreState,
   ringManager?: RingManagerState,
   terrain?: StageTerrainCollision,
+  limits: HorizontalLimits = core,
 ): void {
   // Camera coordinates are whole pixels in the core state.
   const camX = core.cameraXPos;
   const camY = core.cameraYPos;
 
   // Arena event (resize event of the burnt forest): creates the combat ship on the way in.
-  if (state.mode === AIZ1_MINIBOSS_MODE_IDLE && state.combatSpawned === 0 && core.currentAct === 1 && core.apparentAct === 0) {
+  const awaitingCombat = state.mode === AIZ1_MINIBOSS_MODE_IDLE || state.routine === R_CUTSCENE_DONE;
+  if (awaitingCombat && state.combatSpawned === 0 && core.currentZone === 0 && core.currentAct === 1 && core.apparentAct === 0) {
     const knuckles = core.playerCharacterId(0) === CHARACTER_KNUCKLES;
     if (camX >= (knuckles ? COMBAT_SPAWN_CAMERA_X_KNUCKLES : COMBAT_SPAWN_CAMERA_X)) {
-      spawnCombatBoss(state, core, knuckles);
+      spawnCombatBoss(state, limits, core.cameraMaxXPos, knuckles);
     }
     return;
   }
@@ -1222,9 +937,9 @@ export function stepAiz1Miniboss(
   if (state.mode === AIZ1_MINIBOSS_MODE_IDLE) return;
 
   if (state.mode === AIZ1_MINIBOSS_MODE_CUTSCENE) {
-    stepCutscene(state, core, camX, camY);
+    stepCutscene(state, limits, camX, camY);
   } else if (state.mode === AIZ1_MINIBOSS_MODE_COMBAT) {
-    if (state.defeated === 0) stepCombat(state, core, camX);
+    if (state.defeated === 0) stepCombat(state, limits, camX);
   }
   if (state.defeated !== 0) stepDefeat(state, core);
 

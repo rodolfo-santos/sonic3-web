@@ -41,6 +41,8 @@ export const OBJECT_ID_RHINOBOT = 0x8d;
 export const OBJECT_ID_MONKEY_DUDE = 0x8e;
 export const OBJECT_ID_CATERKILLER_JR = 0x8f;
 
+export const OBJECT_ID_AIZ1_MINIBOSS_CUTSCENE = 0x90;
+
 export const MAX_STAGE_PROJECTILES = 32;
 export const MAX_ROCK_FRAGMENTS = 32;
 export const MAX_STAGE_BUBBLES = 32;

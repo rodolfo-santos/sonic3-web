@@ -7,6 +7,7 @@ import {
   sub16,
 } from '../fixed/index.ts';
 import { updateController } from '../frame/input.ts';
+import { resetAiz1MinibossState } from '../state/aiz1-miniboss-state.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_SONIC,
@@ -149,6 +150,7 @@ export function respawnPlayerAtCheckpoint(
   slot = 0,
   cameraBounds?: CameraBounds,
 ): void {
+  if (slot === 0) resetAiz1MinibossState(state.miniboss);
   const respawnX = state.savedXPos;
   const respawnY = state.savedYPos;
   state.setPlayerRoutine(slot, 2);

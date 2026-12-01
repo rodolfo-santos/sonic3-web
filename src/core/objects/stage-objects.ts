@@ -20,6 +20,8 @@ import {
   stepRhinobot,
   stepStageBubbles,
 } from './aiz1-badniks.ts';
+import { AIZ1_MINIBOSS_MODE_IDLE } from '../state/types.ts';
+import { armAiz1MinibossCutscene, stepAiz1Miniboss } from './aiz1-miniboss.ts';
 import { stepRock, stepRockFragments } from './breakable-rock.ts';
 import { stepSpikes, stepStageProjectiles } from './combat-touch.ts';
 import {
@@ -55,6 +57,7 @@ import {
   MAX_ROCK_FRAGMENTS,
   MAX_STAGE_BUBBLES,
   MAX_STAGE_PROJECTILES,
+  OBJECT_ID_AIZ1_MINIBOSS_CUTSCENE,
   OBJECT_ID_AUTO_SPIN,
   OBJECT_ID_AUTO_TUNNEL,
   OBJECT_ID_BLOOMINATOR,
@@ -427,8 +430,15 @@ const handleCaterKillerJr: StageObjectStepFn = (entry, state, coreState, _camX, 
   stepCaterKillerJr(entry, state, coreState, slot, ringManager);
 };
 
+const handleMinibossCutscene: StageObjectStepFn = (entry, _state, core, _camX, _camY, _frame, slot) => {
+  if (slot !== 0 || core.currentZone !== 0 || core.currentAct !== 0 || core.miniboss.mode !== AIZ1_MINIBOSS_MODE_IDLE) return;
+  armAiz1MinibossCutscene(core.miniboss, core, entry.spawnX, entry.spawnY);
+  core.miniboss.facingLeft = entry.hflip ? 0 : 1;
+};
+
 const STAGE_OBJECT_HANDLERS: Readonly<Record<number, StageObjectStepFn>> = Object.freeze({
   [OBJECT_ID_SPRING]: handleSpring,
+  [OBJECT_ID_AIZ1_MINIBOSS_CUTSCENE]: handleMinibossCutscene,
   [OBJECT_ID_MONITOR]: handleMonitor,
   [OBJECT_ID_ROCK]: handleRock,
   [OBJECT_ID_SPIKES]: handleSpikes,
@@ -510,6 +520,10 @@ export function stepStageObjects(
   stepStageProjectiles(state, coreState, camX, camY, slot, 'other', ringManager);
   stepStageBubbles(state, coreState, slot);
   releaseOrphanOnObject(state, coreState, slot);
+  if (slot === 0) {
+    const boss = coreState.miniboss;
+    stepAiz1Miniboss(boss, coreState, ringManager, terrain, boss);
+  }
 }
 
 // Re-export stage types & constants for 100% backward-compatible imports.
@@ -519,6 +533,7 @@ export {
   MAX_STAGE_BUBBLES,
   MAX_STAGE_PROJECTILES,
   OBJECT_ID_AIZ1_TREE,
+  OBJECT_ID_AIZ1_MINIBOSS_CUTSCENE,
   OBJECT_ID_AUTO_SPIN,
   OBJECT_ID_AUTO_TUNNEL,
   OBJECT_ID_BLOOMINATOR,
