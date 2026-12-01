@@ -18,6 +18,7 @@ import {
   sub16,
   sub32,
 } from '../fixed/index.ts';
+import { nextCoreRandom } from './core-random.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   STATUS2_BUBBLE_SHIELD,
@@ -280,11 +281,7 @@ function monkeySeesPlayer(entry: StageObjectEntry, core: CoreState): boolean {
 
 function beginMonkeySwing(arm: MonkeyArmState, core: CoreState): void {
   // Deterministic draw for direction and a 0..60-frame wait in steps of four.
-  let seed = core.rngSeed || 1;
-  seed ^= seed << 13;
-  seed ^= seed >>> 17;
-  seed ^= seed << 5;
-  core.rngSeed = seed >>> 0;
+  const seed = nextCoreRandom(core);
   arm.direction = (seed & 1) === 0 ? -1 : 1;
   arm.wait = seed & 0x3c;
   arm.routine = 2;
