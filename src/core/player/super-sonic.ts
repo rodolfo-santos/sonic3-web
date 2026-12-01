@@ -1,7 +1,7 @@
 import { add16, sub16 } from '../fixed/index.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
-  usesSonicMoves, CTRL_ACTION_BUTTONS, STATUS2_SPEED_SHOES, STATUS_ROLLING, STATUS_ROLL_JUMP, STATUS_UNDERWATER,
+  usesPlayer2SpeedParams, usesSonicMoves, CTRL_ACTION_BUTTONS, STATUS2_SPEED_SHOES, STATUS_ROLLING, STATUS_ROLL_JUMP, STATUS_UNDERWATER,
 } from '../state/types.ts';
 
 const SUPER_RING_THRESHOLD = 5;
@@ -34,14 +34,14 @@ export function applyMovementProfile(state: CoreState, slot: number, event: 'bas
     acceleration >>= 1;
     braking >>= 1;
   }
-  if (slot === 0) {
-    state.maxSpeed = speed;
-    state.acceleration = acceleration;
-    state.deceleration = braking;
-  } else {
+  if (usesPlayer2SpeedParams(slot, state.playerCharacterId(slot))) {
     state.maxSpeedP2 = speed;
     state.accelerationP2 = acceleration;
     state.decelerationP2 = braking;
+  } else {
+    state.maxSpeed = speed;
+    state.acceleration = acceleration;
+    state.deceleration = braking;
   }
 }
 

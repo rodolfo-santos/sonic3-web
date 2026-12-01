@@ -18,6 +18,7 @@ import {
 import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_KNUCKLES,
+  usesPlayer2SpeedParams,
   usesSonicMoves,
   CTRL_ACTION_BUTTONS,
   CTRL_LEFT,
@@ -231,8 +232,9 @@ export function sonicJumpHeight(state: CoreState, slot: number): void {
 }
 
 export function sonicChgJumpDir(state: CoreState, slot: number): void {
-  const maxSpeed = slot === 0 ? state.maxSpeed : state.maxSpeedP2;
-  const acceleration = slot === 0 ? state.acceleration : state.accelerationP2;
+  const useP2 = usesPlayer2SpeedParams(slot, state.playerCharacterId(slot));
+  const maxSpeed = useP2 ? state.maxSpeedP2 : state.maxSpeed;
+  const acceleration = useP2 ? state.accelerationP2 : state.acceleration;
   const airAccel = shiftLeft16(acceleration, 1);
 
   let status = state.playerStatus(slot);

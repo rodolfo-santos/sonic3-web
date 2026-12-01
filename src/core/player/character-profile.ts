@@ -10,6 +10,7 @@ export interface CharacterProfile {
   readonly id: number;
   readonly defaultYRadius: number;
   readonly defaultXRadius: number;
+  readonly soloSpawnYOffset: number;
   readonly usesSonicMoves: boolean;
   readonly supportsSuperForm: boolean;
   readonly canFlyOrSwim: boolean;
@@ -20,6 +21,7 @@ const SONIC_PROFILE: CharacterProfile = Object.freeze({
   id: CHARACTER_SONIC,
   defaultYRadius: 19,
   defaultXRadius: 9,
+  soloSpawnYOffset: 0,
   usesSonicMoves: true,
   supportsSuperForm: true,
   canFlyOrSwim: false,
@@ -30,6 +32,7 @@ const TAILS_PROFILE: CharacterProfile = Object.freeze({
   id: CHARACTER_TAILS,
   defaultYRadius: 15,
   defaultXRadius: 9,
+  soloSpawnYOffset: 4,
   usesSonicMoves: false,
   supportsSuperForm: false,
   canFlyOrSwim: true,
@@ -40,6 +43,7 @@ const KNUCKLES_PROFILE: CharacterProfile = Object.freeze({
   id: CHARACTER_KNUCKLES,
   defaultYRadius: 19,
   defaultXRadius: 9,
+  soloSpawnYOffset: 0,
   usesSonicMoves: false,
   supportsSuperForm: false,
   canFlyOrSwim: false,
@@ -50,6 +54,7 @@ const GHOST_PROFILE: CharacterProfile = Object.freeze({
   id: CHARACTER_GHOST,
   defaultYRadius: 19,
   defaultXRadius: 9,
+  soloSpawnYOffset: 0,
   usesSonicMoves: true,
   supportsSuperForm: true,
   canFlyOrSwim: false,

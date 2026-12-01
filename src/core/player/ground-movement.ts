@@ -24,6 +24,7 @@ import {
   STATUS_FACING_LEFT,
   STATUS_PUSHING,
   STATUS_ROLLING,
+  usesPlayer2SpeedParams,
 } from '../state/types.ts';
 
 const RESIDUAL_SPEED = 0x0080; // 128 subpixels/frame
@@ -84,9 +85,10 @@ function recenterCameraVertical(state: CoreState, slot: number): void {
 }
 
 export function sonicMove(state: CoreState, slot: number): void {
-  const maxSpeed = slot === 0 ? state.maxSpeed : state.maxSpeedP2;
-  const acceleration = slot === 0 ? state.acceleration : state.accelerationP2;
-  const deceleration = slot === 0 ? state.deceleration : state.decelerationP2;
+  const useP2 = usesPlayer2SpeedParams(slot, state.playerCharacterId(slot));
+  const maxSpeed = useP2 ? state.maxSpeedP2 : state.maxSpeed;
+  const acceleration = useP2 ? state.accelerationP2 : state.acceleration;
+  const deceleration = useP2 ? state.decelerationP2 : state.deceleration;
 
   const controlBlocked =
     (state.playerStatusSecondary(slot) & STATUS2_SLIDE_OR_CONTROL_LOCK) !== 0 ||
@@ -203,6 +205,14 @@ export function sonicMove(state: CoreState, slot: number): void {
 }
 
 export function sonicKnuxRoll(state: CoreState, slot: number): void {
+  // Tails_Roll refuses to start rolling while Left or Right is held (docs/specs/player/tails.md section 2);
+  // the Sonic/Ghost path is intentionally left untouched to keep their goldens bit-identical.
+  if (
+    state.playerCharacterId(slot) === CHARACTER_TAILS &&
+    (state.ctrl1HeldLogical & (CTRL_LEFT | CTRL_RIGHT)) !== 0
+  ) {
+    return;
+  }
   if ((state.ctrl1HeldLogical & CTRL_DOWN) !== 0) {
     const groundVel = state.playerGroundVel(slot);
     if (abs16(groundVel) >= ROLL_INIT_THRESHOLD) {
@@ -221,7 +231,10 @@ export function sonicKnuxRoll(state: CoreState, slot: number): void {
 }
 
 export function sonicRollSpeed(state: CoreState, slot: number): void {
-  const acceleration = slot === 0 ? state.acceleration : state.accelerationP2;
+  const isTails = state.playerCharacterId(slot) === CHARACTER_TAILS;
+  const acceleration = usesPlayer2SpeedParams(slot, state.playerCharacterId(slot))
+    ? state.accelerationP2
+    : state.acceleration;
   const rollFriction =
     state.superSonicKnuxFlag(slot) !== 0 && state.playerCharacterId(slot) !== CHARACTER_TAILS
       ? 6
@@ -262,7 +275,8 @@ export function sonicRollSpeed(state: CoreState, slot: number): void {
       dy = -dy;
     }
     state.setPlayerYPos(slot, sub32(state.playerYPos(slot), shiftLeft32(dy, 16)));
-    state.setPlayerAnim(slot, 0);
+    // Tails_RollSpeed selects anim 5 on unroll; Sonic keeps anim 0 (docs/specs/player/tails.md section 2).
+    state.setPlayerAnim(slot, isTails ? 5 : 0);
   }
 
   // Forced roll tunnel clamp
