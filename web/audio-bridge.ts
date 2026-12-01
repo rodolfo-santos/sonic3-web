@@ -15,7 +15,7 @@ import {
   STATUS2_SPEED_SHOES,
   STATUS_UNDERWATER,
 } from '../src/core/state/types.ts';
-import { readGameplaySongs } from './audio/gameplay-songs.ts';
+import { AIZ2_MUSIC_ID, readGameplaySongs } from './audio/gameplay-songs.ts';
 import {
   findSoundDriverData,
   readCollapseSound,
@@ -52,7 +52,7 @@ export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined
     const tracks = readSfxSoundById(image, driver, id);
     if (tracks) effects.set(id, tracks);
   }
-  return new Aiz1BgmPlayer(
+  const player = new Aiz1BgmPlayer(
     image.subarray(music.romOffset, music.romOffset + music.bankSize),
     readGameplaySongs(image, driver),
     readCollapseSound(image, driver),
@@ -62,6 +62,8 @@ export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined
     readSuperTransformSound(image, driver),
     effects,
   );
+  if (music.id === AIZ2_MUSIC_ID && !player.selectAiz2()) return undefined;
+  return player;
 }
 
 export class AudioBridge {

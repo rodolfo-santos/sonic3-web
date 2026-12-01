@@ -1,6 +1,6 @@
-// Stage loading driven by a zone/act definition. AIZ1 is the only playable stage today; its ROM
-// readers, background scroll and actor wiring hang off `StageDefinition` so AIZ2 plugs in without
-// touching the shell (docs/specs/level/*, docs/specs/objects/*).
+// Leitores da ROM, recursos visuais e objetos por zona e ato.
+import { loadAngelIslandAct2 } from '../src/original/aiz2-level.ts';
+import { AIZ2_MUSIC_ID } from './audio/gameplay-songs.ts';
 import { AIZ1_MUSIC_BANK_SIZE, AIZ1_MUSIC_ROM_OFFSET } from '../src/audio/index.ts';
 import type { PlaneDefinition } from '../src/core/frame/scene.ts';
 import {
@@ -28,7 +28,7 @@ import {
   AIZ1_ANIMATED_TILES_TOTAL_COUNT,
 } from '../src/original/animated-tiles.ts';
 import { parseHollowTreeFrames } from '../src/original/hollow-tree.ts';
-import { loadAngelIslandAct1, type AngelIslandAct1Level } from '../src/original/level.ts';
+import { loadAngelIslandAct1, type AngelIslandLevel } from '../src/original/level.ts';
 import { extractAiz1ObjectAssets, type Aiz1ObjectAssets } from '../src/original/level-objects.ts';
 import { parseRideVineTables, type RideVineRomTables } from '../src/original/ride-vine-tables.ts';
 import {
@@ -57,13 +57,14 @@ export interface StagePoint {
 
 /** Where a stage's music bank sits inside the verified ROM image. */
 export interface StageMusic {
+  readonly id?: number;
   readonly romOffset: number;
   readonly bankSize: number;
 }
 
 /** ROM-derived data of the loaded stage. Fields stay undefined when a reader fails (synthetic fallback). */
 export interface StageAssets {
-  level: AngelIslandAct1Level | undefined;
+  level: AngelIslandLevel | undefined;
   objectAssets: Aiz1ObjectAssets | undefined;
   /** 54 Sonic frames of the hollow tree spiral. */
   hollowTreeFrames: Uint8Array | undefined;
@@ -113,7 +114,7 @@ export interface StageDefinition {
   readonly loadExtras: ((image: Uint8Array, assets: StageAssets) => void) | undefined;
   /** Fills plane B and its per-line scroll for the stage background. */
   readonly scrollBackground:
-    | ((level: AngelIslandAct1Level, planeB: PlaneDefinition, camX: number, camY: number, animTick: number) => void)
+    | ((level: AngelIslandLevel, planeB: PlaneDefinition, camX: number, camY: number, animTick: number) => void)
     | undefined;
 }
 
@@ -140,7 +141,7 @@ function loadAiz1Extras(image: Uint8Array, assets: StageAssets): void {
 // AIZ1 jungle background positioning (docs/specs/level/layout.md:157-185):
 // camY_BG = camY >> 1, and camX_BG relative to jungle start (0x1300) with wrap.
 function scrollAiz1Background(
-  level: AngelIslandAct1Level,
+  level: AngelIslandLevel,
   planeB: PlaneDefinition,
   camX: number,
   camY: number,
@@ -175,20 +176,28 @@ export const AIZ1_STAGE: StageDefinition = {
   scrollBackground: scrollAiz1Background,
 };
 
-// Prepared, not playable: Act 2 needs its own terrain, objects and boss (STATE.md, priority 4).
 export const AIZ2_STAGE: StageDefinition = {
   id: 'aiz2',
   zone: 0,
   act: 1,
-  loadable: false,
+  loadable: true,
   next: undefined,
-  statusMessage: 'Angel Island Zone Ato 2 ainda não está disponível.',
-  fallbackStart: { x: 152, y: 152 },
-  music: undefined,
+  statusMessage: 'Angel Island Zone Ato 2',
+  fallbackStart: { x: 6304, y: 1242 },
+  music: { id: AIZ2_MUSIC_ID, romOffset: AIZ1_MUSIC_ROM_OFFSET, bankSize: AIZ1_MUSIC_BANK_SIZE },
   backgroundColorIndex: 32,
-  loadLevel: undefined,
-  loadExtras: undefined,
-  scrollBackground: undefined,
+  loadLevel(image, assets) {
+    const level = loadAngelIslandAct2(image);
+    assets.level = level;
+    assets.waterPaletteRom = level.waterPalette;
+    assets.objectAssets = extractAiz1ObjectAssets(image, level.tiles);
+  },
+  loadExtras(image, assets) {
+    assets.rideVineTables = parseRideVineTables(image);
+  },
+  scrollBackground(level, plane, camX, camY) {
+    level.populatePlaneWindow(plane, camX, camY, 'bg');
+  },
 };
 
 export const STAGE_DEFINITIONS: Readonly<Record<StageId, StageDefinition>> = {
@@ -237,7 +246,7 @@ export function createStageRuntime(assets: StageAssets): StageRuntime {
     ringManager: createRingManagerState(),
     stageObjects,
     // Closed trunk chunks, restored on restart (the reveal swaps them in the shared layout).
-    treeClosedChunks: level !== undefined ? snapshotTreeChunks(level) : undefined,
+    treeClosedChunks: level !== undefined && hollowTreeFrames !== undefined ? snapshotTreeChunks(level) : undefined,
     pathSwaps: [],
     treeLayoutVersion: 0,
     waterfallCycler: undefined,
@@ -257,7 +266,7 @@ export function resetStageRuntime(runtime: StageRuntime, assets: StageAssets, st
     runtime.ringManager.ringStatusTable[0] = 255;
   }
   resetStageObjectsState(runtime.stageObjects);
-  runtime.waterfallCycler = new Aiz1WaterfallPalette(assets.waterfallRomTables);
+  runtime.waterfallCycler = assets.waterfallRomTables && new Aiz1WaterfallPalette(assets.waterfallRomTables);
   if (level === undefined) {
     runtime.pathSwaps = [];
     return;
@@ -286,7 +295,7 @@ export function stepPathSwaps(runtime: StageRuntime, coreState: CoreState): void
 export function stepRingsAndObjects(
   runtime: StageRuntime,
   coreState: CoreState,
-  level: AngelIslandAct1Level,
+  level: AngelIslandLevel,
   animTick: number,
   camX: number,
   camY: number,
@@ -303,7 +312,7 @@ export function stepRingsAndObjects(
  * Hollow tree reveal (aiz-hollow-tree.md): the engine counts bands and stages; the shell applies the
  * chunk swaps to the shared layout (collision reads the same array) and rewrites the plane A tiles.
  */
-export function applyHollowTreeReveal(runtime: StageRuntime, level: AngelIslandAct1Level, camX: number, camY: number): void {
+export function applyHollowTreeReveal(runtime: StageRuntime, level: AngelIslandLevel, camX: number, camY: number): void {
   const tree = runtime.stageObjects.hollowTree;
   if (tree.layoutVersion !== runtime.treeLayoutVersion) {
     applyTreeChunkSwap(level, tree.revealStage);
@@ -318,7 +327,7 @@ export function applyHollowTreeReveal(runtime: StageRuntime, level: AngelIslandA
 /** Animated tiles (palm foliage and waterfall, docs/specs/level/animated-tiles.md) and the waterfall palette cycle. */
 export function stepStageAnimation(
   runtime: StageRuntime,
-  level: AngelIslandAct1Level,
+  level: AngelIslandLevel,
   combinedTiles: Uint8Array,
   camX: number,
 ): void {

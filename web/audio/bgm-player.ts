@@ -59,7 +59,8 @@ function createSong(song: SongData | undefined): SmpsSequencer | undefined {
  * Lives strictly in web/ per ADR-0019 (rule 3).
  */
 export class Aiz1BgmPlayer {
-  private readonly stage: SmpsSequencer;
+  private stage: SmpsSequencer;
+  private readonly aiz2: SmpsSequencer | undefined;
   private readonly drowning: SmpsSequencer | undefined;
   private readonly results: SmpsSequencer | undefined;
   private encounterMusic = 0;
@@ -106,12 +107,21 @@ export class Aiz1BgmPlayer {
       superTransform: { tracks: superTransform },
     };
     for (const [id, tracks] of encounterEffects ?? []) this.effects[id] = { tracks };
+    this.aiz2 = createSong(songs?.aiz2);
     this.results = createSong(songs?.results);
     this.stage = new SmpsSequencer(new Uint8Array(songBank));
     this.sequencer = this.stage;
     this.drowning = createSong(songs?.drowning);
     this.boss = createSong(songs?.boss);
     this.invincibility = createSong(songs?.invincibility);
+  }
+
+  selectAiz2(): boolean {
+    if (!this.aiz2) return false;
+    if (this.stage !== this.aiz2) this.stage.bank.fill(0);
+    this.stage = this.aiz2;
+    this.restart();
+    return true;
   }
 
   updateGameplayMusic(
@@ -410,6 +420,7 @@ export class Aiz1BgmPlayer {
       effect.source = undefined;
     }
     this.stage.bank.fill(0);
+    this.aiz2?.bank.fill(0);
     this.drowning?.bank.fill(0);
     this.invincibility?.bank.fill(0);
     this.boss?.bank.fill(0);

@@ -11,7 +11,7 @@ import {
   type RingManagerState,
   type StageObjectsState,
 } from '../src/core/objects/index.ts';
-import type { AngelIslandAct1Level } from '../src/original/level.ts';
+import type { AngelIslandLevel } from '../src/original/level.ts';
 import {
   AIZ1_OBJECT_ART_TILES,
   appendMappedSprites,
@@ -50,7 +50,7 @@ export function appendRockFragments(
 export function appendRingSprites(
   sprites: SpriteDefinition[],
   ringManager: RingManagerState,
-  level: AngelIslandAct1Level,
+  level: AngelIslandLevel,
   assets: Aiz1ObjectAssets,
   animTick: number,
   camX: number,

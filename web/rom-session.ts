@@ -68,7 +68,7 @@ export interface RomSessionHooks {
 }
 
 export class RomSession implements PlayerAnimationSource {
-  /** Stage whose assets are read from the ROM; AIZ1 until the next act exists. */
+  /** Fase cujos recursos estão ativos na sessão. */
   stageDefinition: StageDefinition = STAGE_DEFINITIONS[DEFAULT_STAGE_ID];
   readonly stage: StageAssets = createStageAssets();
   // Cached Sonic and Tails animation sets extracted from the ROM.
@@ -146,6 +146,7 @@ export class RomSession implements PlayerAnimationSource {
     this.rom?.fill(0);
     this.rom = undefined;
     clearStageAssets(this.stage);
+    this.stageDefinition = STAGE_DEFINITIONS[DEFAULT_STAGE_ID];
     this.normalSonicAnims = undefined;
     this.superSonicAnims = undefined;
     this.tailsAssets = undefined;
@@ -163,6 +164,21 @@ export class RomSession implements PlayerAnimationSource {
     if (dom.dropzone !== null) dom.dropzone.hidden = false;
     if (dom.romSelectInfo !== null) dom.romSelectInfo.hidden = false;
     if (dom.romTabNote !== null) dom.romTabNote.hidden = false;
+  }
+
+  prepareAiz2(): () => void {
+    if (!this.rom) throw new Error('No verified ROM in this session');
+    const definition = STAGE_DEFINITIONS.aiz2;
+    const assets = createStageAssets();
+    loadStageAssets(definition, this.rom, assets, () => {});
+    return () => {
+      Object.assign(this.stage, assets);
+      this.stageDefinition = definition;
+      if (this.bgm && !this.bgm.selectAiz2()) {
+        this.bgm.stop();
+        this.bgm = undefined;
+      }
+    };
   }
 
   private cancelCurrent(): void {
