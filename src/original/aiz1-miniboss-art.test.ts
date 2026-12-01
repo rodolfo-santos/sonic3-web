@@ -1,3 +1,4 @@
+import { readMinibossVisuals } from './aiz1-miniboss-visuals.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -261,6 +262,21 @@ test('real /rom extracts the AIZ1 miniboss art, mappings and palette at runtime 
       }
     }
   }
+
+  const visual = readMinibossVisuals(rom, art);
+  assert.equal(visual.accessories.length, 2);
+  assert.equal(visual.launchers.length, 3);
+  assert.equal(visual.combatLaunchers.length, 3);
+  assert.equal(new Set(visual.hitColors.map(({ index }) => index)).size, 4);
+  assert.ok(visual.hitColors.every(({ index, light, normal }) => index > 0 && index < 16 && light !== normal));
+  for (const cycle of [visual.engineCycle, visual.opening, visual.openingCombat,
+    visual.closing, visual.flash, visual.missileCycle]) {
+    assert.ok(cycle.length && cycle.every(id => art.shipFrames[id]?.pieces.length));
+  }
+  assert.ok(visual.tongue.every(id => art.flameFrames[id]?.pieces.length));
+  assert.ok(visual.impact.every(id => visual.explosionFrames[id]?.pieces.length));
+  assert.ok(visual.explosionFrames.every(frame => frame.pieces.every(p =>
+    p.tileIndex + p.widthTiles * p.heightTiles <= art.explosionArt.tileCount)));
 
   // Palette: 16 valid Mega Drive CRAM words, with a transparent first color.
   assert.equal(art.palette.length, 16);

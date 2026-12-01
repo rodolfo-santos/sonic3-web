@@ -22,6 +22,7 @@ export interface EffectNote {
   voice: FmVoice | undefined;
   noise: number;
   attack: boolean;
+  envelope?: Uint8Array;
 }
 
 export interface EffectTrack {
@@ -51,7 +52,7 @@ export function findSoundDriverData(image: Uint8Array): Uint8Array | undefined {
 
 function signed(b: number): number { return (b << 24) >> 24; }
 
-function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefined {
+function decodeEffect(bank: Uint8Array, pointer: number, driver?: Uint8Array): EffectTrack[] | undefined {
   try {
     if (pointer < SFX_BANK_Z80_BASE) return undefined;
     const offset = pointer - SFX_BANK_Z80_BASE;
@@ -71,6 +72,7 @@ function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefi
       const psg = track.channel === 'psg';
       let transpose = track.transpose;
       let volume = track.volume;
+      let envelope: Uint8Array | undefined;
       let pan = 0;
       let noise = 0;
       let voice: FmVoice | undefined;
@@ -102,6 +104,18 @@ function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefi
           case 0xfb: transpose += signed(read()); break;
           case 0xf2: return { notes, psg };
           case 0xf3: noise = read(); break;
+          case 0xf5: {
+            const id = read();
+            envelope = undefined;
+            if (id === 0) break;
+            if (!driver) throw new Error('Missing PSG envelope directory');
+            const view = new DataView(driver.buffer, driver.byteOffset, driver.byteLength);
+            const table = view.getUint16(10, true) - DRIVER_DATA_Z80_BASE;
+            const start = view.getUint16(table + (id - 1) * 2, true) - DRIVER_DATA_Z80_BASE;
+            if (start < 0 || start >= driver.length) throw new Error('Invalid PSG envelope');
+            envelope = driver.subarray(start);
+            break;
+          }
           case 0xf6: pc = address(); break;
           case 0xf7: {
             const slot = read() & 3;
@@ -124,7 +138,7 @@ function decodeEffect(bank: Uint8Array, pointer: number): EffectTrack[] | undefi
             if (clock + duration > 180) throw new Error('Invalid effect duration');
             if (pitch > 0x80) notes.push({
               start: clock, ticks: duration, semitone: pitch - 0x81 + transpose,
-              volume, pan, voice, modulation, noise, attack: !tied && !durationOnly,
+              volume, pan, voice, modulation, noise, ...(envelope && { envelope }), attack: !tied && !durationOnly,
             });
             clock += duration;
             tied = false;
@@ -198,7 +212,7 @@ export function readSfxSoundById(
   try {
     return decodeEffect(
       image.subarray(SFX_BANK_IMAGE_BASE, SFX_BANK_IMAGE_BASE + 0x8000),
-      readSfxTablePointer(driver, sfxId),
+      readSfxTablePointer(driver, sfxId), driver,
     );
   } catch {
     return undefined;

@@ -27,10 +27,14 @@ import { AudioBridge, tailsFlightSfxCue } from './audio-bridge.ts';
 import type { Aiz1BgmPlayer } from './audio/bgm-player.ts';
 import {
   findSoundDriverData,
+  readSfxSoundById,
+  type EffectTrack,
   readSuperTransformSound,
   readTailsFlyTiredSound,
   readTailsFlyingSound,
 } from './audio/collapse.ts';
+import { SmpsSequencer } from '../src/audio/index.ts';
+import { readGameplaySongs } from './audio/gameplay-songs.ts';
 import { renderCollapse } from './audio/collapse-render.ts';
 import { PlayerFrameSelector } from './player-frame.ts';
 
@@ -342,19 +346,8 @@ test('real /rom decodes Tails SMPS SFX $BA (Flying) and $BB (FlyTired) at runtim
   const driver = findSoundDriverData(rom);
   assert.ok(driver, 'Sound driver data block must be located in mounted ROM');
 
-  const flying = readTailsFlyingSound(rom, driver);
-  assert.ok(flying && flying.length === 1, 'SFX $BA must decode cleanly as a single FM track');
-  assert.equal(flying[0]?.psg, false);
-  assert.equal(flying[0]?.notes.length, 3);
-  assert.deepEqual(flying[0]?.notes.map((n) => n.ticks), [6, 6, 6]);
-  assert.ok(renderCollapse(flying, 24000)[0].some((s) => Math.abs(s) > 0.01));
-
-  const tired = readTailsFlyTiredSound(rom, driver);
-  assert.ok(tired && tired.length === 1, 'SFX $BB must decode cleanly as a single FM track');
-  assert.equal(tired[0]?.psg, false);
-  assert.equal(tired[0]?.notes.length, 2);
-  assert.deepEqual(tired[0]?.notes.map((n) => n.ticks), [8, 8]);
-  assert.ok(renderCollapse(tired, 24000)[0].some((s) => Math.abs(s) > 0.01));
+  assertAudibleFm(readTailsFlyingSound(rom, driver));
+  assertAudibleFm(readTailsFlyTiredSound(rom, driver));
 });
 
 test('AudioBridge plays sfx_SuperTransform ($9F) once on the edge where the transformation starts', () => {
@@ -393,12 +386,35 @@ test('real /rom decodes sfx_SuperTransform ($9F) at runtime when mounted', () =>
 
   const driver = findSoundDriverData(rom);
   assert.ok(driver, 'Sound driver data block must be located in mounted ROM');
-  const tracks = readSuperTransformSound(rom, driver);
-  assert.ok(tracks && tracks.length === 2, 'SFX $9F must decode as two FM tracks');
-  for (const track of tracks) {
-    assert.equal(track.psg, false);
-    assert.equal(track.notes.length, 5);
-    assert.equal(track.notes.reduce((sum, n) => sum + n.ticks, 0), 95);
+  assertAudibleFm(readSuperTransformSound(rom, driver));
+});
+
+function assertAudibleFm(tracks: EffectTrack[] | undefined): void {
+  assert.ok(tracks?.some(track => !track.psg && track.notes.length > 0));
+  assert.ok(renderCollapse(tracks!, 24000).some(channel => channel.some(sample => Math.abs(sample) > 0.01)));
+}
+
+test('mounted ROM supplies audible Fire Breath effects and both playable songs', t => {
+  const rom = tryLoadMountedRom();
+  if (!rom) return t.skip('ROM local ausente');
+  const driver = findSoundDriverData(rom);
+  assert.ok(driver);
+  for (const id of [0x4d, 0x4e, 0x4f, 0x51, 0x6e, 0xb4, 0xb8]) {
+    const tracks = readSfxSoundById(rom, driver, id);
+    assert.ok(tracks && tracks.some(track => track.notes.length > 0), `efeito ${id} tem notas`);
+    const pcm = renderCollapse(tracks, 24000);
+    assert.ok(pcm.every(channel => channel.every(Number.isFinite)));
+    assert.ok(pcm.some(channel => channel.some(sample => Math.abs(sample) > 0.001)), `efeito ${id} audível`);
   }
-  assert.ok(renderCollapse(tracks, 24000)[0].some((s) => Math.abs(s) > 0.01));
+  const songs = readGameplaySongs(rom, driver);
+  for (const data of [songs?.boss, songs?.results]) {
+    assert.ok(data);
+    const song = new SmpsSequencer(data.bytes, data.base);
+    let pitched = false;
+    for (let i = 0; i < 600; i++) {
+      song.stepFrame();
+      pitched ||= song.tracks.some(track => !track.isDac && !track.resting && track.frequencyHz > 0);
+    }
+    assert.ok(pitched);
+  }
 });

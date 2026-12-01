@@ -1,4 +1,4 @@
-import { SMPS_FM_BASE_C0_HZ, type FmVoice } from '../../src/audio/index.ts';
+import { PsgEnvelope, SMPS_FM_BASE_C0_HZ, type FmVoice } from '../../src/audio/index.ts';
 import type { EffectTrack, Modulation } from './collapse.ts';
 
 const TICK_HZ = 59.92;
@@ -76,15 +76,17 @@ export function renderCollapse(tracks: readonly EffectTrack[], rate: number): [F
     let noisePhase = 0;
     let lfsr = 0x8000;
     let modulationTicks = 0;
+    let envelope: PsgEnvelope | undefined;
     for (const [index, n] of track.notes.entries()) {
       if (n.attack) {
         phase = 0;
         age = 0;
         modulationTicks = 0;
         ops.fill(0);
+        envelope = n.envelope && new PsgEnvelope(n.envelope);
       }
       const hz = SMPS_FM_BASE_C0_HZ * 2 ** ((n.semitone + (track.psg ? 24 : 0)) / 12);
-      const gain = track.psg && n.volume >= 15 ? 0 : 0.16 * 10 ** (-n.volume * (track.psg ? 2 : 0.75) / 20);
+      const fmGain = 0.16 * 10 ** (-n.volume * 0.75 / 20);
       const synth = fmInstrument(n.voice, n.semitone);
       const next = track.notes[index + 1];
       const tail = track.psg ? 0 : Math.min(2, next ? next.start - n.start - n.ticks : 2);
@@ -97,10 +99,17 @@ export function renderCollapse(tracks: readonly EffectTrack[], rate: number): [F
         const tonePeriod = Math.max(1, 3579545 / (32 * hz) + offset);
         const noiseRate = (n.noise & 3) === 3 ? 3579545 / (32 * tonePeriod) :
           3579545 / (512 << (n.noise & 3));
+        const attenuation = envelope?.step(n.volume) ?? n.volume;
+        const gain = track.psg
+          ? (attenuation < 0 || attenuation >= 15 ? 0 : 0.16 * 10 ** (-attenuation / 10))
+          : fmGain;
         const end = frame(n.start + tick + 1);
         for (let i = frame(n.start + tick); i < end; i++) {
           let sample: number;
-          if (track.psg) {
+          if (track.psg && n.noise === 0) {
+            sample = Math.sin(phase) >= 0 ? gain : -gain;
+            phase += increment;
+          } else if (track.psg) {
             noisePhase += noiseRate / rate;
             while (noisePhase >= 1) {
               noisePhase--;

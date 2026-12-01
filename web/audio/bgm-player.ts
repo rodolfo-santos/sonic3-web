@@ -2,6 +2,7 @@ import type { GameplaySongs, SongData } from './gameplay-songs.ts';
 import { renderCollapse } from './collapse-render.ts';
 import type { EffectTrack } from './collapse.ts';
 import { invincibilityMusicCue, MUSIC_CUE_RESTORE_STAGE, MUSIC_CUE_START_INVINCIBILITY } from '../../src/core/player/invincibility-music.ts';
+import { CUE_FADE_OUT, CUE_MUS_GOT_THROUGH_ACT, CUE_MUS_MINIBOSS, CUE_SFX_MISSILE_THROW } from '../../src/core/state/types.ts';
 import { SmpsSequencer, type SmpsTrackState } from '../../src/audio/index.ts';
 
 interface PitchedVoiceNodes {
@@ -60,6 +61,12 @@ function createSong(song: SongData | undefined): SmpsSequencer | undefined {
 export class Aiz1BgmPlayer {
   private readonly stage: SmpsSequencer;
   private readonly drowning: SmpsSequencer | undefined;
+  private readonly results: SmpsSequencer | undefined;
+  private encounterMusic = 0;
+  private fadeFrames = 0;
+  private restorePending = false;
+  private selectRestoredTheme = false;
+  private encounterGain: GainNode | undefined;
   private readonly boss: SmpsSequencer | undefined;
   private readonly invincibility: SmpsSequencer | undefined;
   private sequencer: SmpsSequencer;
@@ -70,7 +77,7 @@ export class Aiz1BgmPlayer {
   private musicBus: GainNode | undefined;
   private sfxBus: GainNode | undefined;
   private noiseBuffer: AudioBuffer | undefined;
-  private readonly effects: Record<'collapse' | 'missileThrow' | 'tailsFlying' | 'tailsFlyTired' | 'superTransform', {
+  private readonly effects: Record<'collapse' | 'tailsFlying' | 'tailsFlyTired' | 'superTransform' | number, {
     tracks?: readonly EffectTrack[] | undefined;
     buffer?: AudioBuffer | undefined;
     source?: AudioBufferSourceNode | undefined;
@@ -89,14 +96,17 @@ export class Aiz1BgmPlayer {
     tailsFlying?: readonly EffectTrack[],
     tailsFlyTired?: readonly EffectTrack[],
     superTransform?: readonly EffectTrack[],
+    encounterEffects?: ReadonlyMap<number, readonly EffectTrack[]>,
   ) {
     this.effects = {
       collapse: { tracks: collapse },
-      missileThrow: { tracks: missileThrow },
+      [CUE_SFX_MISSILE_THROW]: { tracks: missileThrow },
       tailsFlying: { tracks: tailsFlying },
       tailsFlyTired: { tracks: tailsFlyTired },
       superTransform: { tracks: superTransform },
     };
+    for (const [id, tracks] of encounterEffects ?? []) this.effects[id] = { tracks };
+    this.results = createSong(songs?.results);
     this.stage = new SmpsSequencer(new Uint8Array(songBank));
     this.sequencer = this.stage;
     this.drowning = createSong(songs?.drowning);
@@ -107,16 +117,24 @@ export class Aiz1BgmPlayer {
   updateGameplayMusic(
     hadStars: boolean, hasStars: boolean, air: number, digit: number, boss = false, superForm = false,
   ): void {
+    if (this.encounterMusic === CUE_FADE_OUT) {
+      if (this.fadeFrames > 0) this.fadeFrames--;
+      if (this.fadeFrames > 0 || !this.restorePending) return;
+      this.restoreEncounterMusic();
+    }
+    if (this.encounterMusic === CUE_MUS_GOT_THROUGH_ACT) return;
+    const restored = this.selectRestoredTheme;
+    this.selectRestoredTheme = false;
     let next: SmpsSequencer | undefined;
     // The core checks air == 12 before decrementing and publishes digit 5 in that same step.
     if (digit >= 0 && digit <= 5) {
       next = this.drowning;
-    } else if (boss) {
+    } else if (boss || this.encounterMusic === CUE_MUS_MINIBOSS) {
       next = this.boss ?? (this.sequencer === this.drowning ? this.stage : undefined);
     } else {
       // Super and the monitor share $2C. Either can keep it playing after the other expires.
       const playingPowerTheme = this.sequencer === this.invincibility;
-      const cue = invincibilityMusicCue(hadStars || playingPowerTheme, hasStars || superForm, air);
+      const cue = invincibilityMusicCue(!restored && (hadStars || playingPowerTheme), hasStars || superForm, air);
       const leavingOverlay = this.sequencer === this.drowning || this.sequencer === this.boss;
       if (superForm || cue === MUSIC_CUE_START_INVINCIBILITY || (leavingOverlay && hasStars)) {
         next = this.invincibility && !this.unsupportedSongs.has(this.invincibility)
@@ -159,7 +177,10 @@ export class Aiz1BgmPlayer {
 
         this.musicBus = this.ctx.createGain();
         this.musicBus.gain.value = 1;
-        this.musicBus.connect(this.masterGain);
+        this.encounterGain = this.ctx.createGain();
+        this.encounterGain.gain.value = this.encounterMusic === CUE_FADE_OUT ? 0 : 1;
+        this.musicBus.connect(this.encounterGain);
+        this.encounterGain.connect(this.masterGain);
 
         this.sfxBus = this.ctx.createGain();
         this.sfxBus.gain.value = SFX_BUS_GAIN;
@@ -175,7 +196,7 @@ export class Aiz1BgmPlayer {
             effect.buffer.getChannelData(1).set(right);
           }
         }
-        for (const song of [this.stage, this.drowning, this.invincibility, this.boss]) {
+        for (const song of [this.stage, this.drowning, this.invincibility, this.boss, this.results]) {
           if (song) this.initVoiceNodes(this.ctx, this.musicBus, song);
         }
       } catch {
@@ -287,12 +308,55 @@ export class Aiz1BgmPlayer {
     return this.muted;
   }
 
+  playMinibossCue(id: number): void {
+    if (id === CUE_FADE_OUT) {
+      this.encounterMusic = id;
+      this.restorePending = false;
+      // Rampa da casca web em meio segundo de simulação.
+      this.fadeFrames = 30;
+      this.setEncounterGain(0);
+      return;
+    }
+    if (id !== CUE_MUS_MINIBOSS && id !== CUE_MUS_GOT_THROUGH_ACT) {
+      this.playCartridgeEffect(id);
+      return;
+    }
+    const song = id === CUE_MUS_MINIBOSS ? this.boss : this.results;
+    this.encounterMusic = id;
+    this.restorePending = false;
+    this.setEncounterGain(song ? 1 : 0);
+    if (song) {
+      this.sequencer = song;
+      this.resetSong();
+    }
+  }
+
+  restoreEncounterMusic(): void {
+    if (this.encounterMusic === CUE_FADE_OUT && this.fadeFrames > 0) {
+      this.restorePending = true;
+      return;
+    }
+    this.encounterMusic = 0;
+    this.selectRestoredTheme = true;
+    this.restorePending = false;
+    this.setEncounterGain(1);
+    this.restartMusic();
+  }
+
+  private setEncounterGain(level: number): void {
+    const now = this.ctx?.currentTime ?? 0;
+    const gain = this.encounterGain?.gain;
+    gain?.cancelScheduledValues(now);
+    gain?.setTargetAtTime(level, now, level === 0 ? 0.1 : 0.01);
+  }
+
   restart(): void {
+    this.fadeFrames = 0;
+    this.restoreEncounterMusic();
     for (const effect of Object.values(this.effects)) {
       effect.source?.stop();
       effect.source = undefined;
     }
-    this.restartMusic();
   }
 
   private restartMusic(): void {
@@ -335,6 +399,7 @@ export class Aiz1BgmPlayer {
       this.ctx = undefined;
       this.masterGain = undefined;
       this.musicBus = undefined;
+      this.encounterGain = undefined;
       this.sfxBus = undefined;
       this.noiseBuffer = undefined;
       void ctxToClose.close().catch(() => {});
@@ -348,6 +413,7 @@ export class Aiz1BgmPlayer {
     this.drowning?.bank.fill(0);
     this.invincibility?.bank.fill(0);
     this.boss?.bank.fill(0);
+    this.results?.bank.fill(0);
   }
 
   private updateBusGains(): void {
@@ -606,11 +672,11 @@ export class Aiz1BgmPlayer {
   }
 
   private playCartridgeEffect(
-    name: 'collapse' | 'missileThrow' | 'tailsFlying' | 'tailsFlyTired' | 'superTransform',
+    name: keyof typeof this.effects,
   ): boolean {
     const target = this.getSfxTarget();
     const effect = this.effects[name];
-    if (!target || !effect.buffer) return false;
+    if (!target || !effect?.buffer) return false;
     effect.source?.stop();
     const source = target.ctx.createBufferSource();
     source.buffer = effect.buffer;
@@ -625,7 +691,7 @@ export class Aiz1BgmPlayer {
   }
 
   playMissileThrowSfx(): void {
-    this.playCartridgeEffect('missileThrow');
+    this.playCartridgeEffect(CUE_SFX_MISSILE_THROW);
   }
 
   playTailsFlyingSfx(): void {

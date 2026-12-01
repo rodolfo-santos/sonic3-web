@@ -15,6 +15,7 @@ import { SpriteAssembler, type StageFrameInput } from './scene-sprites.ts';
 import type { StageDefinition, StageRuntime } from './stage-loader.ts';
 import type { CanvasPresenter } from './video/canvas.ts';
 import type { SuperSonicPaletteCycle } from './video/super-sonic-palette.ts';
+import { minibossTileCount } from './video/miniboss-sprites.ts';
 import type { GhostArt } from './video/ghost.ts';
 import {
   WATER_NO_SPLIT,
@@ -54,7 +55,7 @@ export class SceneRenderer {
   private readonly planeB = createPlane();
   // Full 2048-tile Mega Drive VRAM tile buffer: level + object PLC art + active Sonic tiles at $0680
   private readonly levelTiles: Uint8Array;
-  private readonly combinedTiles = new Uint8Array(VRAM_TOTAL_TILES * 64);
+  private readonly combinedTiles: Uint8Array;
   private scene: SceneFrame | undefined;
 
   private readonly customPalette: Uint16Array | undefined;
@@ -70,6 +71,8 @@ export class SceneRenderer {
     this.options = options;
     const { level, session, art } = options;
     this.levelTiles = level !== undefined ? level.tiles : new Uint8Array(64 * 64);
+    const extraTiles = session.minibossVisuals ? minibossTileCount(session.minibossVisuals) : 0;
+    this.combinedTiles = new Uint8Array((VRAM_TOTAL_TILES + extraTiles) * 64);
     const objectAssets = session.stage.objectAssets;
     if (objectAssets !== undefined) {
       this.combinedTiles.set(objectAssets.vramTiles, 0);
@@ -138,7 +141,7 @@ export class SceneRenderer {
       frame.facingLeft,
     );
 
-    this.scene = this.composeStageScene(level, camY, sprites);
+    this.scene = this.composeStageScene(level, frame, sprites);
   }
 
   /** Synthetic scene used when the ROM level could not be read (or no ROM-derived art exists). */
@@ -222,7 +225,8 @@ export class SceneRenderer {
     return { playerPixelX, playerPixelY, camX, facingLeft };
   }
 
-  private composeStageScene(level: AngelIslandAct1Level, camY: number, sprites: SpriteDefinition[]): SceneFrame {
+  private composeStageScene(level: AngelIslandAct1Level, frame: StageFrameInput, sprites: SpriteDefinition[]): SceneFrame {
+    const { camY, miniboss } = frame;
     const { coreState, session, art, sonicPaletteCycle, definition } = this.options;
     const { customPalette, surfacePalette, waterMerged, waterSwap, waterSwaps } = this;
     const waterPaletteRom = session.stage.waterPaletteRom;
@@ -249,6 +253,8 @@ export class SceneRenderer {
     }
 
     sonicPaletteCycle?.apply(surfacePalette, waterMerged);
+    this.sprites?.miniboss?.applyPalette(surfacePalette, miniboss);
+    this.sprites?.miniboss?.applyPalette(waterMerged, miniboss);
 
     return {
       tiles: this.combinedTiles,

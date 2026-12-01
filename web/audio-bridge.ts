@@ -1,10 +1,13 @@
 // Turns frame-to-frame changes in the engine state into BGM and SFX events for the Web Audio player.
 // The engine only counts and flags; the shell decides which cue plays (docs/specs/audio/*).
+import { drainAiz1MinibossCues, type Aiz1MinibossState } from '../src/core/objects/aiz1-miniboss.ts';
 import type { AnimScriptPlayer } from '../src/original/dplc-sprites.ts';
 import type { RingManagerState, StageObjectsState } from '../src/core/objects/index.ts';
 import type { CoreState } from '../src/core/state/core-state.ts';
 import {
   CHARACTER_TAILS,
+  CUE_SFX_BOSS_HIT, CUE_SFX_EXPLODE, CUE_SFX_FLAMETHROWER, CUE_SFX_MISSILE_EXPLODE,
+  CUE_SFX_MISSILE_THROW, CUE_SFX_PROJECTILE, CUE_SFX_SIGNPOST,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
   STATUS2_INVINCIBLE,
@@ -16,7 +19,8 @@ import { readGameplaySongs } from './audio/gameplay-songs.ts';
 import {
   findSoundDriverData,
   readCollapseSound,
-  readMissileThrowSound,
+  readSfxSoundById,
+  type EffectTrack,
   readSuperTransformSound,
   readTailsFlyTiredSound,
   readTailsFlyingSound,
@@ -42,14 +46,21 @@ export function tailsFlightSfxCue(coreState: CoreState): 'flying' | 'tired' | un
 export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined): Aiz1BgmPlayer | undefined {
   if (music === undefined || image.byteLength < music.romOffset + music.bankSize) return undefined;
   const driver = findSoundDriverData(image);
+  const effects = new Map<number, readonly EffectTrack[]>();
+  for (const id of [CUE_SFX_PROJECTILE, CUE_SFX_MISSILE_EXPLODE, CUE_SFX_FLAMETHROWER,
+    CUE_SFX_MISSILE_THROW, CUE_SFX_BOSS_HIT, CUE_SFX_EXPLODE, CUE_SFX_SIGNPOST]) {
+    const tracks = readSfxSoundById(image, driver, id);
+    if (tracks) effects.set(id, tracks);
+  }
   return new Aiz1BgmPlayer(
     image.subarray(music.romOffset, music.romOffset + music.bankSize),
     readGameplaySongs(image, driver),
     readCollapseSound(image, driver),
-    readMissileThrowSound(image, driver),
+    effects.get(CUE_SFX_MISSILE_THROW),
     readTailsFlyingSound(image, driver),
     readTailsFlyTiredSound(image, driver),
     readSuperTransformSound(image, driver),
+    effects,
   );
 }
 
@@ -80,6 +91,18 @@ export class AudioBridge {
   private prevBubbleSfx = 0;
   private prevSuperTransformFrames = 0;
   private rockBroke = false;
+  private cueBatch = new Uint8Array(0);
+  private lastRestoreRequest = 0;
+
+  private afterMiniboss(state: Aiz1MinibossState, bgm: Aiz1BgmPlayer | undefined): void {
+    if (this.cueBatch.length !== state.cueBuffer.length) this.cueBatch = new Uint8Array(state.cueBuffer.length);
+    const count = drainAiz1MinibossCues(state, this.cueBatch);
+    for (let i = 0; i < count; i++) bgm?.playMinibossCue(this.cueBatch[i]!);
+    if (state.musicRestoreRequests !== this.lastRestoreRequest && state.musicRestoreRequests !== 0) {
+      bgm?.restoreEncounterMusic();
+    }
+    this.lastRestoreRequest = state.musicRestoreRequests;
+  }
 
   /** `shieldPlayer` is animated by the Bubble Shield bounce cues, so the cue sets its animation too. */
   constructor(getBgm: () => Aiz1BgmPlayer | undefined, shieldPlayer: AnimScriptPlayer | undefined) {
@@ -124,15 +147,17 @@ export class AudioBridge {
     ringManager: RingManagerState,
     stageObjects: StageObjectsState,
     animTick: number,
+    miniboss?: Aiz1MinibossState,
   ): void {
     const bgm = this.getBgm();
+    if (miniboss) this.afterMiniboss(miniboss, bgm);
     // Apply music cues after player and monitor updates, before the first note of this frame.
     bgm?.updateGameplayMusic(
       this.wasInvincible,
       (coreState.playerStatusSecondary(0) & STATUS2_INVINCIBLE) !== 0,
       coreState.playerAirLeft(0),
       coreState.drownCountdownNumber,
-      false, // AIZ1 has no active boss encounter yet.
+      false,
       coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0,
     );
     bgm?.stepFrame();

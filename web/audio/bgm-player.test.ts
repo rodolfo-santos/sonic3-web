@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createAiz1MinibossState, createRingManagerState, createStageObjectsState } from '../../src/core/objects/index.ts';
+import { CoreState } from '../../src/core/state/core-state.ts';
+import { AudioBridge } from '../audio-bridge.ts';
 import { Aiz1BgmPlayer } from './bgm-player.ts';
 
 test('Aiz1BgmPlayer: exposes sfx_Jump, sfx_Skid, sfx_Release and all gameplay SFX safely without AudioContext', () => {
@@ -408,6 +411,79 @@ test('Super and stars share one song across the last ring, boss fights and air r
     assert.deepEqual(frame(false, { boss: true }), [185]); // last ring during boss music
     assert.deepEqual(frame(false), [65]);
     bgm.stop();
+  } finally {
+    restore();
+  }
+});
+
+test('bridge drains ordered Fire Breath cues once per step with and without an audio device', () => {
+  const calls: number[] = [];
+  const sink = {
+    playMinibossCue(id: number) { calls.push(id); },
+    restoreEncounterMusic() { calls.push(-1); },
+    updateGameplayMusic() {}, stepFrame() {},
+  };
+  const output: { player?: Aiz1BgmPlayer } = {};
+  const bridge = new AudioBridge(() => output.player, undefined);
+  const boss = createAiz1MinibossState(), core = new CoreState();
+  const rings = createRingManagerState(), objects = createStageObjectsState([]);
+  function push(id: number) { boss.cueBuffer[boss.cueWrite++ % boss.cueBuffer.length] = id; }
+  function frame() {
+    bridge.capture(core, rings, objects);
+    bridge.afterFrame(core, rings, objects, 0, boss);
+  }
+  push(0x6e);
+  frame();
+  output.player = sink as unknown as Aiz1BgmPlayer;
+  boss.cueRead = boss.cueWrite = boss.cueBuffer.length - 2;
+  const cues = [0xe1, 0x2e, 0x4d, 0x4e, 0x4f, 0x51, 0x6e, 0xb4, 0xb4, 0xb8, 0x29];
+  for (const id of cues) push(id);
+  frame();
+  frame();
+  assert.deepEqual(calls, cues);
+  boss.musicRestoreRequests++;
+  frame();
+  frame();
+  assert.deepEqual(calls, [...cues, -1]);
+});
+
+test('cartridge encounter songs and SFX reach separate Web Audio buses across a fade and a restart', () => {
+  const played: Float32Array[][] = [], events: Array<[string, number]> = [];
+  const restore = installFakeAudioContext([], events, played);
+  try {
+    const effects = new Map<number, import('./collapse.ts').EffectTrack[]>([0x4d, 0x4e, 0x4f, 0x51, 0x6e, 0xb4, 0xb8].map((id, i) => [id, [{
+      psg: false, notes: [{ start: 0, ticks: i + 1, semitone: 20, volume: 0,
+        pan: 0, modulation: undefined, voice: undefined, noise: 0, attack: true }],
+    }]]));
+    const player = new Aiz1BgmPlayer(testSong(0x81), {
+      boss: { bytes: testSong(0x92), base: 0x8000 },
+      results: { bytes: testSong(0x99), base: 0x8000 },
+    }, undefined, undefined, undefined, undefined, undefined, effects);
+    const step = () => {
+      events.length = 0;
+      player.updateGameplayMusic(false, false, 30, -1);
+      player.stepFrame();
+      return events.filter(([kind]) => kind === 'pitch.set').map(([, hz]) => Math.round(hz));
+    };
+    player.start();
+    player.playMinibossCue(0xe1);
+    assert.ok(events.some(([kind, v]) => kind === 'gain.target' && v === 0));
+    for (const id of effects.keys()) player.playMinibossCue(id);
+    assert.equal(played.length, effects.size);
+    assert.equal(new Set(played.map(channels => channels[0]?.length)).size, effects.size);
+    player.playMinibossCue(0x2e);
+    assert.deepEqual(step(), [175]);
+    assert.deepEqual(step(), [185]);
+    player.playMinibossCue(0xe1);
+    player.restoreEncounterMusic();
+    const resumed = Array.from({ length: 60 }, step).flat();
+    assert.ok(resumed.includes(65));
+    player.playMinibossCue(0x29);
+    assert.deepEqual(step(), [262]);
+    assert.deepEqual(step(), [277]);
+    player.restart();
+    assert.deepEqual(step(), [65]);
+    player.stop();
   } finally {
     restore();
   }
