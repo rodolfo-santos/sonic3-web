@@ -9,7 +9,7 @@
 | Tela / Fluxo | Status | Arquivos / Specs | Observações |
 |---|---|---|---|
 | Carregador local de ROM (4 MiB ou S3+S&K) | `VISTO` | `web/rom/load.ts`, `src/original/rom.ts`, `docs/specs/rom/` | 100% local, zero rede, validação de cabeçalho e hash |
-| Seleção de personagem pré-jogo | `VISTO` | `web/public/index.html`, `web/video/character-preview.ts` | Oferece Sonic e Ghost; adicionar Tails (e depois Knuckles) |
+| Seleção de personagem pré-jogo | `VISTO` | `web/public/index.html`, `web/character-select.ts`, `web/video/character-preview.ts` | Oferece Sonic, Tails e Ghost (desktop e `320x640`); adicionar Knuckles na Fase 3 |
 | Tela Título e menu principal / Save Select | `PENDENTE` | `docs/specs/compression/` (`Eni_Decomp` planejada) | Necessário para fluxo arcade completo e slots de save |
 | HUD clássico + telemetria de debug | `VISTO` | `web/public/index.html`, `web/main.ts` | Score, Tempo, Anéis, Vidas, Escudo, Ar, Pos/G-Vel/Cam |
 | Placa de Fim de Ato e contagem de pontos | `SPEC` | `docs/specs/objects/aiz1-miniboss.md` | Especificada junto ao fechamento da AIZ1 |
@@ -22,7 +22,7 @@
 | Personagem | ID (`CoreState`) | Status | O que já existe | Pendências para fechar |
 |---|---|---|---|---|
 | **Sonic** (+ Super Sonic) | `0` (`CHARACTER_SONIC`) | `PARCIAL` | Física, Spin Dash, Insta-Shield, 3 escudos, sprites/DPLC da ROM, Super Sonic (carga 5s, paleta pulsante, música `0x2C`) | SFX dedicado `0x9F` no Web Audio; Hyper Sonic |
-| **Tails** | `1` (`CHARACTER_TAILS`) | `SPEC` | ID reservado em `src/core/state/types.ts`; especificações limpas aprovadas em `docs/specs/player/tails.md` e `tails-sprites.md` (`629d144`) | Implementação Fase 2 (Tails normal sem Super Tails — Onda 3): voo/nado/fadiga, hélice, Spin Dash, extração ROM em runtime, caudas, SFX `0xBA`/`0xBB` e card na seleção |
+| **Tails** | `1` (`CHARACTER_TAILS`) | `VISTO` | Física normal fiel a `docs/specs/player/tails.md` (hitbox `15x9`/`14x7`, spawn `+4 px`, voo/nado 480 quadros + cansaço, cone `[0x20,0x5F]`, Spin Dash), extração ROM em runtime de corpo+cauda, rotação `0xFC`, SFX `0xBA`/`0xBB` e card de seleção (`975e1ee`) | Fase futura: Super Tails (`supportsSuperForm`), `Anim_Tumble` e polimento `Status_Push` em rampa |
 | **Knuckles** (+ Super Knuckles) | `2` (`CHARACTER_KNUCKLES`) | `PENDENTE` | ID reservado em `src/core/state/types.ts` | Planar, escalar paredes, quebrar pedras específicas, rotas próprias, sprites/paleta da ROM |
 | **Ghost** (+ Super Ghost) | `3` (`CHARACTER_GHOST`) | `VISTO` | Catálogo refinado 132 quadros / 42 animações (`docs/specs/characters/ghost/ghost.json`), regra de queda corrigida (`1ea5645`), regras Sonic/Super (ADR-0025) | Manter compatibilidade conforme novas zonas/ações entrarem |
 
@@ -51,8 +51,8 @@
 |---|---|---|---|
 | Física e colisão em ponto fixo 32 bits | `VISTO` | `src/core/fixed/`, `src/core/player/`, `src/core/collision/` | Expandir habilidades de Tails e Knuckles e objetos das próximas zonas |
 | Descompressores (Kosinski, KosM, Nemesis) | `VISTO` | `src/original/kosinski*.ts`, `src/original/nemesis.ts` | `Eni_Decomp` (`docs/specs/compression/enigma.md` planejada para menus/telas) |
-| Renderizador 320x224 + Water Split | `VISTO` | `src/render/renderer.ts`, `web/video/` | Suporte a transições de ato, efeitos de fogo da AIZ e segunda camada de caudas (Tails) |
-| Áudio SMPS (BGM + SFX) | `PARCIAL` | `src/audio/`, `web/audio/bgm-player.ts` | Falta SFX dedicado `0x9F` (Super Transform), SFX de voo do Tails e músicas das próximas zonas |
+| Renderizador 320x224 + Water Split | `VISTO` | `src/render/renderer.ts`, `web/video/`, `web/scene-sprites.ts` | Camada de cauda do Tails (`0x06B0..0x06BB`) entregue; falta suporte a transições de ato e efeitos de fogo da AIZ |
+| Áudio SMPS (BGM + SFX) | `PARCIAL` | `src/audio/`, `web/audio/bgm-player.ts`, `web/audio-bridge.ts` | SFX de voo do Tails (`0xBA`/`0xBB`) entregue; falta SFX dedicado `0x9F` (Super Transform) e músicas das próximas zonas |
 | Entrada (Teclado + Gamepad + SOCD) | `VISTO` | `web/controls.ts`, `src/core/frame/input.ts` | Manter remapeamento acessível |
 | Persistência / Saves (FRAM / IndexedDB) | `PENDENTE` | — (consultar skill `save-systems`) | Implementar formato versionado compatível com progressão por zona e seleção de personagem |
 | Oráculo de paridade com emulador (ADR-0011) | `PARCIAL` | `docs/qa/EMULATOR_LIST.md`, `tools/harness/` | Genesis Plus GX escolhido; amarrar lockstep automatizado por rotina/quadro com a ROM |

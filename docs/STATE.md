@@ -11,11 +11,11 @@
 
 ## Baseline atual
 
-- **Commit publicado (`origin/main`):** `83114ef` (Ondas A → D integradas; próxima publicação com Onda 2 via `Lock`)
-- **Commit local mais recente (`main`):** `66e819b` (integração local da Onda 2: `faa09f5` fix/rom + `629d144` feat/tails-spec)
+- **Commit publicado (`origin/main`):** `751890d` (Ondas A → D + Onda 2 integradas; próxima publicação com Onda 3 nesta revisão)
+- **Commit local mais recente (`main`):** `975e1ee` (integração local da Onda 3: `fba3c95` feat/tails-engine + `3f1d7a9` feat/tails-sprites-web)
 - **Ramo ativo:** `main`
-- **Data da última revisão:** 2026-11-30
-- **Fase no Roadmap:** Fase 2 em andamento (Fatia Vertical AIZ1 jogável + Sonic/Super Sonic + Ghost/Super Ghost; Onda 3 Tails normal pronta para iniciar)
+- **Data da última revisão:** 2026-12-01
+- **Fase no Roadmap:** Fase 2 em andamento (Fatia Vertical AIZ1 jogável + Sonic/Super Sonic + **Tails normal jogável** + Ghost/Super Ghost; Onda 4 iniciada)
 - **Servidor local:** `http://127.0.0.1:8080/` (container `sonic3-web-web-1`, `/api/rom` retorna `204` por padrão para paridade com hospedagem pública online)
 - **ROM do usuário (não versionada):** montagem local somente leitura em `/Users/rodolfo/sonic3-rom/`
 
@@ -45,17 +45,18 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 
 | Prioridade | Item | Estado atual | Próximo passo concreto |
 |---:|---|---|---|
-| 1 | **Personagem Tails (Fase 2: Tails normal)** | **SPEC APPROVED (`629d144`):** `docs/specs/player/tails.md`, `tails-sprites.md`, `INDEX.md` (`CHARACTER_TAILS = 1` reservado) | Onda 3 paralela: Floor Engine (`src/core/**`: hitbox, voo/nado/fadiga, hélice, Spin Dash) + Floor ROM/UI (`src/original/**`, `web/**`: extração em runtime, caudas, SFX `0xBA`/`0xBB`, card) |
-| 2 | **Minichefe Fire Breath (AIZ1) e transição AIZ1 → AIZ2** | Spec pronta em `docs/specs/objects/aiz1-miniboss.md` | Implementar cutscene, luta de 6 acertos, incêndio da floresta e placa de fim de ato |
-| 3 | **SFX dedicado `sfx_SuperTransform` (0x9F)** | Flagado pela Engine; música `0x2C` e paleta dourada já funcionam (`4dd5a73`, `8ea8928`) | Implementar disparo do SFX `0x9F` na borda da transformação no Web Audio |
-| 4 | **Angel Island Ato 2 e abertura da Fase 3** | Stub `AIZ2_STAGE` (`loadable: false`) preparado em `web/stage-loader.ts` | Carregamento pós-transição da AIZ1, terreno/objetos/chefe do Ato 2 e avanço pelas zonas restantes |
+| 1 | **Minichefe Fire Breath (AIZ1) e transição AIZ1 → AIZ2** | Spec pronta em `docs/specs/objects/aiz1-miniboss.md` (Onda 4 iniciada em `feat/aiz1-miniboss-core`) | Implementar cutscene, luta de 6 acertos, incêndio da floresta e placa de fim de ato em `src/core/`, além de extratores runtime de arte/paleta em `src/original/` |
+| 2 | **SFX dedicado `sfx_SuperTransform` (0x9F) + polimentos Onda 3** | Flagado pela Engine; música `0x2C` e paleta dourada já funcionam (`4dd5a73`, `8ea8928`) (Onda 4 iniciada em `feat/super-sfx-tails-polish`) | Disparar SFX `0x9F` no Web Audio, corrigir flip `Status_Push` do Tails (`tails-sprites.ts:508-509`) + comentário `0x0680`, e extrator de arte do Fire Breath |
+| 3 | **Upgrade da Product Factory (`AGENTS.md`, `README.md`, playbook)** | Diagnóstico concluído em `Factory Lessons Analysis` (Onda 4 iniciada em `docs/product-factory-upgrade`) | Criar `AGENTS.md`, sincronizar `README.md` (3 personagens + hospedagem pública) e atualizar `software-factory-orchestrator` |
+| 4 | **Angel Island Ato 2 e abertura da Fase 3** | Stub `AIZ2_STAGE` (`loadable: false`) preparado em `web/stage-loader.ts` | Carregamento pós-transição da AIZ1, terreno/objetos/chefe do Ato 2 e avanço pelas zonas restantes (além de gabarito fixo do Tails, `Anim_Tumble` e validação de `+4 px` em starpost) |
 
 ## Regressões ativas (precisam continuar verdes em toda entrega)
 
-- `sh tools/check/check.sh` completo (12 etapas Node + suíte Playwright Chromium; sem `/rom`).
-- Suíte completa com `/rom` montada somente leitura (`docker compose run --rm -v /Users/rodolfo/sonic3-rom:/rom:ro check` — **576/576 pass / 0 fail / 0 skipped** após `faa09f5`).
+- `sh tools/check/check.sh` completo (**582 pass / 19 skipped / 0 fail** nas 12 etapas Node + **18/18** suíte Playwright Chromium; sem `/rom`).
+- Suíte completa com `/rom` montada somente leitura (`docker compose run --rm -v /Users/rodolfo/sonic3-rom:/rom:ro check` — **601/601 pass / 0 fail / 0 skipped** após integração da Onda 3 em `975e1ee`).
 - Carregamento local da ROM sem vazamento de rede, `/api/rom` em `204` por padrão (`SONIC3_ROM_DIR` opcional), e invariantes de privacidade (`web/rom-session.ts`, `web/server/` e testes de navegador).
 - Física de AIZ1, colisão dupla, árvore oca (`playerObjectControl & 0x40`), loops, anéis, badniks, escudos, água em `1284 px`, Spin Dash e transformação Super de 300 quadros com paleta pulsante (`src/core/player/super-sonic.test.ts`).
+- **Tails normal jogável:** hitbox `15x9`/`14x7`, spawn `+4 px`, voo/nado 480 quadros + cansaço, cone de ataque `[0x20,0x5F]`, extração em runtime de corpo (`0x0680..0x069B`) e cauda (`0x06B0..0x06BB`), 3 cards (`Sonic`/`Tails`/`Ghost`) e SFX `0xBA`/`0xBB` (`src/core/player/tails.test.ts`, `src/original/tails-sprites.test.ts`, `web/tails-integration.test.ts`).
 - Ghost e Super Ghost com catálogo de 132 quadros / 42 animações e orientação correta em queda (`web/video/ghost.spec.ts`, `web/character-select.spec.ts`).
 
 ## Circuit Breaker (Strikes abertos)
@@ -96,4 +97,5 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 | 2026-11-29 | `00403d0` | Onda C (`871151a`, floor `refactor/onda-c-web` via `Loom` + review `Lens`): decomposição de `web/main.ts` (2.186 → 63 linhas) em 14 módulos focados + `web/game-loop.test.ts` e `web/stage-loader.test.ts`. | `sh tools/check/check.sh` PASS (`node-checks` 545 pass / 0 fail / 18 skipped; `browser-tests` 18/18) + portal `127.0.0.1:8080` aprovado pelo `Lens` |
 | 2026-11-29 | `00403d0` | Onda D (`660e8ef` + `966c1c4`, floor `refactor/onda-d-harness` via `Anvil` + review `Lens`): `tools/check/check-fast.sh`, `tools/check/skills-sync.test.ts`, 5 novos `tests/golden/*.hashes` + `tests/harness/engine-golden.test.ts`, reconciliação de `STATUS.md`/`ROADMAP.md`/`VERIFICATION.md` §8 e `GENESIS_PLUS_GX_DOCKER.md`. | `sh tools/check/check.sh` PASS (`node-checks` 552 pass / 0 fail / 19 skipped; `browser-tests` 18/18); `aiz1-roll-slope` validado com `/rom` |
 | 2026-11-29 | `033d26a` | Integração no `main` das Ondas C + D via Fábrica de Software no Maestri (`floor land`), atualização de `docs/STATE.md` e do playbook `software-factory-orchestrator` (`83114ef`). | `sh tools/check/check.sh` PASS (`node-checks` 556 pass / 0 fail / 19 skipped; `browser-tests` 18/18) + `origin/main` atualizado |
-| 2026-11-30 | `83114ef` | Onda 2 (`faa09f5` fix/rom via `Vex` + `ce853e7`/`629d144` feat/tails-spec via `Quill`, ambos `APPROVED` por `Lens`, integrados em `66e819b`): correção das 5 regressões sob `/rom`, isolamento `/api/rom` (`204` default) e specs limpas `tails.md` + `tails-sprites.md` + `INDEX.md`. | `/rom` montada: `576 pass / 0 fail / 0 skipped`; portão completo pós-merge executado antes do fechamento |
+| 2026-11-30 | `83114ef` | Onda 2 (`faa09f5` fix/rom via `Vex` + `ce853e7`/`629d144` feat/tails-spec via `Quill`, ambos `APPROVED` por `Lens`, integrados em `66e819b`): correção das 5 regressões sob `/rom`, isolamento `/api/rom` (`204` default) e specs limpas `tails.md` + `tails-sprites.md` + `INDEX.md`. | `/rom` montada: `576 pass / 0 fail / 0 skipped`; `sh tools/check/check.sh` PASS (`557 pass / 19 skipped`, `18/18` Playwright); `751890d` |
+| 2026-12-01 | `751890d` | Onda 3 (`fba3c95` feat/tails-engine via `Bolt` + `3f1d7a9` feat/tails-sprites-web via `Prism`, ambos `APPROVED` por `Lens`, integrados em `cb12ea1` + `975e1ee`): Tails jogável normal (`CHARACTER_TAILS = 1`, hitbox `15x9`/`14x7`, voo/nado 480q, cone `[0x20,0x5F]`, extração em runtime corpo+cauda, 3 cards na seleção e SFX `0xBA`/`0xBB`). Pendências não-bloqueantes do `Lens`: `Status_Push` em rampa (`tails-sprites.ts:508-509`), comentário `0x0680` (`tails-sprites.test.ts:483`), `Anim_Tumble`, gabarito fixo do Tails, teto de saída d'água do Sonic (`-0x0400`) e checagem de `+4 px` em starpost. | `/rom:ro check` pós-merge: **601 pass / 0 fail / 0 skipped**; `sh tools/check/check.sh`: **582 pass / 19 skipped / 0 fail**, **18/18** Playwright; portal `127.0.0.1:8080` (`200 OK`, `/api/rom` `204`, 3 cards verificados) |
