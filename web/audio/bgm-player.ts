@@ -70,7 +70,7 @@ export class Aiz1BgmPlayer {
   private musicBus: GainNode | undefined;
   private sfxBus: GainNode | undefined;
   private noiseBuffer: AudioBuffer | undefined;
-  private readonly effects: Record<'collapse' | 'missileThrow' | 'tailsFlying' | 'tailsFlyTired', {
+  private readonly effects: Record<'collapse' | 'missileThrow' | 'tailsFlying' | 'tailsFlyTired' | 'superTransform', {
     tracks?: readonly EffectTrack[] | undefined;
     buffer?: AudioBuffer | undefined;
     source?: AudioBufferSourceNode | undefined;
@@ -88,12 +88,14 @@ export class Aiz1BgmPlayer {
     missileThrow?: readonly EffectTrack[],
     tailsFlying?: readonly EffectTrack[],
     tailsFlyTired?: readonly EffectTrack[],
+    superTransform?: readonly EffectTrack[],
   ) {
     this.effects = {
       collapse: { tracks: collapse },
       missileThrow: { tracks: missileThrow },
       tailsFlying: { tracks: tailsFlying },
       tailsFlyTired: { tracks: tailsFlyTired },
+      superTransform: { tracks: superTransform },
     };
     this.stage = new SmpsSequencer(new Uint8Array(songBank));
     this.sequencer = this.stage;
@@ -604,7 +606,7 @@ export class Aiz1BgmPlayer {
   }
 
   private playCartridgeEffect(
-    name: 'collapse' | 'missileThrow' | 'tailsFlying' | 'tailsFlyTired',
+    name: 'collapse' | 'missileThrow' | 'tailsFlying' | 'tailsFlyTired' | 'superTransform',
   ): boolean {
     const target = this.getSfxTarget();
     const effect = this.effects[name];
@@ -637,6 +639,11 @@ export class Aiz1BgmPlayer {
     this.effects.tailsFlying.source?.stop();
     this.effects.tailsFlying.source = undefined;
     this.playCartridgeEffect('tailsFlyTired');
+  }
+
+  /** sfx_SuperTransform ($9F), decoded from the user's ROM; silent when the effect could not be read. */
+  playSuperTransformSfx(): void {
+    this.playCartridgeEffect('superTransform');
   }
 
   playCollapseSfx(): void {

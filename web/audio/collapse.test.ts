@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseFmVoice } from '../../src/audio/index.ts';
 import {
+  SFX_SUPER_TRANSFORM_ID,
   SFX_TAILS_FLYING_ID,
   SFX_TAILS_FLY_TIRED_ID,
   findSoundDriverData,
   readCollapseSound,
   readMissileThrowSound,
+  readSuperTransformSound,
   readTailsFlyTiredSound,
   readTailsFlyingSound,
   type EffectNote,
@@ -201,4 +203,47 @@ test('Tails flight ($BA) and tired ($BB) SFX decode from the Z80 SFX directory a
   assert.ok(renderCollapse(tired, 8000)[0].some(s => Math.abs(s) > 0.02));
   assert.equal(readTailsFlyingSound(image), undefined);
   assert.equal(readTailsFlyTiredSound(image), undefined);
+});
+
+test('SuperTransform ($9F) decodes both FM tracks from the Z80 SFX directory at runtime', () => {
+  assert.equal(SFX_SUPER_TRANSFORM_ID, 0x9f);
+  const driver = new Uint8Array(400);
+  const d = new DataView(driver.buffer);
+  d.setUint16(6, 0x1320, true);
+  d.setUint16(32 + (SFX_SUPER_TRANSFORM_ID - 0x33) * 2, 0xe300, true);
+
+  const image = new Uint8Array(0x100000);
+  // Synthetic header: voice table $E380, tempo 1, two FM tracks (FM4 and FM5).
+  image.set([
+    0x80, 0xe3, 1, 2,
+    0x80, 4, 0x20, 0xe3, 0x00, 0x08,
+    0x80, 5, 0x40, 0xe3, 0xfc, 0x0a,
+  ], 0xfe300);
+  // Track A: voice 0, five rising notes of 19 ticks.
+  image.set([0xef, 0, 0x95, 19, 0x97, 19, 0x99, 19, 0x9b, 19, 0x9d, 19, 0xf2], 0xfe320);
+  // Track B: pan left, voice 0, five notes of 19 ticks, transposed by -4.
+  image.set([0xe0, 0x80, 0xef, 0, 0x90, 19, 0x92, 19, 0x94, 19, 0x96, 19, 0x98, 19, 0xf2], 0xfe340);
+  const voice = new Uint8Array(25);
+  voice[0] = (7 << 3) | 4;
+  voice.fill(1, 1, 5);
+  voice.fill(31, 5, 9);
+  voice.fill(0x80, 21);
+  image.set(voice, 0xfe380);
+
+  const tracks = readSuperTransformSound(image, driver);
+  assert.ok(tracks && tracks.length === 2);
+  assert.deepEqual(tracks[0]?.notes.map(n => n.ticks), [19, 19, 19, 19, 19]);
+  assert.deepEqual(tracks[1]?.notes.map(n => n.ticks), [19, 19, 19, 19, 19]);
+  assert.deepEqual(tracks[0]?.notes.map(n => n.semitone), [20, 22, 24, 26, 28]);
+  assert.equal(tracks[1]?.notes[0]?.semitone, 0x90 - 0x81 - 4);
+  assert.equal(tracks[0]?.notes[0]?.pan, 0);
+  assert.equal(tracks[1]?.notes[0]?.pan, -1);
+  assert.equal(tracks[0]?.notes[0]?.voice?.algorithm, 4);
+  assert.ok(renderCollapse(tracks, 8000)[0].some(s => Math.abs(s) > 0.02));
+
+  // Without the driver directory, or with a pointer outside the effects bank, nothing is invented.
+  assert.equal(readSuperTransformSound(image), undefined);
+  d.setUint16(32 + (SFX_SUPER_TRANSFORM_ID - 0x33) * 2, 0x1000, true);
+  assert.equal(readSuperTransformSound(image, driver), undefined);
+  assert.equal(readSuperTransformSound(new Uint8Array(0x1000), driver), undefined);
 });

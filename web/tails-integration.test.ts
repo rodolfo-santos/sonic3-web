@@ -25,7 +25,12 @@ import {
 import { SoftwareRenderer } from '../src/render/renderer.ts';
 import { AudioBridge, tailsFlightSfxCue } from './audio-bridge.ts';
 import type { Aiz1BgmPlayer } from './audio/bgm-player.ts';
-import { findSoundDriverData, readTailsFlyTiredSound, readTailsFlyingSound } from './audio/collapse.ts';
+import {
+  findSoundDriverData,
+  readSuperTransformSound,
+  readTailsFlyTiredSound,
+  readTailsFlyingSound,
+} from './audio/collapse.ts';
 import { renderCollapse } from './audio/collapse-render.ts';
 import { PlayerFrameSelector } from './player-frame.ts';
 
@@ -350,4 +355,50 @@ test('real /rom decodes Tails SMPS SFX $BA (Flying) and $BB (FlyTired) at runtim
   assert.equal(tired[0]?.notes.length, 2);
   assert.deepEqual(tired[0]?.notes.map((n) => n.ticks), [8, 8]);
   assert.ok(renderCollapse(tired, 24000)[0].some((s) => Math.abs(s) > 0.01));
+});
+
+test('AudioBridge plays sfx_SuperTransform ($9F) once on the edge where the transformation starts', () => {
+  const core = new CoreState();
+  let transformCues = 0;
+  const fakeBgm = {
+    updateGameplayMusic() {},
+    stepFrame() {},
+    playSuperTransformSfx() { transformCues++; },
+  } as unknown as Aiz1BgmPlayer;
+  const rings = createRingManagerState();
+  const objects = createStageObjectsState([]);
+  const bridge = new AudioBridge(() => fakeBgm, undefined);
+
+  function frame(timer: number): void {
+    bridge.capture(core, rings, objects);
+    core.setSuperTransformFrames(0, timer);
+    bridge.afterFrame(core, rings, objects, 0);
+  }
+
+  frame(0);
+  assert.equal(transformCues, 0);
+  frame(60); // gesture completes: timer leaves zero
+  assert.equal(transformCues, 1);
+  for (let t = 59; t >= 0; t--) frame(t); // countdown and the final zero are not edges
+  assert.equal(transformCues, 1);
+  frame(0);
+  assert.equal(transformCues, 1);
+  frame(60); // a second transformation plays the cue again
+  assert.equal(transformCues, 2);
+});
+
+test('real /rom decodes sfx_SuperTransform ($9F) at runtime when mounted', () => {
+  const rom = tryLoadMountedRom();
+  if (rom === undefined) return;
+
+  const driver = findSoundDriverData(rom);
+  assert.ok(driver, 'Sound driver data block must be located in mounted ROM');
+  const tracks = readSuperTransformSound(rom, driver);
+  assert.ok(tracks && tracks.length === 2, 'SFX $9F must decode as two FM tracks');
+  for (const track of tracks) {
+    assert.equal(track.psg, false);
+    assert.equal(track.notes.length, 5);
+    assert.equal(track.notes.reduce((sum, n) => sum + n.ticks, 0), 95);
+  }
+  assert.ok(renderCollapse(tracks, 24000)[0].some((s) => Math.abs(s) > 0.01));
 });
