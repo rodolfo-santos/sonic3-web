@@ -545,7 +545,7 @@ export function stepBubbler(
   coreState: CoreState,
 ): void {
   const waterLevel = coreState.waterLevel;
-  if (waterLevel <= 0 || entry.y <= waterLevel) {
+  if (!coreState.waterActive || entry.y <= waterLevel) {
     return;
   }
 
@@ -593,7 +593,7 @@ export function stepStageBubbles(
 
     const nextYPos = add32(state.bubbleYPos[i] ?? 0, speedToPositionDelta(-0x0088));
     const curY = positionToPixel(nextYPos);
-    if (waterLevel > 0 && curY <= waterLevel) {
+    if ((!coreState.waterActive && coreState.aiz2.waterTarget !== 0) || (waterLevel > 0 && curY <= waterLevel)) {
       state.bubbleActive[i] = 0;
       state.bubbleCount = sub16(state.bubbleCount, 1);
       continue;

@@ -8,6 +8,7 @@ import {
   sub16,
   wrap8,
 } from '../fixed/index.ts';
+import { updateAiz2CameraBounds } from '../state/aiz2-events.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   STATUS_FACING_LEFT,
@@ -185,7 +186,9 @@ export function updateCamera(
   history?: CameraHistoryState,
 ): void {
   moveCameraX(state, slot, history);
-  if (state.cameraMaxXPos > 0) {
+  if (state.currentZone === 0 && state.currentAct === 1) {
+    updateAiz2CameraBounds(state);
+  } else if (state.cameraMaxXPos > 0) {
     updateAIZ1CameraBounds(state);
   }
   moveCameraY(state, slot);

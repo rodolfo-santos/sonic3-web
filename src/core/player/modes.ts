@@ -6,6 +6,7 @@ import {
   positionToPixel,
   sub16,
 } from '../fixed/index.ts';
+import { AIZ2_CAMERA_BOUNDS, resetAiz2CameraBounds, restoreAiz2CheckpointWater, stepAiz2Water } from '../state/aiz2-events.ts';
 import { updateController } from '../frame/input.ts';
 import { resetAiz1MinibossState } from '../state/aiz1-miniboss-state.ts';
 import type { CoreState } from '../state/core-state.ts';
@@ -121,6 +122,7 @@ export function initPlayerState(
     state.decelerationP2 = DEFAULT_DECELERATION;
   }
 
+  if (state.aiz2.waterTarget !== 0) cameraBounds = AIZ2_CAMERA_BOUNDS;
   if (cameraBounds !== undefined) {
     state.cameraMinXPos = cameraBounds.minX;
     state.cameraMaxXPos = cameraBounds.maxX;
@@ -132,7 +134,9 @@ export function initPlayerState(
     if (initialCamX > state.cameraMaxXPos) initialCamX = state.cameraMaxXPos;
     state.cameraXPos = initialCamX;
 
-    if (state.cameraMaxXPos > 0) {
+    if (state.currentZone === 0 && state.currentAct === 1) {
+      resetAiz2CameraBounds(state);
+    } else if (state.cameraMaxXPos > 0) {
       updateAIZ1CameraBounds(state);
     }
 
@@ -180,6 +184,9 @@ export function respawnPlayerAtCheckpoint(
   state.timerMinute = 0;
   state.timerSecond = 0;
   state.timerFrame = 0;
+  if (slot === 0 && state.aiz2.waterTarget !== 0) {
+    restoreAiz2CheckpointWater(state);
+  }
   initPlayerState(state, slot, respawnX, respawnY, cameraBounds);
 }
 
@@ -429,6 +436,7 @@ export function stepPlayerFrame(
   slot = 0,
   history?: CameraHistoryState,
 ): void {
+  if (slot === 0 && state.aiz2.waterTarget !== 0) stepAiz2Water(state);
   updateController(state, padMask);
   stepPlayerTimers(state, slot);
   stepLevelClock(state, slot);

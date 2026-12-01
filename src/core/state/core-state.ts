@@ -1,6 +1,7 @@
 // Core typed-array state backing all lockstep fields of docs/specs/RAM_MAP.md.
 // Zero object allocations in the per-frame loop (ADR-0016).
 // Serialized little-endian (ADR-0019 rule 4).
+import { AIZ2_STATE_SIZE, Aiz2State } from './aiz2-state.ts';
 import { AIZ1_MINIBOSS_MODE_IDLE } from './types.ts';
 import {
   MINIBOSS_SNAPSHOT_SIZE,
@@ -114,37 +115,59 @@ import {
 } from './schema.ts';
 
 export class CoreState {
+  private readonly stageBytes = new Uint8Array(TOTAL_STATE_SIZE + AIZ2_STATE_SIZE);
   readonly bytes = new Uint8Array(TOTAL_STATE_SIZE);
   readonly view = new DataView(this.bytes.buffer);
+  readonly aiz2 = new Aiz2State(this.stageBytes.buffer, TOTAL_STATE_SIZE);
+  private readonly eventBytes = this.stageBytes.subarray(TOTAL_STATE_SIZE);
+
+  get waterActive(): boolean {
+    return this.aiz2.waterTarget === 0 ? this.waterLevel > 0 : this.aiz2.waterStep !== 0;
+  }
 
   readonly miniboss = createAiz1MinibossState();
-  private readonly replayBytes = new Uint8Array(TOTAL_STATE_SIZE + 4 + MINIBOSS_SNAPSHOT_SIZE);
+  private readonly encounterBytes = new Uint8Array(TOTAL_STATE_SIZE + 4 + MINIBOSS_SNAPSHOT_SIZE + AIZ2_STATE_SIZE);
+  private readonly replayBytes = this.encounterBytes.subarray(0, TOTAL_STATE_SIZE + 4 + MINIBOSS_SNAPSHOT_SIZE);
   private readonly replayHeader = new DataView(this.replayBytes.buffer, TOTAL_STATE_SIZE, 4);
   private readonly replayBoss = new DataView(this.replayBytes.buffer, TOTAL_STATE_SIZE + 4);
 
   reset(): void {
     resetAiz1MinibossState(this.miniboss);
     this.bytes.fill(0);
+    this.eventBytes.fill(0);
   }
 
   snapshot(): Uint8Array {
-    if (this.miniboss.mode === AIZ1_MINIBOSS_MODE_IDLE) return this.bytes;
+    const inAiz2 = this.aiz2.waterTarget !== 0;
+    if (this.miniboss.mode === AIZ1_MINIBOSS_MODE_IDLE) {
+      if (!inAiz2) return this.bytes;
+      this.stageBytes.set(this.bytes);
+      return this.stageBytes;
+    }
     this.replayBytes.set(this.bytes);
     this.replayHeader.setInt32(0, hashAiz1MinibossState(this.miniboss, this.replayBoss), true);
-    return this.replayBytes;
+    if (!inAiz2) return this.replayBytes;
+    this.encounterBytes.set(this.eventBytes, this.replayBytes.length);
+    return this.encounterBytes;
   }
 
   /** Restaura também snapshots legados, capturados antes do encontro. */
   restore(snapshot: Uint8Array): void {
-    if (snapshot.length === TOTAL_STATE_SIZE) {
-      this.bytes.set(snapshot);
+    if (snapshot.length === TOTAL_STATE_SIZE || snapshot.length === this.stageBytes.length) {
+      this.bytes.set(snapshot.subarray(0, TOTAL_STATE_SIZE));
+      if (snapshot.length === TOTAL_STATE_SIZE) this.eventBytes.fill(0);
+      else this.eventBytes.set(snapshot.subarray(TOTAL_STATE_SIZE));
       resetAiz1MinibossState(this.miniboss);
       return;
     }
-    if (snapshot.length !== this.replayBytes.length) throw new RangeError('Invalid core snapshot size');
-    this.replayBytes.set(snapshot);
+    if (snapshot.length !== this.replayBytes.length && snapshot.length !== this.encounterBytes.length) {
+      throw new RangeError('Invalid core snapshot size');
+    }
+    this.encounterBytes.set(snapshot);
     restoreAiz1MinibossState(this.miniboss, this.replayBoss);
     this.bytes.set(snapshot.subarray(0, TOTAL_STATE_SIZE));
+    if (snapshot.length === this.replayBytes.length) this.eventBytes.fill(0);
+    else this.eventBytes.set(snapshot.subarray(this.replayBytes.length));
   }
 
   // Frame, RNG, Game state
