@@ -11,12 +11,12 @@
 
 ## Baseline atual
 
-- **Commit publicado (`origin/main`):** `54b1c3d` (Onda 3 integrada; próxima publicação com Onda 4 nesta revisão)
-- **Commit local mais recente (`main`):** `b28fc64` (integração local da Onda 4: `dd6eb4c` feat/aiz1-miniboss-core + `def2a8d` feat/super-sfx-tails-polish + `7afd0f5` docs/product-factory-upgrade)
+- **Commit publicado (`origin/main`):** `242891b` (Onda 4 + auto-carregamento da ROM no `compose web`; próxima publicação com Onda 5 nesta revisão)
+- **Commit local mais recente (`main`):** `116ae09` + ligação `coreState.miniboss` em `web/game-session.ts` (Onda 5: `107f6b8` Fire Breath Loop + `fb75dfc` Fire Breath Render & Audio + `f31f5e3` Spec AIZ2)
 - **Ramo ativo:** `main`
 - **Data da última revisão:** 2026-12-01
-- **Fase no Roadmap:** Fase 2 em andamento (Fatia Vertical AIZ1 jogável + Sonic/Super Sonic + **Tails normal jogável** + Ghost/Super Ghost + núcleo/arte Fire Breath prontos; Onda 5 iniciada)
-- **Servidor local:** `http://127.0.0.1:8080/` (container `sonic3-web-web-1`, `/api/rom` retorna `204` por padrão para paridade com hospedagem pública online)
+- **Fase no Roadmap:** Fase 2 em andamento (AIZ1 completa com Sonic/Super Sonic + Tails normal + Ghost/Super Ghost + Minichefe Fire Breath integrado de ponta a ponta; spec AIZ2 pronta; Onda 6 iniciada)
+- **Servidor local:** `http://127.0.0.1:8080/` (container `sonic3-web-web-1` com `SONIC3_ROM_DIR=/rom` para carregar a ROM automaticamente na aba; `/api/rom` segue em `204` por padrão fora desse serviço)
 - **ROM do usuário (não versionada):** montagem local somente leitura em `/Users/rodolfo/sonic3-rom/`
 
 ## Comandos canônicos (nunca reconstruir de memória)
@@ -45,21 +45,21 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 
 | Prioridade | Item | Estado atual | Próximo passo concreto |
 |---:|---|---|---|
-| 1 | **Integração Fire Breath AIZ1 (loop, render e áudio)** | Núcleo aprovado em `src/core/objects/aiz1-miniboss.ts` (`dd6eb4c`) e extrator runtime em `src/original/aiz1-miniboss-art.ts` (`def2a8d`) — Onda 5 iniciada | Ligar `stepAiz1Miniboss` ao laço, `hudTimerStopped` ao `stepLevelClock`, `hashAiz1MinibossState` ao snapshot/hash global, composição de sprites e SFX/BGM do chefe em Web Audio |
-| 2 | **Spec clean-room de Angel Island Ato 2 e transição do incêndio** | Pendente de especificação (Onda 5 iniciada em `feat/aiz2-clean-room-spec`) | Escrever `docs/specs/level/aiz2.md`, atualizar `INDEX.md` e confirmar na disassembly se o `+4 px` do Tails solo se aplica em respawn de starpost (`docs/specs/player/tails.md`) |
-| 3 | **Angel Island Ato 2 jogável e abertura da Fase 3** | Stub `AIZ2_STAGE` (`loadable: false`) preparado em `web/stage-loader.ts` | Carregamento pós-transição da AIZ1, terreno/objetos/chefe do Ato 2 e avanço pelas zonas restantes |
-| 4 | **Polimentos e cobertura de testes** | Observações não-bloqueantes do `Lens` em Onda 3 e Onda 4 | Trocar contagens de `0x9F`/`0xBA`/`0xBB` em `web/tails-integration.test.ts` por invariantes, criar gabarito fixo do Tails, implementar `Anim_Tumble` e reservar banco para Super Flickies separado de `0x0680` |
+| 1 | **Angel Island Ato 2 jogável (eventos, extrator ROM e loader)** | Spec clean-room aprovada em `docs/specs/level/aiz2.md` (`f31f5e3`) — Onda 6 iniciada | Implementar eventos dinâmicos/água `1320->1560 px` em `src/core/`, extrator ROM de AIZ2 em `src/original/` e ativar `AIZ2_STAGE` + transição pós-Fire Breath em `web/` |
+| 2 | **Spec clean-room do Knuckles** | `CHARACTER_KNUCKLES = 2` reservado (`src/core/state/types.ts`) — Onda 6 iniciada | Especificar física/planar/escalar (`docs/specs/player/knuckles.md`) e sprites/paletas (`knuckles-sprites.md`) na disassembly `@73de97c` |
+| 3 | **Implementação do Knuckles jogável e abertura da Fase 3** | Aguardando conclusão da spec da Onda 6 | Perfil Knuckles em `src/core/player/`, extração runtime + 4º card na seleção e avanço para Hydrocity Zone |
+| 4 | **Polimentos e cobertura de testes** | Observações não-bloqueantes do `Lens` em Onda 3 e Onda 5 | Teste unitário explícito de `respawnPlayerAtCheckpoint` zerando `core.miniboss`, gabarito fixo do Tails, `Anim_Tumble` e banco de Super Flickies separado de `0x0680` |
 
 ## Regressões ativas (precisam continuar verdes em toda entrega)
 
-- `sh tools/check/check.sh` completo (**615 pass / 19 skipped / 0 fail** nas 12 etapas Node incluindo `skills-sync.test.ts` + **18/18** suíte Playwright Chromium; sem `/rom`).
-- Suíte completa com `/rom` montada somente leitura (`docker compose run --rm -v /Users/rodolfo/sonic3-rom:/rom:ro check` — **634/634 pass / 0 fail / 0 skipped** após integração da Onda 4 em `b28fc64`).
-- Carregamento local da ROM sem vazamento de rede, `/api/rom` em `204` por padrão (`SONIC3_ROM_DIR` opcional), e invariantes de privacidade (`web/rom-session.ts`, `web/server/` e testes de navegador).
+- `sh tools/check/check.sh` completo (**625 pass / 20 skipped / 0 fail** nas 12 etapas Node + **18/18** suíte Playwright Chromium; sem `/rom`).
+- Suíte completa com `/rom` montada somente leitura (`docker compose run --rm -v /Users/rodolfo/sonic3-rom:/rom:ro check` — **645/645 pass / 0 fail / 0 skipped** após integração da Onda 5 e ligação de `coreState.miniboss`).
+- Carregamento automático da ROM local no `compose web` sem caixa de upload quando `SONIC3_ROM_DIR=/rom` está ativo (`242891b`) e `/api/rom` em `204` por padrão sem configuração; zero vazamento de rede (`web/rom-session.ts`, `web/server/` e testes de navegador).
 - Física de AIZ1, colisão dupla, árvore oca (`playerObjectControl & 0x40`), loops, anéis, badniks, escudos, água em `1284 px`, Spin Dash, transformação Super de 300 quadros com paleta pulsante e `sfx_SuperTransform` (`0x9F`).
-- **Tails normal jogável:** hitbox `15x9`/`14x7`, spawn `+4 px`, voo/nado 480 quadros + cansaço, cone `[0x20,0x5F]`, extração em runtime de corpo (`0x0680..0x069B`) e cauda (`0x06B0..0x06BB`), correção `Status_Push` em rampa, 3 cards (`Sonic`/`Tails`/`Ghost`) e SFX `0xBA`/`0xBB`.
-- **Minichefe Fire Breath (núcleo + extrator de arte):** cutscene/combate/derrota `MB-1..MB-21` (inclusive ataque com Insta-Shield na caixa expandida `24x24`) e extração runtime Nemesis/mapeamentos/paleta em `src/original/aiz1-miniboss-art.ts`.
+- **Tails normal jogável:** hitbox `15x9`/`14x7`, spawn `+4 px` (confirmado também em respawn de starpost em `docs/specs/player/tails.md:141`), voo/nado 480 quadros + cansaço, cone `[0x20,0x5F]`, extração em runtime de corpo (`0x0680..0x069B`) e cauda (`0x06B0..0x06BB`), correção `Status_Push` em rampa, 3 cards (`Sonic`/`Tails`/`Ghost`) e SFX `0xBA`/`0xBB`.
+- **Minichefe Fire Breath integrado (loop + render + áudio):** cutscene/combate/derrota `MB-1..MB-21`, `core.miniboss` ligado ao laço (`hudTimerStopped`, snapshot/restore estendido com paridade legada 256 B quando `mode === 0`), composição visual com flash de 32q em 4 cores e os 10 cues de áudio SMPS/PSG (`0x4D`, `0x4E`, `0x4F`, `0x51`, `0x6E`, `0xB4`, `0xB8`, `0x2E`, `0x29`, `0xE1`).
 - Ghost e Super Ghost com catálogo de 132 quadros / 42 animações e orientação correta em queda (`web/video/ghost.spec.ts`, `web/character-select.spec.ts`).
-- Governança e paridade documental (`AGENTS.md`, `README.md` e `.claude/skills/` ↔ `.agents/skills/` validados por `skills-sync.test.ts`).
+- Governança e paridade documental (`AGENTS.md`, `README.md`, `docs/specs/level/aiz2.md` e `.claude/skills/` ↔ `.agents/skills/` validados por `skills-sync.test.ts`).
 
 ## Circuit Breaker (Strikes abertos)
 
@@ -101,4 +101,5 @@ sh .agents/skills/clean-room-spec/scripts/check-spec.sh <arquivo-spec.md>
 | 2026-11-29 | `033d26a` | Integração no `main` das Ondas C + D via Fábrica de Software no Maestri (`floor land`), atualização de `docs/STATE.md` e do playbook `software-factory-orchestrator` (`83114ef`). | `sh tools/check/check.sh` PASS (`node-checks` 556 pass / 0 fail / 19 skipped; `browser-tests` 18/18) + `origin/main` atualizado |
 | 2026-11-30 | `83114ef` | Onda 2 (`faa09f5` fix/rom via `Vex` + `ce853e7`/`629d144` feat/tails-spec via `Quill`, ambos `APPROVED` por `Lens`, integrados em `66e819b`): correção das 5 regressões sob `/rom`, isolamento `/api/rom` (`204` default) e specs limpas `tails.md` + `tails-sprites.md` + `INDEX.md`. | `/rom` montada: `576 pass / 0 fail / 0 skipped`; `sh tools/check/check.sh` PASS (`557 pass / 19 skipped`, `18/18` Playwright); `751890d` |
 | 2026-12-01 | `751890d` | Onda 3 (`fba3c95` feat/tails-engine via `Bolt` + `3f1d7a9` feat/tails-sprites-web via `Prism`, ambos `APPROVED` por `Lens`, integrados em `cb12ea1` + `975e1ee`): Tails jogável normal (`CHARACTER_TAILS = 1`, hitbox `15x9`/`14x7`, voo/nado 480q, cone `[0x20,0x5F]`, extração em runtime corpo+cauda, 3 cards na seleção e SFX `0xBA`/`0xBB`). | `/rom:ro check` pós-merge: **601 pass / 0 fail / 0 skipped**; `sh tools/check/check.sh`: **582 pass / 19 skipped / 0 fail**, **18/18** Playwright; `54b1c3d` |
-| 2026-12-01 | `54b1c3d` | Onda 4 (`dd6eb4c` feat/aiz1-miniboss-core via `Bolt` + `def2a8d` feat/super-sfx-tails-polish via `Prism` + `7afd0f5` docs/product-factory-upgrade via `Quill`, todos `APPROVED` por `Lens`, integrados em `a481d08` + `a05d502` + `b28fc64`): núcleo Fire Breath (`MB-1..MB-21`, inclusive Insta-Shield), `sfx_SuperTransform` (`0x9F`), polimento `Status_Push` do Tails, extrator runtime de arte/paleta do Fire Breath, `AGENTS.md`, `README.md` e evolução do playbook `software-factory-orchestrator`. | `/rom:ro check` pós-merge: **634 pass / 0 fail / 0 skipped**; `sh tools/check/check.sh`: **615 pass / 19 skipped / 0 fail**, **18/18** Playwright; portal `127.0.0.1:8080` (`200 OK`, `/api/rom` `204`) |
+| 2026-12-01 | `54b1c3d` | Onda 4 (`dd6eb4c` feat/aiz1-miniboss-core via `Bolt` + `def2a8d` feat/super-sfx-tails-polish via `Prism` + `7afd0f5` docs/product-factory-upgrade via `Quill`, todos `APPROVED` por `Lens`, integrados em `a481d08` + `a05d502` + `b28fc64`) + `242891b` (auto-load de ROM local no `compose web` ocultando UI de upload). | `/rom:ro check` pós-merge: **634 pass / 0 fail / 0 skipped**; `sh tools/check/check.sh`: **615 pass / 19 skipped / 0 fail**, **18/18** Playwright; `29d631b` / `242891b` |
+| 2026-12-01 | `242891b` | Onda 5 (`107f6b8` feat/firebreath-loop-integration via `Bolt` + `fb75dfc` feat/firebreath-web-render-audio via `Prism` + `f31f5e3` feat/aiz2-clean-room-spec via `Quill`, **3/3 `APPROVED` de 1ª tentativa** por `Lens` em failover `AGY Neon RO`, integrados em `efbb481` + `64fde60` + `116ae09` + ligação `coreState.miniboss` em `web/game-session.ts`): Fire Breath integrado ao laço (`hudTimerStopped`, snapshot/restore estendido), render 320x224 + 10 cues de áudio SMPS/PSG, invariantes clean-room em `tails-integration.test.ts`, spec `docs/specs/level/aiz2.md` e confirmação do `+4 px` do Tails em starpost. | `/rom:ro check` pós-merge: **645 pass / 0 fail / 0 skipped**; `sh tools/check/check.sh`: **625 pass / 20 skipped / 0 fail**, **18/18** Playwright; portal `127.0.0.1:8080` (`200 OK`, `/api/rom` `200 OK`) |

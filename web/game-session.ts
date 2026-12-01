@@ -97,6 +97,7 @@ export function startGame(deps: GameSessionDeps): void {
 
   let animTick = 0;
   const frame: StageFrameInput = {
+    miniboss: coreState.miniboss,
     animTick: 0,
     activeInputMask: 0,
     camX: 0,
@@ -171,7 +172,7 @@ export function startGame(deps: GameSessionDeps): void {
     }
 
     stepStageAnimation(runtime, level, renderer.tiles, camX);
-    audio.afterFrame(coreState, runtime.ringManager, runtime.stageObjects, animTick);
+    audio.afterFrame(coreState, runtime.ringManager, runtime.stageObjects, animTick, coreState.miniboss);
 
     frame.animTick = animTick;
     frame.activeInputMask = loop.activeInputMask;

@@ -22,7 +22,7 @@
 | Personagem | ID (`CoreState`) | Status | O que já existe | Pendências para fechar |
 |---|---|---|---|---|
 | **Sonic** (+ Super Sonic) | `0` (`CHARACTER_SONIC`) | `PARCIAL` | Física, Spin Dash, Insta-Shield, 3 escudos, sprites/DPLC da ROM, Super Sonic (carga 5s, paleta pulsante, música `0x2C`, SFX `0x9F` em `b28fc64`) | Hyper Sonic |
-| **Tails** | `1` (`CHARACTER_TAILS`) | `VISTO` | Física normal fiel a `docs/specs/player/tails.md` (hitbox `15x9`/`14x7`, spawn `+4 px`, voo/nado 480 quadros + cansaço, cone `[0x20,0x5F]`, Spin Dash), extração ROM em runtime de corpo+cauda, rotação `0xFC`, SFX `0xBA`/`0xBB` e card de seleção (`975e1ee`) | Fase futura: Super Tails (`supportsSuperForm`), `Anim_Tumble` e polimento `Status_Push` em rampa |
+| **Tails** | `1` (`CHARACTER_TAILS`) | `VISTO` | Física normal fiel a `docs/specs/player/tails.md` (hitbox `15x9`/`14x7`, spawn/starpost `+4 px`, voo/nado 480 quadros + cansaço, cone `[0x20,0x5F]`, Spin Dash), extração ROM em runtime de corpo+cauda, `Status_Push` em rampa corrigido, rotação `0xFC`, SFX `0xBA`/`0xBB` e card de seleção (`975e1ee`, `def2a8d`) | Fase futura: Super Tails (`supportsSuperForm`) e `Anim_Tumble` |
 | **Knuckles** (+ Super Knuckles) | `2` (`CHARACTER_KNUCKLES`) | `PENDENTE` | ID reservado em `src/core/state/types.ts` | Planar, escalar paredes, quebrar pedras específicas, rotas próprias, sprites/paleta da ROM |
 | **Ghost** (+ Super Ghost) | `3` (`CHARACTER_GHOST`) | `VISTO` | Catálogo refinado 132 quadros / 42 animações (`docs/specs/characters/ghost/ghost.json`), regra de queda corrigida (`1ea5645`), regras Sonic/Super (ADR-0025) | Manter compatibilidade conforme novas zonas/ações entrarem |
 
@@ -30,7 +30,7 @@
 
 | Ordem | Zona | Ato 1 | Minichefe (Ato 1) | Ato 2 | Chefe (Ato 2) | Observações / Specs |
 |---:|---|---|---|---|---|---|
-| 1 | **Angel Island Zone (AIZ)** | `VISTO` | `PARCIAL` (`aiz1-miniboss.ts` + `aiz1-miniboss-art.ts`) | `PENDENTE` | `PENDENTE` | AIZ1 jogável (terreno, água `1284 px`, cipós, árvore oca, badniks, pedra quebrável, plataforma que desaba, música/SFX). Núcleo 6 acertos/cutscene e extrator de arte Fire Breath prontos (`b28fc64`); falta ligar ao loop/render/áudio e especificar/implementar AIZ2 |
+| 1 | **Angel Island Zone (AIZ)** | `VISTO` | `VISTO` (`aiz1-miniboss.ts` + render + áudio) | `SPEC` (`aiz2.md`) | `PENDENTE` | AIZ1 completa (terreno, água `1284 px`, cipós, árvore oca, badniks, pedra quebrável, plataforma que desaba, Fire Breath 6 acertos com lança-chamas/mísseis/flash 32q/10 cues SMPS+PSG). Spec AIZ2 aprovada (`f31f5e3`); falta implementar eventos/extrator/loader AIZ2 |
 | 2 | **Hydrocity Zone (HCZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Mecânica subaquática parcial já preparada no núcleo |
 | 3 | **Marble Garden Zone (MGZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Inclui lutas aéreas / interação de Tails em S3&K |
 | 4 | **Carnival Night Zone (CNZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Barris, molas especiais, eletricidade |
@@ -51,8 +51,8 @@
 |---|---|---|---|
 | Física e colisão em ponto fixo 32 bits | `VISTO` | `src/core/fixed/`, `src/core/player/`, `src/core/collision/` | Expandir habilidades de Tails e Knuckles e objetos das próximas zonas |
 | Descompressores (Kosinski, KosM, Nemesis) | `VISTO` | `src/original/kosinski*.ts`, `src/original/nemesis.ts` | `Eni_Decomp` (`docs/specs/compression/enigma.md` planejada para menus/telas) |
-| Renderizador 320x224 + Water Split | `VISTO` | `src/render/renderer.ts`, `web/video/`, `web/scene-sprites.ts` | Camada de cauda do Tails (`0x06B0..0x06BB`) entregue; falta suporte a transições de ato e efeitos de fogo da AIZ |
-| Áudio SMPS (BGM + SFX) | `PARCIAL` | `src/audio/`, `web/audio/bgm-player.ts`, `web/audio-bridge.ts` | SFX de voo do Tails (`0xBA`/`0xBB`) e `sfx_SuperTransform` (`0x9F`) entregues; faltam SFX/BGM do minichefe Fire Breath e músicas das próximas zonas |
+| Renderizador 320x224 + Water Split | `VISTO` | `src/render/renderer.ts`, `web/video/`, `web/scene-sprites.ts` | Camada de cauda do Tails (`0x06B0..0x06BB`) e compositor Fire Breath (`miniboss-sprites.ts`, flash 32q de 4 cores) entregues; falta transição de tela/incêndio para AIZ2 |
+| Áudio SMPS (BGM + SFX) | `PARCIAL` | `src/audio/`, `web/audio/bgm-player.ts`, `web/audio-bridge.ts` | BGM AIZ1/miniboss/results (`0x2E`/`0x29`/`0xE1`), voo do Tails (`0xBA`/`0xBB`), `sfx_SuperTransform` (`0x9F`) e SFX do Fire Breath (`0x4D`..`0xB8`) entregues; faltam músicas das próximas zonas |
 | Entrada (Teclado + Gamepad + SOCD) | `VISTO` | `web/controls.ts`, `src/core/frame/input.ts` | Manter remapeamento acessível |
 | Persistência / Saves (FRAM / IndexedDB) | `PENDENTE` | — (consultar skill `save-systems`) | Implementar formato versionado compatível com progressão por zona e seleção de personagem |
 | Oráculo de paridade com emulador (ADR-0011) | `PARCIAL` | `docs/qa/EMULATOR_LIST.md`, `tools/harness/` | Genesis Plus GX escolhido; amarrar lockstep automatizado por rotina/quadro com a ROM |
