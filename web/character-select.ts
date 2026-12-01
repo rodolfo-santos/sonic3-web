@@ -1,5 +1,5 @@
-// Character selection screen: radio cards, ROM-derived Sonic preview and lazy Ghost art loading.
-import { CHARACTER_GHOST, CHARACTER_SONIC } from '../src/core/state/types.ts';
+// Character selection screen: radio cards, ROM-derived Sonic/Tails previews and lazy Ghost art loading.
+import { CHARACTER_GHOST, CHARACTER_SONIC, CHARACTER_TAILS } from '../src/core/state/types.ts';
 import type { SonicSpriteFrame } from '../src/original/sonic-sprites.ts';
 import { dom } from './dom.ts';
 import { drawCharacterPreview } from './video/character-preview.ts';
@@ -10,8 +10,10 @@ export class CharacterSelect {
   ghostArt: GhostArt | undefined;
   private loadingGhost = false;
   private readonly ghostChoice = document.querySelector<HTMLInputElement>('#character-ghost');
+  private readonly tailsChoice = document.querySelector<HTMLInputElement>('#character-tails');
   private readonly sonicChoice = document.querySelector<HTMLInputElement>('#character-sonic');
   private readonly sonicPreview = document.querySelector<HTMLCanvasElement>('#preview-sonic');
+  private readonly tailsPreview = document.querySelector<HTMLCanvasElement>('#preview-tails');
   private readonly ghostPreview = document.querySelector<HTMLCanvasElement>('#preview-ghost');
   private readonly ghostStatus = document.querySelector<HTMLElement>('#ghost-art-status');
 
@@ -19,13 +21,16 @@ export class CharacterSelect {
   bind(): void {
     this.ghostChoice?.addEventListener('click', () => { void this.prepareGhost(); });
     this.ghostChoice?.addEventListener('change', () => { this.syncStartButton(); });
+    this.tailsChoice?.addEventListener('change', () => { this.syncStartButton(); });
     this.sonicChoice?.addEventListener('change', () => { this.syncStartButton(); });
     void this.prepareGhost();
   }
 
   /** Character id of the card currently checked (Sonic is the default). */
   selectedCharacterId(): number {
-    return this.ghostChoice?.checked ? CHARACTER_GHOST : CHARACTER_SONIC;
+    if (this.tailsChoice?.checked) return CHARACTER_TAILS;
+    if (this.ghostChoice?.checked) return CHARACTER_GHOST;
+    return CHARACTER_SONIC;
   }
 
   /** Draws the Sonic card preview from the verified ROM. */
@@ -39,6 +44,37 @@ export class CharacterSelect {
     if (preview) {
       preview.getContext('2d')?.clearRect(0, 0, preview.width, preview.height);
       delete preview.dataset.ready;
+    }
+  }
+
+  /** Draws the Tails card and HUD icon previews from the verified ROM (tail behind body). */
+  drawTailsPreview(
+    bodyFrame: SonicSpriteFrame,
+    tailFrame: SonicSpriteFrame | undefined,
+    palette: Uint16Array,
+  ): void {
+    drawCharacterPreview(this.tailsPreview, bodyFrame, palette, tailFrame);
+    const icon = document.querySelector<HTMLCanvasElement>('#hud-tails-preview');
+    if (icon && this.tailsPreview) {
+      const ctx = icon.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, icon.width, icon.height);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(this.tailsPreview, 0, 0, icon.width, icon.height);
+      }
+    }
+  }
+
+  /** Erases the ROM-derived Tails card and HUD previews. */
+  clearTailsPreview(): void {
+    const preview = this.tailsPreview;
+    if (preview) {
+      preview.getContext('2d')?.clearRect(0, 0, preview.width, preview.height);
+      delete preview.dataset.ready;
+    }
+    const icon = document.querySelector<HTMLCanvasElement>('#hud-tails-preview');
+    if (icon) {
+      icon.getContext('2d')?.clearRect(0, 0, icon.width, icon.height);
     }
   }
 

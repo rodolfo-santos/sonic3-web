@@ -27,7 +27,7 @@
             <span class="hud-item hud-score"><strong>Score:</strong> <span id="hud-score">000000</span></span>
             <span class="hud-item hud-time"><strong>Tempo:</strong> <span id="hud-time">0:00</span></span>
             <span class="hud-item hud-rings"><strong>Anéis:</strong> <span id="hud-rings">0</span></span>
-            <span class="hud-item hud-lives">
+            <span class="hud-item hud-lives" id="hud-lives-item" data-character="sonic">
               <svg class="hud-sonic-icon" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
                 <rect x="4" y="1" width="7" height="2" fill="#0057fc" />
                 <rect x="2" y="3" width="10" height="3" fill="#0057fc" />
@@ -41,7 +41,9 @@
                 <rect x="13" y="7" width="2" height="2" fill="#000000" />
                 <rect x="5" y="12" width="7" height="2" fill="#0057fc" />
               </svg>
+              <canvas id="hud-tails-preview" width="32" height="32" aria-hidden="true"></canvas>
               <canvas id="hud-ghost-preview" width="32" height="32" aria-hidden="true"></canvas>
+              <span id="hud-character-name" class="hud-character-name">Sonic</span>
               <strong>Vidas:</strong> <span id="hud-lives">3</span>
             </span>
             <span class="hud-item hud-shield" id="hud-shield-item" data-shield="none"><strong>Escudo:</strong> <span id="hud-shield">Nenhum</span></span>
@@ -68,6 +70,16 @@
             <span class="character-caption">
               <span class="character-name" id="sonic-name">Sonic The Hedgehog</span>
               <span class="character-description" id="sonic-description">Ouriço clássico</span>
+            </span>
+          </label>
+          <label class="character-card character-card--tails">
+            <input id="character-tails" type="radio" name="character" value="tails" aria-labelledby="tails-name" aria-describedby="tails-description">
+            <span class="character-stage">
+              <canvas id="preview-tails" width="64" height="64" aria-hidden="true"></canvas>
+            </span>
+            <span class="character-caption">
+              <span class="character-name" id="tails-name">Tails</span>
+              <span class="character-description" id="tails-description">Raposa de duas caudas</span>
             </span>
           </label>
           <label class="character-card character-card--ghost">

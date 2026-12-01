@@ -3,10 +3,11 @@
 import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
 import type { CoreState } from '../src/core/state/core-state.ts';
-import { STATUS_FACING_LEFT } from '../src/core/state/types.ts';
+import { CHARACTER_TAILS, STATUS_FACING_LEFT } from '../src/core/state/types.ts';
 import type { AngelIslandAct1Level } from '../src/original/level.ts';
 import { AIZ1_OBJECT_ART_TILES, VRAM_TOTAL_TILES } from '../src/original/level-objects.ts';
 import { buildSonicSprites } from '../src/original/sonic-sprites.ts';
+import { TAILS_VRAM_TILES } from '../src/original/tails-sprites.ts';
 import type { PlayerFrameSelector } from './player-frame.ts';
 import type { RomSession } from './rom-session.ts';
 import { SceneEffects, type EffectsArtAvailability } from './scene-effects.ts';
@@ -156,6 +157,7 @@ export class SceneRenderer {
     this.effects.hasActive = false;
 
     let syntheticSprites: SpriteDefinition[];
+    let usesCombinedTiles = false;
     if (art && customPalette) {
       const active = selector.select(facingLeft, activeInputMask)!;
       combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
@@ -163,6 +165,37 @@ export class SceneRenderer {
         SONIC_BASE_TILE, active.vFlip);
       const powered = coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0;
       customPalette.set(powered ? art.superPalette : art.normalPalette, WATER_PALETTE_COLORS);
+      usesCombinedTiles = true;
+    } else if (coreState.playerCharacterId(0) === CHARACTER_TAILS && this.options.session.tailsAssets !== undefined) {
+      const active = selector.select(facingLeft, activeInputMask);
+      if (active !== undefined) {
+        combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
+        syntheticSprites = buildSonicSprites(
+          active.frame,
+          152,
+          playerPixelY,
+          active.hFlip,
+          SONIC_BASE_TILE,
+          active.vFlip,
+        );
+        if (active.tail !== undefined && active.tail.frame.pieces.length > 0) {
+          combinedTiles.set(active.tail.frame.tiles, TAILS_VRAM_TILES.PLAYER_2_TAIL * 64);
+          syntheticSprites.push(
+            ...buildSonicSprites(
+              active.tail.frame,
+              152,
+              playerPixelY,
+              active.tail.hFlip,
+              TAILS_VRAM_TILES.PLAYER_2_TAIL,
+              active.tail.vFlip,
+            ),
+          );
+        }
+        this.surfacePalette.set(this.options.session.tailsAssets.normalPalette, 0);
+        usesCombinedTiles = true;
+      } else {
+        syntheticSprites = [];
+      }
     } else {
       syntheticSprites = [{
         x: 152,
@@ -178,7 +211,7 @@ export class SceneRenderer {
     }
 
     this.scene = {
-      tiles: art ? combinedTiles : this.levelTiles,
+      tiles: usesCombinedTiles ? combinedTiles : this.levelTiles,
       palette: this.surfacePalette,
       planeA,
       planeB,

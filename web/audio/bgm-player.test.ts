@@ -306,6 +306,41 @@ test('missile release plays its own cartridge effect through Web Audio and respe
   }
 });
 
+test('Tails flight ($BA) and tired ($BB) cartridge effects play through Web Audio and respect pause', () => {
+  const played: Float32Array[][] = [];
+  const restore = installFakeAudioContext([], [], played);
+  try {
+    const flyTrack = [{
+      psg: false,
+      notes: [{
+        start: 0, ticks: 6, pan: 0, semitone: 30, volume: 11,
+        noise: 0, attack: true, voice: undefined, modulation: undefined,
+      }],
+    }];
+    const tiredTrack = [{
+      psg: false,
+      notes: [{
+        start: 0, ticks: 8, pan: 0, semitone: 14, volume: 11,
+        noise: 0, attack: true, voice: undefined, modulation: undefined,
+      }],
+    }];
+    const bgm = new Aiz1BgmPlayer(testSong(0x81), undefined, undefined, undefined, flyTrack, tiredTrack);
+    bgm.start();
+    bgm.playTailsFlyingSfx();
+    bgm.playTailsFlyTiredSfx();
+    assert.equal(played.length, 2);
+    assert.ok(played[0]?.[0]?.some(v => Math.abs(v) > 0.01));
+    assert.ok(played[1]?.[0]?.some(v => Math.abs(v) > 0.01));
+    bgm.setPaused(true);
+    bgm.playTailsFlyingSfx();
+    bgm.playTailsFlyTiredSfx();
+    assert.equal(played.length, 2);
+    bgm.stop();
+  } finally {
+    restore();
+  }
+});
+
 test('Super and stars share one song across the last ring, boss fights and air refills', () => {
   const events: Array<[string, number]> = [];
   const restore = installFakeAudioContext([], events);

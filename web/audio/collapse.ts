@@ -183,13 +183,36 @@ export function readCollapseSound(image: Uint8Array, driver?: Uint8Array): Effec
   return result;
 }
 
-// MissileThrow ($51), from the same Z80 effect directory as Collapse.
-export function readMissileThrowSound(image: Uint8Array, driver?: Uint8Array): EffectTrack[] | undefined {
+export const SFX_TAILS_FLYING_ID = 0xba;
+export const SFX_TAILS_FLY_TIRED_ID = 0xbb;
+
+/** Decodes any SMPS SFX id from the verified ROM's Z80 effect directory at runtime. */
+export function readSfxSoundById(
+  image: Uint8Array,
+  driver: Uint8Array | undefined,
+  sfxId: number,
+): EffectTrack[] | undefined {
   if (!driver || image.length < SFX_BANK_IMAGE_BASE + 0x8000) return undefined;
   try {
-    return decodeEffect(image.subarray(SFX_BANK_IMAGE_BASE, SFX_BANK_IMAGE_BASE + 0x8000),
-      readSfxTablePointer(driver, 0x51));
+    return decodeEffect(
+      image.subarray(SFX_BANK_IMAGE_BASE, SFX_BANK_IMAGE_BASE + 0x8000),
+      readSfxTablePointer(driver, sfxId),
+    );
   } catch {
     return undefined;
   }
+}
+
+// MissileThrow ($51), from the same Z80 effect directory as Collapse.
+export function readMissileThrowSound(image: Uint8Array, driver?: Uint8Array): EffectTrack[] | undefined {
+  return readSfxSoundById(image, driver, 0x51);
+}
+
+// Tails flight SFX ($BA) and tired flight SFX ($BB) per docs/specs/player/tails.md §5.
+export function readTailsFlyingSound(image: Uint8Array, driver?: Uint8Array): EffectTrack[] | undefined {
+  return readSfxSoundById(image, driver, SFX_TAILS_FLYING_ID);
+}
+
+export function readTailsFlyTiredSound(image: Uint8Array, driver?: Uint8Array): EffectTrack[] | undefined {
+  return readSfxSoundById(image, driver, SFX_TAILS_FLY_TIRED_ID);
 }
