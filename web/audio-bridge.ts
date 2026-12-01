@@ -17,6 +17,7 @@ import {
   findSoundDriverData,
   readCollapseSound,
   readMissileThrowSound,
+  readSuperTransformSound,
   readTailsFlyTiredSound,
   readTailsFlyingSound,
 } from './audio/collapse.ts';
@@ -48,6 +49,7 @@ export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined
     readMissileThrowSound(image, driver),
     readTailsFlyingSound(image, driver),
     readTailsFlyTiredSound(image, driver),
+    readSuperTransformSound(image, driver),
   );
 }
 
@@ -76,6 +78,7 @@ export class AudioBridge {
   private prevMissileThrow = 0;
   private prevCollapseSfx = 0;
   private prevBubbleSfx = 0;
+  private prevSuperTransformFrames = 0;
   private rockBroke = false;
 
   /** `shieldPlayer` is animated by the Bubble Shield bounce cues, so the cue sets its animation too. */
@@ -106,6 +109,7 @@ export class AudioBridge {
     this.prevMissileThrow = stageObjects.missileThrowSfxCount;
     this.prevCollapseSfx = stageObjects.collapseSfxCount;
     this.prevBubbleSfx = stageObjects.bubbleSfxCount;
+    this.prevSuperTransformFrames = coreState.superTransformFrames(0);
   }
 
   /** Cues owned by the stage objects; call right after `stepStageObjects`, before any respawn. */
@@ -165,6 +169,12 @@ export class AudioBridge {
     }
     if (stageObjects.bubbleSfxCount > this.prevBubbleSfx) {
       bgm?.playBreatheSfx();
+    }
+
+    // sfx_SuperTransform plays once on the edge where the transformation animation starts
+    // (sonic3k.asm:23547@73de97c), i.e. when the transform timer leaves zero.
+    if (this.prevSuperTransformFrames === 0 && coreState.superTransformFrames(0) > 0) {
+      bgm?.playSuperTransformSfx();
     }
 
     const characterId = coreState.playerCharacterId(0);

@@ -505,8 +505,10 @@ export function stepTailsBodyAnimation(
     // Status_Push inside $FF branch -> AniTails04 ($A9..$AC), timer = max(0, ($0800 - abs_vel) >> 6)
     if (input.pushing) {
       const pushScript = scripts[TAILS_ANIM_IDS.PUSH];
-      state.hFlip = input.facingLeft;
-      state.vFlip = reverseGravity;
+      // render_flags keep facing ^ flip_invert computed above (sonic3k.asm:29494-29497@73de97c);
+      // the caller then applies the normal reverse-gravity V-flip toggle (sonic3k.asm:26295-26297@73de97c),
+      // before any early return so the flag stays consistent while the push timer runs.
+      if (reverseGravity) state.vFlip = !state.vFlip;
       if (pushScript === undefined || pushScript.frames.length === 0) return;
       state.animTimer -= 1;
       if (state.animTimer >= 0) return;

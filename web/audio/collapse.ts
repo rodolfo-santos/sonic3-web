@@ -185,6 +185,8 @@ export function readCollapseSound(image: Uint8Array, driver?: Uint8Array): Effec
 
 export const SFX_TAILS_FLYING_ID = 0xba;
 export const SFX_TAILS_FLY_TIRED_ID = 0xbb;
+/** sfx_SuperTransform (sonic3k.constants.asm:1629@73de97c). */
+export const SFX_SUPER_TRANSFORM_ID = 0x9f;
 
 /** Decodes any SMPS SFX id from the verified ROM's Z80 effect directory at runtime. */
 export function readSfxSoundById(
@@ -215,4 +217,9 @@ export function readTailsFlyingSound(image: Uint8Array, driver?: Uint8Array): Ef
 
 export function readTailsFlyTiredSound(image: Uint8Array, driver?: Uint8Array): EffectTrack[] | undefined {
   return readSfxSoundById(image, driver, SFX_TAILS_FLY_TIRED_ID);
+}
+
+// sfx_SuperTransform ($9F): played once when the Super transformation starts (sonic3k.asm:28725@73de97c).
+export function readSuperTransformSound(image: Uint8Array, driver?: Uint8Array): EffectTrack[] | undefined {
+  return readSfxSoundById(image, driver, SFX_SUPER_TRANSFORM_ID);
 }

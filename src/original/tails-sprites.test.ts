@@ -322,6 +322,54 @@ test('TS-3: Animate_Tails selects Walk/Run/Dash across $0600 and $0700 threshold
   assert.equal(statePush.animTimer, 0x20);
 });
 
+test('TS-3b: Status_Push keeps facing ^ flip_invert and applies the reverse-gravity V-flip toggle', () => {
+  const rom = createSyntheticTailsRom();
+  const scripts = parseTailsAnimScripts(
+    rom,
+    TAILS_SPRITE_ROM_OFFSETS.ANI_TAILS,
+    TAILS_FRAME_COUNTS.BODY_ANIMS,
+  );
+  const base = { anim: TAILS_ANIM_IDS.WALK, groundVel: 0, pushing: true } as const;
+
+  // Ceiling angle $80 facing right: angle = ~$80 = $7F; + $10 = $8F (bit 7 set) -> flip_invert = 3,
+  // render_flags bits 1..0 = 0 ^ 3 = 3 (H and V flip). The push branch must not overwrite them.
+  const ceiling = createTailsBodyAnimState();
+  stepTailsBodyAnimation(ceiling, scripts, { ...base, angle: 0x80, facingLeft: false });
+  assert.equal(ceiling.mappingFrame, 0xa9);
+  assert.equal(ceiling.hFlip, true);
+  assert.equal(ceiling.vFlip, true);
+
+  // Same ceiling push with reverse gravity: the final toggle of bit 1 clears the V-flip.
+  const ceilingReverse = createTailsBodyAnimState();
+  stepTailsBodyAnimation(ceilingReverse, scripts, {
+    ...base, angle: 0x80, facingLeft: false, reverseGravity: true,
+  });
+  assert.equal(ceilingReverse.hFlip, true);
+  assert.equal(ceilingReverse.vFlip, false);
+
+  // Flat ground facing left with reverse gravity: facing bit 0 plus the toggled V-flip.
+  const flatReverse = createTailsBodyAnimState();
+  stepTailsBodyAnimation(flatReverse, scripts, {
+    ...base, angle: 0x00, facingLeft: true, reverseGravity: true,
+  });
+  assert.equal(flatReverse.hFlip, true);
+  assert.equal(flatReverse.vFlip, true);
+
+  // Flat ground, normal gravity, facing right: no flip at all.
+  const flat = createTailsBodyAnimState();
+  stepTailsBodyAnimation(flat, scripts, { ...base, angle: 0x00, facingLeft: false });
+  assert.equal(flat.hFlip, false);
+  assert.equal(flat.vFlip, false);
+
+  // The push timer returns early on the next step; flags must still be recomputed, not accumulated.
+  stepTailsBodyAnimation(ceilingReverse, scripts, {
+    ...base, angle: 0x80, facingLeft: false, reverseGravity: true,
+  });
+  assert.equal(ceilingReverse.animTimer >= 0, true);
+  assert.equal(ceilingReverse.hFlip, true);
+  assert.equal(ceilingReverse.vFlip, false);
+});
+
 test('TS-4: Obj_Tails_Tail directional 8-way rotation in mode $FC (tail.anim = $03)', () => {
   const rom = createSyntheticTailsRom();
   const tailScripts = parseTailsAnimScripts(
@@ -480,7 +528,10 @@ test('extractTailsSpriteAssets validates real /rom when mounted (skips gracefull
   const superFrame = assets.bodyFrames[0xeb];
   assert.ok(superFrame && superFrame.pieces.length > 0 && superFrame.tileCount > 0);
 
-  // Body frames with visible Obj_Tails_Tail fit in ArtTile_Player_2 ($06A0..$06AF = 16 tiles),
+  // Body frames with visible Obj_Tails_Tail fit in ArtTile_Player_2 ($06A0..$06AF = 16 tiles); the
+  // ArtTile_Player_1 bank ($0680) is meant to stay free for Super Flickies (sonic3k.constants.asm:1431-1434@73de97c).
+  // Note: web/scene-sprites.ts:94-96 currently places the Tails body at $0680, so the Super Flickies of
+  // Phase 3 will need another bank to avoid colliding with it,
   // while locomotion frames (tail invisible) may span up to $06BB (28 tiles before RING at $06BC).
   for (const frame of assets.bodyFrames) {
     assert.ok(

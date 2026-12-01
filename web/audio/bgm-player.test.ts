@@ -341,6 +341,38 @@ test('Tails flight ($BA) and tired ($BB) cartridge effects play through Web Audi
   }
 });
 
+test('SuperTransform ($9F) cartridge effect plays through Web Audio, is silent without it and respects pause', () => {
+  const played: Float32Array[][] = [];
+  const restore = installFakeAudioContext([], [], played);
+  try {
+    const track = [{
+      psg: false,
+      notes: [{
+        start: 0, ticks: 19, pan: 0, semitone: 24, volume: 8,
+        noise: 0, attack: true, voice: undefined, modulation: undefined,
+      }],
+    }];
+    const bgm = new Aiz1BgmPlayer(testSong(0x81), undefined, undefined, undefined, undefined, undefined, track);
+    bgm.start();
+    bgm.playSuperTransformSfx();
+    assert.equal(played.length, 1);
+    assert.ok(played[0]?.[0]?.some(v => Math.abs(v) > 0.01));
+    bgm.setPaused(true);
+    bgm.playSuperTransformSfx();
+    assert.equal(played.length, 1);
+    bgm.stop();
+
+    // A ROM whose effect could not be decoded stays silent instead of falling back to invented audio.
+    const silent = new Aiz1BgmPlayer(testSong(0x81));
+    silent.start();
+    silent.playSuperTransformSfx();
+    assert.equal(played.length, 1);
+    silent.stop();
+  } finally {
+    restore();
+  }
+});
+
 test('Super and stars share one song across the last ring, boss fights and air refills', () => {
   const events: Array<[string, number]> = [];
   const restore = installFakeAudioContext([], events);
