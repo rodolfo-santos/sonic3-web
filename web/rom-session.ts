@@ -186,7 +186,7 @@ export class RomSession implements PlayerAnimationSource {
     this.invincibilityArt = unpackInvincibilityArt(image);
   }
 
-  private onRomReady(image: Uint8Array): void {
+  private onRomReady(image: Uint8Array, fromServer = false): void {
     this.rom = image;
     this.bgm?.stop();
     this.bgm = undefined;
@@ -201,9 +201,11 @@ export class RomSession implements PlayerAnimationSource {
     if (dom.romTabNote !== null) dom.romTabNote.hidden = true;
     if (dom.startButton !== null) dom.startButton.hidden = false;
     if (dom.controlsHint !== null) dom.controlsHint.hidden = false;
-    if (dom.clear !== null) dom.clear.hidden = false;
+    if (dom.clear !== null) dom.clear.hidden = fromServer;
     if (dom.status !== null) {
-      dom.status.textContent = 'ROM carregada com sucesso! Clique em COMEÇAR JOGO para jogar.';
+      dom.status.textContent = fromServer
+        ? 'Escolha seu personagem e clique em COMEÇAR JOGO.'
+        : 'ROM carregada com sucesso! Clique em COMEÇAR JOGO para jogar.';
     }
   }
 
@@ -219,7 +221,7 @@ export class RomSession implements PlayerAnimationSource {
         image.fill(0);
         return;
       }
-      this.onRomReady(image);
+      this.onRomReady(image, true);
     } catch {
       // Fall back quietly to manual file selection.
     } finally {
