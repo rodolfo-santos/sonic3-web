@@ -62,9 +62,11 @@ export function activeSolidPath(state: CoreState, slot: number): SolidPath {
 }
 
 export function playerLevelBound(state: CoreState, slot: number): void {
-  if (state.cameraMaxXPos !== 0 || state.cameraMinXPos !== 0) {
-    const minPixelX = add16(state.cameraMinXPos, 16);
-    const maxPixelX = add16(state.cameraMaxXPos, 296);
+  const minX = state.effectiveCameraMinXPos;
+  const maxX = state.effectiveCameraMaxXPos;
+  if (maxX !== 0 || minX !== 0) {
+    const minPixelX = add16(minX, 16);
+    const maxPixelX = add16(maxX, 296);
     const curPixelX = positionToPixel(state.playerXPos(slot));
 
     if (curPixelX < minPixelX) {

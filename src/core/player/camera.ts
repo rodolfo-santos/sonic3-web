@@ -102,9 +102,11 @@ export function moveCameraX(
 
   let newCamX = add16(state.cameraXPos, stepX);
 
-  if (state.cameraMaxXPos > 0 || state.cameraMinXPos > 0) {
-    if (newCamX < state.cameraMinXPos) newCamX = state.cameraMinXPos;
-    if (newCamX > state.cameraMaxXPos) newCamX = state.cameraMaxXPos;
+  const minX = state.effectiveCameraMinXPos;
+  const maxX = state.effectiveCameraMaxXPos;
+  if (maxX > 0 || minX > 0) {
+    if (newCamX < minX) newCamX = minX;
+    if (newCamX > maxX) newCamX = maxX;
   }
 
   state.cameraXPos = newCamX;

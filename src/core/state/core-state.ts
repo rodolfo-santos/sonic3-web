@@ -1,6 +1,14 @@
 // Core typed-array state backing all lockstep fields of docs/specs/RAM_MAP.md.
 // Zero object allocations in the per-frame loop (ADR-0016).
 // Serialized little-endian (ADR-0019 rule 4).
+import { AIZ1_MINIBOSS_MODE_IDLE } from './types.ts';
+import {
+  MINIBOSS_SNAPSHOT_SIZE,
+  createAiz1MinibossState,
+  hashAiz1MinibossState,
+  resetAiz1MinibossState,
+  restoreAiz1MinibossState,
+} from './aiz1-miniboss-state.ts';
 import {
   OFFSET_ACCELERATION,
   OFFSET_ACCELERATION_P2,
@@ -109,12 +117,34 @@ export class CoreState {
   readonly bytes = new Uint8Array(TOTAL_STATE_SIZE);
   readonly view = new DataView(this.bytes.buffer);
 
+  readonly miniboss = createAiz1MinibossState();
+  private readonly replayBytes = new Uint8Array(TOTAL_STATE_SIZE + 4 + MINIBOSS_SNAPSHOT_SIZE);
+  private readonly replayHeader = new DataView(this.replayBytes.buffer, TOTAL_STATE_SIZE, 4);
+  private readonly replayBoss = new DataView(this.replayBytes.buffer, TOTAL_STATE_SIZE + 4);
+
   reset(): void {
+    resetAiz1MinibossState(this.miniboss);
     this.bytes.fill(0);
   }
 
   snapshot(): Uint8Array {
-    return this.bytes;
+    if (this.miniboss.mode === AIZ1_MINIBOSS_MODE_IDLE) return this.bytes;
+    this.replayBytes.set(this.bytes);
+    this.replayHeader.setInt32(0, hashAiz1MinibossState(this.miniboss, this.replayBoss), true);
+    return this.replayBytes;
+  }
+
+  /** Restaura também snapshots legados, capturados antes do encontro. */
+  restore(snapshot: Uint8Array): void {
+    if (snapshot.length === TOTAL_STATE_SIZE) {
+      this.bytes.set(snapshot);
+      resetAiz1MinibossState(this.miniboss);
+      return;
+    }
+    if (snapshot.length !== this.replayBytes.length) throw new RangeError('Invalid core snapshot size');
+    this.replayBytes.set(snapshot);
+    restoreAiz1MinibossState(this.miniboss, this.replayBoss);
+    this.bytes.set(snapshot.subarray(0, TOTAL_STATE_SIZE));
   }
 
   // Frame, RNG, Game state
@@ -307,6 +337,17 @@ export class CoreState {
   }
   set cameraYPos(value: number) {
     this.view.setInt32(OFFSET_CAMERA_Y_POS, value, true);
+  }
+
+  // A árvore e outros eventos continuam donos dos limites da fase durante a apresentação.
+  get effectiveCameraMinXPos(): number {
+    return this.miniboss.bossFlag !== 0 && this.miniboss.cameraMinXPos >= 0
+      ? this.miniboss.cameraMinXPos : this.cameraMinXPos;
+  }
+
+  get effectiveCameraMaxXPos(): number {
+    return this.miniboss.bossFlag !== 0 && this.miniboss.cameraMaxXPos >= 0
+      ? this.miniboss.cameraMaxXPos : this.cameraMaxXPos;
   }
 
   get cameraMinXPos(): number {
