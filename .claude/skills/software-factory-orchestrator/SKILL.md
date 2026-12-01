@@ -52,11 +52,12 @@ Politica padrao (**Prioridade Antigravity**, usando cota nativa Gemini para Buil
 4. **Reuse or Recruit:** rodar `maestri list` primeiro. Reutilizar quem ja cobre o papel; recrutar apenas o que falta com codinome proprio, `--preset` e `--role`.
 5. **Parallel Dispatch (`--batch`):** despachar Builders em paralelo via `maestri ask --batch '{...}'`, exigindo:
    - leitura do contrato e respeito estrito ao ownership;
+   - Pre-Flight Confirmation quando o contrato tiver fronteira compartilhada (secao 5);
    - `maestri floor status "..."` no inicio, em bloqueio (`--state blocked`) e na entrega (`--state review`);
    - portao objetivo executado depois da ultima edicao + commit local na branch do Floor;
    - retorno completo por `maestri ask "<Maestro>" "..."`.
 6. **Cross-Family Review (Read-Only):** acionar o Revisor (`Factory Reviewer RO (Opus)` ou `Factory Verifier (AGY Neon)`) para auditar o `git diff` real da branch do Floor, evidencias do portao e, quando aplicavel, validar no portal web. Veredito: `APPROVED` ou `CHANGES REQUESTED` (arquivo:linha).
-7. **Land & Post-Merge Gate:** somente com `APPROVED` (e confirmacao do usuario quando aplicavel a `floor land`), o Integrador traz a branch para o alvo, roda o portao completo pos-integracao, atualiza a memoria viva (`docs/STATE.md` / `Factory Board`) e mantem `git push` sob governanca explicita do projeto.
+7. **Land & Post-Merge Gate:** somente com `APPROVED` (e confirmacao do usuario quando aplicavel a `floor land`), o Integrador traz a branch para o alvo, roda o portao completo pos-integracao, roda as duas trilhas de validacao (secao 7), atualiza a memoria viva (`docs/STATE.md` / `Factory Board`) com o Scorecard da onda (secao 6) e mantem `git push` sob governanca explicita do projeto.
 
 ---
 
@@ -67,3 +68,43 @@ Politica padrao (**Prioridade Antigravity**, usando cota nativa Gemini para Buil
 - **Conexoes de notas e portais:** no Maestri, notas e portais conectam apenas dentro do **mesmo floor**. Mantenha o `Factory Board` conectado ao Maestro, Revisor e Integrador no Ground, e envie o contrato integral dentro do prompt para Builders em Floors isolados.
 - **Docker Compose em Floors paralelos:** se o `compose.yaml` do projeto fixar `name:` (volumes `dist`/`node_modules` compartilhados), **serializar os portoes `check.sh`** entre worktrees ou isolar com `COMPOSE_PROJECT_NAME` por floor, e sempre reconstruir `dist`/servico web no Ground apos o `floor land`.
 - **Nunca edite arquivos que outro agente esta modificando** e nunca confie em resumo sem conferir `git diff` e a saida do portao.
+
+---
+
+## 5. Gate Pre-Flight Confirmation (fronteira compartilhada)
+
+Vale para contratos **multi-floor** em que dois ou mais Floors dependem de uma fronteira compartilhada (tipo exportado, contrato de API, formato de dados, constante, rota, esquema de teste). Antes de editar qualquer arquivo, cada Builder envia ao Maestro por `maestri ask`:
+
+- 2 a 3 frases com a abordagem escolhida;
+- as premissas que assume sobre a fronteira e os contratos que espera receber ou entregar aos outros Floors.
+
+O Maestro confere se as premissas dos Floors batem entre si e responde `GO` ou `AJUSTAR` (com o ponto exato). O Builder so edita depois do `GO`. O gate e dispensado quando o contrato traz a tag `[skip-preflight]` (frente isolada, sem fronteira compartilhada, ou correcao trivial ja descrita no contrato). Premissa divergente descoberta depois da edicao conta como retrabalho no Scorecard.
+
+---
+
+## 6. Scorecard por onda (Factory Board)
+
+Ao fechar cada onda, o Maestro registra no `Factory Board` um Scorecard de exatamente 3 linhas:
+
+1. **Taxa de 1a tentativa:** fracao de entregas aprovadas sem `CHANGES REQUESTED`, por papel e por modelo (ex.: `Builder AGY Carbon 3/4`, `Revisor Opus 4/4`).
+2. **Causa-raiz dos retrabalhos:** uma causa por retrabalho (contrato ambiguo, premissa divergente, portao rodado antes da ultima edicao, limite de cota, etc.), sem culpar o agente.
+3. **1 ajuste concreto:** uma unica mudanca em skill, contrato-modelo ou roteamento para a proxima onda, com o arquivo ou preset afetado.
+
+O ajuste da linha 3 entra no `Factory Routing` ou nesta skill antes de a proxima onda ser despachada.
+
+---
+
+## 7. Trilhas de validacao separadas
+
+O portao pos-land e o aceite de uma onda rodam em duas trilhas independentes. Uma trilha verde nao compensa a outra.
+
+| Trilha | Escopo | Como validar | Depende de ROM? |
+|---|---|---|---|
+| **Nucleo / ROM Deterministico** | `src/core/`, `src/original/`, replays e gabaritos de hash | `sh tools/check/check.sh` e, para paridade, `docker compose run --rm -v <pasta-da-rom>:/rom:ro check` | Gabaritos sem ROM no portao padrao; paridade quadro a quadro so com `/rom` montada somente leitura |
+| **Web UX / Dogfood do jogador novo** | `web/`, tela de selecao, HUD, controles, carregamento da ROM | Playwright no portao padrao mais passagem manual no portal como um jogador que acabou de chegar: pagina limpa, `/api/rom` em `204`, ROM escolhida pela interface, escolha de personagem e primeiros segundos de jogo | **Nao.** Sem `/api/rom` e sem montar `/rom`, igual a hospedagem publica |
+
+Regras da trilha Web UX:
+
+- reconstruir `dist` e o servico `web` no Ground antes de testar, e confirmar `204` em `/api/rom`;
+- nao usar ROM pre-carregada pelo servidor para dar o fluxo como valido; o dogfood precisa passar pelo carregamento feito pelo proprio jogador;
+- registrar no relatorio qual trilha cada evidencia cobre.
