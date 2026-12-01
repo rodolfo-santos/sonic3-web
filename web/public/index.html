@@ -41,6 +41,7 @@
                 <rect x="13" y="7" width="2" height="2" fill="#000000" />
                 <rect x="5" y="12" width="7" height="2" fill="#0057fc" />
               </svg>
+              <canvas id="hud-knuckles-preview" width="32" height="32" aria-hidden="true"></canvas>
               <canvas id="hud-tails-preview" width="32" height="32" aria-hidden="true"></canvas>
               <canvas id="hud-ghost-preview" width="32" height="32" aria-hidden="true"></canvas>
               <span id="hud-character-name" class="hud-character-name">Sonic</span>
@@ -95,6 +96,16 @@
               <span class="character-name" id="ghost-name">Ghost</span>
               <span class="character-description" id="ghost-description">Husky ártico</span>
               <span id="ghost-art-status" role="status"></span>
+            </span>
+          </label>
+          <label class="character-card character-card--knuckles">
+            <input id="character-knuckles" type="radio" name="character" value="knuckles" aria-labelledby="knuckles-name" aria-describedby="knuckles-description">
+            <span class="character-stage">
+              <canvas id="preview-knuckles" width="64" height="64" aria-hidden="true"></canvas>
+            </span>
+            <span class="character-caption">
+              <span class="character-name" id="knuckles-name">Knuckles</span>
+              <span class="character-description" id="knuckles-description">Equidna escalador</span>
             </span>
           </label>
         </div>

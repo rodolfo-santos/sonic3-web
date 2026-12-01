@@ -3,6 +3,7 @@
 // exposure, and the image is zeroed on release (chrome-web-platform skill, "ROM do usuário").
 import { extractAiz1MinibossArt, AIZ1_MINIBOSS_MIN_ROM_SIZE } from '../src/original/aiz1-miniboss-art.ts';
 import { readMinibossVisuals, type MinibossVisuals } from '../src/original/aiz1-miniboss-visuals.ts';
+import { extractKnucklesSpriteAssets, type KnucklesSpriteAssets } from '../src/original/knuckles-sprites.ts';
 import { RomError } from '../src/original/rom.ts';
 import {
   DASH_DUST_ANIM_COUNT,
@@ -74,6 +75,7 @@ export class RomSession implements PlayerAnimationSource {
   // Cached Sonic and Tails animation sets extracted from the ROM.
   normalSonicAnims: SonicAnimationSet | undefined;
   superSonicAnims: SonicAnimationSet | undefined;
+  knucklesAssets: KnucklesSpriteAssets | undefined;
   tailsAssets: TailsSpriteAssets | undefined;
   superPalettes: SuperSonicPalettes | undefined;
   overlayArt: OverlayArt | undefined;
@@ -149,6 +151,8 @@ export class RomSession implements PlayerAnimationSource {
     this.stageDefinition = STAGE_DEFINITIONS[DEFAULT_STAGE_ID];
     this.normalSonicAnims = undefined;
     this.superSonicAnims = undefined;
+    this.knucklesAssets = undefined;
+    this.characters.clearKnucklesPreview();
     this.tailsAssets = undefined;
     this.characters.clearSonicPreview();
     this.characters.clearTailsPreview();
@@ -192,6 +196,10 @@ export class RomSession implements PlayerAnimationSource {
     this.normalSonicAnims = extractSonicAnimations(image);
     this.superSonicAnims = extractSonicAnimations(image, true);
     this.tailsAssets = image.byteLength >= TAILS_MIN_ROM_SIZE ? extractTailsSpriteAssets(image) : undefined;
+    this.knucklesAssets = extractKnucklesSpriteAssets(image);
+    const idle = this.knucklesAssets.scripts[5]?.frames[0];
+    const knucklesStand = idle === undefined ? undefined : this.knucklesAssets.frames[idle];
+    if (knucklesStand) this.characters.drawKnucklesPreview(knucklesStand, this.knucklesAssets.normalPalette);
     this.superPalettes = readSuperSonicPalettes(image);
     const palette = this.stage.level?.palette;
     if (palette !== undefined) this.characters.drawSonicPreview(this.normalSonicAnims.stand, palette);

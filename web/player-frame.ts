@@ -5,6 +5,7 @@ import type { StageObjectsState } from '../src/core/objects/index.ts';
 import { VINE_MODE_SLIDE } from '../src/core/objects/ride-vine.ts';
 import type { CoreState } from '../src/core/state/core-state.ts';
 import {
+  CHARACTER_KNUCKLES,
   CHARACTER_TAILS,
   PAD_DOWN,
   PAD_LEFT,
@@ -33,6 +34,8 @@ import {
   stepTailsTailAnimation,
   type TailsSpriteAssets,
 } from '../src/original/tails-sprites.ts';
+import type { KnucklesSpriteAssets } from '../src/original/knuckles-sprites.ts';
+import { KnucklesAnimation } from './knuckles-frame.ts';
 import { stepSonicAnimAccumulator, type SonicAnimAccumulator } from './controls.ts';
 import { GhostAnimation, placeGhostFrame, type GhostArt } from './video/ghost.ts';
 import { ghostAction } from './video/ghost-action.ts';
@@ -58,10 +61,12 @@ export interface PlayerFrameChoice {
 export interface PlayerAnimationSource {
   readonly normalSonicAnims: SonicAnimationSet | undefined;
   readonly superSonicAnims: SonicAnimationSet | undefined;
+  readonly knucklesAssets?: KnucklesSpriteAssets | undefined;
   readonly tailsAssets?: TailsSpriteAssets | undefined;
 }
 
 export class PlayerFrameSelector {
+  private readonly knuckles = new KnucklesAnimation();
   private idleFrames = 0;
   private crouchLookFrames = 0;
   private readonly sonicAnimAcc: SonicAnimAccumulator = { mode: '', cursor: 0, timer: 0 };
@@ -88,6 +93,7 @@ export class PlayerFrameSelector {
 
   /** Respawn at a checkpoint: idle counter, Ghost animation, and Tails animation state restart. */
   resetForRespawn(): void {
+    this.knuckles.reset();
     this.ghostPlayer?.reset();
     this.idleFrames = 0;
     resetTailsBodyAnimState(this.tailsBodyAnim);
@@ -96,6 +102,7 @@ export class PlayerFrameSelector {
 
   /** Full level restart: every animation counter returns to its start. */
   resetForRestart(): void {
+    this.knuckles.reset();
     this.idleFrames = 0;
     this.crouchLookFrames = 0;
     this.ghostPlayer?.reset();
@@ -108,6 +115,10 @@ export class PlayerFrameSelector {
 
   select(facingLeft: boolean, activeInputMask: number): PlayerFrameChoice | undefined {
     const { coreState, art, ghostPlayer, stageObjects, sonicAnimAcc } = this;
+    if (coreState.playerCharacterId(0) === CHARACTER_KNUCKLES) {
+      const assets = this.source.knucklesAssets;
+      return assets && this.knuckles.select(coreState, assets, facingLeft);
+    }
     if (!art && coreState.playerCharacterId(0) === CHARACTER_TAILS) {
       return this.selectTails(facingLeft, activeInputMask);
     }

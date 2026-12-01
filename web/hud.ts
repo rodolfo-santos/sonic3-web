@@ -2,6 +2,8 @@
 import type { CoreState } from '../src/core/state/core-state.ts';
 import {
   CHARACTER_GHOST,
+  CHARACTER_KNUCKLES,
+  CHARACTER_SONIC,
   CHARACTER_TAILS,
   STATUS2_BUBBLE_SHIELD,
   STATUS2_FIRE_SHIELD,
@@ -28,6 +30,13 @@ const hudAirFill = document.querySelector<HTMLElement>('#hud-air-fill');
 const hudPos = document.querySelector<HTMLElement>('#hud-pos');
 const hudGVel = document.querySelector<HTMLElement>('#hud-gvel');
 const hudCam = document.querySelector<HTMLElement>('#hud-cam');
+
+const characterNames: Readonly<Record<number, string>> = {
+  [CHARACTER_SONIC]: 'Sonic',
+  [CHARACTER_TAILS]: 'Tails',
+  [CHARACTER_GHOST]: 'Ghost',
+  [CHARACTER_KNUCKLES]: 'Knuckles',
+};
 
 const PAUSE_LABEL = '⏸ Pausar';
 const RESUME_LABEL = '▶ Continuar';
@@ -56,11 +65,8 @@ export function updateHud(
     hudLives.textContent = String(coreState.lifeCount);
   }
   const characterId = coreState.playerCharacterId(0);
-  const characterKey =
-    characterId === CHARACTER_TAILS ? 'tails' : characterId === CHARACTER_GHOST ? 'ghost' : 'sonic';
-  const characterLabel =
-    characterId === CHARACTER_TAILS ? 'Tails' : characterId === CHARACTER_GHOST ? 'Ghost' : 'Sonic';
-  hudLivesItem?.setAttribute('data-character', characterKey);
+  const characterLabel = characterNames[characterId] ?? 'Sonic';
+  hudLivesItem?.setAttribute('data-character', characterLabel.toLowerCase());
   if (hudCharacterName !== null) {
     hudCharacterName.textContent = characterLabel;
   }

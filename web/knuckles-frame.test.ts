@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CoreState } from '../src/core/state/core-state.ts';
+import { STATUS_ROLLING } from '../src/core/state/types.ts';
+import { extractKnucklesSpriteAssets, KNUCKLES_TABLES as t } from '../src/original/knuckles-sprites.ts';
+import { COMBINED_SIZE } from '../src/original/rom.ts';
+import { KnucklesAnimation } from './knuckles-frame.ts';
+
+test('Knuckles follows the ability, heading, mapping frame and ledge cursor supplied by physics', () => {
+  const rom = new Uint8Array(COMBINED_SIZE);
+  const view = new DataView(rom.buffer);
+  for (let i = 0; i < 8; i++) rom[t.glideTurn + i] = 10 + i;
+  for (let i = 0; i < 4; i++) rom[t.climbLedge + 4 * i] = 40 + i;
+  const body = 37 * 2;
+  view.setUint16(t.animations + 2 * 0x21, body);
+  rom.set([1, 20, 21, 0xfe, 1], t.animations + body);
+  view.setUint16(t.animations + 2 * 2, body + 5);
+  rom.set([0xfe, 50, 51, 0xff], t.animations + body + 5);
+  const assets = extractKnucklesSpriteAssets(rom);
+  const state = new CoreState();
+  const animation = new KnucklesAnimation();
+  const step = () => animation.select(state, assets, false)!;
+  state.setPlayerDoubleJumpFlag(0, 1);
+  state.setPlayerDoubleJumpProperty(0, 15);
+  assert.equal(step().frame.frameId, 10);
+  state.setPlayerDoubleJumpProperty(0, 16);
+  assert.equal(step().frame.frameId, 11);
+  state.setPlayerDoubleJumpProperty(0, 128);
+  const left = step();
+  assert.equal(left.frame.frameId, 10);
+  assert.equal(left.hFlip, true);
+  state.setPlayerDoubleJumpProperty(0, 255);
+  assert.equal(step().hFlip, false);
+  state.setPlayerDoubleJumpFlag(0, 2);
+  assert.deepEqual(Array.from({ length: 5 }, () => step().frame.frameId), [20, 20, 21, 21, 21]);
+  state.setPlayerMappingFrame(0, 0xcb);
+  assert.equal(step().frame.frameId, 0xcb);
+  state.setPlayerDoubleJumpFlag(0, 3);
+  assert.equal(step().frame.frameId, 0xcc);
+  state.setPlayerMappingFrame(0, 0xcd);
+  assert.equal(step().frame.frameId, 0xcd);
+  state.setPlayerDoubleJumpFlag(0, 4);
+  state.setPlayerMappingFrame(0, 0xbc);
+  assert.equal(step().frame.frameId, 0xbc);
+  state.setPlayerDoubleJumpFlag(0, 5);
+  for (let i = 0; i < 4; i++) {
+    state.setPlayerDoubleJumpProperty(0, i);
+    assert.equal(step().frame.frameId, 40 + i);
+  }
+  state.setPlayerDoubleJumpFlag(0, 0);
+  state.setPlayerStatus(0, STATUS_ROLLING);
+  assert.equal(step().frame.frameId, 50);
+});

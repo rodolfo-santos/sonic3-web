@@ -57,6 +57,7 @@ export class SpriteAssembler {
   private readonly assets: RomSession;
   private readonly combinedTiles: Uint8Array;
   private readonly selector: PlayerFrameSelector;
+  private loadedBodyTiles: Uint8Array | undefined;
   private readonly objectContext: StageSpriteContext;
 
   // Invincibility stars: own position history (3, 6 and 9 frames back for objects 1..3).
@@ -144,7 +145,11 @@ export class SpriteAssembler {
       // In Mega Drive SAT order (SoftwareRenderer picks the first opaque sprite pixel),
       // emit the player body BEFORE Obj_Tails_Tail so the tails render behind the body.
       if (!invulnBlinkHidden) {
-        combinedTiles.set(active.frame.tiles, playerBaseTile * 64);
+        // O banco do corpo é exclusivo. Reutiliza a DPLC quando só o lado ou a posição muda.
+        if (this.loadedBodyTiles !== active.frame.tiles) {
+          combinedTiles.set(active.frame.tiles, playerBaseTile * 64);
+          this.loadedBodyTiles = active.frame.tiles;
+        }
         const bodySprites = buildSonicSprites(
           active.frame,
           playerScreenX,
