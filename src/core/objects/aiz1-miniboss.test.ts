@@ -934,6 +934,51 @@ test('MB-19: reset returns to the initial state and a replay reproduces the same
   assert.deepEqual(replay, first);
 });
 
+test('MB-21: a standard (not rolling) Sonic with the Insta-Shield hits the body, also in the expanded 24x24 band, without being hurt', () => {
+  // dx = 44 is outside the normal reach (8 + 24 = 32) but inside the Insta-Shield reach (24 + 24 = 48).
+  for (const dx of [0, 44]) {
+    const rig = bootDescent();
+    const p = bossPixel(rig);
+    placePlayer(rig.core, 0, p.x + dx, p.y);
+    rig.core.setPlayerStatus(0, STATUS_IN_AIR); // jumping, not rolling
+    rig.core.setPlayerAnim(0, 0);
+    rig.core.setPlayerDoubleJumpFlag(0, 1); // Insta-Shield active
+    rig.core.setPlayerXVel(0, 0x0200);
+    rig.core.setPlayerYVel(0, 0x0300);
+    rig.core.setPlayerGroundVel(0, 0x0400);
+    rig.core.ringCount = 7;
+    tick(rig);
+    assert.equal(rig.boss.hp, 5, `dx=${dx}: HP removed`);
+    assert.equal(rig.boss.bodyActive, 0);
+    assert.equal(rig.boss.hitTimer, 32, 'starts the 32-update reaction');
+    assert.equal(countCue(rig, CUE_SFX_BOSS_HIT), 1);
+    assert.equal(isAiz1MinibossFlashLight(rig.boss), true);
+    assert.equal(rig.core.playerXVel(0), -0x0200, 'attacker bounces');
+    assert.equal(rig.core.playerYVel(0), -0x0300);
+    assert.equal(rig.core.playerGroundVel(0), -0x0400);
+    assert.equal(rig.core.playerRoutine(0), 2, 'Sonic is not hurt');
+    assert.equal(rig.core.ringCount, 7);
+  }
+
+  // Control: without the Insta-Shield, dx = 44 is out of reach (nothing happens) and dx = 30 hurts.
+  const far = bootDescent();
+  let p = bossPixel(far);
+  placePlayer(far.core, 0, p.x + 44, p.y);
+  far.core.setPlayerStatus(0, STATUS_IN_AIR);
+  far.core.ringCount = 7;
+  tick(far);
+  assert.equal(far.boss.hp, 6);
+  assert.equal(far.core.playerRoutine(0), 2);
+  const near = bootDescent();
+  p = bossPixel(near);
+  placePlayer(near.core, 0, p.x + 30, p.y);
+  near.core.setPlayerStatus(0, STATUS_IN_AIR);
+  near.core.ringCount = 7;
+  tick(near);
+  assert.equal(near.boss.hp, 6);
+  assert.equal(near.core.playerRoutine(0), 4);
+});
+
 test('MB-20: audio request ids match the spec table', () => {
   assert.equal(CUE_FADE_OUT, 0xe1);
   assert.equal(CUE_MUS_MINIBOSS, 0x2e);

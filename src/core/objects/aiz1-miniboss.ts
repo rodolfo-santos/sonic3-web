@@ -841,8 +841,8 @@ function touchBody(
   if (Math.abs(sub16(px, bx)) > add16(pHalfW, BODY_HALF_W) || Math.abs(sub16(py, by)) > add16(pHalfH, BODY_HALF_H)) {
     return;
   }
-  // Insta-shield is not a valid boss attack in the spec list, so it is not forwarded.
-  if (isPlayerAttackingEnemy(core, slot, bx, by, false)) {
+  // Same Touch_Enemy rule as the badniks: the Insta-Shield hits the body inside the expanded box.
+  if (isPlayerAttackingEnemy(core, slot, bx, by, insta)) {
     hitBody(state, core, slot);
     return;
   }
