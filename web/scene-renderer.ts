@@ -3,7 +3,7 @@
 import { positionToPixel } from '../src/core/fixed/index.ts';
 import type { PlaneDefinition, SceneFrame, SpriteDefinition } from '../src/core/frame/scene.ts';
 import type { CoreState } from '../src/core/state/core-state.ts';
-import { CHARACTER_TAILS, STATUS_FACING_LEFT } from '../src/core/state/types.ts';
+import { CHARACTER_KNUCKLES, CHARACTER_TAILS, STATUS_FACING_LEFT } from '../src/core/state/types.ts';
 import type { AngelIslandLevel } from '../src/original/level.ts';
 import { AIZ1_OBJECT_ART_TILES, VRAM_TOTAL_TILES } from '../src/original/level-objects.ts';
 import { buildSonicSprites } from '../src/original/sonic-sprites.ts';
@@ -148,6 +148,10 @@ export class SceneRenderer {
   renderFallback(activeInputMask: number): { playerPixelX: number; playerPixelY: number; camX: number; facingLeft: boolean } {
     const { coreState, selector, art } = this.options;
     const { planeA, planeB, combinedTiles, customPalette } = this;
+    const character = coreState.playerCharacterId(0);
+    const session = this.options.session;
+    const bodyPalette = character === CHARACTER_KNUCKLES ? session.knucklesAssets?.normalPalette
+      : character === CHARACTER_TAILS ? session.tailsAssets?.normalPalette : undefined;
     const playerPixelX = positionToPixel(coreState.playerXPos(0));
     const playerPixelY = positionToPixel(coreState.playerYPos(0));
     const camX = playerPixelX - 152;
@@ -169,7 +173,7 @@ export class SceneRenderer {
       const powered = coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0;
       customPalette.set(powered ? art.superPalette : art.normalPalette, WATER_PALETTE_COLORS);
       usesCombinedTiles = true;
-    } else if (coreState.playerCharacterId(0) === CHARACTER_TAILS && this.options.session.tailsAssets !== undefined) {
+    } else if (bodyPalette !== undefined) {
       const active = selector.select(facingLeft, activeInputMask);
       if (active !== undefined) {
         combinedTiles.set(active.frame.tiles, SONIC_BASE_TILE * 64);
@@ -194,7 +198,7 @@ export class SceneRenderer {
             ),
           );
         }
-        this.surfacePalette.set(this.options.session.tailsAssets.normalPalette, 0);
+        this.surfacePalette.set(bodyPalette, 0);
         usesCombinedTiles = true;
       } else {
         syntheticSprites = [];
@@ -229,11 +233,13 @@ export class SceneRenderer {
     const { camY, miniboss } = frame;
     const { coreState, session, art, sonicPaletteCycle, definition } = this.options;
     const { customPalette, surfacePalette, waterMerged, waterSwap, waterSwaps } = this;
-    const waterPaletteRom = session.stage.waterPaletteRom;
+    const knuckles = coreState.playerCharacterId(0) === CHARACTER_KNUCKLES ? session.knucklesAssets : undefined;
+    const waterPaletteRom = knuckles?.waterPalettes[definition.id] ?? session.stage.waterPaletteRom;
 
     const powered = coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0;
     sonicPaletteCycle?.tick(powered);
     surfacePalette.set(level.palette);
+    if (knuckles) surfacePalette.set(knuckles.normalPalette);
     let scenePalette = surfacePalette;
     if (art && customPalette) {
       customPalette.set(powered ? art.superPalette : art.normalPalette, WATER_PALETTE_COLORS);
@@ -244,10 +250,10 @@ export class SceneRenderer {
     if (waterPaletteRom !== undefined && (definition.id === 'aiz1' || (waterActive ?? true)) && coreState.waterLevel > 0) {
       const split = waterSplit(coreState.waterLevel, camY);
       if (split.fullScreen) {
-        mergeWaterPalette(level.palette, waterPaletteRom, waterMerged, true);
+        mergeWaterPalette(surfacePalette, waterPaletteRom, waterMerged, true);
         scenePalette = waterMerged;
       } else if (split.line !== WATER_NO_SPLIT) {
-        mergeWaterPalette(level.palette, waterPaletteRom, waterMerged, definition.id === 'aiz2');
+        mergeWaterPalette(surfacePalette, waterPaletteRom, waterMerged, definition.id === 'aiz2');
         waterSwap.line = split.line;
         sceneSwaps = waterSwaps;
       }

@@ -513,7 +513,7 @@ body:not(.game-active) .menu-header .status {
 
 .character-roster {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(0.6rem, 2vw, 1.15rem);
 }
 
@@ -613,6 +613,10 @@ body:not(.game-active) .menu-header .status {
   border-radius: 50% 50% 50% 0.25rem;
   box-shadow: 3px 2px 0 #7b3904, inset 3px 2px 0 #7b3904;
   transform: rotate(-35deg);
+}
+
+.character-card--knuckles .character-stage {
+  background: repeating-linear-gradient(42deg, transparent 0 24px, #aa4546 25px 28px, transparent 29px 48px), #842f39;
 }
 
 .character-card--ghost .character-stage {
@@ -729,11 +733,14 @@ body:not(.game-active) .actions button {
 }
 
 #hud-tails-preview,
+#hud-knuckles-preview,
 #hud-ghost-preview {
   display: none;
   image-rendering: pixelated;
 }
 
+body:has(#character-knuckles:checked) #hud-knuckles-preview,
+.hud-lives[data-character="knuckles"] #hud-knuckles-preview,
 body:has(#character-tails:checked) #hud-tails-preview,
 .hud-lives[data-character="tails"] #hud-tails-preview {
   display: inline-block;
@@ -745,6 +752,8 @@ body:has(#character-ghost:checked) #hud-ghost-preview,
 }
 
 body.game-active .character-select,
+body:has(#character-knuckles:checked) .hud-sonic-icon,
+.hud-lives[data-character="knuckles"] .hud-sonic-icon,
 body:has(#character-tails:checked) .hud-sonic-icon,
 body:has(#character-ghost:checked) .hud-sonic-icon,
 .hud-lives[data-character="tails"] .hud-sonic-icon,
@@ -754,7 +763,7 @@ body:has(#character-ghost:checked) .hud-sonic-icon,
 
 @media (max-width: 34rem) {
   .character-roster {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
