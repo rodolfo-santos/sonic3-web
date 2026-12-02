@@ -34,11 +34,13 @@ import { loadRom, verifyRomBytes } from './rom/load.ts';
 import {
   DEFAULT_STAGE_ID,
   STAGE_DEFINITIONS,
+  STAGE_IDS,
   clearStageAssets,
   createStageAssets,
   loadStageAssets,
   type StageAssets,
   type StageDefinition,
+  type StageId,
 } from './stage-loader.ts';
 
 export interface OverlayArt {
@@ -121,6 +123,10 @@ export class RomSession implements PlayerAnimationSource {
       this.release();
       status.textContent = 'Choose your own ROM to continue.';
     });
+    dom.stageSelect?.addEventListener('change', () => {
+      const id = STAGE_IDS.find((candidate) => candidate === dom.stageSelect?.value);
+      if (id !== undefined) this.selectStage(id);
+    });
     dropzone.addEventListener('dragover', (event) => { event.preventDefault(); });
     dropzone.addEventListener('drop', (event) => {
       event.preventDefault();
@@ -164,25 +170,56 @@ export class RomSession implements PlayerAnimationSource {
 
     if (dom.clear !== null) dom.clear.hidden = true;
     if (dom.startButton !== null) dom.startButton.hidden = true;
+    if (dom.stagePicker !== null) dom.stagePicker.hidden = true;
+    if (dom.stageSelect !== null) dom.stageSelect.value = DEFAULT_STAGE_ID;
     if (dom.controlsHint !== null) dom.controlsHint.hidden = true;
     if (dom.dropzone !== null) dom.dropzone.hidden = false;
     if (dom.romSelectInfo !== null) dom.romSelectInfo.hidden = false;
     if (dom.romTabNote !== null) dom.romTabNote.hidden = false;
   }
 
-  prepareAiz2(): () => void {
+  /**
+   * Reads `id` from the verified ROM without touching the active stage and returns the commit that
+   * publishes it. A failed read throws before anything changes.
+   */
+  prepareStage(id: StageId): () => void {
     if (!this.rom) throw new Error('No verified ROM in this session');
-    const definition = STAGE_DEFINITIONS.aiz2;
+    const rom = this.rom;
+    const definition = STAGE_DEFINITIONS[id];
     const assets = createStageAssets();
-    loadStageAssets(definition, this.rom, assets, () => {});
+    loadStageAssets(definition, rom, assets, () => {});
     return () => {
+      const running = this.bgm;
+      const fromAiz1 = this.stageDefinition.id === 'aiz1';
       Object.assign(this.stage, assets);
       this.stageDefinition = definition;
-      if (this.bgm && !this.bgm.selectAiz2()) {
-        this.bgm.stop();
-        this.bgm = undefined;
+      // A música de AIZ1 só troca de tema em jogo (AIZ1 para AIZ2). Nos demais casos o
+      // player é refeito para a fase, e uma música ausente deixa a fase muda, nunca em AIZ.
+      if (running && fromAiz1 && id === 'aiz2') {
+        if (!running.selectAiz2()) {
+          running.stop();
+          this.bgm = undefined;
+        }
+        return;
       }
+      running?.stop();
+      this.bgm = createBgmPlayer(rom, definition.music);
     };
+  }
+
+  /** Seletor de fase do menu: troca os recursos da fase; em falha mantém a fase atual. */
+  selectStage(id: StageId): boolean {
+    if (!this.rom) return false;
+    if (id === this.stageDefinition.id) return true;
+    try {
+      this.prepareStage(id)();
+      if (dom.status !== null) dom.status.textContent = 'Fase escolhida. Clique em COMEÇAR JOGO.';
+      return true;
+    } catch {
+      if (dom.stageSelect !== null) dom.stageSelect.value = this.stageDefinition.id;
+      if (dom.status !== null) dom.status.textContent = 'Não foi possível ler essa fase da ROM.';
+      return false;
+    }
   }
 
   private cancelCurrent(): void {
@@ -235,6 +272,8 @@ export class RomSession implements PlayerAnimationSource {
     if (dom.romSelectInfo !== null) dom.romSelectInfo.hidden = true;
     if (dom.romTabNote !== null) dom.romTabNote.hidden = true;
     if (dom.startButton !== null) dom.startButton.hidden = false;
+    if (dom.stageSelect !== null) dom.stageSelect.value = this.stageDefinition.id;
+    if (dom.stagePicker !== null) dom.stagePicker.hidden = false;
     if (dom.controlsHint !== null) dom.controlsHint.hidden = false;
     if (dom.clear !== null) dom.clear.hidden = fromServer;
     if (dom.status !== null) {

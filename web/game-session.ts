@@ -80,6 +80,7 @@ export function startGame(deps: GameSessionDeps): void {
   if (dom.startButton !== null) {
     dom.startButton.hidden = true;
   }
+  if (dom.stagePicker !== null) dom.stagePicker.hidden = true;
   if (dom.status !== null) {
     dom.status.textContent = definition.statusMessage;
   }
@@ -90,7 +91,7 @@ export function startGame(deps: GameSessionDeps): void {
     setKnucklesClimbLedgeFrames(coreState, packKnucklesClimbLedge(session.knucklesAssets.climbLedge));
   }
   const transition = new ActTransition(coreState, deps.aiz2Events);
-  const prepareAiz2 = () => session.prepareAiz2();
+  const prepareAiz2 = () => session.prepareStage('aiz2');
   let { x: startX, y: startY } = level?.startPosition ?? definition.fallbackStart;
   function initPlayer(): void {
     initPlayerState(coreState, 0, startX, startY, level?.cameraLimits, characterId);

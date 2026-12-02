@@ -234,7 +234,9 @@ export class SceneRenderer {
     const { coreState, session, art, sonicPaletteCycle, definition } = this.options;
     const { customPalette, surfacePalette, waterMerged, waterSwap, waterSwaps } = this;
     const knuckles = coreState.playerCharacterId(0) === CHARACTER_KNUCKLES ? session.knucklesAssets : undefined;
-    const waterPaletteRom = knuckles?.waterPalettes[definition.id] ?? session.stage.waterPaletteRom;
+    // O ajuste de três cores do Knuckles na água da HCZ1 não está lido ainda: ali vale a paleta da fase.
+    const knucklesWater = definition.id === 'hcz1' ? undefined : knuckles?.waterPalettes[definition.id];
+    const waterPaletteRom = knucklesWater ?? session.stage.waterPaletteRom;
 
     const powered = coreState.superTransformFrames(0) > 0 || coreState.superSonicKnuxFlag(0) !== 0;
     sonicPaletteCycle?.tick(powered);

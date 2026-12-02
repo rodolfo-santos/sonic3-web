@@ -60,7 +60,10 @@ function createSong(song: SongData | undefined): SmpsSequencer | undefined {
  */
 export class Aiz1BgmPlayer {
   private stage: SmpsSequencer;
+  /** Banco do tema do Ato 1 de Angel Island; é zerado ao trocar de fase. */
+  private readonly base: SmpsSequencer;
   private readonly aiz2: SmpsSequencer | undefined;
+  private readonly hcz1: SmpsSequencer | undefined;
   private readonly drowning: SmpsSequencer | undefined;
   private readonly results: SmpsSequencer | undefined;
   private encounterMusic = 0;
@@ -108,8 +111,10 @@ export class Aiz1BgmPlayer {
     };
     for (const [id, tracks] of encounterEffects ?? []) this.effects[id] = { tracks };
     this.aiz2 = createSong(songs?.aiz2);
+    this.hcz1 = createSong(songs?.hcz1);
     this.results = createSong(songs?.results);
-    this.stage = new SmpsSequencer(new Uint8Array(songBank));
+    this.base = new SmpsSequencer(new Uint8Array(songBank));
+    this.stage = this.base;
     this.sequencer = this.stage;
     this.drowning = createSong(songs?.drowning);
     this.boss = createSong(songs?.boss);
@@ -117,9 +122,18 @@ export class Aiz1BgmPlayer {
   }
 
   selectAiz2(): boolean {
-    if (!this.aiz2) return false;
-    if (this.stage !== this.aiz2) this.stage.bank.fill(0);
-    this.stage = this.aiz2;
+    return this.selectStageSong(this.aiz2);
+  }
+
+  /** Tema da Hydrocity; sem a música na ROM devolve false e o chamador deixa a fase muda. */
+  selectHcz1(): boolean {
+    return this.selectStageSong(this.hcz1);
+  }
+
+  private selectStageSong(song: SmpsSequencer | undefined): boolean {
+    if (!song) return false;
+    this.base.bank.fill(0);
+    this.stage = song;
     this.restart();
     return true;
   }
@@ -421,6 +435,7 @@ export class Aiz1BgmPlayer {
     }
     this.stage.bank.fill(0);
     this.aiz2?.bank.fill(0);
+    this.hcz1?.bank.fill(0);
     this.drowning?.bank.fill(0);
     this.invincibility?.bank.fill(0);
     this.boss?.bank.fill(0);

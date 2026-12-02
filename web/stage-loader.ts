@@ -1,5 +1,6 @@
 // Leitores da ROM, recursos visuais e objetos por zona e ato.
 import { loadAngelIslandAct2 } from '../src/original/aiz2-level.ts';
+import { HCZ1_MUSIC_ID, loadHydrocityAct1 } from '../src/original/hcz1-level.ts';
 import { AIZ2_MUSIC_ID } from './audio/gameplay-songs.ts';
 import { AIZ1_MUSIC_BANK_SIZE, AIZ1_MUSIC_ROM_OFFSET } from '../src/audio/index.ts';
 import type { PlaneDefinition } from '../src/core/frame/scene.ts';
@@ -48,7 +49,9 @@ import {
   parseWaterPalette,
 } from './video/water-palette.ts';
 
-export type StageId = 'aiz1' | 'aiz2';
+export type StageId = 'aiz1' | 'aiz2' | 'hcz1';
+
+export const STAGE_IDS: readonly StageId[] = ['aiz1', 'aiz2', 'hcz1'];
 
 export interface StagePoint {
   readonly x: number;
@@ -200,9 +203,43 @@ export const AIZ2_STAGE: StageDefinition = {
   },
 };
 
+// Posição do fundo provisória: Y = 400 + floor((camY - 1552) / 4) (docs/specs/level/hcz1.md, eventos de
+// tela, item 1) e X linear. A paralaxe por faixa e a deformação junto à linha d'água ficam para outro lote.
+function scrollHcz1Background(level: AngelIslandLevel, plane: PlaneDefinition, camX: number, camY: number): void {
+  level.populatePlaneWindow(plane, camX, 400 + Math.floor((camY - 1552) / 4), 'bg');
+}
+
+export const HCZ1_STAGE: StageDefinition = {
+  id: 'hcz1',
+  zone: 1,
+  act: 0,
+  loadable: true,
+  next: undefined,
+  statusMessage: 'Hydrocity Zone Ato 1',
+  fallbackStart: { x: 640, y: 32 },
+  music: { id: HCZ1_MUSIC_ID, romOffset: AIZ1_MUSIC_ROM_OFFSET, bankSize: AIZ1_MUSIC_BANK_SIZE },
+  backgroundColorIndex: 0,
+  loadLevel(image, assets) {
+    const level = loadHydrocityAct1(image);
+    assets.level = level;
+    assets.waterPaletteRom = level.waterPalette;
+    assets.objectAssets = extractAiz1ObjectAssets(image, level.tiles);
+  },
+  loadExtras: undefined,
+  scrollBackground: scrollHcz1Background,
+};
+
 export const STAGE_DEFINITIONS: Readonly<Record<StageId, StageDefinition>> = {
   aiz1: AIZ1_STAGE,
   aiz2: AIZ2_STAGE,
+  hcz1: HCZ1_STAGE,
+};
+
+/** Rótulo curto do seletor de fase. */
+export const STAGE_LABELS: Readonly<Record<StageId, string>> = {
+  aiz1: 'Angel Island Ato 1',
+  aiz2: 'Angel Island Ato 2',
+  hcz1: 'Hydrocity Ato 1',
 };
 
 export const DEFAULT_STAGE_ID: StageId = 'aiz1';

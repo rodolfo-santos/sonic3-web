@@ -117,6 +117,8 @@ interface TerrainSources {
   blocksPrimary: number;
   blocksSecondary: number;
   chunks: number;
+  /** Banco secundário de chunks, descomprimido logo após o primário (docs/specs/level/load-block.md). */
+  chunksSecondary?: number;
   layout: Uint8Array;
   palette: number;
   solid: number;
@@ -254,7 +256,13 @@ export function readAngelIslandTerrain(
   const blockWords = new Uint16Array(primaryBlocks.length + secondaryBlocks.length);
   blockWords.set(primaryBlocks);
   blockWords.set(secondaryBlocks, primaryBlocks.length);
-  const chunkWords = unpackWords(decompressKosinski(rom.subarray(sources.chunks)).output);
+  const primaryChunks = unpackWords(decompressKosinski(rom.subarray(sources.chunks)).output);
+  const secondaryChunks = sources.chunksSecondary === undefined || sources.chunksSecondary === sources.chunks
+    ? new Uint16Array(0)
+    : unpackWords(decompressKosinski(rom.subarray(sources.chunksSecondary)).output);
+  const chunkWords = new Uint16Array(primaryChunks.length + secondaryChunks.length);
+  chunkWords.set(primaryChunks);
+  chunkWords.set(secondaryChunks, primaryChunks.length);
   const layoutBytes = sources.layout;
   const fgCols = ((layoutBytes[0] ?? 0) << 8) | (layoutBytes[1] ?? 0);
   const bgCols = ((layoutBytes[2] ?? 0) << 8) | (layoutBytes[3] ?? 0);

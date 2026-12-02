@@ -15,6 +15,7 @@ import {
   STATUS2_SPEED_SHOES,
   STATUS_UNDERWATER,
 } from '../src/core/state/types.ts';
+import { HCZ1_MUSIC_ID } from '../src/original/hcz1-level.ts';
 import { AIZ2_MUSIC_ID, readGameplaySongs } from './audio/gameplay-songs.ts';
 import {
   findSoundDriverData,
@@ -63,6 +64,8 @@ export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined
     effects,
   );
   if (music.id === AIZ2_MUSIC_ID && !player.selectAiz2()) return undefined;
+  // Sem o tema da Hydrocity a fase fica muda, nunca cai na música de Angel Island.
+  if (music.id === HCZ1_MUSIC_ID && !player.selectHcz1()) return undefined;
   return player;
 }
 
