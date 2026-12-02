@@ -49,7 +49,7 @@ O implementador lê estas tabelas da ROM do usuário, sem copiá-las para o repo
 | Deslocamento de balanço | `$23C096` | 16 bytes sem sinal, um por índice de balanço | `Split/s3.txt@73de97c`, bytes lidos na imagem em 2026-12-02 |
 | Roteiro de bombas | `$23C0A6` | Registros de 4 bytes: espera em 16 bits, X em 16 bits (coordenada da segunda câmera, big-endian). Encerrado por palavra `$FFFF`. São 21 registros (86 bytes com o terminador) | `$23C0FA` contém o terminador, conferido |
 | Posições dos fragmentos de explosão | `$23C0FC` | 8 registros de 8 bytes: X relativo, Y relativo, número da animação, atraso em 16 bits cada | `sonic3k.asm:105469-105483@73de97c`, conferido |
-| Roteiro das árvores de fundo | `$23C13C` | Pares: limiar de deslocamento de fundo em 16 bits, X inicial em 16 bits, encerrado por `$FFFF` | `s3.asm:71518-71536@73de97c`, conferido |
+| Roteiro das árvores de fundo | `$23C13C` | Pares: limiar de rolagem do primeiro plano em 16 bits e prioridade de desenho da árvore em 16 bits, encerrado por `$FFFF` | `s3.asm:71518-71536@73de97c`, conferido |
 | Paleta da nave | `$23C05A` | 32 bytes (linha 2 inteira) | conferido |
 | Paleta da nave pequena | `$23C07A` | 28 bytes, aplicados da segunda cor em diante da linha 2 | conferido |
 
@@ -69,7 +69,7 @@ Cada bomba segue três fases. O Y da segunda câmera vale 2656 (`$A60`) no come�
 
 A conversão de segunda câmera para o mundo, usada nas fases de posicionamento e espera, e só para X na queda, é: Y do mundo = Y de base menos o Y da segunda câmera, mais o Y da câmera da tela (já com o deslocamento do tremor aplicado); X do mundo = X da bomba menos o X da segunda câmera, mais o X da câmera. Com isso a bomba avança para a esquerda de acordo com a rolagem do fundo enquanto cai. `sonic3k.asm:105494-105510@73de97c`.
 
-Na explosão a bomba: liga o tremor de tela por 16 quadros (`$10`), toca o som de explosão (`$4E`) e cria 8 sprites de explosão ao redor do ponto de impacto (se houver vaga para o primeiro, cria os demais um a um e para na primeira falha). Cada sprite tem deslocamento, animação (0 ou 1) e atraso próprio vindos da tabela de fragmentos; depois remove a própria bomba. O 8º fragmento tem atraso 0. Para a maioria dos casos de uso, o implementador cria os 8 em ordem com os atrasos 10, 9, 8, 7, 5, 4, 2 e 0 da ROM. `sonic3k.asm:105460-105488@73de97c`, `sonic3k.constants.asm:1548@73de97c`.
+Na explosão a bomba: liga o tremor de tela por 16 quadros (`$10`), toca o som de explosão (`$4E`) e cria 8 sprites de explosão ao redor do ponto de impacto (se houver vaga para o primeiro, cria os demais um a um e para na primeira falha). Cada sprite tem deslocamento, animação (0 ou 1) e atraso próprio vindos da tabela de fragmentos; depois remove a própria bomba. Os 8 atrasos decrescem do primeiro ao último registro, e o último é zero; o implementador lê os valores, os deslocamentos e os números de animação da tabela na ROM do usuário, sem copiá-los para o repositório. `sonic3k.asm:105460-105488@73de97c`, `sonic3k.constants.asm:1548@73de97c`.
 
 ### Fragmento de explosão
 
@@ -77,7 +77,7 @@ Cada fragmento espera seu atraso (contador próprio, vence quando fica negativo)
 
 ### Árvores de fundo
 
-Depois que a nave sai, o evento de tela de fim de passagem cria um gerador de árvores. Ele só passa a agir quando o X da câmera chega a 17616 (`$44D0`). A partir daí compara o quanto o primeiro plano rolou (desde a criação) com os limiares do roteiro de árvores e cria uma árvore de fundo por registro; ao chegar no terminador, some. Cada árvore usa o Y 233, parte de uma posição X 448 (`$1C0`) que diminui com a rolagem (as árvores andam à metade da velocidade da rolagem do fundo), é desenhada só enquanto o X dela está abaixo de 448 e some quando a câmera chega a 18560 (`$4880`). `sonic3k.asm:105553-105614@73de97c`, `s3.asm:71518-71536@73de97c`.
+Depois que a nave sai, o evento de tela de fim de passagem cria um gerador de árvores. Ele só passa a agir quando o X da câmera chega a 17616 (`$44D0`). A partir daí compara o quanto o primeiro plano rolou (desde a criação) com os limiares do roteiro de árvores e cria uma árvore de fundo por registro; ao chegar no terminador, some. Cada árvore usa o Y 233 e parte de um X fixo de 448 (`$1C0`), que diminui com a rolagem: o deslocamento é 3/4 do quanto o primeiro plano rolou desde o nascimento da árvore (a conta é rolagem menos a rolagem dividida por 4, com deslocamento aritmético). A árvore só é desenhada enquanto o X dela está abaixo de 448 e some quando a câmera chega a 18560 (`$4880`). O segundo campo de cada par do roteiro não é X: o gerador o grava na prioridade de desenho da árvore, e os valores alternam entre dois níveis (640 e 896, `$280` e `$380`). `sonic3k.asm:105553-105614@73de97c`, `s3.asm:71518-71536@73de97c`.
 
 ### Nave pequena de fuga
 
@@ -89,7 +89,7 @@ Ao passar de 576, o objeto: libera a trava de rolagem, zera o estado do evento e
 
 ### Entradas, posição e lado
 
-O objeto 146 (`$92`) de cada rota fica na lista de objetos da fase. O registro de Sonic e Tails fica em (18592, 448) e o de Knuckles em (16672, 1600) (conferidos na imagem, lista de objetos da AIZ2 em `$1E4876`, registros em `$1E59B6` e `$1E59F2`). `Levels/Misc/Object pointers - SK Set 1.asm:147@73de97c`, `sonic3k.asm:138062-138074@73de97c`.
+O objeto 146 (`$92`) de cada rota fica na lista de objetos da fase. O registro de Sonic e Tails fica em (18592, 448) e o de Knuckles em (16672, 1600) (conferidos na imagem; lista de objetos da AIZ2 em `$1E4876`, registro de Sonic e Tails em `$1E59F2` e registro de Knuckles em `$1E59B6`). `Levels/Misc/Object pointers - SK Set 1.asm:147@73de97c`, `sonic3k.asm:138062-138074@73de97c`.
 
 Na criação, o objeto copia três palavras de uma tabela de duas linhas escolhida pelo personagem principal (Knuckles usa a segunda). Elas passam a ser as constantes da luta:
 
@@ -123,7 +123,7 @@ As sete posições de cor trocadas ficam na linha 2 em deslocamentos 8, 14, 18, 
 
 O ciclo repete quatro posições de tela sorteadas, e em cada uma o chefe pisca, aparece, ataca e some.
 
-1. **Aparecer.** Toca o som de respingo (`$4B`), marca o objeto como oculto e "em transição", zera a colisão, restaura o conjunto normal de cores, define o lado de olhar pelo índice de posição atual (lado direito se o índice é menor que 8) e cria um efeito de respingo no centro. Uma animação de 13 passos pisca o sprite (visível só no quadro `$2B`, oculto nos demais, atraso 0 por passo). No fim, torna o corpo visível, ativa a colisão `$16`, e cria um filho animado 48 px acima do corpo. `sonic3k.asm:138130-138181@73de97c`, `sonic3k.asm:139154-139168@73de97c`.
+1. **Aparecer.** Toca o som de respingo (`$4B`), marca o objeto como oculto e "em transição", zera a colisão, restaura o conjunto normal de cores, define o lado de olhar pelo índice de posição atual (lado direito se o índice é menor que 8) e cria um efeito de respingo no centro. Uma animação de 13 passos pisca o sprite: o quadro `$2B` liga a marca de oculto e o quadro 0 a limpa, então o corpo só fica visível nos passos de quadro 0 (atraso 0 por passo). No fim, torna o corpo visível, ativa a colisão `$16`, e cria um filho animado 48 px acima do corpo. `sonic3k.asm:138130-138181@73de97c`, `sonic3k.asm:139154-139168@73de97c`.
 2. **Entrada.** Uma animação curta de 5 passos com atraso por passo roda e, no fim, define o balanço vertical: velocidade Y 192/256 px por atualização, limite 192, aceleração 16/256 e contador de 31 atualizações (vence na 32ª). O corpo oscila (mesma mecânica de balanço da [Fire Breath](aiz1-miniboss.md)) por 32 atualizações. `sonic3k.asm:138184-138208@73de97c`, `sonic3k.asm:138191-138198@73de97c`.
 3. **Armar.** No fim do contador, liga o sinal de "atirar" nos filhos. Na primeira passagem do chefe (antes de ter sumido uma vez), o índice de posição passa a 4 e a espera é de 47 atualizações (48), com o sinal de fase 1 ligado depois; segue uma espera de 143 (144). Nas passagens seguintes a espera é de 191 (192) para Sonic e Tails ou 255 (256) para Knuckles. `sonic3k.asm:138211-138245@73de97c`.
 4. **Pausa.** Depois, o chefe fica parado por 63 atualizações (64) sem balanço, ainda vulnerável, e desliga o sinal de atirar e outro bit de controle. `sonic3k.asm:138233-138251@73de97c`.
@@ -166,7 +166,7 @@ Enquanto a velocidade X não é zero, a bola testa o piso a cada atualização e
 
 ### Derrota
 
-Zerados os acertos, o chefe: pede o fade da música de nível, congela o cronômetro do HUD (a rotina compartilhada de fim de chefe), esconde o corpo e marca o fim. Segue o roteiro: sinal de derrota 2 ligado, criação de seis detritos de explosão (a ±16 e ±12 px, cada um com quadro por subtipo e velocidades indexadas), `Boss_flag` zerado, carga da lista de arte da cápsula (e do jogo de animais e explosão) e criação da cápsula de Eggman. Depois o objeto fica esperando o sinal "aguarda resultados" ser baixado pelo placar de resultados. `sonic3k.asm:139005-139011@73de97c`, `sonic3k.asm:138300-138343@73de97c`, `sonic3k.asm:139134-139151@73de97c`.
+Zerados os acertos, o chefe: pede o fade da música de nível, congela o cronômetro do HUD (a rotina compartilhada de fim de chefe), esconde o corpo e marca o fim. Segue o roteiro: sinal de derrota 2 ligado, criação de seis detritos de explosão (X de ±16 px nos quatro primeiros e ±12 px nos dois últimos; Y de −16 px nos dois primeiros, +8 px nos dois seguintes e +24 px nos dois últimos; cada um com quadro por subtipo e velocidade indexada), `Boss_flag` zerado, carga da lista de arte da cápsula (e do jogo de animais e explosão) e criação da cápsula de Eggman. Depois o objeto fica esperando o sinal "aguarda resultados" ser baixado pelo placar de resultados. `sonic3k.asm:139005-139011@73de97c`, `sonic3k.asm:138300-138343@73de97c`, `sonic3k.asm:139134-139151@73de97c`.
 
 O sinal de aguarde só é baixado pela rotina de resultados do ato 2 (ato aparente já em 1, ou atos em que o jogo não troca o ato), que também liga o fim de fase e some. `sonic3k.asm:62735-62745@73de97c`, [Fire Breath](aiz1-miniboss.md).
 
@@ -213,7 +213,7 @@ O Knuckles também guarda o próprio endereço numa variável usada pelo botão,
 
 ### Botão (interruptor)
 
-O botão é o objeto 131 (`$83`), de subtipo 0, em (19224, 393) (`$4B18`, `$0189`) na lista de objetos da AIZ2 (registro em `$1E5A04`, conferido). Se o personagem principal é o Knuckles, o botão se apaga. Senão, desloca-se 4 px para baixo, pede a arte do botão cinza e, a cada atualização, testa se o Knuckles da cutscene está dentro da janela de −24 a +48 px (nos dois eixos, relativo ao botão). Ao estar, o botão afunda (quadro 1), liga um sinal de botão pressionado e executa a ação pelo subtipo. `sonic3k.asm:133973-134005@73de97c`, `sonic3k.asm:134012-134013@73de97c`.
+O botão é o objeto 131 (`$83`), de subtipo 0, em (19224, 393) (`$4B18`, `$0189`) na lista de objetos da AIZ2 (registro em `$1E5A04`, conferido). Se o personagem principal é o Knuckles, o botão se apaga. Senão, desloca-se 4 px para baixo, pede a arte do botão cinza e, a cada atualização, testa se o Knuckles da cutscene está dentro da janela de −24 a +23 px (nos dois eixos, relativo ao botão; largura 48 px, limite inferior inclusivo e superior exclusivo). Ao estar, o botão afunda (quadro 1), liga um sinal de botão pressionado e executa a ação pelo subtipo. `sonic3k.asm:133973-134005@73de97c`, `sonic3k.asm:134012-134013@73de97c`.
 
 A ação do subtipo 0 (a da AIZ2):
 
@@ -246,7 +246,7 @@ O que passa para a fase seguinte é o estado normal de continuidade do jogo (an�
 | Registro do chefe (Knuckles) | `$1E59B6` | 6 bytes | lista de objetos da AIZ2 | Conferido |
 | Registro do botão | `$1E5A04` | 6 bytes | lista de objetos da AIZ2 | Conferido |
 
-Os endereços de entrada das rotinas de objeto não estão fixados nesta especificação: a imagem não traz mapa de símbolos e o teste diferencial deve localizá-las pela lista de objetos (identificadores 146 e 131) e pela rotina de evento de tela. [dedução: endereços de código exigem montar a skdisasm, fora do escopo de sala limpa.] Conferência da ROM em 2026-12-02 contra `/Users/rodolfo/sonic3-rom` (imagem de 4.194.304 bytes). A conferência de bytes foi feita com `xxd` na imagem do Rodolfo, e a busca por sequências nos dados do roteiro de bombas, balanço e árvores achou uma única ocorrência de cada.
+Os endereços de entrada das rotinas de objeto não estão fixados nesta especificação: a imagem não traz mapa de símbolos e o teste diferencial deve localizá-las pela lista de objetos (identificadores 146 e 131) e pela rotina de evento de tela. [dedução: endereços de código exigem montar a skdisasm, fora do escopo de sala limpa.] Conferência da ROM em 2026-12-02 contra a imagem combinada local de 4.194.304 bytes. A conferência de bytes foi feita com `xxd` nessa imagem, e a busca por sequências nos dados do roteiro de bombas, balanço e árvores achou uma única ocorrência de cada.
 
 ## Situação de jogo que exercita a rotina
 
