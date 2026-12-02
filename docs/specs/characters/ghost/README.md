@@ -1,6 +1,6 @@
 # Ghost e Super Ghost
 
-O atlas de **512 × 784 px** contém **132 quadros em 42 animações**. Ghost tem orelhas triangulares, dorso preto, focinho e peito brancos, cauda curva e tênis vermelhos. Super Ghost conserva esses marcos e ganha sobrancelhas baixas, pelos eriçados, punhos afastados e descargas douradas. Em repouso, os dois corpos medem **40 px** das orelhas às solas. Em quatro poses de flutuação, o Super abre um vão de 2 a 3 px até o chão. [Prancha de proporções em AIZ1](../../../../.scratch/ghost-art/qa/final-proporcoes.png)
+O atlas de **512 × 528 px** contém **132 quadros em 42 animações**. Ghost tem orelhas triangulares, dorso preto, focinho e peito brancos, cauda curva e tênis vermelhos. Super Ghost conserva esses marcos e ganha sobrancelhas baixas, pelos eriçados, punhos afastados e descargas douradas. Em repouso, os dois corpos medem **40 px** das orelhas às solas. Em quatro poses de flutuação, o Super abre um vão de 2 a 3 px até o chão. [Prancha de proporções em AIZ1](../../../../.scratch/ghost-art/qa/final-proporcoes.png)
 
 | Material | Uso |
 |---|---|
@@ -83,19 +83,21 @@ A tabela apresenta **BGR9 compacto / palavra CRAM** em hexadecimal. Para B, G e 
 | 0 | Transparência | `000 / 0000` | `000 / 0000` | `000 / 0000` |
 | 1 | Contorno e nariz | `000 / 0000` | `000 / 0000` | `000 / 0000` |
 | 2 | Vinco da pelagem escura | `049 / 0222` | `049 / 0222` | `049 / 0222` |
-| 3 | Acento frio ou âmbar escuro | `089 / 0422` | `091 / 0442` | `014 / 0048` |
-| 4 | Reflexo frio ou ouro médio | `1B5 / 0CCA` | `0D2 / 0644` | `027 / 008E` |
-| 5 | Reflexo claro ou ouro iluminado | `1F6 / 0ECC` | `163 / 0A86` | `077 / 02CE` |
+| 3 | Cinza grafite ou âmbar escuro | `092 / 0444` | `091 / 0442` | `014 / 0048` |
+| 4 | Ardósia média ou ouro médio | `0DB / 0666` | `0D2 / 0644` | `027 / 008E` |
+| 5 | Prata média ou ouro iluminado | `124 / 0888` | `113 / 0866` | `077 / 02CE` |
 | 6 | Sombra das áreas brancas | `1B6 / 0CCC` | `1B4 / 0CC8` | `1B6 / 0CCC` |
 | 7 | Branco do focinho, peito e patas | `1FF / 0EEE` | `1FF / 0EEE` | `1FF / 0EEE` |
 | 8 | Sombra da sola | `002 / 0004` | `042 / 0204` | `042 / 0204` |
 | 9 | Vermelho escuro | `004 / 0008` | `043 / 0206` | `04B / 0226` |
 | A | Vermelho principal do tênis | `007 / 000E` | `045 / 020A` | `007 / 000E` |
 | B | Brilho do tênis | `097 / 044E` | `057 / 024E` | `097 / 044E` |
-| C | Luz quente | `137 / 08CE` | `0B7 / 04CE` | `13F / 08EE` |
-| D | Sombra do rastro ou da aura | `0C9 / 0622` | `111 / 0842` | `05D / 026A` |
-| E | Água, rastro ou descarga | `199 / 0C62` | `1A2 / 0C84` | `0AF / 04AE` |
-| F | Espuma ou centelha clara | `1F4 / 0EC8` | `1F4 / 0EC8` | `17F / 0AEE` |
+| C | Rosa da língua / luz quente | `0DF / 086E` | `0B7 / 04CE` | `13F / 08EE` |
+| D | Azul profundo ou bronze dourado | `091 / 0642` | `111 / 0842` | `05D / 026A` |
+| E | Azul dos olhos / descarga | `199 / 0C62` | `1A2 / 0C84` | `130 / 08C0` |
+| F | Ciano claro / centelha clara | `1F4 / 0EC8` | `1F4 / 0EC8` | `17F / 0AEE` |
+
+*Atualizado em 2026-12-02: o catálogo completo de 132 quadros (`ghost-normal.png` + rampa CRAM em `ghost.json`) foi reconstruído em Docker a partir das pranchas Nano Banana aprovadas pelo Rodolfo (Ghost Normal v2 + Super Ghost v4).*
 
 ## Integração e pontos de registro
 

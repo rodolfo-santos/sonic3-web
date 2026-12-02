@@ -3,13 +3,13 @@
   "entries": [
     {
       "path": "content/characters/ghost/ghost-normal.png",
-      "sha256": "060037d8eec8872eb65fcd0c9bfffa2da923051673b0d3e020d540a0b667e62a",
+      "sha256": "3e9547e0956eebe290a67671a4a40632f69ff85efa5c8fa7e82413f62366cbb0",
       "rules": [
         "media-file"
       ],
-      "reason": "Atlas do Ghost, personagem original (husky) criado a pedido do Rodolfo a partir das fichas visuais que ele forneceu; arte gerada pelo Artista Codex. Proveniência e inventário de quadros em docs/specs/characters/ghost/README.md.",
-      "approvedBy": "Rodolfo (aprovado por Rodolfo para tela de seleção de personagem, relayado via Antigravity #2; registrado pela Gerente de Engenharia)",
-      "date": "2026-11-20"
+      "reason": "Atlas do Ghost e Super Ghost (v2/v4, 132 quadros em 42 animacoes), reconstruido a partir das sementes Nano Banana aprovadas pelo Rodolfo em 2026-12-01/02.",
+      "approvedBy": "Rodolfo (aprovou as sementes Nano Banana Normal v2 e Super Ghost v4 e autorizou a regeneracao completa do atlas)",
+      "date": "2026-12-02"
     }
   ]
 }

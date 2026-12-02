@@ -3,7 +3,7 @@
   "facing": "right",
   "atlasSize": [
     512,
-    784
+    528
   ],
   "tileSize": [
     8,
@@ -20,17 +20,17 @@
       "0x0000",
       "0x0000",
       "0x0222",
-      "0x0422",
-      "0x0CCA",
-      "0x0ECC",
+      "0x0444",
+      "0x0666",
+      "0x0888",
       "0x0CCC",
       "0x0EEE",
       "0x0004",
       "0x0008",
       "0x000E",
       "0x044E",
-      "0x08CE",
-      "0x0622",
+      "0x086E",
+      "0x0642",
       "0x0C62",
       "0x0EC8"
     ],
@@ -40,7 +40,7 @@
       "0x0222",
       "0x0442",
       "0x0644",
-      "0x0A86",
+      "0x0866",
       "0x0CC8",
       "0x0EEE",
       "0x0204",
@@ -67,7 +67,7 @@
       "0x044E",
       "0x08EE",
       "0x026A",
-      "0x04AE",
+      "0x08C0",
       "0x0AEE"
     ]
   },
@@ -838,22 +838,14 @@
         32,
         40
       ],
-      "ink": [
-        2,
-        0,
-        28,
-        40
+      "center": [
+        19,
+        21
       ],
       "feet": [
         19,
         40
       ],
-      "center": [
-        19,
-        21
-      ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
           "x": -19,
@@ -869,1387 +861,842 @@
           "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61440,
-        12304
-      ],
-      "sourceBox": [
-        4,
-        124,
-        62,
-        211
       ]
     },
     {
       "id": "idle-02",
       "atlas": [
-        80,
         0,
+        56,
         32,
         48
       ],
-      "ink": [
-        2,
-        4,
-        28,
-        40
+      "center": [
+        16,
+        24
       ],
       "feet": [
-        19,
-        44
+        16,
+        48
       ],
-      "center": [
-        19,
-        25
-      ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -19,
-          "y": -25,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -19,
-          "y": 7,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61460,
-        28708
-      ],
-      "sourceBox": [
-        63,
-        124,
-        122,
-        211
       ]
     },
     {
       "id": "idle-03",
       "atlas": [
-        144,
-        8,
+        32,
+        56,
         32,
         40
       ],
-      "ink": [
-        3,
-        0,
-        28,
-        40
+      "center": [
+        16,
+        20
       ],
       "feet": [
-        20,
+        16,
         40
       ],
-      "center": [
-        20,
-        21
-      ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -20,
-          "y": -21,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -20,
-          "y": 11,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61484,
-        12348
-      ],
-      "sourceBox": [
-        122,
-        124,
-        180,
-        211
       ]
     },
     {
       "id": "idle-04",
       "atlas": [
-        208,
-        0,
+        64,
+        56,
         32,
         48
       ],
-      "ink": [
-        1,
-        3,
-        28,
-        41
+      "center": [
+        16,
+        24
       ],
       "feet": [
-        18,
-        44
+        16,
+        48
       ],
-      "center": [
-        18,
-        25
-      ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -18,
-          "y": -25,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -18,
-          "y": 7,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61504,
-        28752
-      ],
-      "sourceBox": [
-        180,
-        124,
-        237,
-        211
       ]
     },
     {
       "id": "idle-05",
       "atlas": [
-        272,
-        8,
+        96,
+        56,
         32,
-        40
-      ],
-      "ink": [
-        2,
-        1,
-        28,
-        39
-      ],
-      "feet": [
-        19,
-        40
+        48
       ],
       "center": [
-        19,
-        21
+        16,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
-          "x": -19,
-          "y": -21,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -19,
-          "y": 11,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61528,
-        12392
-      ],
-      "sourceBox": [
-        255,
-        124,
-        313,
-        211
       ]
     },
     {
       "id": "wait-01",
       "atlas": [
-        328,
-        8,
-        40,
+        128,
+        56,
+        32,
         40
       ],
-      "ink": [
-        3,
-        0,
-        30,
-        39
-      ],
-      "feet": [
-        21,
-        39
-      ],
       "center": [
-        21,
+        16,
         20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -21,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 11,
-          "y": -20,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -21,
+          "x": -16,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 11,
-          "y": 12,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "tile": 16
         }
-      ],
-      "dplc": [
-        61548,
-        12412,
-        12416,
-        132
-      ],
-      "sourceBox": [
-        316,
-        131,
-        383,
-        213
       ]
     },
     {
       "id": "wait-02",
       "atlas": [
-        392,
-        8,
-        40,
+        160,
+        56,
+        32,
         40
       ],
-      "ink": [
-        2,
-        1,
-        34,
-        38
-      ],
-      "feet": [
-        20,
-        39
-      ],
       "center": [
-        20,
+        16,
         20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -20,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 12,
-          "y": -20,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -20,
+          "x": -16,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 12,
-          "y": 12,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "tile": 16
         }
-      ],
-      "dplc": [
-        61573,
-        12437,
-        12441,
-        157
-      ],
-      "sourceBox": [
-        386,
-        131,
-        467,
-        213
       ]
     },
     {
       "id": "wait-03",
       "atlas": [
-        456,
-        8,
-        40,
+        192,
+        56,
+        32,
         40
       ],
-      "ink": [
-        0,
-        1,
-        37,
-        38
-      ],
-      "feet": [
-        19,
-        39
-      ],
       "center": [
-        19,
+        16,
         20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -19,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 13,
-          "y": -20,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -19,
+          "x": -16,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 13,
-          "y": 12,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "tile": 16
         }
-      ],
-      "dplc": [
-        61598,
-        12462,
-        12466,
-        182
-      ],
-      "sourceBox": [
-        468,
-        131,
-        552,
-        213
       ]
     },
     {
       "id": "wait-04",
       "atlas": [
-        16,
-        64,
+        224,
+        56,
         32,
-        40
-      ],
-      "ink": [
-        1,
-        1,
-        31,
-        39
-      ],
-      "feet": [
-        19,
-        40
+        48
       ],
       "center": [
-        19,
-        21
+        16,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
-          "x": -19,
-          "y": -21,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -19,
-          "y": 11,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61623,
-        12487
-      ],
-      "sourceBox": [
-        554,
-        131,
-        622,
-        213
       ]
     },
     {
       "id": "wait-05",
       "atlas": [
-        80,
-        64,
+        256,
+        56,
         32,
-        40
-      ],
-      "ink": [
-        2,
-        0,
-        29,
-        40
-      ],
-      "feet": [
-        20,
-        40
+        48
       ],
       "center": [
-        20,
-        21
+        16,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
-          "x": -20,
-          "y": -21,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -20,
-          "y": 11,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61643,
-        12507
-      ],
-      "sourceBox": [
-        626,
-        131,
-        691,
-        213
       ]
     },
     {
       "id": "wait-06",
       "atlas": [
-        144,
-        64,
+        288,
+        56,
         32,
         40
       ],
-      "ink": [
-        3,
-        0,
-        28,
-        40
+      "center": [
+        16,
+        20
       ],
       "feet": [
-        20,
+        16,
         40
       ],
-      "center": [
-        20,
-        21
-      ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -20,
-          "y": -21,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -20,
-          "y": 11,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61663,
-        12527
-      ],
-      "sourceBox": [
-        691,
-        131,
-        752,
-        213
       ]
     },
     {
       "id": "walk-01",
       "atlas": [
-        208,
-        64,
+        320,
+        56,
         32,
-        40
-      ],
-      "ink": [
-        2,
-        0,
-        28,
-        39
-      ],
-      "feet": [
-        19,
-        39
+        48
       ],
       "center": [
-        19,
-        20
+        16,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
-          "x": -19,
-          "y": -20,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -19,
-          "y": 12,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61683,
-        12547
-      ],
-      "sourceBox": [
-        6,
-        233,
-        65,
-        318
       ]
     },
     {
       "id": "walk-02",
       "atlas": [
-        272,
-        64,
+        352,
+        56,
         32,
         40
       ],
-      "ink": [
-        1,
-        2,
-        29,
-        37
-      ],
-      "feet": [
-        18,
-        39
-      ],
       "center": [
-        18,
+        16,
         20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -18,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -18,
+          "x": -16,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61703,
-        12567
-      ],
-      "sourceBox": [
-        71,
-        233,
-        127,
-        318
       ]
     },
     {
       "id": "walk-03",
       "atlas": [
-        336,
-        64,
+        384,
+        56,
         32,
-        40
-      ],
-      "ink": [
-        0,
-        0,
-        28,
-        38
-      ],
-      "feet": [
-        16,
-        38
+        48
       ],
       "center": [
         16,
-        19
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
           "x": -16,
-          "y": -19,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
           "x": -16,
-          "y": 13,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61723,
-        12587
-      ],
-      "sourceBox": [
-        129,
-        233,
-        190,
-        318
       ]
     },
     {
       "id": "walk-04",
       "atlas": [
-        400,
-        64,
+        416,
+        56,
         32,
-        40
-      ],
-      "ink": [
-        0,
-        0,
-        29,
-        39
-      ],
-      "feet": [
-        17,
-        39
+        48
       ],
       "center": [
-        17,
-        20
+        16,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
-          "x": -17,
-          "y": -20,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -17,
-          "y": 12,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61743,
-        12607
-      ],
-      "sourceBox": [
-        192,
-        233,
-        254,
-        318
       ]
     },
     {
       "id": "walk-05",
       "atlas": [
-        464,
-        64,
+        448,
+        56,
         32,
-        40
-      ],
-      "ink": [
-        1,
-        1,
-        28,
-        38
-      ],
-      "feet": [
-        18,
-        39
+        48
       ],
       "center": [
-        18,
-        20
+        16,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
-          "x": -18,
-          "y": -20,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -18,
-          "y": 12,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61763,
-        12627
-      ],
-      "sourceBox": [
-        324,
-        233,
-        384,
-        318
       ]
     },
     {
       "id": "walk-06",
       "atlas": [
-        16,
-        120,
+        480,
+        56,
         32,
-        40
-      ],
-      "ink": [
-        1,
-        1,
-        29,
-        37
-      ],
-      "feet": [
-        18,
-        38
+        48
       ],
       "center": [
-        18,
-        19
+        16,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
-          "x": -18,
-          "y": -19,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -18,
-          "y": 13,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61783,
-        12647
-      ],
-      "sourceBox": [
-        486,
-        233,
-        547,
-        318
       ]
     },
     {
       "id": "walk-07",
       "atlas": [
-        80,
-        120,
+        0,
+        104,
         32,
-        40
-      ],
-      "ink": [
-        0,
-        0,
-        29,
-        39
-      ],
-      "feet": [
-        17,
-        39
+        48
       ],
       "center": [
-        17,
-        20
+        16,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
-          "x": -17,
-          "y": -20,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -17,
-          "y": 12,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61803,
-        12667
-      ],
-      "sourceBox": [
-        549,
-        233,
-        605,
-        318
       ]
     },
     {
       "id": "walk-08",
       "atlas": [
-        144,
-        120,
         32,
-        40
-      ],
-      "ink": [
-        0,
-        0,
-        28,
-        40
-      ],
-      "feet": [
-        16,
-        40
+        104,
+        32,
+        48
       ],
       "center": [
         16,
-        21
+        24
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        48
+      ],
       "pieces": [
         {
           "x": -16,
-          "y": -21,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
           "x": -16,
-          "y": 11,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61823,
-        12687
-      ],
-      "sourceBox": [
-        611,
-        233,
-        674,
-        318
       ]
     },
     {
       "id": "run-01",
       "atlas": [
-        208,
-        120,
+        64,
+        104,
         32,
         40
       ],
-      "ink": [
-        0,
-        1,
-        32,
-        37
+      "center": [
+        16,
+        20
       ],
       "feet": [
         16,
-        38
+        40
       ],
-      "center": [
-        16,
-        19
-      ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
           "x": -16,
-          "y": -19,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
           "x": -16,
-          "y": 13,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61843,
-        12707
-      ],
-      "sourceBox": [
-        255,
-        233,
-        320,
-        318
       ]
     },
     {
       "id": "run-02",
       "atlas": [
-        272,
-        120,
-        24,
+        96,
+        104,
+        32,
         40
       ],
-      "ink": [
-        0,
-        2,
-        24,
-        36
+      "center": [
+        16,
+        20
       ],
       "feet": [
-        13,
-        38
+        16,
+        40
       ],
-      "center": [
-        13,
-        19
-      ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -13,
-          "y": -19,
-          "wTiles": 3,
+          "x": -16,
+          "y": -20,
+          "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -13,
-          "y": 13,
-          "wTiles": 3,
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
           "hTiles": 1,
-          "tile": 12
+          "tile": 16
         }
-      ],
-      "dplc": [
-        45479,
-        8627
-      ],
-      "sourceBox": [
-        485,
-        232,
-        548,
-        316
-      ],
-      "lowerStudyBox": [
-        134,
-        319,
-        177,
-        368
-      ],
-      "lowerStudyOffset": [
-        362,
-        -50
       ]
     },
     {
       "id": "run-03",
       "atlas": [
-        336,
-        120,
+        128,
+        104,
         32,
         40
       ],
-      "ink": [
-        0,
-        0,
-        32,
-        38
+      "center": [
+        16,
+        20
       ],
       "feet": [
         16,
-        38
+        39
       ],
-      "center": [
-        16,
-        19
-      ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
           "x": -16,
-          "y": -19,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
           "x": -16,
-          "y": 13,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61878,
-        12742
-      ],
-      "sourceBox": [
-        415,
-        233,
-        480,
-        318
       ]
     },
     {
       "id": "run-04",
       "atlas": [
-        400,
-        120,
+        160,
+        104,
         32,
         40
       ],
-      "ink": [
-        1,
-        3,
-        30,
-        36
-      ],
-      "feet": [
-        17,
-        39
-      ],
       "center": [
-        17,
+        16,
         20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -17,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -17,
+          "x": -16,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61898,
-        12762
-      ],
-      "sourceBox": [
-        415,
-        232,
-        480,
-        316
-      ],
-      "lowerStudyBox": [
-        7,
-        319,
-        64,
-        368
-      ],
-      "lowerStudyOffset": [
-        410,
-        -50
       ]
     },
     {
       "id": "run-05",
       "atlas": [
-        464,
-        112,
+        192,
+        104,
         32,
-        48
-      ],
-      "ink": [
-        0,
-        6,
-        31,
-        38
-      ],
-      "feet": [
-        15,
-        44
+        40
       ],
       "center": [
-        15,
-        25
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        39
+      ],
       "pieces": [
         {
-          "x": -15,
-          "y": -25,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -15,
-          "y": 7,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
+          "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61918,
-        29166
-      ],
-      "sourceBox": [
-        675,
-        242,
-        747,
-        339
       ]
     },
     {
       "id": "run-06",
       "atlas": [
-        16,
-        176,
+        224,
+        104,
         32,
         40
       ],
-      "ink": [
-        2,
-        2,
-        30,
-        37
-      ],
-      "feet": [
-        18,
-        39
-      ],
       "center": [
-        18,
+        16,
         20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -18,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -18,
+          "x": -16,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        61942,
-        12806
-      ],
-      "sourceBox": [
-        549,
-        232,
-        610,
-        316
-      ],
-      "lowerStudyBox": [
-        189,
-        319,
-        247,
-        368
-      ],
-      "lowerStudyOffset": [
-        359,
-        -50
       ]
     },
     {
       "id": "spin-01",
       "atlas": [
-        80,
-        176,
+        256,
+        104,
         32,
         32
       ],
-      "ink": [
-        2,
-        2,
-        27,
-        27
-      ],
-      "feet": [
-        15,
-        30
-      ],
       "center": [
-        15,
+        16,
         16
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        16,
+        31
+      ],
       "pieces": [
         {
-          "x": -15,
+          "x": -16,
           "y": -16,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        61962
-      ],
-      "sourceBox": [
-        7,
-        389,
-        65,
-        453
       ]
     },
     {
       "id": "spin-02",
       "atlas": [
-        144,
-        176,
+        288,
+        104,
         32,
         32
-      ],
-      "ink": [
-        2,
-        2,
-        27,
-        27
-      ],
-      "feet": [
-        16,
-        30
       ],
       "center": [
         16,
         16
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        16,
+        31
+      ],
       "pieces": [
         {
           "x": -16,
@@ -2258,41 +1705,24 @@
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        61978
-      ],
-      "sourceBox": [
-        77,
-        389,
-        135,
-        453
       ]
     },
     {
       "id": "spin-03",
       "atlas": [
-        208,
-        176,
+        320,
+        104,
         32,
         32
-      ],
-      "ink": [
-        1,
-        3,
-        29,
-        26
-      ],
-      "feet": [
-        16,
-        30
       ],
       "center": [
         16,
         16
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        16,
+        31
+      ],
       "pieces": [
         {
           "x": -16,
@@ -2301,170 +1731,116 @@
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        61994
-      ],
-      "sourceBox": [
-        144,
-        389,
-        207,
-        453
       ]
     },
     {
       "id": "spin-04",
       "atlas": [
-        272,
-        176,
+        352,
+        104,
         32,
         32
       ],
-      "ink": [
-        2,
-        2,
-        28,
-        28
-      ],
-      "feet": [
-        17,
-        30
-      ],
       "center": [
-        17,
+        16,
         16
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        16,
+        31
+      ],
       "pieces": [
         {
-          "x": -17,
+          "x": -16,
           "y": -16,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        62010
-      ],
-      "sourceBox": [
-        215,
-        389,
-        278,
-        453
       ]
     },
     {
       "id": "spin-05",
       "atlas": [
-        336,
-        176,
+        384,
+        104,
         32,
-        32
-      ],
-      "ink": [
-        1,
-        2,
-        29,
-        28
-      ],
-      "feet": [
-        16,
-        30
+        40
       ],
       "center": [
         16,
-        16
+        20
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        16,
+        36
+      ],
       "pieces": [
         {
           "x": -16,
-          "y": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62026
-      ],
-      "sourceBox": [
-        284,
-        389,
-        346,
-        453
       ]
     },
     {
       "id": "spin-06",
       "atlas": [
-        400,
-        176,
+        416,
+        104,
         32,
-        32
-      ],
-      "ink": [
-        2,
-        2,
-        27,
-        28
-      ],
-      "feet": [
-        17,
-        30
+        40
       ],
       "center": [
-        17,
-        16
+        16,
+        20
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        16,
+        36
+      ],
       "pieces": [
         {
-          "x": -17,
-          "y": -16,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62042
-      ],
-      "sourceBox": [
-        351,
-        389,
-        412,
-        453
       ]
     },
     {
       "id": "spin-07",
       "atlas": [
-        464,
-        176,
+        448,
+        104,
         32,
         32
-      ],
-      "ink": [
-        1,
-        2,
-        29,
-        27
-      ],
-      "feet": [
-        16,
-        30
       ],
       "center": [
         16,
         16
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        16,
+        31
+      ],
       "pieces": [
         {
           "x": -16,
@@ -2473,4849 +1849,2582 @@
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        62058
-      ],
-      "sourceBox": [
-        416,
-        389,
-        479,
-        453
       ]
     },
     {
       "id": "spin-08",
       "atlas": [
-        16,
-        232,
+        480,
+        104,
         32,
         32
       ],
-      "ink": [
-        3,
-        3,
-        26,
-        25
+      "center": [
+        16,
+        16
       ],
       "feet": [
         16,
-        29
+        31
       ],
-      "center": [
-        16,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "normal",
       "pieces": [
         {
           "x": -16,
-          "y": -15,
+          "y": -16,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        62074
-      ],
-      "sourceBox": [
-        484,
-        389,
-        543,
-        453
       ]
     },
     {
       "id": "spin-09",
       "atlas": [
-        80,
-        232,
+        0,
+        152,
         32,
-        32
-      ],
-      "ink": [
-        3,
-        1,
-        25,
-        29
-      ],
-      "feet": [
-        16,
-        30
+        40
       ],
       "center": [
         16,
-        16
+        20
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        16,
+        36
+      ],
       "pieces": [
         {
           "x": -16,
-          "y": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62090
-      ],
-      "sourceBox": [
-        547,
-        389,
-        603,
-        453
       ]
     },
     {
       "id": "spin-10",
       "atlas": [
-        144,
-        232,
+        32,
+        152,
         32,
         32
       ],
-      "ink": [
-        2,
-        1,
-        27,
-        30
+      "center": [
+        16,
+        16
       ],
       "feet": [
-        17,
+        16,
         31
       ],
-      "center": [
-        17,
-        17
-      ],
-      "feetRole": "virtual",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -17,
-          "y": -17,
+          "x": -16,
+          "y": -16,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        62106
-      ],
-      "sourceBox": [
-        610,
-        389,
-        669,
-        453
       ]
     },
     {
       "id": "dash-01",
       "atlas": [
-        200,
-        232,
-        40,
-        32
-      ],
-      "ink": [
-        2,
-        2,
-        36,
-        28
-      ],
-      "feet": [
-        18,
-        30
+        64,
+        152,
+        32,
+        40
       ],
       "center": [
-        18,
-        16
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -18,
-          "y": -16,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 14,
-          "y": -16,
-          "wTiles": 1,
-          "hTiles": 4,
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        62122,
-        12986
-      ],
-      "sourceBox": [
-        11,
-        483,
-        88,
-        545
       ]
     },
     {
       "id": "dash-02",
       "atlas": [
-        264,
-        232,
-        40,
-        32
-      ],
-      "ink": [
-        2,
-        1,
-        36,
-        29
-      ],
-      "feet": [
-        20,
-        30
+        96,
+        152,
+        32,
+        40
       ],
       "center": [
-        20,
-        16
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -20,
-          "y": -16,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 12,
-          "y": -16,
-          "wTiles": 1,
-          "hTiles": 4,
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        62142,
-        13006
-      ],
-      "sourceBox": [
-        96,
-        483,
-        176,
-        545
       ]
     },
     {
       "id": "dash-03",
       "atlas": [
-        336,
-        232,
+        128,
+        152,
         32,
         32
       ],
-      "ink": [
-        2,
-        2,
-        27,
-        27
+      "center": [
+        16,
+        16
       ],
       "feet": [
         16,
-        29
+        31
       ],
-      "center": [
-        16,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "normal",
       "pieces": [
         {
           "x": -16,
-          "y": -15,
+          "y": -16,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        62162
-      ],
-      "sourceBox": [
-        181,
-        484,
-        243,
-        545
       ]
     },
     {
       "id": "dash-04",
       "atlas": [
-        400,
-        232,
-        32,
+        160,
+        152,
+        40,
         32
       ],
-      "ink": [
-        2,
-        2,
-        27,
-        28
-      ],
-      "feet": [
-        16,
-        30
-      ],
       "center": [
-        16,
+        20,
         16
       ],
-      "feetRole": "virtual",
-      "palette": "normal",
+      "feet": [
+        20,
+        31
+      ],
       "pieces": [
         {
-          "x": -16,
+          "x": -20,
           "y": -16,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -16,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62178
-      ],
-      "sourceBox": [
-        244,
-        483,
-        310,
-        545
       ]
     },
     {
       "id": "balance-01",
       "atlas": [
-        456,
-        232,
-        40,
-        40
-      ],
-      "ink": [
-        2,
-        0,
-        35,
-        40
-      ],
-      "feet": [
-        18,
+        200,
+        152,
+        32,
         40
       ],
       "center": [
-        18,
-        21
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -18,
-          "y": -21,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 14,
-          "y": -21,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -18,
-          "y": 11,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 14,
-          "y": 11,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62194,
-        13058,
-        13062,
-        778
-      ],
-      "sourceBox": [
-        16,
-        567,
-        93,
-        648
       ]
     },
     {
       "id": "balance-02",
       "atlas": [
-        8,
-        288,
-        40,
-        40
-      ],
-      "ink": [
-        1,
-        0,
-        38,
-        40
-      ],
-      "feet": [
-        18,
+        232,
+        152,
+        32,
         40
       ],
       "center": [
-        18,
-        21
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        39
+      ],
       "pieces": [
         {
-          "x": -18,
-          "y": -21,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 14,
-          "y": -21,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -18,
-          "y": 11,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 14,
-          "y": 11,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62219,
-        13083,
-        13087,
-        803
-      ],
-      "sourceBox": [
-        114,
-        568,
-        198,
-        649
       ]
     },
     {
       "id": "skid-01",
       "atlas": [
-        72,
-        288,
-        40,
+        264,
+        152,
+        32,
         40
       ],
-      "ink": [
-        2,
-        0,
-        31,
-        39
-      ],
-      "feet": [
-        20,
-        39
-      ],
       "center": [
-        20,
+        16,
         20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -20,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 12,
-          "y": -20,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -20,
+          "x": -16,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 12,
-          "y": 12,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62244,
-        13108,
-        13112,
-        828
-      ],
-      "sourceBox": [
-        249,
-        568,
-        329,
-        648
       ]
     },
     {
       "id": "stop-01",
       "atlas": [
-        136,
-        288,
-        40,
+        296,
+        152,
+        32,
         40
       ],
-      "ink": [
-        5,
-        0,
-        29,
-        39
-      ],
-      "feet": [
-        22,
-        39
-      ],
       "center": [
-        22,
+        16,
         20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -22,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -20,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -22,
+          "x": -16,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 10,
-          "y": 12,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62269,
-        13133,
-        13137,
-        853
-      ],
-      "sourceBox": [
-        357,
-        567,
-        433,
-        649
       ]
     },
     {
       "id": "push-01",
       "atlas": [
-        200,
-        288,
+        328,
+        152,
         40,
         40
       ],
-      "ink": [
-        1,
-        3,
-        38,
-        33
-      ],
-      "feet": [
-        10,
-        36
-      ],
       "center": [
-        10,
-        17
-      ],
-      "grip": [
-        39,
+        4,
         21
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        4,
+        40
+      ],
+      "grip": [
+        33,
+        25
+      ],
       "pieces": [
         {
-          "x": -10,
-          "y": -17,
+          "x": -4,
+          "y": -21,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 22,
-          "y": -17,
+          "x": 28,
+          "y": -21,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -10,
-          "y": 15,
+          "x": -4,
+          "y": 11,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 20
         },
         {
-          "x": 22,
-          "y": 15,
+          "x": 28,
+          "y": 11,
           "wTiles": 1,
           "hTiles": 1,
           "tile": 24
         }
-      ],
-      "dplc": [
-        62294,
-        13158,
-        13162,
-        878
-      ],
-      "sourceBox": [
-        505,
-        579,
-        587,
-        649
       ]
     },
     {
       "id": "push-02",
       "atlas": [
-        272,
-        280,
-        32,
-        48
-      ],
-      "ink": [
-        1,
-        3,
-        29,
-        41
-      ],
-      "feet": [
-        18,
-        44
+        368,
+        152,
+        40,
+        40
       ],
       "center": [
-        18,
-        25
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        40
       ],
       "grip": [
-        29,
-        23
+        39,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -18,
-          "y": -25,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -18,
-          "y": 7,
-          "wTiles": 4,
-          "hTiles": 2,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
           "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        62319,
-        29567
-      ],
-      "sourceBox": [
-        589,
-        568,
-        646,
-        654
       ]
     },
     {
       "id": "hurt-01",
       "atlas": [
-        336,
-        288,
+        408,
+        152,
         32,
-        32
-      ],
-      "ink": [
-        2,
-        2,
-        28,
-        27
-      ],
-      "feet": [
-        18,
-        29
+        40
       ],
       "center": [
-        18,
-        10
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        38
+      ],
       "pieces": [
         {
-          "x": -18,
-          "y": -10,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62343
-      ],
-      "sourceBox": [
-        5,
-        679,
-        64,
-        741
       ]
     },
     {
       "id": "hurt-02",
       "atlas": [
-        400,
-        288,
+        440,
+        152,
         32,
-        32
-      ],
-      "ink": [
-        2,
-        1,
-        27,
-        29
-      ],
-      "feet": [
-        17,
-        30
+        40
       ],
       "center": [
-        17,
-        11
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        38
+      ],
       "pieces": [
         {
-          "x": -17,
-          "y": -11,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62359
-      ],
-      "sourceBox": [
-        71,
-        679,
-        130,
-        741
       ]
     },
     {
       "id": "hurt-03",
       "atlas": [
-        464,
-        288,
+        472,
+        152,
         32,
-        32
-      ],
-      "ink": [
-        2,
-        2,
-        28,
-        28
-      ],
-      "feet": [
-        18,
-        30
+        40
       ],
       "center": [
-        18,
-        11
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        36
+      ],
       "pieces": [
         {
-          "x": -18,
-          "y": -11,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62375
-      ],
-      "sourceBox": [
-        135,
-        679,
-        196,
-        741
       ]
     },
     {
       "id": "fall-01",
       "atlas": [
-        16,
-        344,
+        0,
+        192,
         32,
-        32
-      ],
-      "ink": [
-        1,
-        1,
-        29,
-        30
-      ],
-      "feet": [
-        12,
-        31
+        40
       ],
       "center": [
-        17,
+        16,
         20
       ],
-      "feetRole": "free",
-      "palette": "normal",
+      "feet": [
+        16,
+        36
+      ],
       "pieces": [
         {
-          "x": -17,
+          "x": -16,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62391
-      ],
-      "sourceBox": [
-        204,
-        677,
-        267,
-        741
       ]
     },
     {
       "id": "fall-02",
       "atlas": [
-        72,
-        344,
-        40,
-        32
-      ],
-      "ink": [
-        3,
-        3,
-        34,
-        26
-      ],
-      "feet": [
-        25,
-        24
+        32,
+        192,
+        32,
+        40
       ],
       "center": [
-        18,
-        17
+        16,
+        20
       ],
-      "feetRole": "free",
-      "palette": "normal",
+      "feet": [
+        16,
+        38
+      ],
       "pieces": [
         {
-          "x": -18,
-          "y": -17,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 14,
-          "y": -17,
-          "wTiles": 1,
-          "hTiles": 4,
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        62407,
-        13271
-      ],
-      "sourceBox": [
-        342,
-        683,
-        412,
-        742
       ]
     },
     {
       "id": "death-01",
       "atlas": [
-        144,
-        352,
+        64,
+        192,
         32,
-        24
-      ],
-      "ink": [
-        1,
-        0,
-        30,
-        23
-      ],
-      "feet": [
-        15,
-        23
+        40
       ],
       "center": [
         16,
-        12
+        20
       ],
-      "feetRole": "free",
-      "palette": "normal",
+      "feet": [
+        16,
+        39
+      ],
       "pieces": [
         {
           "x": -16,
-          "y": -12,
+          "y": -20,
           "wTiles": 4,
-          "hTiles": 3,
+          "hTiles": 4,
           "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        46043
-      ],
-      "sourceBox": [
-        270,
-        686,
-        335,
-        741
       ]
     },
     {
       "id": "rope-01",
       "atlas": [
-        208,
-        336,
+        96,
+        192,
         32,
-        48
-      ],
-      "ink": [
-        1,
-        3,
-        29,
-        42
-      ],
-      "feet": [
-        23,
-        43
+        40
       ],
       "center": [
-        15,
-        24
+        16,
+        20
+      ],
+      "feet": [
+        16,
+        39
       ],
       "grip": [
-        21,
-        13
+        22,
+        11
       ],
-      "feetRole": "free",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -15,
-          "y": -24,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -15,
-          "y": 8,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
+          "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        62439,
-        29687
-      ],
-      "sourceBox": [
-        9,
-        795,
-        74,
-        880
       ]
     },
     {
       "id": "zipline-01",
       "atlas": [
-        272,
-        344,
+        128,
+        192,
         32,
-        40
-      ],
-      "ink": [
-        1,
-        0,
-        30,
-        39
-      ],
-      "feet": [
-        22,
-        36
+        48
       ],
       "center": [
-        14,
-        20
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        42
       ],
       "grip": [
-        21,
-        10
+        22,
+        12
       ],
-      "feetRole": "free",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -14,
-          "y": -20,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -14,
-          "y": 12,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        62463,
-        13327
-      ],
-      "sourceBox": [
-        96,
-        794,
-        161,
-        882
       ]
     },
     {
       "id": "hang-01",
       "atlas": [
-        328,
-        336,
+        160,
+        192,
         40,
-        56
-      ],
-      "ink": [
-        2,
-        2,
-        35,
-        51
-      ],
-      "feet": [
-        32,
-        28
+        48
       ],
       "center": [
-        16,
-        29
+        20,
+        26
+      ],
+      "feet": [
+        28,
+        42
       ],
       "grip": [
-        17,
-        6
+        21,
+        3
       ],
-      "feetRole": "free",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -16,
-          "y": -29,
+          "x": -20,
+          "y": -26,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 16,
-          "y": -29,
+          "x": 12,
+          "y": -26,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -16,
-          "y": 3,
+          "x": -20,
+          "y": 6,
           "wTiles": 4,
-          "hTiles": 3,
+          "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 16,
-          "y": 3,
+          "x": 12,
+          "y": 6,
           "wTiles": 1,
-          "hTiles": 3,
-          "tile": 32
+          "hTiles": 2,
+          "tile": 28
         }
-      ],
-      "dplc": [
-        62483,
-        13347,
-        46119,
-        9267
-      ],
-      "sourceBox": [
-        192,
-        761,
-        270,
-        865
       ]
     },
     {
       "id": "swim-01",
       "atlas": [
-        392,
-        344,
-        48,
-        32
-      ],
-      "ink": [
-        0,
-        2,
-        47,
-        27
-      ],
-      "feet": [
-        8,
-        24
+        200,
+        192,
+        32,
+        40
       ],
       "center": [
-        22,
-        16
+        16,
+        20
       ],
-      "feetRole": "free",
-      "palette": "normal",
+      "feet": [
+        16,
+        33
+      ],
       "pieces": [
         {
-          "x": -22,
-          "y": -16,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -16,
-          "wTiles": 2,
-          "hTiles": 4,
+          "x": -16,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
           "tile": 16
         }
-      ],
-      "dplc": [
-        62518,
-        29766
-      ],
-      "sourceBox": [
-        312,
-        768,
-        413,
-        830
       ]
     },
     {
       "id": "swim-02",
       "atlas": [
-        456,
-        344,
-        48,
+        232,
+        192,
+        32,
         40
       ],
-      "ink": [
-        3,
-        1,
-        42,
-        37
+      "center": [
+        16,
+        20
       ],
       "feet": [
-        10,
+        16,
         33
       ],
-      "center": [
-        23,
-        24
-      ],
-      "feetRole": "free",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -23,
-          "y": -24,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 9,
-          "y": -24,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -23,
-          "y": 8,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 24
-        },
-        {
-          "x": 9,
-          "y": 8,
-          "wTiles": 2,
-          "hTiles": 1,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62542,
-        29790,
-        13414,
-        5226
-      ],
-      "sourceBox": [
-        418,
-        753,
-        512,
-        834
       ]
     },
     {
       "id": "leap-01",
       "atlas": [
-        8,
-        400,
-        40,
-        40
-      ],
-      "ink": [
-        2,
-        0,
-        35,
-        39
-      ],
-      "feet": [
-        12,
-        34
+        264,
+        192,
+        32,
+        48
       ],
       "center": [
-        19,
-        25
+        16,
+        24
       ],
-      "feetRole": "free",
-      "palette": "normal",
+      "feet": [
+        16,
+        44
+      ],
       "pieces": [
         {
-          "x": -19,
-          "y": -25,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 13,
-          "y": -25,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -19,
-          "y": 7,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 13,
-          "y": 7,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62572,
-        13436,
-        13440,
-        1156
-      ],
-      "sourceBox": [
-        516,
-        754,
-        592,
-        838
       ]
     },
     {
       "id": "leap-02",
       "atlas": [
-        72,
-        400,
-        40,
-        40
-      ],
-      "ink": [
-        3,
-        0,
-        34,
-        39
-      ],
-      "feet": [
-        11,
-        33
+        296,
+        192,
+        32,
+        48
       ],
       "center": [
-        19,
-        21
+        16,
+        24
       ],
-      "feetRole": "free",
-      "palette": "normal",
+      "feet": [
+        16,
+        44
+      ],
       "pieces": [
         {
-          "x": -19,
-          "y": -21,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 13,
-          "y": -21,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -19,
-          "y": 11,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 13,
-          "y": 11,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62597,
-        13461,
-        13465,
-        1181
-      ],
-      "sourceBox": [
-        603,
-        750,
-        676,
-        838
       ]
     },
     {
       "id": "cheer-01",
       "atlas": [
-        136,
-        392,
-        40,
-        48
-      ],
-      "ink": [
-        3,
-        3,
-        33,
-        42
-      ],
-      "feet": [
-        20,
-        45
+        328,
+        192,
+        32,
+        40
       ],
       "center": [
-        20,
-        26
+        16,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "normal",
+      "feet": [
+        16,
+        40
+      ],
       "pieces": [
         {
-          "x": -20,
-          "y": -26,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 12,
-          "y": -26,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -20,
-          "y": 6,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
-          "tile": 20
-        },
-        {
-          "x": 12,
-          "y": 6,
-          "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "hTiles": 1,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        62622,
-        13486,
-        29874,
-        5306
-      ],
-      "sourceBox": [
-        680,
-        748,
-        750,
-        836
       ]
     },
     {
       "id": "board-01",
       "atlas": [
+        360,
         192,
-        392,
-        56,
-        48
-      ],
-      "ink": [
-        0,
-        1,
-        55,
-        45
-      ],
-      "feet": [
-        32,
-        37
+        40,
+        40
       ],
       "center": [
-        32,
-        18
+        20,
+        20
       ],
-      "boardContact": [
-        33,
-        43
+      "feet": [
+        20,
+        40
       ],
-      "feetRole": "bootsOnBoard",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -32,
-          "y": -18,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 0,
-          "y": -18,
-          "wTiles": 3,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -32,
-          "y": 14,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
-          "tile": 28
+          "hTiles": 1,
+          "tile": 20
         },
         {
-          "x": 0,
-          "y": 14,
-          "wTiles": 3,
-          "hTiles": 2,
-          "tile": 36
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        62652,
-        46284,
-        29912,
-        21728
-      ],
-      "sourceBox": [
-        338,
-        846,
-        456,
-        942
       ]
     },
     {
       "id": "board-02",
       "atlas": [
-        264,
-        392,
-        48,
-        48
-      ],
-      "ink": [
-        3,
-        1,
-        42,
-        46
-      ],
-      "feet": [
-        25,
-        38
+        400,
+        192,
+        40,
+        40
       ],
       "center": [
-        25,
-        19
+        20,
+        20
       ],
-      "boardContact": [
-        25,
-        43
+      "feet": [
+        20,
+        39
       ],
-      "feetRole": "bootsOnBoard",
-      "palette": "normal",
       "pieces": [
         {
-          "x": -25,
-          "y": -19,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 7,
-          "y": -19,
-          "wTiles": 2,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -25,
-          "y": 13,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
+          "hTiles": 1,
+          "tile": 20
         },
         {
-          "x": 7,
-          "y": 13,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        62694,
-        29942,
-        29950,
-        13574
-      ],
-      "sourceBox": [
-        469,
-        846,
-        558,
-        942
       ]
     },
     {
       "id": "super-01",
-      "feet": [
-        22,
-        45
-      ],
-      "center": [
-        22,
-        26
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
       "atlas": [
-        0,
-        448,
-        40,
+        440,
+        192,
+        32,
         48
       ],
-      "ink": [
-        1,
-        2,
-        38,
-        41
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -22,
-          "y": 6,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
-          "tile": 20
-        },
-        {
-          "x": 10,
-          "y": 6,
-          "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        54538,
-        13592,
-        1308,
-        0,
-        1309,
-        0,
-        1310,
-        359,
-        5407,
-        5409
-      ],
-      "bodyInk": [
-        4,
-        3,
-        32,
-        40
       ]
     },
     {
       "id": "super-02",
-      "feet": [
-        22,
-        47
-      ],
-      "center": [
-        22,
-        28
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
       "atlas": [
-        40,
-        448,
+        472,
+        192,
         40,
         48
       ],
-      "ink": [
-        2,
-        1,
-        36,
-        43
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        47
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -28,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -28,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 4,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 4,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        9507,
-        0,
-        42278,
-        1329,
-        42,
-        5426,
-        0,
-        0,
-        1332,
-        0,
-        13621,
-        0,
-        1337
-      ],
-      "bodyInk": [
-        4,
-        4,
-        32,
-        40
       ]
     },
     {
       "id": "super-03",
-      "feet": [
-        24,
-        46
-      ],
-      "center": [
-        24,
-        27
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
       "atlas": [
-        80,
-        448,
-        40,
+        0,
+        240,
+        32,
         48
       ],
-      "ink": [
-        2,
-        2,
-        36,
-        41
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        48
       ],
       "pieces": [
         {
-          "x": -24,
-          "y": -27,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 8,
-          "y": -27,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -24,
-          "y": 5,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
-          "tile": 20
-        },
-        {
-          "x": 8,
-          "y": 5,
-          "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5434,
-        0,
-        42300,
-        13639,
-        1355,
-        0,
-        0,
-        0,
-        1356,
-        0,
-        5453,
-        5455
-      ],
-      "bodyInk": [
-        6,
-        3,
-        32,
-        40
       ]
     },
     {
       "id": "super-04",
-      "feet": [
-        22,
-        45
-      ],
-      "center": [
-        22,
-        26
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
       "atlas": [
-        120,
-        448,
+        32,
+        240,
         40,
         48
       ],
-      "ink": [
-        1,
-        2,
-        38,
-        41
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        47
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 6,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 6,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        30033,
-        1298,
-        1369,
-        5396,
-        5466,
-        1372,
-        1305,
-        5469,
-        0,
-        0,
-        1375,
-        0,
-        1376,
-        359,
-        1377,
-        1312,
-        1378,
-        1314
-      ],
-      "bodyInk": [
-        4,
-        3,
-        32,
-        40
       ]
     },
     {
       "id": "transform-01",
-      "feet": [
-        18,
-        40
+      "atlas": [
+        72,
+        240,
+        32,
+        48
       ],
       "center": [
-        18,
-        21
+        16,
+        24
       ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
-      "atlas": [
-        160,
-        448,
-        32,
-        40
-      ],
-      "ink": [
-        0,
-        0,
-        32,
-        39
+      "feet": [
+        16,
+        48
       ],
       "pieces": [
         {
-          "x": -18,
-          "y": -21,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": -18,
-          "y": 11,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        58723,
-        0,
-        9586
-      ],
-      "bodyInk": [
-        0,
-        0,
-        32,
-        39
       ]
     },
     {
       "id": "transform-02",
-      "feet": [
-        20,
-        38
+      "atlas": [
+        104,
+        240,
+        32,
+        48
       ],
       "center": [
-        20,
-        19
+        16,
+        24
       ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
-      "atlas": [
-        192,
-        448,
-        40,
-        40
-      ],
-      "ink": [
-        0,
-        1,
-        39,
-        35
+      "feet": [
+        16,
+        48
       ],
       "pieces": [
         {
-          "x": -20,
-          "y": -19,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 12,
-          "y": -19,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -20,
-          "y": 13,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 12,
-          "y": 13,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        9589,
-        0,
-        42360,
-        0,
-        1305,
-        1411,
-        86,
-        0,
-        9604,
-        1415
-      ],
-      "bodyInk": [
-        2,
-        1,
-        33,
-        35
       ]
     },
     {
       "id": "transform-03",
-      "feet": [
-        25,
-        38
+      "atlas": [
+        136,
+        240,
+        40,
+        48
       ],
       "center": [
-        25,
-        19
+        20,
+        24
       ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
-      "atlas": [
-        232,
-        448,
-        48,
-        40
-      ],
-      "ink": [
-        3,
-        1,
-        41,
-        34
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -25,
-          "y": -19,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 7,
-          "y": -19,
-          "wTiles": 2,
+          "x": 12,
+          "y": -24,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -25,
-          "y": 13,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 20
         },
         {
-          "x": 7,
-          "y": 13,
-          "wTiles": 2,
-          "hTiles": 1,
+          "x": 12,
+          "y": 8,
+          "wTiles": 1,
+          "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        9608,
-        0,
-        42379,
-        13718,
-        0,
-        5530,
-        0,
-        0,
-        0,
-        5532,
-        1438,
-        0
-      ],
-      "bodyInk": [
-        7,
-        2,
-        33,
-        33
       ]
     },
     {
       "id": "transform-04",
-      "feet": [
-        27,
-        50
-      ],
-      "center": [
-        27,
-        31
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
       "atlas": [
-        280,
-        448,
+        176,
+        240,
         56,
         56
       ],
-      "ink": [
-        2,
-        3,
-        51,
-        50
+      "center": [
+        28,
+        28
+      ],
+      "feet": [
+        28,
+        56
       ],
       "pieces": [
         {
-          "x": -27,
-          "y": -31,
+          "x": -28,
+          "y": -28,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 5,
-          "y": -31,
+          "x": 4,
+          "y": -28,
           "wTiles": 3,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -27,
-          "y": 1,
+          "x": -28,
+          "y": 4,
           "wTiles": 4,
           "hTiles": 3,
           "tile": 28
         },
         {
-          "x": 5,
-          "y": 1,
+          "x": 4,
+          "y": 4,
           "wTiles": 3,
           "hTiles": 3,
           "tile": 40
         }
-      ],
-      "dplc": [
-        0,
-        42399,
-        0,
-        9642,
-        0,
-        38317,
-        0,
-        30135,
-        0,
-        5567,
-        0,
-        5569,
-        0,
-        13763,
-        0,
-        0
-      ],
-      "bodyInk": [
-        9,
-        8,
-        36,
-        40
       ]
     },
     {
       "id": "transform-05",
-      "feet": [
-        21,
-        46
-      ],
-      "center": [
-        21,
-        27
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
       "atlas": [
-        336,
-        448,
+        232,
+        240,
         40,
         48
       ],
-      "ink": [
-        0,
-        2,
-        40,
-        41
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -21,
-          "y": -27,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 11,
-          "y": -27,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -21,
-          "y": 5,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 11,
-          "y": 5,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        54727,
-        1372,
-        86,
-        5589,
-        1495,
-        0,
-        1496,
-        0,
-        1497,
-        359,
-        5407,
-        5409
-      ],
-      "bodyInk": [
-        3,
-        3,
-        34,
-        40
       ]
     },
     {
       "id": "transform-06",
-      "feet": [
-        22,
-        46
-      ],
-      "center": [
-        22,
-        27
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
       "atlas": [
-        376,
-        448,
-        40,
+        272,
+        240,
+        32,
         48
       ],
-      "ink": [
-        2,
-        1,
-        36,
-        43
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -27,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -27,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -22,
-          "y": 5,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
-          "tile": 20
-        },
-        {
-          "x": 10,
-          "y": 5,
-          "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        1315,
-        1498,
-        1317,
-        0,
-        1318,
-        5595,
-        9513,
-        1501,
-        5421,
-        5598,
-        1329,
-        42,
-        1330,
-        1504,
-        0,
-        0,
-        1505,
-        0,
-        9698,
-        1336,
-        0,
-        1337
-      ],
-      "bodyInk": [
-        4,
-        4,
-        32,
-        40
       ]
     },
     {
       "id": "super-idle-01",
-      "feet": [
-        22,
-        45
-      ],
-      "center": [
-        22,
-        26
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-01",
       "atlas": [
-        416,
-        448,
+        304,
+        240,
         40,
         48
       ],
-      "ink": [
-        1,
-        2,
-        38,
-        41
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 6,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 6,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        54538,
-        13592,
-        1308,
-        0,
-        1309,
-        0,
-        1310,
-        359,
-        5407,
-        5409
-      ],
-      "bodyInk": [
-        4,
-        3,
-        32,
-        40
       ]
     },
     {
       "id": "super-idle-02",
-      "feet": [
-        22,
-        47
-      ],
-      "center": [
-        22,
-        28
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-02",
       "atlas": [
-        456,
-        448,
+        344,
+        240,
         40,
         48
       ],
-      "ink": [
-        2,
-        1,
-        36,
-        43
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -28,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -28,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 4,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 4,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        9507,
-        0,
-        42278,
-        1329,
-        42,
-        5426,
-        0,
-        0,
-        1332,
-        0,
-        13621,
-        0,
-        1337
-      ],
-      "bodyInk": [
-        4,
-        4,
-        32,
-        40
       ]
     },
     {
       "id": "super-idle-03",
-      "feet": [
-        24,
-        46
-      ],
-      "center": [
-        24,
-        27
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-03",
       "atlas": [
-        0,
-        504,
+        384,
+        240,
         40,
         48
       ],
-      "ink": [
-        2,
-        2,
-        36,
-        41
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -24,
-          "y": -27,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 8,
-          "y": -27,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -24,
-          "y": 5,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 8,
-          "y": 5,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5434,
-        0,
-        42300,
-        13639,
-        1355,
-        0,
-        0,
-        0,
-        1356,
-        0,
-        5453,
-        5455
-      ],
-      "bodyInk": [
-        6,
-        3,
-        32,
-        40
       ]
     },
     {
       "id": "super-idle-04",
-      "feet": [
-        22,
-        45
-      ],
-      "center": [
-        22,
-        26
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-04",
       "atlas": [
-        40,
-        504,
-        40,
+        424,
+        240,
+        32,
         48
       ],
-      "ink": [
-        1,
-        2,
-        38,
-        41
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -22,
-          "y": 6,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
-          "tile": 20
-        },
-        {
-          "x": 10,
-          "y": 6,
-          "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        30033,
-        1298,
-        1369,
-        5396,
-        5466,
-        1372,
-        1305,
-        5469,
-        0,
-        0,
-        1375,
-        0,
-        1376,
-        359,
-        1377,
-        1312,
-        1378,
-        1314
-      ],
-      "bodyInk": [
-        4,
-        3,
-        32,
-        40
       ]
     },
     {
       "id": "super-idle-05",
-      "feet": [
-        22,
-        45
-      ],
-      "center": [
-        22,
-        26
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "idle-05",
       "atlas": [
-        80,
-        504,
+        456,
+        240,
         40,
         48
       ],
-      "ink": [
-        1,
-        2,
-        38,
-        41
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 6,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 6,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        1509,
-        9483,
-        1510,
-        34063,
-        13592,
-        1308,
-        0,
-        1309,
-        0,
-        1310,
-        359,
-        5407,
-        5409
-      ],
-      "bodyInk": [
-        4,
-        3,
-        32,
-        40
       ]
     },
     {
       "id": "super-wait-01",
-      "feet": [
-        22,
-        44
-      ],
-      "center": [
-        22,
-        25
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "wait-01",
       "atlas": [
-        120,
-        504,
+        0,
+        296,
         40,
         48
       ],
-      "ink": [
-        1,
-        3,
-        38,
-        41
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -25,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -25,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 7,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 7,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5607,
-        0,
-        9705,
-        5417,
-        5612,
-        5421,
-        5614,
-        1520,
-        42,
-        5617,
-        1523,
-        0,
-        1524,
-        0,
-        1525,
-        1334,
-        1526,
-        1336,
-        1527,
-        1337
-      ],
-      "bodyInk": [
-        4,
-        4,
-        32,
-        40
       ]
     },
     {
       "id": "super-wait-02",
-      "feet": [
-        22,
-        45
-      ],
-      "center": [
-        22,
-        26
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "wait-02",
       "atlas": [
-        160,
-        504,
         40,
+        296,
+        32,
         48
       ],
-      "ink": [
-        2,
-        3,
-        36,
-        42
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -22,
-          "y": 6,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
-          "tile": 20
-        },
-        {
-          "x": 10,
-          "y": 6,
-          "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5624,
-        0,
-        42490,
-        1541,
-        86,
-        5638,
-        0,
-        0,
-        22024,
-        0,
-        1550
-      ],
-      "bodyInk": [
-        4,
-        6,
-        32,
-        39
       ]
     },
     {
       "id": "super-wait-03",
-      "feet": [
-        23,
-        39
+      "atlas": [
+        72,
+        296,
+        40,
+        48
       ],
       "center": [
-        23,
-        20
+        20,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "wait-03",
-      "atlas": [
-        200,
-        504,
-        40,
-        40
-      ],
-      "ink": [
-        1,
-        0,
-        37,
-        39
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -23,
-          "y": -20,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 9,
-          "y": -20,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -23,
-          "y": 12,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 9,
-          "y": 12,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        9743,
-        0,
-        42514,
-        9757,
-        0,
-        1568,
-        1507,
-        5665,
-        1571
-      ],
-      "bodyInk": [
-        5,
-        1,
-        33,
-        38
       ]
     },
     {
       "id": "super-wait-04",
-      "feet": [
-        21,
-        39
+      "atlas": [
+        112,
+        296,
+        40,
+        48
       ],
       "center": [
-        21,
-        20
+        20,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "wait-04",
-      "atlas": [
-        240,
-        504,
-        40,
-        40
-      ],
-      "ink": [
-        0,
-        0,
-        39,
-        39
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -21,
-          "y": -20,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 11,
-          "y": -20,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -21,
-          "y": 12,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 11,
-          "y": 12,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        58916,
-        13875,
-        0,
-        9783,
-        1594
-      ],
-      "bodyInk": [
-        3,
-        1,
-        33,
-        38
       ]
     },
     {
       "id": "super-wait-05",
-      "feet": [
-        22,
-        40
+      "atlas": [
+        152,
+        296,
+        40,
+        48
       ],
       "center": [
-        22,
-        21
+        20,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "wait-05",
-      "atlas": [
-        280,
-        504,
-        40,
-        40
-      ],
-      "ink": [
-        1,
-        0,
-        38,
-        40
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -21,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -21,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 11,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 11,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        42555,
-        5679,
-        5702,
-        1608,
-        1588,
-        5705,
-        9803,
-        1474,
-        1614
-      ],
-      "bodyInk": [
-        4,
-        1,
-        32,
-        39
       ]
     },
     {
       "id": "super-wait-06",
-      "feet": [
-        22,
-        45
-      ],
-      "center": [
-        22,
-        26
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "wait-06",
       "atlas": [
-        320,
-        504,
-        40,
+        192,
+        296,
+        32,
         48
       ],
-      "ink": [
-        2,
-        2,
-        36,
-        43
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        48
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -22,
-          "y": 6,
+          "x": -16,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
-          "tile": 20
-        },
-        {
-          "x": 10,
-          "y": 6,
-          "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5711,
-        0,
-        42577,
-        1628,
-        86,
-        1629,
-        1543,
-        0,
-        0,
-        22024,
-        0,
-        1550
-      ],
-      "bodyInk": [
-        4,
-        5,
-        32,
-        40
       ]
     },
     {
       "id": "super-walk-01",
-      "feet": [
-        21,
-        44
-      ],
-      "center": [
-        21,
-        25
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "walk-01",
       "atlas": [
-        360,
-        504,
+        224,
+        296,
         40,
         48
       ],
-      "ink": [
-        0,
-        3,
-        39,
-        41
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -21,
-          "y": -25,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 11,
-          "y": -25,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -21,
-          "y": 7,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 11,
-          "y": 7,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5726,
-        0,
-        1513,
-        5728,
-        5417,
-        5730,
-        5421,
-        5732,
-        1520,
-        42,
-        5734,
-        1640,
-        0,
-        1641,
-        1412,
-        1642,
-        1413,
-        5739,
-        5741
-      ],
-      "bodyInk": [
-        3,
-        4,
-        33,
-        40
       ]
     },
     {
       "id": "super-walk-02",
-      "feet": [
-        22,
-        45
+      "atlas": [
+        264,
+        296,
+        40,
+        40
       ],
       "center": [
-        22,
-        26
+        20,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "walk-02",
-      "atlas": [
-        400,
-        504,
-        40,
-        48
-      ],
-      "ink": [
-        2,
-        2,
-        36,
-        43
+      "feet": [
+        20,
+        40
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
+          "x": 12,
+          "y": -20,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 6,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
+          "hTiles": 1,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 6,
+          "x": 12,
+          "y": 12,
           "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5743,
-        0,
-        42609,
-        1628,
-        9852,
-        0,
-        0,
-        1663,
-        419,
-        13952,
-        0,
-        1668
-      ],
-      "bodyInk": [
-        4,
-        5,
-        32,
-        40
       ]
     },
     {
       "id": "super-walk-03",
-      "feet": [
-        24,
-        40
+      "atlas": [
+        304,
+        296,
+        40,
+        48
       ],
       "center": [
-        24,
-        21
+        20,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "walk-03",
-      "atlas": [
-        440,
-        504,
-        40,
-        40
-      ],
-      "ink": [
-        2,
-        0,
-        36,
-        40
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -24,
-          "y": -21,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 8,
-          "y": -21,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -24,
-          "y": 11,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 8,
-          "y": 11,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        9861,
-        0,
-        9864,
-        1557,
-        9867,
-        5657,
-        5774,
-        5661,
-        5776,
-        1682,
-        0,
-        5779,
-        1685
-      ],
-      "bodyInk": [
-        6,
-        1,
-        32,
-        39
       ]
     },
     {
       "id": "super-walk-04",
-      "feet": [
-        24,
-        44
+      "atlas": [
+        344,
+        296,
+        40,
+        40
       ],
       "center": [
-        24,
-        25
+        20,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "walk-04",
-      "atlas": [
-        0,
-        552,
-        48,
-        48
-      ],
-      "ink": [
-        3,
-        3,
-        41,
-        41
+      "feet": [
+        20,
+        40
       ],
       "pieces": [
         {
-          "x": -24,
-          "y": -25,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 8,
-          "y": -25,
-          "wTiles": 2,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -24,
-          "y": 7,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
+          "hTiles": 1,
+          "tile": 20
         },
         {
-          "x": 8,
-          "y": 7,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5782,
-        0,
-        42648,
-        13987,
-        0,
-        0,
-        5799,
-        0,
-        0,
-        0,
-        0,
-        13993,
-        1709,
-        0,
-        0,
-        0
-      ],
-      "bodyInk": [
-        6,
-        4,
-        35,
-        40
       ]
     },
     {
       "id": "super-walk-05",
-      "feet": [
-        22,
-        44
-      ],
-      "center": [
-        22,
-        25
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "walk-05",
       "atlas": [
-        48,
-        552,
+        384,
+        296,
         40,
         48
       ],
-      "ink": [
-        1,
-        3,
-        38,
-        41
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        47
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -25,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -25,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 7,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 7,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5806,
-        0,
-        42672,
-        1520,
-        9915,
-        1523,
-        0,
-        22206,
-        5828
-      ],
-      "bodyInk": [
-        4,
-        4,
-        32,
-        40
       ]
     },
     {
       "id": "super-walk-06",
-      "feet": [
-        22,
-        45
+      "atlas": [
+        424,
+        296,
+        40,
+        40
       ],
       "center": [
-        22,
-        26
+        20,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "walk-06",
-      "atlas": [
-        88,
-        552,
-        40,
-        48
-      ],
-      "ink": [
-        2,
-        3,
-        36,
-        42
+      "feet": [
+        20,
+        40
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -26,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -26,
+          "x": 12,
+          "y": -20,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 6,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
+          "hTiles": 1,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 6,
+          "x": 12,
+          "y": 12,
           "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5830,
-        0,
-        1530,
-        5832,
-        5629,
-        5834,
-        5633,
-        5836,
-        1541,
-        86,
-        1742,
-        1662,
-        0,
-        0,
-        1743,
-        1437,
-        1744,
-        1438,
-        1745,
-        1394,
-        0,
-        1746
-      ],
-      "bodyInk": [
-        4,
-        6,
-        32,
-        39
       ]
     },
     {
       "id": "super-walk-07",
-      "feet": [
-        24,
-        39
+      "atlas": [
+        464,
+        296,
+        40,
+        48
       ],
       "center": [
-        24,
-        20
+        20,
+        24
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "walk-07",
-      "atlas": [
-        128,
-        552,
-        40,
-        40
-      ],
-      "ink": [
-        2,
-        0,
-        36,
-        39
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
-          "x": -24,
-          "y": -20,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 8,
-          "y": -20,
+          "x": 12,
+          "y": -24,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -24,
-          "y": 12,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
-          "hTiles": 1,
+          "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 8,
-          "y": 12,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
+          "hTiles": 2,
+          "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        9861,
-        0,
-        1672,
-        1747,
-        1674,
-        1557,
-        1675,
-        5844,
-        5657,
-        5846,
-        5661,
-        1752,
-        0,
-        1753,
-        0,
-        5850,
-        0
-      ],
-      "bodyInk": [
-        6,
-        1,
-        32,
-        38
       ]
     },
     {
       "id": "super-walk-08",
-      "feet": [
-        22,
-        40
-      ],
-      "center": [
-        22,
-        21
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "walk-08",
       "atlas": [
-        168,
-        552,
+        0,
+        344,
         40,
         40
       ],
-      "ink": [
-        1,
-        0,
-        38,
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
         40
       ],
       "pieces": [
         {
-          "x": -22,
-          "y": -21,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 10,
-          "y": -21,
+          "x": 12,
+          "y": -20,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -22,
-          "y": 11,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
           "tile": 20
         },
         {
-          "x": 10,
-          "y": 11,
+          "x": 12,
+          "y": 12,
           "wTiles": 1,
           "hTiles": 1,
           "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        9948,
-        1575,
-        9951,
-        5675,
-        5858,
-        5679,
-        5860,
-        5683,
-        5862,
-        0,
-        0,
-        5864,
-        0
-      ],
-      "bodyInk": [
-        4,
-        1,
-        32,
-        39
       ]
     },
     {
       "id": "super-run-01",
-      "feet": [
-        27,
+      "atlas": [
+        40,
+        344,
+        40,
         40
       ],
       "center": [
-        27,
-        21
+        20,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "run-01",
-      "atlas": [
-        208,
-        552,
-        48,
-        40
-      ],
-      "ink": [
-        0,
-        0,
-        47,
+      "feet": [
+        20,
         40
       ],
       "pieces": [
         {
-          "x": -27,
-          "y": -21,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 5,
-          "y": -21,
-          "wTiles": 2,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -27,
-          "y": 11,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 24
+          "tile": 20
         },
         {
-          "x": 5,
-          "y": 11,
-          "wTiles": 2,
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
           "hTiles": 1,
-          "tile": 28
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        9962,
-        0,
-        0,
-        5869,
-        0,
-        26351,
-        26358,
-        1610,
-        1372,
-        0,
-        0,
-        0,
-        5885
-      ],
-      "bodyInk": [
-        3,
-        1,
-        41,
-        39
       ]
     },
     {
       "id": "super-run-02",
-      "feet": [
-        27,
-        46
+      "atlas": [
+        80,
+        344,
+        40,
+        40
       ],
       "center": [
-        27,
-        27
+        20,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "run-02",
-      "atlas": [
-        256,
-        552,
-        48,
-        48
-      ],
-      "ink": [
-        1,
-        2,
-        45,
-        44
+      "feet": [
+        20,
+        40
       ],
       "pieces": [
         {
-          "x": -27,
-          "y": -27,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 5,
-          "y": -27,
-          "wTiles": 2,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -27,
-          "y": 5,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
+          "hTiles": 1,
+          "tile": 20
         },
         {
-          "x": 5,
-          "y": 5,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5887,
-        0,
-        0,
-        5889,
-        0,
-        26371,
-        0,
-        9994,
-        1628,
-        5901,
-        1662,
-        0,
-        0,
-        359,
-        0,
-        1807,
-        0,
-        5904,
-        5906,
-        0,
-        1812
-      ],
-      "bodyInk": [
-        3,
-        5,
-        41,
-        41
       ]
     },
     {
       "id": "super-run-03",
-      "feet": [
-        29,
-        39
-      ],
-      "center": [
-        29,
-        20
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "run-03",
       "atlas": [
-        304,
-        552,
-        48,
+        120,
+        344,
+        40,
         40
       ],
-      "ink": [
-        1,
-        0,
-        45,
-        39
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        40
       ],
       "pieces": [
         {
-          "x": -29,
+          "x": -20,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 3,
+          "x": 12,
           "y": -20,
-          "wTiles": 2,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -29,
+          "x": -20,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 24
+          "tile": 20
         },
         {
-          "x": 3,
+          "x": 12,
           "y": 12,
-          "wTiles": 2,
+          "wTiles": 1,
           "hTiles": 1,
-          "tile": 28
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        1595,
-        5909,
-        0,
-        0,
-        5911,
-        0,
-        26393,
-        30496,
-        1568,
-        0,
-        5928,
-        0,
-        0
-      ],
-      "bodyInk": [
-        5,
-        1,
-        41,
-        38
       ]
     },
     {
       "id": "super-run-04",
-      "feet": [
-        27,
-        39
-      ],
-      "center": [
-        27,
-        20
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "run-04",
       "atlas": [
-        352,
-        552,
-        48,
+        160,
+        344,
+        40,
         40
       ],
-      "ink": [
-        0,
-        0,
-        47,
-        39
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        40
       ],
       "pieces": [
         {
-          "x": -27,
+          "x": -20,
           "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 5,
+          "x": 12,
           "y": -20,
-          "wTiles": 2,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -27,
+          "x": -20,
           "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 24
+          "tile": 20
         },
         {
-          "x": 5,
+          "x": 12,
           "y": 12,
-          "wTiles": 2,
+          "wTiles": 1,
           "hTiles": 1,
-          "tile": 28
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        10026,
-        0,
-        0,
-        5933,
-        0,
-        26415,
-        5878,
-        10038,
-        1787,
-        1849,
-        1590,
-        0,
-        0,
-        0,
-        0,
-        5946
-      ],
-      "bodyInk": [
-        3,
-        1,
-        41,
-        38
       ]
     },
     {
       "id": "super-run-05",
-      "feet": [
-        27,
-        44
+      "atlas": [
+        200,
+        344,
+        40,
+        40
       ],
       "center": [
-        27,
-        25
+        20,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "run-05",
-      "atlas": [
-        400,
-        552,
-        48,
-        48
-      ],
-      "ink": [
-        0,
-        3,
-        47,
-        41
+      "feet": [
+        20,
+        39
       ],
       "pieces": [
         {
-          "x": -27,
-          "y": -25,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 5,
-          "y": -25,
-          "wTiles": 2,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -27,
-          "y": 7,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
+          "hTiles": 1,
+          "tile": 20
         },
         {
-          "x": 5,
-          "y": 7,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5948,
-        0,
-        0,
-        5950,
-        0,
-        26432,
-        30535,
-        1640,
-        0,
-        359,
-        0,
-        1312,
-        0,
-        5967,
-        5969,
-        1527,
-        0
-      ],
-      "bodyInk": [
-        3,
-        4,
-        41,
-        40
       ]
     },
     {
       "id": "super-run-06",
-      "feet": [
-        27,
-        45
+      "atlas": [
+        240,
+        344,
+        40,
+        40
       ],
       "center": [
-        27,
-        26
+        20,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "run-06",
-      "atlas": [
-        448,
-        552,
-        48,
-        48
-      ],
-      "ink": [
-        1,
-        2,
-        45,
-        43
+      "feet": [
+        20,
+        40
       ],
       "pieces": [
         {
-          "x": -27,
-          "y": -26,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 5,
-          "y": -26,
-          "wTiles": 2,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -27,
-          "y": 6,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
+          "hTiles": 1,
+          "tile": 20
         },
         {
-          "x": 5,
-          "y": 6,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        5971,
-        0,
-        0,
-        5973,
-        0,
-        5891,
-        1879,
-        14086,
-        0,
-        5898,
-        1880,
-        1628,
-        5901,
-        1662,
-        0,
-        0,
-        0,
-        0,
-        14169,
-        1885,
-        0,
-        0,
-        0
-      ],
-      "bodyInk": [
-        3,
-        5,
-        41,
-        40
       ]
     },
     {
       "id": "super-spin-01",
-      "feet": [
-        15,
-        29
-      ],
-      "center": [
-        15,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-01",
       "atlas": [
-        0,
-        600,
+        280,
+        344,
         32,
         32
-      ],
-      "ink": [
-        0,
-        2,
-        31,
-        25
-      ],
-      "pieces": [
-        {
-          "x": -15,
-          "y": -15,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        10078,
-        0,
-        42849,
-        0
-      ],
-      "bodyInk": [
-        3,
-        3,
-        25,
-        24
-      ]
-    },
-    {
-      "id": "super-spin-02",
-      "feet": [
-        15,
-        29
-      ],
-      "center": [
-        15,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-02",
-      "atlas": [
-        32,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        1,
-        2,
-        29,
-        24
-      ],
-      "pieces": [
-        {
-          "x": -15,
-          "y": -15,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        10092,
-        359,
-        42863,
-        0
-      ],
-      "bodyInk": [
-        3,
-        3,
-        25,
-        23
-      ]
-    },
-    {
-      "id": "super-spin-03",
-      "feet": [
-        17,
-        29
-      ],
-      "center": [
-        17,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-03",
-      "atlas": [
-        64,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        1,
-        2,
-        29,
-        25
-      ],
-      "pieces": [
-        {
-          "x": -17,
-          "y": -15,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        0,
-        6010,
-        0,
-        46972
-      ],
-      "bodyInk": [
-        5,
-        3,
-        25,
-        24
-      ]
-    },
-    {
-      "id": "super-spin-04",
-      "feet": [
-        15,
-        29
-      ],
-      "center": [
-        15,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-04",
-      "atlas": [
-        96,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        1,
-        2,
-        29,
-        26
-      ],
-      "pieces": [
-        {
-          "x": -15,
-          "y": -15,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        1086,
-        6024,
-        0,
-        42890,
-        0
-      ],
-      "bodyInk": [
-        4,
-        3,
-        23,
-        25
-      ]
-    },
-    {
-      "id": "super-spin-05",
-      "feet": [
-        14,
-        29
-      ],
-      "center": [
-        14,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-05",
-      "atlas": [
-        128,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        1,
-        2,
-        29,
-        27
-      ],
-      "pieces": [
-        {
-          "x": -14,
-          "y": -15,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        59285,
-        1587
-      ],
-      "bodyInk": [
-        4,
-        3,
-        23,
-        26
-      ]
-    },
-    {
-      "id": "super-spin-06",
-      "feet": [
-        15,
-        29
-      ],
-      "center": [
-        15,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-06",
-      "atlas": [
-        160,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        1,
-        3,
-        29,
-        25
-      ],
-      "pieces": [
-        {
-          "x": -15,
-          "y": -15,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        1756,
-        55204,
-        0
-      ],
-      "bodyInk": [
-        3,
-        4,
-        25,
-        24
-      ]
-    },
-    {
-      "id": "super-spin-07",
-      "feet": [
-        17,
-        28
-      ],
-      "center": [
-        17,
-        14
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-07",
-      "atlas": [
-        192,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        1,
-        3,
-        29,
-        24
-      ],
-      "pieces": [
-        {
-          "x": -17,
-          "y": -14,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        0,
-        6066,
-        0,
-        42932,
-        0
-      ],
-      "bodyInk": [
-        5,
-        4,
-        25,
-        23
-      ]
-    },
-    {
-      "id": "super-spin-08",
-      "feet": [
-        15,
-        29
-      ],
-      "center": [
-        15,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-08",
-      "atlas": [
-        224,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        0,
-        3,
-        31,
-        25
-      ],
-      "pieces": [
-        {
-          "x": -15,
-          "y": -15,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        634,
-        6079,
-        0,
-        30657,
-        1967,
-        6089,
-        0
-      ],
-      "bodyInk": [
-        3,
-        4,
-        25,
-        24
-      ]
-    },
-    {
-      "id": "super-spin-09",
-      "feet": [
-        15,
-        29
-      ],
-      "center": [
-        15,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-09",
-      "atlas": [
-        256,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        1,
-        2,
-        29,
-        26
-      ],
-      "pieces": [
-        {
-          "x": -15,
-          "y": -15,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        }
-      ],
-      "dplc": [
-        10187,
-        359,
-        30670,
-        1953,
-        10198
-      ],
-      "bodyInk": [
-        4,
-        3,
-        23,
-        25
-      ]
-    },
-    {
-      "id": "super-spin-10",
-      "feet": [
-        16,
-        30
       ],
       "center": [
         16,
         16
       ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "spin-10",
-      "atlas": [
-        288,
-        600,
-        32,
-        32
-      ],
-      "ink": [
-        2,
-        2,
-        27,
-        27
+      "feet": [
+        16,
+        30
       ],
       "pieces": [
         {
@@ -7325,1927 +4434,1370 @@
           "hTiles": 4,
           "tile": 0
         }
+      ]
+    },
+    {
+      "id": "super-spin-02",
+      "atlas": [
+        312,
+        344,
+        32,
+        32
       ],
-      "dplc": [
-        1315,
-        6105,
-        359,
-        47067
+      "center": [
+        16,
+        16
       ],
-      "bodyInk": [
-        4,
-        3,
-        23,
-        26
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ]
+    },
+    {
+      "id": "super-spin-03",
+      "atlas": [
+        344,
+        344,
+        32,
+        32
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ]
+    },
+    {
+      "id": "super-spin-04",
+      "atlas": [
+        376,
+        344,
+        32,
+        32
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ]
+    },
+    {
+      "id": "super-spin-05",
+      "atlas": [
+        408,
+        344,
+        32,
+        32
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ]
+    },
+    {
+      "id": "super-spin-06",
+      "atlas": [
+        440,
+        344,
+        32,
+        32
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ]
+    },
+    {
+      "id": "super-spin-07",
+      "atlas": [
+        472,
+        344,
+        32,
+        32
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ]
+    },
+    {
+      "id": "super-spin-08",
+      "atlas": [
+        0,
+        384,
+        32,
+        32
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ]
+    },
+    {
+      "id": "super-spin-09",
+      "atlas": [
+        32,
+        384,
+        32,
+        32
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
+      ]
+    },
+    {
+      "id": "super-spin-10",
+      "atlas": [
+        64,
+        384,
+        32,
+        32
+      ],
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -16,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        }
       ]
     },
     {
       "id": "super-dash-01",
-      "feet": [
-        23,
-        36
-      ],
-      "center": [
-        23,
-        22
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "dash-01",
       "atlas": [
-        320,
-        600,
-        48,
+        96,
+        384,
+        32,
         40
       ],
-      "ink": [
-        2,
-        3,
-        44,
-        33
+      "center": [
+        16,
+        20
+      ],
+      "feet": [
+        16,
+        40
       ],
       "pieces": [
         {
-          "x": -23,
-          "y": -22,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 9,
-          "y": -22,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -23,
-          "y": 10,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 24
-        },
-        {
-          "x": 9,
-          "y": 10,
-          "wTiles": 2,
-          "hTiles": 1,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        10215,
-        0,
-        10218,
-        0,
-        26605,
-        86,
-        26612,
-        0,
-        6139,
-        1706,
-        2045,
-        0
-      ],
-      "bodyInk": [
-        5,
-        4,
-        38,
-        32
       ]
     },
     {
       "id": "super-dash-02",
-      "feet": [
-        26,
-        36
-      ],
-      "center": [
-        26,
-        22
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "dash-02",
       "atlas": [
-        368,
-        600,
-        48,
+        128,
+        384,
+        32,
         40
       ],
-      "ink": [
-        0,
-        3,
-        48,
-        33
+      "center": [
+        16,
+        20
+      ],
+      "feet": [
+        16,
+        40
       ],
       "pieces": [
         {
-          "x": -26,
-          "y": -22,
+          "x": -16,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 6,
-          "y": -22,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -26,
-          "y": 10,
+          "x": -16,
+          "y": 12,
           "wTiles": 4,
           "hTiles": 1,
-          "tile": 24
-        },
-        {
-          "x": 6,
-          "y": 10,
-          "wTiles": 2,
-          "hTiles": 1,
-          "tile": 28
+          "tile": 16
         }
-      ],
-      "dplc": [
-        0,
-        6142,
-        0,
-        0,
-        0,
-        6144,
-        0,
-        0,
-        22530,
-        30728,
-        0,
-        359,
-        1807,
-        2064,
-        2065,
-        500
-      ],
-      "bodyInk": [
-        2,
-        4,
-        44,
-        32
       ]
     },
     {
       "id": "super-dash-03",
-      "feet": [
-        17,
-        29
-      ],
-      "center": [
-        17,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "dash-03",
       "atlas": [
-        416,
-        600,
+        160,
+        384,
         32,
         32
       ],
-      "ink": [
-        1,
-        2,
-        29,
-        24
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
       ],
       "pieces": [
         {
-          "x": -17,
-          "y": -15,
+          "x": -16,
+          "y": -16,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        0,
-        6162,
-        0,
-        43028,
-        0
-      ],
-      "bodyInk": [
-        5,
-        3,
-        25,
-        23
       ]
     },
     {
       "id": "super-dash-04",
-      "feet": [
-        14,
-        29
-      ],
-      "center": [
-        14,
-        15
-      ],
-      "feetRole": "virtual",
-      "palette": "super",
-      "referenceFrame": "dash-04",
       "atlas": [
-        448,
-        600,
+        192,
+        384,
         32,
         32
       ],
-      "ink": [
-        1,
-        2,
-        29,
-        27
+      "center": [
+        16,
+        16
+      ],
+      "feet": [
+        16,
+        30
       ],
       "pieces": [
         {
-          "x": -14,
-          "y": -15,
+          "x": -16,
+          "y": -16,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         }
-      ],
-      "dplc": [
-        10271,
-        26520,
-        6178,
-        1304,
-        6180,
-        0
-      ],
-      "bodyInk": [
-        4,
-        3,
-        23,
-        26
       ]
     },
     {
       "id": "super-balance-01",
-      "feet": [
-        24,
-        44
+      "atlas": [
+        224,
+        384,
+        40,
+        40
       ],
       "center": [
-        24,
-        25
+        20,
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "balance-01",
-      "atlas": [
-        0,
-        640,
-        48,
-        48
-      ],
-      "ink": [
-        3,
-        3,
-        41,
-        41
+      "feet": [
+        20,
+        40
       ],
       "pieces": [
         {
-          "x": -24,
-          "y": -25,
+          "x": -20,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 8,
-          "y": -25,
-          "wTiles": 2,
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -24,
-          "y": 7,
+          "x": -20,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
+          "hTiles": 1,
+          "tile": 20
         },
         {
-          "x": 8,
-          "y": 7,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        6182,
-        0,
-        1513,
-        6184,
-        5417,
-        6186,
-        5421,
-        6188,
-        2094,
-        42,
-        2095,
-        59,
-        0,
-        0,
-        6192,
-        2098,
-        0,
-        22579,
-        10297,
-        500
-      ],
-      "bodyInk": [
-        6,
-        4,
-        35,
-        40
       ]
     },
     {
       "id": "super-balance-02",
-      "feet": [
-        20,
-        45
+      "atlas": [
+        264,
+        384,
+        40,
+        40
       ],
       "center": [
         20,
-        26
+        20
       ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "balance-02",
-      "atlas": [
-        48,
-        640,
-        40,
-        48
-      ],
-      "ink": [
-        0,
-        3,
-        39,
-        42
+      "feet": [
+        20,
+        39
       ],
       "pieces": [
         {
           "x": -20,
-          "y": -26,
+          "y": -20,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
           "x": 12,
-          "y": -26,
+          "y": -20,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
           "x": -20,
-          "y": 6,
+          "y": 12,
           "wTiles": 4,
-          "hTiles": 2,
+          "hTiles": 1,
           "tile": 20
         },
         {
           "x": 12,
-          "y": 6,
+          "y": 12,
           "wTiles": 1,
-          "hTiles": 2,
-          "tile": 28
+          "hTiles": 1,
+          "tile": 24
         }
-      ],
-      "dplc": [
-        0,
-        0,
-        6204,
-        0,
-        43070,
-        2121,
-        566,
-        6218,
-        0,
-        0,
-        2124,
-        1731,
-        2125,
-        1733,
-        6222,
-        42,
-        2128
-      ],
-      "bodyInk": [
-        2,
-        6,
-        35,
-        39
       ]
     },
     {
       "id": "super-skid-01",
-      "feet": [
-        24,
-        45
-      ],
-      "center": [
-        24,
-        26
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "skid-01",
       "atlas": [
-        88,
-        640,
-        48,
+        304,
+        384,
+        40,
         48
-      ],
-      "ink": [
-        3,
-        3,
-        41,
-        42
-      ],
-      "pieces": [
-        {
-          "x": -24,
-          "y": -26,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 8,
-          "y": -26,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -24,
-          "y": 6,
-          "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
-        },
-        {
-          "x": 8,
-          "y": 6,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
-        }
-      ],
-      "dplc": [
-        0,
-        1575,
-        38993,
-        398,
-        10331,
-        2094,
-        0,
-        6238,
-        0,
-        0,
-        0,
-        2144,
-        2145,
-        0,
-        22626,
-        6248,
-        2107,
-        2154
-      ],
-      "bodyInk": [
-        6,
-        4,
-        35,
-        41
-      ]
-    },
-    {
-      "id": "super-stop-01",
-      "feet": [
-        24,
-        44
-      ],
-      "center": [
-        24,
-        25
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "stop-01",
-      "atlas": [
-        136,
-        640,
-        48,
-        48
-      ],
-      "ink": [
-        3,
-        3,
-        41,
-        41
-      ],
-      "pieces": [
-        {
-          "x": -24,
-          "y": -25,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 8,
-          "y": -25,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -24,
-          "y": 7,
-          "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
-        },
-        {
-          "x": 8,
-          "y": 7,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
-        }
-      ],
-      "dplc": [
-        0,
-        0,
-        6182,
-        0,
-        6251,
-        2089,
-        10349,
-        2091,
-        6256,
-        6188,
-        2094,
-        10354,
-        0,
-        0,
-        86,
-        2165,
-        2098,
-        0,
-        22579,
-        10297,
-        500
-      ],
-      "bodyInk": [
-        6,
-        4,
-        35,
-        40
-      ]
-    },
-    {
-      "id": "super-push-01",
-      "feet": [
-        23,
-        39
-      ],
-      "center": [
-        23,
-        20
-      ],
-      "grip": [
-        40,
-        18
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "push-01",
-      "atlas": [
-        184,
-        640,
-        48,
-        40
-      ],
-      "ink": [
-        2,
-        1,
-        43,
-        38
-      ],
-      "pieces": [
-        {
-          "x": -23,
-          "y": -20,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 9,
-          "y": -20,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -23,
-          "y": 12,
-          "wTiles": 4,
-          "hTiles": 1,
-          "tile": 24
-        },
-        {
-          "x": 9,
-          "y": 12,
-          "wTiles": 2,
-          "hTiles": 1,
-          "tile": 28
-        }
-      ],
-      "dplc": [
-        0,
-        6262,
-        1814,
-        0,
-        43128,
-        10371,
-        0,
-        493,
-        86,
-        6278,
-        1568,
-        10376,
-        2187,
-        0
-      ],
-      "bodyInk": [
-        5,
-        2,
-        37,
-        37
-      ]
-    },
-    {
-      "id": "super-push-02",
-      "feet": [
-        23,
-        45
-      ],
-      "center": [
-        23,
-        26
-      ],
-      "grip": [
-        40,
-        24
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "push-02",
-      "atlas": [
-        232,
-        640,
-        48,
-        48
-      ],
-      "ink": [
-        3,
-        2,
-        41,
-        43
-      ],
-      "pieces": [
-        {
-          "x": -23,
-          "y": -26,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 9,
-          "y": -26,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -23,
-          "y": 6,
-          "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
-        },
-        {
-          "x": 9,
-          "y": 6,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
-        }
-      ],
-      "dplc": [
-        0,
-        0,
-        6284,
-        0,
-        43150,
-        18585,
-        0,
-        6302,
-        0,
-        0,
-        18592,
-        1667,
-        0,
-        1668,
-        0,
-        0
-      ],
-      "bodyInk": [
-        5,
-        5,
-        37,
-        40
-      ]
-    },
-    {
-      "id": "super-hurt-01",
-      "feet": [
-        22,
-        38
-      ],
-      "center": [
-        22,
-        19
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "hurt-01",
-      "atlas": [
-        280,
-        640,
-        40,
-        40
-      ],
-      "ink": [
-        1,
-        2,
-        37,
-        36
-      ],
-      "pieces": [
-        {
-          "x": -22,
-          "y": -19,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 10,
-          "y": -19,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -22,
-          "y": 13,
-          "wTiles": 4,
-          "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 10,
-          "y": 13,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
-        }
-      ],
-      "dplc": [
-        0,
-        6309,
-        1597,
-        47271,
-        1953,
-        86,
-        2227,
-        2042,
-        1527,
-        10420,
-        2231
-      ],
-      "bodyInk": [
-        4,
-        3,
-        31,
-        35
-      ]
-    },
-    {
-      "id": "super-hurt-02",
-      "feet": [
-        22,
-        36
-      ],
-      "center": [
-        22,
-        17
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "hurt-02",
-      "atlas": [
-        320,
-        640,
-        40,
-        40
-      ],
-      "ink": [
-        2,
-        3,
-        35,
-        33
-      ],
-      "pieces": [
-        {
-          "x": -22,
-          "y": -17,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 10,
-          "y": -17,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -22,
-          "y": 15,
-          "wTiles": 4,
-          "hTiles": 1,
-          "tile": 20
-        },
-        {
-          "x": 10,
-          "y": 15,
-          "wTiles": 1,
-          "hTiles": 1,
-          "tile": 24
-        }
-      ],
-      "dplc": [
-        0,
-        10424,
-        0,
-        10427,
-        2157,
-        10430,
-        2160,
-        10433,
-        1520,
-        10436,
-        0,
-        6343,
-        1414,
-        1415
-      ],
-      "bodyInk": [
-        4,
-        4,
-        31,
-        32
-      ]
-    },
-    {
-      "id": "super-hurt-03",
-      "feet": [
-        24,
-        31
-      ],
-      "center": [
-        24,
-        12
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "hurt-03",
-      "atlas": [
-        360,
-        640,
-        40,
-        32
-      ],
-      "ink": [
-        2,
-        0,
-        36,
-        31
-      ],
-      "pieces": [
-        {
-          "x": -24,
-          "y": -12,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 8,
-          "y": -12,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        }
-      ],
-      "dplc": [
-        0,
-        6345,
-        1753,
-        0,
-        30923,
-        1562,
-        6355,
-        14549
-      ],
-      "bodyInk": [
-        6,
-        1,
-        32,
-        30
-      ]
-    },
-    {
-      "id": "super-fall-01",
-      "feet": [
-        36,
-        27
-      ],
-      "center": [
-        24,
-        16
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "fall-01",
-      "atlas": [
-        400,
-        640,
-        48,
-        32
-      ],
-      "ink": [
-        3,
-        0,
-        42,
-        31
-      ],
-      "pieces": [
-        {
-          "x": -24,
-          "y": -16,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 8,
-          "y": -16,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        }
-      ],
-      "dplc": [
-        0,
-        6361,
-        1753,
-        47323,
-        14567,
-        0,
-        0,
-        6379
-      ],
-      "bodyInk": [
-        6,
-        1,
-        36,
-        30
-      ]
-    },
-    {
-      "id": "super-fall-02",
-      "feet": [
-        32,
-        23
       ],
       "center": [
         20,
-        16
+        24
       ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "fall-02",
-      "atlas": [
-        448,
-        640,
-        40,
-        32
-      ],
-      "ink": [
-        0,
-        1,
-        40,
-        30
+      "feet": [
+        20,
+        48
       ],
       "pieces": [
         {
           "x": -20,
-          "y": -16,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
           "x": 12,
-          "y": -16,
-          "wTiles": 1,
-          "hTiles": 4,
-          "tile": 16
-        }
-      ],
-      "dplc": [
-        1834,
-        43245,
-        0,
-        10488,
-        1568,
-        10491
-      ],
-      "bodyInk": [
-        2,
-        2,
-        36,
-        29
-      ]
-    },
-    {
-      "id": "super-death-01",
-      "feet": [
-        21,
-        27
-      ],
-      "center": [
-        29,
-        16
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "death-01",
-      "atlas": [
-        0,
-        688,
-        56,
-        32
-      ],
-      "ink": [
-        2,
-        3,
-        52,
-        26
-      ],
-      "pieces": [
-        {
-          "x": -29,
-          "y": -16,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 3,
-          "y": -16,
-          "wTiles": 3,
-          "hTiles": 4,
-          "tile": 16
-        }
-      ],
-      "dplc": [
-        10494,
-        0,
-        10497,
-        1545,
-        0,
-        6404,
-        1667,
-        0,
-        10502,
-        10505,
-        359,
-        26892,
-        1587
-      ],
-      "bodyInk": [
-        5,
-        4,
-        46,
-        25
-      ]
-    },
-    {
-      "id": "super-rope-01",
-      "feet": [
-        35,
-        31
-      ],
-      "center": [
-        24,
-        20
-      ],
-      "grip": [
-        31,
-        12
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "rope-01",
-      "atlas": [
-        56,
-        688,
-        48,
-        40
-      ],
-      "ink": [
-        3,
-        2,
-        41,
-        36
-      ],
-      "pieces": [
-        {
-          "x": -24,
-          "y": -20,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 8,
-          "y": -20,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -24,
-          "y": 12,
-          "wTiles": 4,
-          "hTiles": 1,
-          "tile": 24
-        },
-        {
-          "x": 8,
-          "y": 12,
-          "wTiles": 2,
-          "hTiles": 1,
-          "tile": 28
-        }
-      ],
-      "dplc": [
-        0,
-        6419,
-        359,
-        47381,
-        14625,
-        0,
-        0,
-        6437,
-        2343,
-        0,
-        6440,
-        2346,
-        0
-      ],
-      "bodyInk": [
-        6,
-        3,
-        35,
-        35
-      ]
-    },
-    {
-      "id": "super-zipline-01",
-      "feet": [
-        38,
-        29
-      ],
-      "center": [
-        27,
-        16
-      ],
-      "grip": [
-        34,
-        10
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "zipline-01",
-      "atlas": [
-        104,
-        688,
-        48,
-        32
-      ],
-      "ink": [
-        0,
-        0,
-        47,
-        31
-      ],
-      "pieces": [
-        {
-          "x": -27,
-          "y": -16,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 5,
-          "y": -16,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        }
-      ],
-      "dplc": [
-        0,
-        10539,
-        0,
-        43310,
-        14649,
-        1608,
-        0,
-        1639,
-        2365
-      ],
-      "bodyInk": [
-        3,
-        1,
-        41,
-        30
-      ]
-    },
-    {
-      "id": "super-hang-01",
-      "feet": [
-        35,
-        39
-      ],
-      "center": [
-        24,
-        24
-      ],
-      "grip": [
-        28,
-        5
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "hang-01",
-      "atlas": [
-        152,
-        688,
-        48,
-        48
-      ],
-      "ink": [
-        3,
-        2,
-        41,
-        44
-      ],
-      "pieces": [
-        {
-          "x": -24,
           "y": -24,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 8,
-          "y": -24,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -24,
-          "y": 8,
-          "wTiles": 4,
-          "hTiles": 2,
-          "tile": 24
-        },
-        {
-          "x": 8,
-          "y": 8,
-          "wTiles": 2,
-          "hTiles": 2,
-          "tile": 32
-        }
-      ],
-      "dplc": [
-        0,
-        0,
-        6462,
-        0,
-        2325,
-        2368,
-        2327,
-        0,
-        2369,
-        6426,
-        14658,
-        2374,
-        1660,
-        6471,
-        0,
-        0,
-        0,
-        2097,
-        359,
-        2343,
-        2328,
-        0,
-        2332,
-        2344,
-        2336,
-        2345,
-        2340,
-        2346,
-        2377,
-        0
-      ],
-      "bodyInk": [
-        6,
-        3,
-        35,
-        43
-      ]
-    },
-    {
-      "id": "super-swim-01",
-      "feet": [
-        16,
-        29
-      ],
-      "center": [
-        26,
-        16
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "swim-01",
-      "atlas": [
-        200,
-        688,
-        48,
-        32
-      ],
-      "ink": [
-        0,
-        0,
-        48,
-        31
-      ],
-      "pieces": [
-        {
-          "x": -26,
-          "y": -16,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 6,
-          "y": -16,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        }
-      ],
-      "dplc": [
-        0,
-        10570,
-        0,
-        10573,
-        0,
-        26960,
-        31063
-      ],
-      "bodyInk": [
-        3,
-        1,
-        42,
-        30
-      ]
-    },
-    {
-      "id": "super-swim-02",
-      "feet": [
-        16,
-        29
-      ],
-      "center": [
-        26,
-        16
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "swim-02",
-      "atlas": [
-        248,
-        688,
-        48,
-        32
-      ],
-      "ink": [
-        1,
-        0,
-        46,
-        31
-      ],
-      "pieces": [
-        {
-          "x": -26,
-          "y": -16,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 6,
-          "y": -16,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        }
-      ],
-      "dplc": [
-        1756,
-        10591,
-        0,
-        10594,
-        0,
-        2405,
-        6481,
-        6502,
-        6485,
-        6487,
-        2408,
-        2394,
-        10601,
-        2398
-      ],
-      "bodyInk": [
-        3,
-        1,
-        42,
-        30
-      ]
-    },
-    {
-      "id": "super-leap-01",
-      "feet": [
-        21,
-        37
-      ],
-      "center": [
-        26,
-        20
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "leap-01",
-      "atlas": [
-        296,
-        688,
-        48,
-        40
-      ],
-      "ink": [
-        0,
-        1,
-        48,
-        38
-      ],
-      "pieces": [
-        {
-          "x": -26,
-          "y": -20,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 6,
-          "y": -20,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -26,
-          "y": 12,
-          "wTiles": 4,
-          "hTiles": 1,
-          "tile": 24
-        },
-        {
-          "x": 6,
-          "y": 12,
-          "wTiles": 2,
-          "hTiles": 1,
-          "tile": 28
-        }
-      ],
-      "dplc": [
-        0,
-        1770,
-        6508,
-        0,
-        0,
-        6510,
-        0,
-        26992,
-        31095,
-        2349,
-        10623,
-        0,
-        0
-      ],
-      "bodyInk": [
-        3,
-        2,
-        42,
-        37
-      ]
-    },
-    {
-      "id": "super-leap-02",
-      "feet": [
-        21,
-        38
-      ],
-      "center": [
-        26,
-        21
-      ],
-      "feetRole": "free",
-      "palette": "super",
-      "referenceFrame": "leap-02",
-      "atlas": [
-        344,
-        688,
-        48,
-        40
-      ],
-      "ink": [
-        1,
-        0,
-        46,
-        40
-      ],
-      "pieces": [
-        {
-          "x": -26,
-          "y": -21,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 6,
-          "y": -21,
-          "wTiles": 2,
-          "hTiles": 4,
-          "tile": 16
-        },
-        {
-          "x": -26,
-          "y": 11,
-          "wTiles": 4,
-          "hTiles": 1,
-          "tile": 24
-        },
-        {
-          "x": 6,
-          "y": 11,
-          "wTiles": 2,
-          "hTiles": 1,
-          "tile": 28
-        }
-      ],
-      "dplc": [
-        0,
-        10626,
-        0,
-        0,
-        6533,
-        0,
-        27015,
-        31118,
-        0,
-        10646,
-        0,
-        0
-      ],
-      "bodyInk": [
-        3,
-        3,
-        42,
-        37
-      ]
-    },
-    {
-      "id": "super-cheer-01",
-      "feet": [
-        21,
-        44
-      ],
-      "center": [
-        21,
-        25
-      ],
-      "feetRole": "ground",
-      "palette": "super",
-      "referenceFrame": "cheer-01",
-      "atlas": [
-        392,
-        688,
-        40,
-        48
-      ],
-      "ink": [
-        0,
-        3,
-        40,
-        41
-      ],
-      "pieces": [
-        {
-          "x": -21,
-          "y": -25,
-          "wTiles": 4,
-          "hTiles": 4,
-          "tile": 0
-        },
-        {
-          "x": 11,
-          "y": -25,
           "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -21,
-          "y": 7,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
           "tile": 20
         },
         {
-          "x": 11,
-          "y": 7,
+          "x": 12,
+          "y": 8,
           "wTiles": 1,
           "hTiles": 2,
           "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        6553,
-        1631,
-        0,
-        6555,
-        1633,
-        2157,
-        10653,
-        2160,
-        10656,
-        1967,
-        10659,
-        1640,
-        0,
-        2470,
-        359,
-        10663,
-        2106,
-        2474,
-        500
-      ],
-      "bodyInk": [
-        3,
-        4,
-        34,
-        40
       ]
     },
     {
-      "id": "super-board-01",
-      "feet": [
-        27,
-        39
-      ],
-      "center": [
-        27,
-        22
-      ],
-      "boardContact": [
-        27,
-        42
-      ],
-      "feetRole": "bootsOnBoard",
-      "palette": "super",
-      "referenceFrame": "board-01",
+      "id": "super-stop-01",
       "atlas": [
-        432,
-        688,
-        48,
+        344,
+        384,
+        40,
         48
       ],
-      "ink": [
-        1,
-        1,
-        46,
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -24,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -24,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 8,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 8,
+          "wTiles": 1,
+          "hTiles": 2,
+          "tile": 28
+        }
+      ]
+    },
+    {
+      "id": "super-push-01",
+      "atlas": [
+        384,
+        384,
+        40,
+        48
+      ],
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
+      ],
+      "grip": [
+        39,
+        24
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -24,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -24,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 8,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 8,
+          "wTiles": 1,
+          "hTiles": 2,
+          "tile": 28
+        }
+      ]
+    },
+    {
+      "id": "super-push-02",
+      "atlas": [
+        424,
+        384,
+        40,
+        48
+      ],
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
+        48
+      ],
+      "grip": [
+        39,
+        24
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -24,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -24,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 8,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 8,
+          "wTiles": 1,
+          "hTiles": 2,
+          "tile": 28
+        }
+      ]
+    },
+    {
+      "id": "super-hurt-01",
+      "atlas": [
+        464,
+        384,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        39
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-hurt-02",
+      "atlas": [
+        0,
+        432,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        39
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-hurt-03",
+      "atlas": [
+        40,
+        432,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        38
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-fall-01",
+      "atlas": [
+        80,
+        432,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        38
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-fall-02",
+      "atlas": [
+        120,
+        432,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        39
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-death-01",
+      "atlas": [
+        160,
+        432,
+        32,
+        48
+      ],
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        44
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -24,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 8,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 16
+        }
+      ]
+    },
+    {
+      "id": "super-rope-01",
+      "atlas": [
+        192,
+        432,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        39
+      ],
+      "grip": [
+        27,
+        11
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-zipline-01",
+      "atlas": [
+        232,
+        432,
+        32,
+        48
+      ],
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        45
+      ],
+      "grip": [
+        23,
+        13
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -24,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 8,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 16
+        }
+      ]
+    },
+    {
+      "id": "super-hang-01",
+      "atlas": [
+        264,
+        432,
+        32,
+        48
+      ],
+      "center": [
+        16,
+        24
+      ],
+      "feet": [
+        16,
+        45
+      ],
+      "grip": [
+        16,
+        4
+      ],
+      "pieces": [
+        {
+          "x": -16,
+          "y": -24,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": -16,
+          "y": 8,
+          "wTiles": 4,
+          "hTiles": 2,
+          "tile": 16
+        }
+      ]
+    },
+    {
+      "id": "super-swim-01",
+      "atlas": [
+        296,
+        432,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        36
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-swim-02",
+      "atlas": [
+        336,
+        432,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        36
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-leap-01",
+      "atlas": [
+        376,
+        432,
+        40,
+        48
+      ],
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
         45
       ],
       "pieces": [
         {
-          "x": -27,
-          "y": -22,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 5,
-          "y": -22,
-          "wTiles": 2,
+          "x": 12,
+          "y": -24,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -27,
-          "y": 10,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
-          "tile": 24
+          "tile": 20
         },
         {
-          "x": 5,
-          "y": 10,
-          "wTiles": 2,
+          "x": 12,
+          "y": 8,
+          "wTiles": 1,
           "hTiles": 2,
-          "tile": 32
+          "tile": 28
         }
-      ],
-      "dplc": [
-        0,
-        10667,
-        0,
-        0,
-        39342,
-        31160,
-        2496,
-        0,
-        2497,
-        1919,
-        14786,
-        14790
-      ],
-      "bodyInk": [
-        4,
-        2,
-        40,
-        39
       ]
     },
     {
-      "id": "super-board-02",
-      "feet": [
-        27,
+      "id": "super-leap-02",
+      "atlas": [
+        416,
+        432,
+        40,
         40
       ],
       "center": [
-        27,
-        23
+        20,
+        20
       ],
-      "boardContact": [
-        27,
-        43
+      "feet": [
+        20,
+        36
       ],
-      "feetRole": "bootsOnBoard",
-      "palette": "super",
-      "referenceFrame": "board-02",
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-cheer-01",
       "atlas": [
-        0,
-        736,
-        48,
+        456,
+        432,
+        40,
         48
       ],
-      "ink": [
-        2,
-        0,
-        44,
+      "center": [
+        20,
+        24
+      ],
+      "feet": [
+        20,
         48
       ],
       "pieces": [
         {
-          "x": -27,
-          "y": -23,
+          "x": -20,
+          "y": -24,
           "wTiles": 4,
           "hTiles": 4,
           "tile": 0
         },
         {
-          "x": 5,
-          "y": -23,
-          "wTiles": 2,
+          "x": 12,
+          "y": -24,
+          "wTiles": 1,
           "hTiles": 4,
           "tile": 16
         },
         {
-          "x": -27,
-          "y": 9,
+          "x": -20,
+          "y": 8,
           "wTiles": 4,
           "hTiles": 2,
-          "tile": 24
+          "tile": 20
         },
         {
-          "x": 5,
-          "y": 9,
-          "wTiles": 2,
+          "x": 12,
+          "y": 8,
+          "wTiles": 1,
           "hTiles": 2,
-          "tile": 32
+          "tile": 28
         }
-      ],
-      "dplc": [
+      ]
+    },
+    {
+      "id": "super-board-01",
+      "atlas": [
         0,
-        10698,
-        0,
-        0,
-        6605,
-        1363,
-        10703,
-        1296,
-        10706,
-        1300,
-        14805,
-        1305,
-        6617,
-        0,
-        0,
-        0,
-        18907,
-        10720,
-        59
-      ],
-      "bodyInk": [
-        4,
-        3,
+        480,
         40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
+        40
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
+      ]
+    },
+    {
+      "id": "super-board-02",
+      "atlas": [
+        40,
+        480,
+        40,
+        40
+      ],
+      "center": [
+        20,
+        20
+      ],
+      "feet": [
+        20,
         39
+      ],
+      "pieces": [
+        {
+          "x": -20,
+          "y": -20,
+          "wTiles": 4,
+          "hTiles": 4,
+          "tile": 0
+        },
+        {
+          "x": 12,
+          "y": -20,
+          "wTiles": 1,
+          "hTiles": 4,
+          "tile": 16
+        },
+        {
+          "x": -20,
+          "y": 12,
+          "wTiles": 4,
+          "hTiles": 1,
+          "tile": 20
+        },
+        {
+          "x": 12,
+          "y": 12,
+          "wTiles": 1,
+          "hTiles": 1,
+          "tile": 24
+        }
       ]
     }
   ]

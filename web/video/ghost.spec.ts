@@ -27,11 +27,11 @@ test('the published Ghost atlas recreates all 132 artist frames in the browser',
       tilesHash: await sha256(pixels.buffer),
     };
   });
-  // Reference from the original Ghost 4bpp bank, expanded in manifest DPLC order, high nibble first.
+  // Reference from the Nano Banana Ghost v2 / Super Ghost v4 132-frame atlas in manifest DPLC order.
   expect(result).toEqual({
     count: 132,
     maxTiles: 49,
-    atlasHash: '060037d8eec8872eb65fcd0c9bfffa2da923051673b0d3e020d540a0b667e62a',
-    tilesHash: '13c2ac107081cf39c88742caabb5194e0db7f6f40f981c271720fa5adf820db3',
+    atlasHash: '3e9547e0956eebe290a67671a4a40632f69ff85efa5c8fa7e82413f62366cbb0',
+    tilesHash: '1fa1f7e340ed9147c24627fee771b1b7fb0b578da43afa2ba2dcc34780882192',
   });
 });
