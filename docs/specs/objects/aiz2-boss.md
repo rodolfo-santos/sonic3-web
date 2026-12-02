@@ -53,7 +53,7 @@ O implementador lê estas tabelas da ROM do usuário, sem copiá-las para o repo
 | Paleta da nave | `$23C05A` | 32 bytes (linha 2 inteira) | conferido |
 | Paleta da nave pequena | `$23C07A` | 28 bytes, aplicados da segunda cor em diante da linha 2 | conferido |
 
-O roteiro de bombas segue um padrão que o implementador confere ao ler a tabela: três grupos de seis bombas alternando duas colunas vizinhas, cada grupo uma coluna de 48 px à esquerda do anterior, depois três bombas na mesma coluna. A espera depois da sexta bomba de cada grupo é maior que as dentro do grupo, e as três últimas têm a maior de todas. O tempo de criação de cada bomba é a soma das esperas anteriores mais 1 por registro: com as esperas da ROM de 2026-12-02, a primeira bomba nasce na atualização 421, a décima oitava na 1030 e a última na 1217. Todas nascem antes da saída em 1574. `sonic3k.asm:105369-105381@73de97c`, `s3.asm:71486-71508@73de97c`.
+O roteiro de bombas segue um padrão que o implementador confere ao ler a tabela: três grupos de seis bombas, cada um alternando duas colunas separadas por 48 px, com os grupos espaçados de 128 px entre si (a primeira coluna de cada grupo fica 128 px à esquerda da primeira coluna do anterior), e depois três bombas numa única coluna, 64 px à esquerda da segunda coluna do terceiro grupo. A espera depois da sexta bomba de cada grupo é maior que as dentro do grupo, e as três últimas têm a maior de todas. O tempo de criação de cada bomba é a soma das esperas anteriores mais 1 por registro: com as esperas da ROM de 2026-12-02, a primeira bomba nasce na atualização 421, a décima oitava na 1030 e a última na 1217. Todas nascem antes da saída em 1574. `sonic3k.asm:105369-105381@73de97c`, `s3.asm:71486-71508@73de97c`.
 
 ### Hélices
 
