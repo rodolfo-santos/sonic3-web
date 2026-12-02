@@ -2,6 +2,7 @@ import {
   AIZ1_MUSIC_BANK_SIZE as BANK, AIZ1_MUSIC_ROM_OFFSET, DRIVER_DATA_Z80_BASE,
 } from '../../src/audio/index.ts';
 import { CUE_MUS_GOT_THROUGH_ACT, CUE_MUS_MINIBOSS } from '../../src/core/state/types.ts';
+import { HCZ1_MUSIC_ID } from '../../src/original/hcz1-level.ts';
 import { MUSIC_ID_INVINCIBILITY } from '../../src/core/player/invincibility-music.ts';
 
 export interface SongData {
@@ -14,6 +15,7 @@ export const AIZ2_MUSIC_ID = 0x02;
 
 export interface GameplaySongs {
   readonly aiz2?: SongData;
+  readonly hcz1?: SongData;
   readonly boss?: SongData;
   readonly results?: SongData;
   readonly drowning?: SongData;
@@ -77,13 +79,15 @@ export function readGameplaySongs(image: Uint8Array, driver: Uint8Array | undefi
   const first = word(driver, table) === BANK ? table : table + 2;
   if (word(driver, first) !== BANK || first + DROWNING_ID * 2 > driver.length) return undefined;
   const aiz2 = uniqueSongAddress(image, word(driver, first + 2 * (AIZ2_MUSIC_ID - 1)), false);
+  const hcz1 = uniqueSongAddress(image, word(driver, first + 2 * (HCZ1_MUSIC_ID - 1)), false);
   const inv = uniqueSongAddress(image, word(driver, first + 2 * (MUSIC_ID_INVINCIBILITY - 1)), true);
   const drown = uniqueSongAddress(image, word(driver, first + 2 * (DROWNING_ID - 1)), false);
   const boss = uniqueSongAddress(image, word(driver, first + 2 * (CUE_MUS_MINIBOSS - 1)), false);
   const results = uniqueSongAddress(image, word(driver, first + 2 * (CUE_MUS_GOT_THROUGH_ACT - 1)), false);
-  if ([aiz2, inv, drown, boss, results].every(address => address === undefined)) return undefined;
+  if ([aiz2, hcz1, inv, drown, boss, results].every(address => address === undefined)) return undefined;
   return {
     ...(aiz2 === undefined ? {} : { aiz2: song(image, aiz2) }),
+    ...(hcz1 === undefined ? {} : { hcz1: song(image, hcz1) }),
     ...(boss === undefined ? {} : { boss: song(image, boss) }),
     ...(results === undefined ? {} : { results: song(image, results) }),
     ...(inv === undefined ? {} : { invincibility: song(image, inv) }),

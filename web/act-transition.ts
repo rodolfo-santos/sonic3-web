@@ -7,6 +7,16 @@ export interface Aiz2Events {
   finishAiz2Results(core: CoreState): void;
 }
 
+/** O que cada fase faz quando o chefe cai: avança o ato interno, mostra o cartão de resultados ou nada. */
+type StageEnd = 'fire' | 'results' | 'none';
+
+const STAGE_END: Readonly<Record<StageId, StageEnd>> = {
+  aiz1: 'fire',
+  aiz2: 'results',
+  // A Hydrocity só ganha cartão e troca de ato com os eventos do núcleo (próximo lote).
+  hcz1: 'none',
+};
+
 export class ActTransition {
   card: 'results' | 'title' | undefined;
   private commitAssets: (() => void) | undefined;
@@ -25,7 +35,8 @@ export class ActTransition {
 
   step(stage: StageId, prepare: () => () => void): void {
     const core = this.core;
-    if (stage === 'aiz1') {
+    const end = STAGE_END[stage];
+    if (end === 'fire') {
       // A leitura pode falhar. Prepare antes da mudança de coordenadas e só publique
       // os recursos quando o núcleo confirmar o ato interno, mesmo em outro quadro.
       if (!this.commitAssets && core.currentAct === 0 && core.miniboss.eventsFg5 && this.events) {
@@ -37,7 +48,7 @@ export class ActTransition {
         commit();
         this.commitAssets = undefined;
       }
-    } else if (core.apparentAct === 0 && core.miniboss.resultsRequested && this.card === undefined) {
+    } else if (end === 'results' && core.apparentAct === 0 && core.miniboss.resultsRequested && this.card === undefined) {
       this.card = 'results';
     }
   }

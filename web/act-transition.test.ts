@@ -79,3 +79,18 @@ test('pending graphics wait for the core act change and a sticky fire signal pre
   transition.step('aiz1', prepare);
   assert.deepEqual([requests, prepares, swaps], [1, 1, 1]);
 });
+
+test('Hydrocity has no act transition until the core owns its events', () => {
+  const core = new CoreState();
+  core.miniboss.eventsFg5 = 1;
+  core.miniboss.resultsRequested = 1;
+  let calls = 0;
+  const transition = new ActTransition(core, {
+    activateAiz2() { calls++; },
+    finishAiz2Results() { calls++; },
+  });
+  transition.step('hcz1', () => { calls++; return () => { calls++; }; });
+  assert.equal(transition.card, undefined);
+  assert.equal(core.currentAct, 0);
+  assert.equal(calls, 0);
+});

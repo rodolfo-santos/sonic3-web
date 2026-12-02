@@ -32,7 +32,7 @@ test('results lead to the act title with synthetic events or the mounted local R
       const { CanvasPresenter } = await import(modules + 'video/canvas.js') as typeof import('./video/canvas.ts');
       const { startGame } = await import(modules + 'game-session.js') as typeof import('./game-session.ts');
       const first = session.stage.level!;
-      const commit = session.prepareAiz2();
+      const commit = session.prepareStage('aiz2');
       const pending = session.stage.level === first;
       commit();
       const level = session.stage.level!;

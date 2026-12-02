@@ -14,6 +14,8 @@ export const dom = {
   cancel: query<HTMLButtonElement>('#cancel-loading'),
   clear: query<HTMLButtonElement>('#clear-rom'),
   startButton: query<HTMLButtonElement>('#start-game'),
+  stagePicker: query<HTMLElement>('#stage-picker'),
+  stageSelect: query<HTMLSelectElement>('#stage-select'),
   controlsHint: query<HTMLElement>('#controls-hint'),
   romSelectInfo: query<HTMLElement>('#rom-select-info'),
   romTabNote: query<HTMLElement>('#rom-tab-note'),
