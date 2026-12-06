@@ -7,6 +7,7 @@ import {
   sub16,
 } from '../fixed/index.ts';
 import { AIZ2_CAMERA_BOUNDS, resetAiz2CameraBounds, restoreAiz2CheckpointWater, stepAiz2Water } from '../state/aiz2-events.ts';
+import { restoreHcz1Checkpoint, stepHcz1Tunnels, stepHcz1Water } from '../state/hcz1-events.ts';
 import { updateController } from '../frame/input.ts';
 import { resetAiz1MinibossState } from '../state/aiz1-miniboss-state.ts';
 import type { CoreState } from '../state/core-state.ts';
@@ -188,6 +189,8 @@ export function respawnPlayerAtCheckpoint(
   state.timerFrame = 0;
   if (slot === 0 && state.aiz2.waterTarget !== 0) {
     restoreAiz2CheckpointWater(state);
+  } else if (slot === 0 && state.hcz1.version !== 0) {
+    restoreHcz1Checkpoint(state);
   }
   initPlayerState(state, slot, respawnX, respawnY, cameraBounds);
 }
@@ -461,6 +464,7 @@ export function stepPlayerFrame(
   history?: CameraHistoryState,
 ): void {
   if (slot === 0 && state.aiz2.waterTarget !== 0) stepAiz2Water(state);
+  if (slot === 0 && state.hcz1.version !== 0) stepHcz1Water(state);
   updateController(state, padMask);
   stepPlayerTimers(state, slot);
   stepLevelClock(state, slot);
@@ -480,6 +484,7 @@ export function stepPlayerFrame(
       sonicWater(state, slot);
       stepAirCountdown(state, slot);
     }
+    if (slot === 0 && state.hcz1.version !== 0) stepHcz1Tunnels(state);
     updateCamera(state, slot, history);
   }
   state.levelFrameCounter = add16(state.levelFrameCounter, 1);

@@ -1,6 +1,7 @@
 // Shell entry point: wires the canvas, the ROM session, character selection, the frame loop and the
 // HUD together. Every other piece of the shell lives in its own module under web/.
 import { activateAiz2, finishAiz2Results } from '../src/core/state/aiz2-events.ts';
+import { activateHcz1 } from '../src/core/state/hcz1-events.ts';
 import { createSyntheticScene } from '../src/render/synthetic-scene.ts';
 import { CharacterSelect } from './character-select.ts';
 import { dom } from './dom.ts';
@@ -66,5 +67,6 @@ dom.startButton?.addEventListener('click', () => {
     characters,
     loop,
     aiz2Events: { activateAiz2, finishAiz2Results },
+    hcz1Events: { activateHcz1 },
   });
 });

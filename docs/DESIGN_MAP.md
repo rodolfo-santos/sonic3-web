@@ -9,7 +9,7 @@
 | Tela / Fluxo | Status | Arquivos / Specs | Observações |
 |---|---|---|---|
 | Carregador local de ROM (4 MiB ou S3+S&K) | `VISTO` | `web/rom/load.ts`, `src/original/rom.ts`, `docs/specs/rom/` | 100% local, zero rede, validação de cabeçalho e hash |
-| Seleção de personagem pré-jogo | `VISTO` | `web/public/index.html`, `web/character-select.ts`, `web/video/character-preview.ts` | Oferece Sonic, Tails, **Knuckles** e Ghost em 4 cards (desktop e `320x640`), com auto-load local sem caixa de upload quando `SONIC3_ROM_DIR=/rom` |
+| Seleção de personagem e fase pré-jogo | `VISTO` | `web/public/index.html`, `web/character-select.ts`, `web/stage-loader.ts`, `web/video/character-preview.ts` | Oferece Sonic, Tails, **Knuckles** e Ghost em 4 cards (desktop e `320x640`) + seletor de fase (AIZ1/AIZ2/HCZ1) com auto-load local sem caixa de upload quando `SONIC3_ROM_DIR=/rom` |
 | Tela Título e menu principal / Save Select | `PENDENTE` | `docs/specs/compression/` (`Eni_Decomp` planejada) | Necessário para fluxo arcade completo e slots de save |
 | HUD clássico + telemetria de debug | `VISTO` | `web/public/index.html`, `web/main.ts` | Score, Tempo, Anéis, Vidas, Escudo, Ar, Pos/G-Vel/Cam |
 | Placa de Fim de Ato e contagem de pontos | `PARCIAL` | `docs/specs/objects/aiz1-miniboss.md`, `web/act-transition.ts` | Cartão de resultados pós-Fire Breath e cartão de entrada AIZ2 implementados; contagem clássica detalhada de placar pendente |
@@ -24,14 +24,14 @@
 | **Sonic** (+ Super Sonic) | `0` (`CHARACTER_SONIC`) | `PARCIAL` | Física, Spin Dash, Insta-Shield, 3 escudos, sprites/DPLC da ROM, Super Sonic (carga 5s, paleta pulsante, música `0x2C`, SFX `0x9F` em `b28fc64`) | Hyper Sonic |
 | **Tails** | `1` (`CHARACTER_TAILS`) | `VISTO` | Física normal fiel a `docs/specs/player/tails.md` (hitbox `15x9`/`14x7`, spawn/starpost `+4 px`, voo/nado 480 quadros + cansaço, cone `[0x20,0x5F]`, Spin Dash), extração ROM em runtime de corpo+cauda, `Status_Push` em rampa corrigido, rotação `0xFC`, SFX `0xBA`/`0xBB` e card de seleção (`975e1ee`, `def2a8d`) | Fase futura: Super Tails (`supportsSuperForm`) e `Anim_Tumble` |
 | **Knuckles** (+ Super Knuckles) | `2` (`CHARACTER_KNUCKLES`) | `VISTO` | Knuckles normal jogável fiel a `docs/specs/player/knuckles.md` e `knuckles-sprites.md`: física planar, curva em 8 setores, teto, soltura `1/4`, deslizamento assimétrico + trava de 15q, escalada, subida na borda (`ClimbLedge` injetada da ROM), wall-jump, extração de 251 quadros/DPLC, 37 animações, paleta subaquática AIZ1/AIZ2 e 4º card `#character-knuckles` | Fase futura: Super Knuckles (`supportsSuperForm`) |
-| **Ghost** (+ Super Ghost) | `3` (`CHARACTER_GHOST`) | `VISTO` | Catálogo refinado 132 quadros / 42 animações (`docs/specs/characters/ghost/ghost.json`), regra de queda corrigida (`1ea5645`), regras Sonic/Super (ADR-0025) | Manter compatibilidade conforme novas zonas/ações entrarem |
+| **Ghost** (+ Super Ghost) | `3` (`CHARACTER_GHOST`) | `VISTO` | Atlas 4-bit `26.183 B` (v2/v4, `8ceb81c`) com 132 quadros / 42 animações e proporção de cabeça/olhos travada (`docs/specs/characters/ghost/ghost.json`), regra de queda corrigida (`1ea5645`), regras Sonic/Super (ADR-0025) | Manter compatibilidade conforme novas zonas/ações entrarem |
 
 ## 3. Zonas, Atos e Chefes (`Sonic 3 & Knuckles` completo)
 
 | Ordem | Zona | Ato 1 | Minichefe (Ato 1) | Ato 2 | Chefe (Ato 2) | Observações / Specs |
 |---:|---|---|---|---|---|---|
-| 1 | **Angel Island Zone (AIZ)** | `VISTO` | `VISTO` (`aiz1-miniboss.ts` + render + áudio) | `VISTO` (`aiz2.md`, `aiz2-level.ts`, `AIZ2_STAGE`) | `PENDENTE` | AIZ1 + Fire Breath + **AIZ2 jogável** integrados (`ca64a57`: extração ROM `0x091F24`, água `1320→1560 px`, música `0x02`, transição pós-incêndio e cartão Ato 2); falta implementar chefe da AIZ2 |
-| 2 | **Hydrocity Zone (HCZ)** | `SPEC` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Spec clean-room do Ato 1 aprovada em `docs/specs/level/hcz1.md` (`5c13653`); mecânica subaquática parcial no núcleo — falta carregador/núcleo da HCZ1 (Onda 8) |
+| 1 | **Angel Island Zone (AIZ)** | `VISTO` | `VISTO` (`aiz1-miniboss.ts` + render + áudio) | `VISTO` (`aiz2.md`, `aiz2-level.ts`, `AIZ2_STAGE`) | `SPEC` (`aiz2-boss.md`) | AIZ1 + Fire Breath + **AIZ2 jogável** integrados (`ca64a57`); spec clean-room do Chefe de AIZ2 aprovada em `docs/specs/objects/aiz2-boss.md` (`d60a155`) — Onda 9 implementa rotina, render, áudio e transição AIZ2→HCZ1 |
+| 2 | **Hydrocity Zone (HCZ)** | `VISTO` | `PENDENTE` | `PENDENTE` | `PENDENTE` | **HCZ1 jogável** integrada na Onda 8 (`docs/specs/level/hcz1.md`, `hcz1-events.ts`, `hcz1-level.ts`, `HCZ1_STAGE`, música `0x03`, seletor de fase); falta minichefe `0x99` e `HCZ2` (specs na Onda 9C) |
 | 3 | **Marble Garden Zone (MGZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Inclui lutas aéreas / interação de Tails em S3&K |
 | 4 | **Carnival Night Zone (CNZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Barris, molas especiais, eletricidade |
 | 5 | **IceCap Zone (ICZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Abertura em snowboard + blocos de gelo |

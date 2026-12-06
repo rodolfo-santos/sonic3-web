@@ -34,12 +34,17 @@ import {
 import type { CanvasPresenter } from './video/canvas.ts';
 import { SuperSonicPaletteCycle } from './video/super-sonic-palette.ts';
 
+export interface Hcz1Events {
+  readonly activateHcz1: (core: CoreState) => void;
+}
+
 export interface GameSessionDeps {
   readonly presenter: CanvasPresenter;
   readonly session: RomSession;
   readonly characters: CharacterSelect;
   readonly loop: GameLoop;
   readonly aiz2Events?: Aiz2Events;
+  readonly hcz1Events?: Hcz1Events;
 }
 
 /** Packs the four ROM climb-ledge records [frame, dx, dy, timer] for the core setter. */
@@ -96,6 +101,7 @@ export function startGame(deps: GameSessionDeps): void {
   function initPlayer(): void {
     initPlayerState(coreState, 0, startX, startY, level?.cameraLimits, characterId);
     if (definition.id === 'aiz2') deps.aiz2Events?.activateAiz2(coreState, 'direct');
+    else if (definition.id === 'hcz1') deps.hcz1Events?.activateHcz1(coreState);
   }
   initPlayer();
   let cameraHistory = createCameraHistoryState(startX, startY);
