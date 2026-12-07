@@ -1,4 +1,4 @@
-import type { GameplaySongs, SongData } from './gameplay-songs.ts';
+import { MUS_FINAL_BOSS_ID, MUS_KNUCKLES_ID, type GameplaySongs, type SongData } from './gameplay-songs.ts';
 import { renderCollapse } from './collapse-render.ts';
 import type { EffectTrack } from './collapse.ts';
 import { invincibilityMusicCue, MUSIC_CUE_RESTORE_STAGE, MUSIC_CUE_START_INVINCIBILITY } from '../../src/core/player/invincibility-music.ts';
@@ -72,6 +72,8 @@ export class Aiz1BgmPlayer {
   private selectRestoredTheme = false;
   private encounterGain: GainNode | undefined;
   private readonly boss: SmpsSequencer | undefined;
+  private readonly finalBoss: SmpsSequencer | undefined;
+  private readonly knuckles: SmpsSequencer | undefined;
   private readonly invincibility: SmpsSequencer | undefined;
   private sequencer: SmpsSequencer;
   private readonly unsupportedSongs = new Set<SmpsSequencer>();
@@ -118,6 +120,8 @@ export class Aiz1BgmPlayer {
     this.sequencer = this.stage;
     this.drowning = createSong(songs?.drowning);
     this.boss = createSong(songs?.boss);
+    this.finalBoss = createSong(songs?.finalBoss);
+    this.knuckles = createSong(songs?.knuckles);
     this.invincibility = createSong(songs?.invincibility);
   }
 
@@ -146,7 +150,9 @@ export class Aiz1BgmPlayer {
       if (this.fadeFrames > 0 || !this.restorePending) return;
       this.restoreEncounterMusic();
     }
-    if (this.encounterMusic === CUE_MUS_GOT_THROUGH_ACT) return;
+    // Resultados, chefe final e tema do Knuckles seguram a vez até a música da fase voltar.
+    if (this.encounterMusic === CUE_MUS_GOT_THROUGH_ACT || this.encounterMusic === MUS_FINAL_BOSS_ID
+      || this.encounterMusic === MUS_KNUCKLES_ID) return;
     const restored = this.selectRestoredTheme;
     this.selectRestoredTheme = false;
     let next: SmpsSequencer | undefined;
@@ -341,17 +347,28 @@ export class Aiz1BgmPlayer {
       this.setEncounterGain(0);
       return;
     }
-    if (id !== CUE_MUS_MINIBOSS && id !== CUE_MUS_GOT_THROUGH_ACT) {
+    const song = this.encounterSong(id);
+    if (song === null) {
       this.playCartridgeEffect(id);
       return;
     }
-    const song = id === CUE_MUS_MINIBOSS ? this.boss : this.results;
     this.encounterMusic = id;
     this.restorePending = false;
     this.setEncounterGain(song ? 1 : 0);
     if (song) {
       this.sequencer = song;
       this.resetSong();
+    }
+  }
+
+  /** Música de encontro de `id`; `null` quando o id é efeito sonoro, `undefined` quando a ROM não a trouxe. */
+  private encounterSong(id: number): SmpsSequencer | undefined | null {
+    switch (id) {
+      case CUE_MUS_MINIBOSS: return this.boss;
+      case CUE_MUS_GOT_THROUGH_ACT: return this.results;
+      case MUS_FINAL_BOSS_ID: return this.finalBoss;
+      case MUS_KNUCKLES_ID: return this.knuckles;
+      default: return null;
     }
   }
 

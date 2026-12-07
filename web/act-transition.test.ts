@@ -94,3 +94,47 @@ test('Hydrocity has no act transition until the core owns its events', () => {
   assert.equal(core.currentAct, 0);
   assert.equal(calls, 0);
 });
+
+test('the act 2 boss results card waits for the boss hook and closes without a title card', () => {
+  const core = new CoreState();
+  core.apparentAct = 1;
+  let waiting = 0;
+  const calls: string[] = [];
+  const transition = new ActTransition(core, {
+    activateAiz2() { calls.push('activate'); },
+    finishAiz2Results() { calls.push('act 1 results'); },
+  }, {
+    resultsRequested: () => waiting !== 0,
+    finishResults() { calls.push('act 2 results'); waiting = 0; },
+  });
+  const load = () => () => {};
+  transition.step('aiz2', load);
+  assert.equal(transition.card, undefined);
+  waiting = 1;
+  transition.step('hcz1', load);
+  assert.equal(transition.card, undefined, 'only AIZ2 shows this card');
+  transition.step('aiz2', load);
+  assert.deepEqual([transition.card, transition.resultsAct], ['results', 2]);
+  transition.advance();
+  assert.deepEqual([transition.card, transition.resultsAct], [undefined, 1]);
+  assert.deepEqual(calls, ['act 2 results']);
+  // Sem ganchos do chefe, o Ato 2 nunca abre cartão de resultados.
+  const plain = new ActTransition(core);
+  plain.step('aiz2', load);
+  assert.equal(plain.card, undefined);
+});
+
+test('falling out of AIZ2 asks for HCZ1 only while the core holds zone 1, act 0', () => {
+  const core = new CoreState();
+  const transition = new ActTransition(core);
+  core.currentZone = 0;
+  core.currentAct = 1;
+  assert.equal(transition.zoneRequest('aiz2'), undefined);
+  core.currentZone = 1;
+  core.currentAct = 0;
+  assert.equal(transition.zoneRequest('aiz2'), 'hcz1');
+  assert.equal(transition.zoneRequest('hcz1'), undefined, 'HCZ1 already is the requested zone');
+  assert.equal(transition.zoneRequest('aiz1'), undefined);
+  core.currentAct = 1;
+  assert.equal(transition.zoneRequest('aiz2'), undefined);
+});

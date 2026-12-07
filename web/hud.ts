@@ -126,14 +126,16 @@ export function leaveGameLayout(): void {
   if (dom.muteButton !== null) dom.muteButton.textContent = SOUND_LABEL;
 }
 
-export function setActCard(card: 'results' | 'title' | undefined, advance?: () => void): void {
+export function setActCard(card: 'results' | 'title' | undefined, advance?: () => void, resultsAct: 1 | 2 = 1): void {
   const panel = document.querySelector<HTMLElement>('#act-card');
   const title = document.querySelector<HTMLElement>('#act-card-title');
   const button = document.querySelector<HTMLButtonElement>('#act-continue');
   if (!panel || !title || !button) return;
   panel.hidden = !card;
   button.onclick = card && advance ? advance : null;
-  if (card) title.textContent = card === 'results' ? 'Angel Island · Ato 1 concluído' : 'Angel Island · Ato 2';
+  if (card) {
+    title.textContent = card === 'results' ? `Angel Island · Ato ${resultsAct} concluído` : 'Angel Island · Ato 2';
+  }
 }
 
 export function setPauseLabel(paused: boolean): void {

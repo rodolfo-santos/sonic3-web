@@ -14,6 +14,7 @@ import {
 } from '../src/core/state/types.ts';
 import type { KnucklesLedgeFrame } from '../src/original/knuckles-sprites.ts';
 import { ActTransition, type Aiz2Events } from './act-transition.ts';
+import type { Aiz2BossHooks } from './aiz2-boss-view.ts';
 import { AudioBridge } from './audio-bridge.ts';
 import type { CharacterSelect } from './character-select.ts';
 import { dom, focusCanvas } from './dom.ts';
@@ -30,6 +31,7 @@ import {
   stepPathSwaps,
   stepRingsAndObjects,
   stepStageAnimation,
+  type StageId,
 } from './stage-loader.ts';
 import type { CanvasPresenter } from './video/canvas.ts';
 import { SuperSonicPaletteCycle } from './video/super-sonic-palette.ts';
@@ -45,6 +47,8 @@ export interface GameSessionDeps {
   readonly loop: GameLoop;
   readonly aiz2Events?: Aiz2Events;
   readonly hcz1Events?: Hcz1Events;
+  /** Ganchos do chefe de AIZ2; sem eles a AIZ2 segue como antes (a rotina core vem na frente 9A). */
+  readonly aiz2Boss?: Aiz2BossHooks;
 }
 
 /** Packs the four ROM climb-ledge records [frame, dx, dy, timer] for the core setter. */
@@ -95,7 +99,7 @@ export function startGame(deps: GameSessionDeps): void {
   if (session.knucklesAssets?.climbLedge.length === 4) {
     setKnucklesClimbLedgeFrames(coreState, packKnucklesClimbLedge(session.knucklesAssets.climbLedge));
   }
-  const transition = new ActTransition(coreState, deps.aiz2Events);
+  const transition = new ActTransition(coreState, deps.aiz2Events, deps.aiz2Boss);
   const prepareAiz2 = () => session.prepareStage('aiz2');
   let { x: startX, y: startY } = level?.startPosition ?? definition.fallbackStart;
   function initPlayer(): void {
@@ -192,8 +196,53 @@ export function startGame(deps: GameSessionDeps): void {
       session.bgm?.restoreEncounterMusic();
       if (dom.status) dom.status.textContent = definition.statusMessage;
     }
-    setActCard(transition.card, advanceCard);
+    setActCard(transition.card, advanceCard, transition.resultsAct);
     focusCanvas();
+  }
+
+  let zoneLoadFailed = false;
+  /**
+   * Troca de zona pedida pelo núcleo (AIZ2 para HCZ1): carrega a fase seguinte pelo carregador normal,
+   * mantendo anéis, vidas, placar e personagem (docs/specs/objects/aiz2-boss.md, seção 5).
+   * Se a leitura falhar, nada muda e o pedido não é repetido.
+   */
+  function enterNextZone(next: StageId): boolean {
+    if (zoneLoadFailed) return false;
+    let commit: () => void;
+    try {
+      commit = session.prepareStage(next);
+    } catch {
+      zoneLoadFailed = true;
+      if (dom.status) dom.status.textContent = 'Não foi possível ler a próxima fase da ROM.';
+      return false;
+    }
+    commit();
+    definition = session.stageDefinition;
+    level = session.stage.level;
+    ({ x: startX, y: startY } = level?.startPosition ?? definition.fallbackStart);
+    coreState.restartLevelFlag = 0;
+    initPlayer();
+    cameraHistory = createCameraHistoryState(startX, startY);
+    ({ runtime, selector, renderer, audio } = buildStageView());
+    initObjectsAndRings();
+    session.bgm?.start();
+    if (dom.status) dom.status.textContent = definition.statusMessage;
+    return true;
+  }
+
+  function renderFrame(): void {
+    frame.animTick = animTick;
+    frame.activeInputMask = loop.activeInputMask;
+    frame.camX = coreState.cameraXPos;
+    frame.camY = coreState.cameraYPos;
+    frame.playerPixelX = positionToPixel(coreState.playerXPos(0));
+    frame.playerPixelY = positionToPixel(coreState.playerYPos(0));
+    frame.facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
+    frame.aiz2Boss = definition.id === 'aiz2' ? deps.aiz2Boss?.view(coreState) : undefined;
+
+    renderer.renderStage(frame);
+    // Update real-time metrics and classic Sonic 3 HUD
+    updateHud(coreState, frame.playerPixelX, frame.playerPixelY, frame.camX, frame.camY);
   }
 
   let advanceHeld = false;
@@ -230,6 +279,13 @@ export function startGame(deps: GameSessionDeps): void {
     audio.afterObjects(runtime.stageObjects);
     if (definition.id === 'aiz1') applyHollowTreeReveal(runtime, level, camX, camY);
 
+    // A troca de zona também liga o reinício de fase; ela vem antes do renascimento no checkpoint.
+    const nextZone = transition.zoneRequest(definition.id);
+    if (nextZone !== undefined && enterNextZone(nextZone)) {
+      renderFrame();
+      return;
+    }
+
     if (coreState.restartLevelFlag !== 0 && coreState.lifeCount > 0) {
       renderer.effects.mouthBubbles.reset();
       session.bgm?.restart();
@@ -240,21 +296,12 @@ export function startGame(deps: GameSessionDeps): void {
     }
 
     stepStageAnimation(runtime, level, renderer.tiles, camX);
-    audio.afterFrame(coreState, runtime.ringManager, runtime.stageObjects, animTick, coreState.miniboss);
+    audio.afterFrame(coreState, runtime.ringManager, runtime.stageObjects, animTick, coreState.miniboss,
+      definition.id === 'aiz2' ? deps.aiz2Boss : undefined);
 
     syncStage();
-    if (transition.card === 'results') setActCard('results', advanceCard);
-    frame.animTick = animTick;
-    frame.activeInputMask = loop.activeInputMask;
-    frame.camX = coreState.cameraXPos;
-    frame.camY = coreState.cameraYPos;
-    frame.playerPixelX = positionToPixel(coreState.playerXPos(0));
-    frame.playerPixelY = positionToPixel(coreState.playerYPos(0));
-    frame.facingLeft = (coreState.playerStatus(0) & STATUS_FACING_LEFT) !== 0;
-
-    renderer.renderStage(frame);
-    // Update real-time metrics and classic Sonic 3 HUD
-    updateHud(coreState, frame.playerPixelX, frame.playerPixelY, frame.camX, frame.camY);
+    if (transition.card === 'results') setActCard('results', advanceCard, transition.resultsAct);
+    renderFrame();
   }
 
   loop.run(stepSimulation, () => { renderer.present(presenter); });

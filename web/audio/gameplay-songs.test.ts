@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { SmpsSequencer } from '../../src/audio/index.ts';
+import { assembleRom, CARTRIDGE_SIZE, COMBINED_SIZE } from '../../src/original/rom.ts';
 import { Aiz1BgmPlayer } from './bgm-player.ts';
+import { findSoundDriverData } from './collapse.ts';
 import { readGameplaySongs } from './gameplay-songs.ts';
 
 test('resolves both music IDs through the same anchored ROM directory, including streams before the header', () => {
@@ -69,4 +73,52 @@ test('resolves the Hydrocity theme by its music ID and a missing theme leaves th
   // Sem o ID 3 na tabela o leitor não inventa outro tema.
   new DataView(driver.buffer).setUint16(32 + 2 * 2, 0, true);
   assert.equal(readGameplaySongs(image, driver)?.hcz1, undefined);
+});
+
+test('resolves the final boss and Knuckles themes by their music IDs', () => {
+  const image = new Uint8Array(0x300000);
+  const driver = new Uint8Array(512);
+  driver.set([0x20, 0x13], 4);
+  function entry(id: number, address: number, tempo: number, note: number): void {
+    const bank = Math.floor(address / 0x8000);
+    new DataView(driver.buffer).setUint16(32 + 2 * (id - 1), 0x8000 | (address & 0x7fff), true);
+    image.set([0xd8, 0x17, 6, 3, 1, tempo], address);
+    let descriptor = address + 6;
+    for (let track = 0; track < 9; track++) {
+      image.set([0x40, 0x80], descriptor);
+      descriptor += track < 6 ? 4 : 6;
+    }
+    image.set([note, 2, 0xf2], bank * 0x8000 + 0x40);
+  }
+  entry(1, 0x2c8000, 0x1f, 0x82);
+  entry(0x19, 0x1a0100, 0x30, 0x99);
+  entry(0x1f, 0x1b0200, 0x31, 0x99);
+  const songs = readGameplaySongs(image, driver);
+  assert.ok(songs?.finalBoss && songs.knuckles);
+  for (const data of [songs.finalBoss, songs.knuckles]) {
+    const seq = new SmpsSequencer(data.bytes, data.base);
+    seq.stepFrame();
+    assert.equal(Math.round(seq.tracks[1]?.frequencyHz ?? 0), 65);
+  }
+  assert.equal(songs.boss, undefined);
+  // Sem o ID 0x1F na tabela, só o tema do Knuckles some.
+  new DataView(driver.buffer).setUint16(32 + 2 * (0x1f - 1), 0, true);
+  const partial = readGameplaySongs(image, driver);
+  assert.ok(partial?.finalBoss);
+  assert.equal(partial.knuckles, undefined);
+});
+
+function mountedRom(): Uint8Array {
+  const files = readdirSync('/rom').filter(name => /\.(bin|gen|md)$/i.test(name)).map(name => join('/rom', name));
+  const combined = files.find(path => statSync(path).size === COMBINED_SIZE);
+  return combined ? new Uint8Array(readFileSync(combined)) : assembleRom(files
+    .filter(path => statSync(path).size === CARTRIDGE_SIZE)
+    .map(path => new Uint8Array(readFileSync(path))));
+}
+
+test('mounted ROM resolves the AIZ2 final boss and Knuckles themes', { skip: !existsSync('/rom') }, () => {
+  const image = mountedRom();
+  const songs = readGameplaySongs(image, findSoundDriverData(image));
+  assert.ok(songs?.finalBoss !== undefined, 'final boss theme (0x19)');
+  assert.ok(songs.knuckles !== undefined, 'Knuckles theme (0x1F)');
 });

@@ -17,6 +17,8 @@ import {
 } from '../src/core/state/types.ts';
 import { HCZ1_MUSIC_ID } from '../src/original/hcz1-level.ts';
 import { AIZ2_MUSIC_ID, readGameplaySongs } from './audio/gameplay-songs.ts';
+import { AIZ2_BOSS_EFFECT_IDS, routeAiz2BossCues } from './aiz2-boss-audio.ts';
+import type { Aiz2BossHooks } from './aiz2-boss-view.ts';
 import {
   findSoundDriverData,
   readCollapseSound,
@@ -48,8 +50,9 @@ export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined
   if (music === undefined || image.byteLength < music.romOffset + music.bankSize) return undefined;
   const driver = findSoundDriverData(image);
   const effects = new Map<number, readonly EffectTrack[]>();
-  for (const id of [CUE_SFX_PROJECTILE, CUE_SFX_MISSILE_EXPLODE, CUE_SFX_FLAMETHROWER,
-    CUE_SFX_MISSILE_THROW, CUE_SFX_BOSS_HIT, CUE_SFX_EXPLODE, CUE_SFX_SIGNPOST]) {
+  const ids = new Set([CUE_SFX_PROJECTILE, CUE_SFX_MISSILE_EXPLODE, CUE_SFX_FLAMETHROWER,
+    CUE_SFX_MISSILE_THROW, CUE_SFX_BOSS_HIT, CUE_SFX_EXPLODE, CUE_SFX_SIGNPOST, ...AIZ2_BOSS_EFFECT_IDS]);
+  for (const id of ids) {
     const tracks = readSfxSoundById(image, driver, id);
     if (tracks) effects.set(id, tracks);
   }
@@ -72,6 +75,7 @@ export function createBgmPlayer(image: Uint8Array, music: StageMusic | undefined
 export class AudioBridge {
   private readonly getBgm: () => Aiz1BgmPlayer | undefined;
   private readonly shieldPlayer: AnimScriptPlayer | undefined;
+  private readonly bossCues: number[] = [];
 
   // Values captured before the frame steps, compared with the state after it.
   private wasInvincible = false;
@@ -153,9 +157,11 @@ export class AudioBridge {
     stageObjects: StageObjectsState,
     animTick: number,
     miniboss?: Aiz1MinibossState,
+    aiz2Boss?: Pick<Aiz2BossHooks, 'drainCues'>,
   ): void {
     const bgm = this.getBgm();
     if (miniboss) this.afterMiniboss(miniboss, bgm);
+    if (aiz2Boss) routeAiz2BossCues(aiz2Boss, coreState, bgm, this.bossCues);
     // Apply music cues after player and monitor updates, before the first note of this frame.
     bgm?.updateGameplayMusic(
       this.wasInvincible,

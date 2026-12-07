@@ -3,6 +3,9 @@
 // exposure, and the image is zeroed on release (chrome-web-platform skill, "ROM do usuário").
 import { extractAiz1MinibossArt, AIZ1_MINIBOSS_MIN_ROM_SIZE } from '../src/original/aiz1-miniboss-art.ts';
 import { readMinibossVisuals, type MinibossVisuals } from '../src/original/aiz1-miniboss-visuals.ts';
+import { readAiz2BossSprites } from '../src/original/aiz2-boss-sprites.ts';
+import { readAiz2BossTables } from '../src/original/aiz2-boss-tables.ts';
+import type { Aiz2BossVisuals } from './video/aiz2-boss-sprites.ts';
 import { extractKnucklesSpriteAssets, type KnucklesSpriteAssets } from '../src/original/knuckles-sprites.ts';
 import { RomError } from '../src/original/rom.ts';
 import {
@@ -82,6 +85,8 @@ export class RomSession implements PlayerAnimationSource {
   superPalettes: SuperSonicPalettes | undefined;
   overlayArt: OverlayArt | undefined;
   minibossVisuals: MinibossVisuals | undefined;
+  /** Arte, mapeamentos, roteiros e paletas do chefe de AIZ2 (frente 9B). */
+  aiz2BossVisuals: Aiz2BossVisuals | undefined;
   /** Invincibility star tiles (invincibility-stars.md). */
   invincibilityArt: Uint8Array | undefined;
   bgm: Aiz1BgmPlayer | undefined;
@@ -165,6 +170,7 @@ export class RomSession implements PlayerAnimationSource {
     if (dom.canvas) dom.canvas.tabIndex = -1;
     this.overlayArt = undefined;
     this.minibossVisuals = undefined;
+    this.aiz2BossVisuals = undefined;
     this.superPalettes = undefined;
     this.invincibilityArt = undefined;
 
@@ -255,6 +261,12 @@ export class RomSession implements PlayerAnimationSource {
       } catch {
         this.minibossVisuals = undefined;
       }
+    }
+    try {
+      this.aiz2BossVisuals = { sprites: readAiz2BossSprites(image), tables: readAiz2BossTables(image) };
+    } catch {
+      // ROM sem a metade Sonic 3 ou com tabela fora do formato: a AIZ2 segue sem a cena do chefe.
+      this.aiz2BossVisuals = undefined;
     }
   }
 
