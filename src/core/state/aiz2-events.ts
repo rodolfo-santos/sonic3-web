@@ -2,6 +2,7 @@
 import { add16, pixelToPosition, positionToPixel, sub16, sub32 } from '../fixed/index.ts';
 import { getCharacterProfile } from '../player/character-profile.ts';
 import { resetAiz1MinibossState } from './aiz1-miniboss-state.ts';
+import { resetAiz2BossState } from './aiz2-boss-state.ts';
 import type { CoreState } from './core-state.ts';
 import { CHARACTER_KNUCKLES } from './types.ts';
 
@@ -23,6 +24,7 @@ export function activateAiz2(core: CoreState, entry: 'direct' | 'fire'): void {
   core.currentAct = 1;
   core.apparentAct = entry === 'fire' ? 0 : 1;
   resetAiz1MinibossState(core.miniboss);
+  resetAiz2BossState(core.aiz2Boss);
   core.cameraMinXPos = AIZ2_CAMERA_BOUNDS.minX;
   core.cameraMaxXPos = AIZ2_CAMERA_BOUNDS.maxX;
   core.cameraMinYPos = AIZ2_CAMERA_BOUNDS.minY;

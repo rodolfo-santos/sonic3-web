@@ -10,6 +10,7 @@ import { AIZ2_CAMERA_BOUNDS, resetAiz2CameraBounds, restoreAiz2CheckpointWater, 
 import { restoreHcz1Checkpoint, stepHcz1Tunnels, stepHcz1Water } from '../state/hcz1-events.ts';
 import { updateController } from '../frame/input.ts';
 import { resetAiz1MinibossState } from '../state/aiz1-miniboss-state.ts';
+import { resetAiz2BossState } from '../state/aiz2-boss-state.ts';
 import type { CoreState } from '../state/core-state.ts';
 import {
   CHARACTER_SONIC,
@@ -157,7 +158,11 @@ export function respawnPlayerAtCheckpoint(
   slot = 0,
   cameraBounds?: CameraBounds,
 ): void {
-  if (slot === 0) resetAiz1MinibossState(state.miniboss);
+  if (slot === 0) {
+    resetAiz1MinibossState(state.miniboss);
+    // A queda para Hydrocity também liga o reinício de fase; o pedido fica até a casca consumi-lo.
+    if (state.aiz2Boss.transitionRequested === 0) resetAiz2BossState(state.aiz2Boss);
+  }
   const respawnX = state.savedXPos;
   const respawnY = state.savedYPos;
   state.setPlayerRoutine(slot, 2);

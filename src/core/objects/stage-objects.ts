@@ -22,6 +22,7 @@ import {
 } from './aiz1-badniks.ts';
 import { AIZ1_MINIBOSS_MODE_IDLE } from '../state/types.ts';
 import { armAiz1MinibossCutscene, stepAiz1Miniboss } from './aiz1-miniboss.ts';
+import { armAiz2EndBossEntry, stepAiz2Boss } from './aiz2-boss.ts';
 import { stepRock, stepRockFragments } from './breakable-rock.ts';
 import { stepSpikes, stepStageProjectiles } from './combat-touch.ts';
 import {
@@ -58,6 +59,7 @@ import {
   MAX_STAGE_BUBBLES,
   MAX_STAGE_PROJECTILES,
   OBJECT_ID_AIZ1_MINIBOSS_CUTSCENE,
+  OBJECT_ID_AIZ2_END_BOSS,
   OBJECT_ID_AUTO_SPIN,
   OBJECT_ID_AUTO_TUNNEL,
   OBJECT_ID_BLOOMINATOR,
@@ -436,9 +438,16 @@ const handleMinibossCutscene: StageObjectStepFn = (entry, _state, core, _camX, _
   core.miniboss.facingLeft = entry.hflip ? 0 : 1;
 };
 
+// Object $92 only arms the boss; the boss itself lives in core.aiz2Boss and steps after the list.
+const handleAiz2EndBoss: StageObjectStepFn = (entry, _state, core, _camX, _camY, _frame, slot) => {
+  if (slot !== 0) return;
+  armAiz2EndBossEntry(core, entry.spawnX, entry.spawnY);
+};
+
 const STAGE_OBJECT_HANDLERS: Readonly<Record<number, StageObjectStepFn>> = Object.freeze({
   [OBJECT_ID_SPRING]: handleSpring,
   [OBJECT_ID_AIZ1_MINIBOSS_CUTSCENE]: handleMinibossCutscene,
+  [OBJECT_ID_AIZ2_END_BOSS]: handleAiz2EndBoss,
   [OBJECT_ID_MONITOR]: handleMonitor,
   [OBJECT_ID_ROCK]: handleRock,
   [OBJECT_ID_SPIKES]: handleSpikes,
@@ -523,6 +532,7 @@ export function stepStageObjects(
   if (slot === 0) {
     const boss = coreState.miniboss;
     stepAiz1Miniboss(boss, coreState, ringManager, terrain, boss);
+    stepAiz2Boss(coreState, ringManager, terrain);
   }
 }
 
@@ -534,6 +544,7 @@ export {
   MAX_STAGE_PROJECTILES,
   OBJECT_ID_AIZ1_TREE,
   OBJECT_ID_AIZ1_MINIBOSS_CUTSCENE,
+  OBJECT_ID_AIZ2_END_BOSS,
   OBJECT_ID_AUTO_SPIN,
   OBJECT_ID_AUTO_TUNNEL,
   OBJECT_ID_BLOOMINATOR,

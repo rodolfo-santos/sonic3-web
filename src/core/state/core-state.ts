@@ -2,6 +2,16 @@
 // Zero object allocations in the per-frame loop (ADR-0016).
 // Serialized little-endian (ADR-0019 rule 4).
 import { AIZ2_STATE_SIZE, Aiz2State } from './aiz2-state.ts';
+import {
+  AIZ2_BOSS_SNAPSHOT_SIZE,
+  AIZ2_BOSS_STATE_VERSION,
+  createAiz2BossState,
+  hashAiz2BossState,
+  isAiz2BossActive,
+  resetAiz2BossState,
+  restoreAiz2BossState,
+} from './aiz2-boss-state.ts';
+import { createAiz2BossTables } from './aiz2-boss-tables.ts';
 import { HCZ1_STATE_SIZE, HCZ1_STATE_VERSION, HCZ1_TUNNEL_REGION_MAX, Hcz1State } from './hcz1-state.ts';
 import { AIZ1_MINIBOSS_MODE_IDLE } from './types.ts';
 import {
@@ -139,13 +149,66 @@ export class CoreState {
   private readonly replayHeader = new DataView(this.replayBytes.buffer, TOTAL_STATE_SIZE, 4);
   private readonly replayBoss = new DataView(this.replayBytes.buffer, TOTAL_STATE_SIZE + 4);
 
+  // Trecho final da AIZ2 (docs/specs/objects/aiz2-boss.md). Ocioso, o snapshot mantém um dos seis
+  // layouts legados; ativo, o bloco versionado do chefe vem logo depois do layout legado do quadro.
+  readonly aiz2Boss = createAiz2BossState();
+  /** Tabelas lidas da ROM do usuário pela casca; o reset do núcleo não as apaga. */
+  readonly aiz2BossTables = createAiz2BossTables();
+  private readonly legacyLengths = Int32Array.of(
+    TOTAL_STATE_SIZE,
+    this.aiz2Snapshot.length,
+    this.stageBytes.length,
+    this.replayBytes.length,
+    this.encounterAiz2Bytes.length,
+    this.encounterBytes.length,
+  );
+  private readonly bossBytes = new Uint8Array(this.encounterBytes.length + AIZ2_BOSS_SNAPSHOT_SIZE);
+  private readonly bossView = new DataView(this.bossBytes.buffer);
+  private readonly bossSnapshots: readonly Uint8Array[] = Array.from(
+    this.legacyLengths,
+    (length) => this.bossBytes.subarray(0, length + AIZ2_BOSS_SNAPSHOT_SIZE),
+  );
+
   reset(): void {
     resetAiz1MinibossState(this.miniboss);
+    resetAiz2BossState(this.aiz2Boss);
     this.bytes.fill(0);
     this.eventBytes.fill(0);
   }
 
   snapshot(): Uint8Array {
+    const legacy = this.legacySnapshot();
+    if (!isAiz2BossActive(this.aiz2Boss)) return legacy;
+    const index = this.legacyIndex(legacy.length);
+    this.bossBytes.set(legacy);
+    hashAiz2BossState(this.aiz2Boss, this.bossView, legacy.length);
+    return this.bossSnapshots[index] ?? this.bossBytes;
+  }
+
+  /** Restaura também snapshots legados, capturados antes do encontro ou sem o chefe da AIZ2. */
+  restore(snapshot: Uint8Array): void {
+    const legacyLength = snapshot.length - AIZ2_BOSS_SNAPSHOT_SIZE;
+    if (legacyLength > 0 && this.legacyIndex(legacyLength) >= 0) {
+      if (snapshot[legacyLength] !== AIZ2_BOSS_STATE_VERSION) {
+        throw new RangeError('Unsupported aiz2 boss block version');
+      }
+      this.restoreLegacy(snapshot.subarray(0, legacyLength));
+      this.bossBytes.set(snapshot);
+      restoreAiz2BossState(this.aiz2Boss, this.bossView, legacyLength);
+      return;
+    }
+    this.restoreLegacy(snapshot);
+    resetAiz2BossState(this.aiz2Boss);
+  }
+
+  private legacyIndex(length: number): number {
+    for (let i = 0; i < this.legacyLengths.length; i++) {
+      if (this.legacyLengths[i] === length) return i;
+    }
+    return -1;
+  }
+
+  private legacySnapshot(): Uint8Array {
     const inAiz2 = this.aiz2.waterTarget !== 0;
     const inHcz1 = this.hcz1.version !== 0;
     if (this.miniboss.mode === AIZ1_MINIBOSS_MODE_IDLE) {
@@ -160,8 +223,7 @@ export class CoreState {
     return inHcz1 ? this.encounterBytes : this.encounterAiz2Bytes;
   }
 
-  /** Restaura também snapshots legados, capturados antes do encontro. */
-  restore(snapshot: Uint8Array): void {
+  private restoreLegacy(snapshot: Uint8Array): void {
     const length = snapshot.length;
     const stage = length === TOTAL_STATE_SIZE || length === this.aiz2Snapshot.length ||
       length === this.stageBytes.length;

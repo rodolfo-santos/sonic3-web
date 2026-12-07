@@ -8,6 +8,7 @@ import {
   sub16,
   sub32,
 } from '../fixed/index.ts';
+import { resetAiz2BossState } from './aiz2-boss-state.ts';
 import { HCZ1_STATE_VERSION, HCZ1_TUNNEL_AXIS_X } from './hcz1-state.ts';
 import type { CoreState } from './core-state.ts';
 import { CHARACTER_TAILS, CTRL_DOWN, CTRL_LEFT, CTRL_RIGHT, CTRL_UP, STATUS_IN_AIR } from './types.ts';
@@ -74,6 +75,7 @@ export function activateHcz1(core: CoreState): void {
   core.currentAct = 0;
   core.apparentAct = 0;
   core.miniboss.bossFlag = 0;
+  resetAiz2BossState(core.aiz2Boss);
   core.waterLevel = HCZ1_INITIAL_WATER;
   resetHcz1Scalars(core);
   resetHcz1CameraBounds(core);
