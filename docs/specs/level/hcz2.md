@@ -65,9 +65,9 @@ No começo do ato, uma parede pintada no plano de fundo persegue o jogador para 
 1. Com o jogador 1 morto (rotina 6 ou mais), a parede para, mas o fundo continua alinhado. `sonic3k.asm:106176-106177@73de97c`.
 2. Parada em zero, a parede espera o X do jogador 1 chegar a 1.664 px. Nesse quadro liga o tremor contínuo e começa a andar. `sonic3k.asm:106196-106199@73de97c`.
 3. Cada quadro tira do deslocamento 0,875 px, ou 1,25 px se o jogador 1 já passou de X 2.696 px. Quando o contador de quadros da fase menos 1 é múltiplo de 16, toca `sfx_Rumble2`. `sonic3k.asm:106178-106181@73de97c`, `sonic3k.asm:106201-106208@73de97c`.
-4. Quando a parte inteira chega a −1.536 px, a parede para. Se o tremor ainda for contínuo, ele vira um tremor temporizado de 14 quadros e toca `sfx_Crash`, uma única vez. `sonic3k.asm:106184-106193@73de97c`.
-5. Em todo quadro, o fundo fica 1.280 px acima da câmera em Y. Em X, fica 512 px à esquerda da câmera mais a parte inteira do deslocamento. `sonic3k.asm:106210-106218@73de97c`.
-6. O objeto sólido da parede só existe no estado 4 do fundo. Ele é invisível, fica em X = 1.470 − parte inteira do deslocamento e Y = 1.792, com semilargura de 75 px e semialtura de 256 px para pisar e para bater por baixo. Sólido por todos os lados. `sonic3k.asm:106272-106289@73de97c`.
+4. Quando a palavra alta de 16 bits com sinal (`>> 16`, piso em complemento de 2) do deslocamento chega a −1.536 px (ou menos), a parede para; a checagem de parada em zero também lê essa palavra alta. Se o tremor ainda for contínuo, ele vira um tremor temporizado de 14 quadros e toca `sfx_Crash`, uma única vez. `sonic3k.asm:106184-106193@73de97c`.
+5. Em todo quadro, o fundo fica 1.280 px acima da câmera em Y. Em X, fica 512 px à esquerda da câmera mais a palavra alta de 16 bits com sinal (`>> 16`) do deslocamento. `sonic3k.asm:106210-106218@73de97c`.
+6. O objeto sólido da parede só existe no estado 4 do fundo. Ele é invisível, fica em X = 1.470 − palavra alta de 16 bits com sinal (`>> 16`) do deslocamento e Y = 1.792, com semilargura de 75 px e semialtura de 256 px para pisar e para bater por baixo. Sólido por todos os lados. `sonic3k.asm:106272-106289@73de97c`.
 7. Nesse estado, a colisão com o plano de fundo só vale com o jogador 1 em X de 1.008 a 3.087 px e Y de 1.536 a 2.111 px. `sonic3k.asm:106101-106113@73de97c`.
 8. Quando a câmera chega a X 3.072 px, o redimensionamento marca `Events_fg_5` uma vez. O fundo então limpa o sinal, desliga o tremor contínuo e a colisão de fundo e redesenha o plano de baixo para cima, a partir da linha 1.024. Depois segue no modo normal. `sonic3k.asm:39346-39366@73de97c`, `sonic3k.asm:106119-106155@73de97c`.
 
@@ -140,7 +140,7 @@ O padrão de ataque do chefe fica para uma especificação própria. Aqui ficam 
 | Sonic, câmera X 15.872 e depois 15.873. | O alvo passa de 1.792 para 2.016 e a média sobe 1 px por quadro em direção a ele. | `sonic3k.asm:8830-8845@73de97c` |
 | Knuckles, câmera X 16.641. | Média e alvo valem 864 no mesmo quadro. | `sonic3k.asm:8758-8771@73de97c`, `sonic3k.asm:8830-8845@73de97c` |
 | Parede parada, jogador 1 em X 1.663 e depois 1.664. | Nada no primeiro quadro. No segundo, tremor contínuo e deslocamento −0,875 px, isto é, `$FFFF2000` em 16.16. | `sonic3k.asm:106178-106202@73de97c` |
-| Deslocamento −100 px, jogador 1 em X 2.700. | Próximo deslocamento −101,25 px. A parede fica em X = 1.571 no quadro seguinte. | `sonic3k.asm:106179-106202@73de97c`, `sonic3k.asm:106279-106282@73de97c` |
+| Deslocamento −100 px (`$FF9C0000`), jogador 1 em X 2.700. | Próximo deslocamento −101,25 px (`$FF9AC000`, palavra alta de 16 bits com sinal `$FF9A` = −102 por `>> 16`). A parede fica em X = 1.470 − (−102) = 1.572 no quadro seguinte. | `sonic3k.asm:106179-106202@73de97c`, `sonic3k.asm:106279-106282@73de97c` |
 | Câmera (3.000, 2.000) sem tremor, deslocamento −40 px. | Fundo em X = 2.448 e Y = 720. | `sonic3k.asm:106210-106218@73de97c` |
 | Modo normal, câmera Y 2.000, tremor +3. | Y do fundo = (1.997 >> 2) + 3 = 502. | `sonic3k.asm:106226-106231@73de97c` |
 | Gêiser em Y 1.000, jogador parado em Y 900. | Após 1 quadro o gêiser está em 994. A captura ocorre no 1º quadro em que 900 > Y do gêiser − 96, isto é, Y do gêiser ≤ 995. | `sonic3k.asm:141680-141690@73de97c` |
