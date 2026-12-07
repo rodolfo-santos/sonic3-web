@@ -88,6 +88,7 @@ export {
   MAX_STAGE_BUBBLES,
   MAX_STAGE_PROJECTILES,
   OBJECT_ID_AIZ1_MINIBOSS_CUTSCENE,
+  OBJECT_ID_AIZ2_END_BOSS,
   OBJECT_ID_AIZ1_TREE,
   OBJECT_ID_AUTO_SPIN,
   OBJECT_ID_AUTO_TUNNEL,
@@ -141,3 +142,4 @@ export {
   type RideVineTables,
 } from './ride-vine.ts';
 export * from './aiz1-miniboss.ts';
+export { AIZ2_SHIP_CAMERA_PHASE, armAiz2EndBossEntry, stepAiz2Boss } from './aiz2-boss.ts';

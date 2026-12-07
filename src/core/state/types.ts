@@ -95,3 +95,12 @@ export const CUE_SFX_MISSILE_THROW = 0x51;
 export const CUE_SFX_BOSS_HIT = 0x6e;
 export const CUE_SFX_EXPLODE = 0xb4;
 export const CUE_SFX_SIGNPOST = 0xb8;
+
+// AIZ2 end boss, bomber ship and Knuckles cutscene (docs/specs/objects/aiz2-boss.md).
+// The bomb launch ($51), explosion ($4E), projectile ($4D), boss hit ($6E) and fade ($E1)
+// reuse the constants above.
+export const CUE_MUS_FINAL_BOSS = 0x19;
+export const CUE_MUS_KNUCKLES = 0x1f;
+export const CUE_SFX_SPLASH = 0x4b;
+export const CUE_SFX_BOMBER_SHIP = 0xbd;
+export const CUE_SFX_SIREN = 0xbe;

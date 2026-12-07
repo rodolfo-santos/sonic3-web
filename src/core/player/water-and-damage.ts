@@ -298,7 +298,7 @@ export function stepPlayerTimers(state: CoreState, slot = 0): void {
 }
 
 export function stepLevelClock(state: CoreState, slot: number): void {
-  if (state.miniboss.hudTimerStopped !== 0 || state.playerRoutine(slot) >= 6 || state.gamePaused !== 0 || state.timeOverFlag !== 0) {
+  if (state.miniboss.hudTimerStopped !== 0 || state.aiz2Boss.hudTimerStopped !== 0 || state.playerRoutine(slot) >= 6 || state.gamePaused !== 0 || state.timeOverFlag !== 0) {
     return;
   }
   const nextFrame = add16(state.timerFrame, 1);
