@@ -14,6 +14,7 @@ import {
 } from '../src/core/state/types.ts';
 import type { KnucklesLedgeFrame } from '../src/original/knuckles-sprites.ts';
 import { ActTransition, type Aiz2Events } from './act-transition.ts';
+import { loadAiz2BossTablesFromVisuals } from './aiz2-boss-bridge.ts';
 import type { Aiz2BossHooks } from './aiz2-boss-view.ts';
 import { AudioBridge } from './audio-bridge.ts';
 import type { CharacterSelect } from './character-select.ts';
@@ -96,6 +97,9 @@ export function startGame(deps: GameSessionDeps): void {
   focusCanvas();
 
   const coreState = new CoreState();
+  if (session.aiz2BossVisuals !== undefined) {
+    loadAiz2BossTablesFromVisuals(coreState.aiz2BossTables, session.aiz2BossVisuals);
+  }
   if (session.knucklesAssets?.climbLedge.length === 4) {
     setKnucklesClimbLedgeFrames(coreState, packKnucklesClimbLedge(session.knucklesAssets.climbLedge));
   }
@@ -221,6 +225,14 @@ export function startGame(deps: GameSessionDeps): void {
     level = session.stage.level;
     ({ x: startX, y: startY } = level?.startPosition ?? definition.fallbackStart);
     coreState.restartLevelFlag = 0;
+    coreState.ctrl1Locked = 0;
+    coreState.ctrl1HeldLogical = 0;
+    coreState.ctrl1PressedLogical = 0;
+    coreState.setPlayerObjectControl(0, 0);
+    coreState.setPlayerStatus(0, 0);
+    coreState.setPlayerXVel(0, 0);
+    coreState.setPlayerYVel(0, 0);
+    coreState.setPlayerGroundVel(0, 0);
     initPlayer();
     cameraHistory = createCameraHistoryState(startX, startY);
     ({ runtime, selector, renderer, audio } = buildStageView());

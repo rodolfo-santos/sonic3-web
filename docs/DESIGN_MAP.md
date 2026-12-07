@@ -30,8 +30,8 @@
 
 | Ordem | Zona | Ato 1 | Minichefe (Ato 1) | Ato 2 | Chefe (Ato 2) | Observações / Specs |
 |---:|---|---|---|---|---|---|
-| 1 | **Angel Island Zone (AIZ)** | `VISTO` | `VISTO` (`aiz1-miniboss.ts` + render + áudio) | `VISTO` (`aiz2.md`, `aiz2-level.ts`, `AIZ2_STAGE`) | `SPEC` (`aiz2-boss.md`) | AIZ1 + Fire Breath + **AIZ2 jogável** integrados (`ca64a57`); spec clean-room do Chefe de AIZ2 aprovada em `docs/specs/objects/aiz2-boss.md` (`d60a155`) — Onda 9 implementa rotina, render, áudio e transição AIZ2→HCZ1 |
-| 2 | **Hydrocity Zone (HCZ)** | `VISTO` | `PENDENTE` | `PENDENTE` | `PENDENTE` | **HCZ1 jogável** integrada na Onda 8 (`docs/specs/level/hcz1.md`, `hcz1-events.ts`, `hcz1-level.ts`, `HCZ1_STAGE`, música `0x03`, seletor de fase); falta minichefe `0x99` e `HCZ2` (specs na Onda 9C) |
+| 1 | **Angel Island Zone (AIZ)** | `VISTO` | `VISTO` (`aiz1-miniboss.ts` + render + áudio) | `VISTO` (`aiz2.md`, `aiz2-level.ts`, `AIZ2_STAGE`) | `VISTO` (`aiz2-boss.ts` + `aiz2-boss-sprites.ts` + `aiz2-boss-bridge.ts`) | AIZ1 + Fire Breath + AIZ2 + **Chefe de AIZ2 + transição AIZ2→HCZ1 integrados** (Onda 9) |
+| 2 | **Hydrocity Zone (HCZ)** | `VISTO` | `SPEC` (`hcz1-miniboss.md`) | `SPEC` (`hcz2.md`) | `PENDENTE` | **HCZ1 jogável** integrada na Onda 8 (`docs/specs/level/hcz1.md`, `hcz1-events.ts`, `hcz1-level.ts`, `HCZ1_STAGE`, música `0x03`); specs clean-room de `hcz1-miniboss.md` (`0x99`) e `hcz2.md` prontas (Onda 9C → implementação Onda 10) |
 | 3 | **Marble Garden Zone (MGZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Inclui lutas aéreas / interação de Tails em S3&K |
 | 4 | **Carnival Night Zone (CNZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Barris, molas especiais, eletricidade |
 | 5 | **IceCap Zone (ICZ)** | `PENDENTE` | `PENDENTE` | `PENDENTE` | `PENDENTE` | Abertura em snowboard + blocos de gelo |

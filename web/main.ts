@@ -3,6 +3,7 @@
 import { activateAiz2, finishAiz2Results } from '../src/core/state/aiz2-events.ts';
 import { activateHcz1 } from '../src/core/state/hcz1-events.ts';
 import { createSyntheticScene } from '../src/render/synthetic-scene.ts';
+import { createAiz2BossHooks } from './aiz2-boss-bridge.ts';
 import { CharacterSelect } from './character-select.ts';
 import { dom } from './dom.ts';
 import { GameLoop } from './game-loop.ts';
@@ -68,5 +69,6 @@ dom.startButton?.addEventListener('click', () => {
     loop,
     aiz2Events: { activateAiz2, finishAiz2Results },
     hcz1Events: { activateHcz1 },
+    aiz2Boss: createAiz2BossHooks(),
   });
 });
