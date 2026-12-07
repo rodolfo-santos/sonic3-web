@@ -488,3 +488,33 @@ test('cartridge encounter songs and SFX reach separate Web Audio buses across a 
     restore();
   }
 });
+
+test('the final boss and Knuckles themes hold over invincibility and drowning until the stage music returns', () => {
+  const events: Array<[string, number]> = [];
+  const restore = installFakeAudioContext([], events);
+  try {
+    const player = new Aiz1BgmPlayer(testSong(0x81), {
+      finalBoss: { bytes: testSong(0x92), base: 0x8000 },
+      knuckles: { bytes: testSong(0x99), base: 0x8000 },
+      invincibility: { bytes: testSong(0x8d, 0xa000), base: 0xa000 },
+    });
+    const step = (invincible = false, digit = -1) => {
+      events.length = 0;
+      player.updateGameplayMusic(false, invincible, 30, digit);
+      player.stepFrame();
+      return events.filter(([kind]) => kind === 'pitch.set').map(([, hz]) => Math.round(hz));
+    };
+    player.start();
+    assert.deepEqual(step(), [65]);
+    player.playMinibossCue(0x19);
+    assert.deepEqual(step(true), [175]);
+    assert.deepEqual(step(false, 3), [185]);
+    player.playMinibossCue(0x1f);
+    assert.deepEqual(step(true), [262]);
+    player.restoreEncounterMusic();
+    assert.ok(Array.from({ length: 4 }, () => step()).flat().includes(65));
+    player.stop();
+  } finally {
+    restore();
+  }
+});

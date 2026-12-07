@@ -12,11 +12,17 @@ export interface SongData {
 
 // ID do tema do segundo ato na tabela de músicas da ROM.
 export const AIZ2_MUSIC_ID = 0x02;
+/** Música do chefe final de AIZ2 (docs/specs/objects/aiz2-boss.md, "Armamento da luta"). */
+export const MUS_FINAL_BOSS_ID = 0x19;
+/** Música do Knuckles na cutscene (docs/specs/objects/aiz2-boss.md, "Knuckles da cutscene"). */
+export const MUS_KNUCKLES_ID = 0x1f;
 
 export interface GameplaySongs {
   readonly aiz2?: SongData;
   readonly hcz1?: SongData;
   readonly boss?: SongData;
+  readonly finalBoss?: SongData;
+  readonly knuckles?: SongData;
   readonly results?: SongData;
   readonly drowning?: SongData;
   readonly invincibility?: SongData;
@@ -84,11 +90,15 @@ export function readGameplaySongs(image: Uint8Array, driver: Uint8Array | undefi
   const drown = uniqueSongAddress(image, word(driver, first + 2 * (DROWNING_ID - 1)), false);
   const boss = uniqueSongAddress(image, word(driver, first + 2 * (CUE_MUS_MINIBOSS - 1)), false);
   const results = uniqueSongAddress(image, word(driver, first + 2 * (CUE_MUS_GOT_THROUGH_ACT - 1)), false);
-  if ([aiz2, hcz1, inv, drown, boss, results].every(address => address === undefined)) return undefined;
+  const finalBoss = uniqueSongAddress(image, word(driver, first + 2 * (MUS_FINAL_BOSS_ID - 1)), false);
+  const knuckles = uniqueSongAddress(image, word(driver, first + 2 * (MUS_KNUCKLES_ID - 1)), false);
+  if ([aiz2, hcz1, inv, drown, boss, results, finalBoss, knuckles].every(address => address === undefined)) return undefined;
   return {
     ...(aiz2 === undefined ? {} : { aiz2: song(image, aiz2) }),
     ...(hcz1 === undefined ? {} : { hcz1: song(image, hcz1) }),
     ...(boss === undefined ? {} : { boss: song(image, boss) }),
+    ...(finalBoss === undefined ? {} : { finalBoss: song(image, finalBoss) }),
+    ...(knuckles === undefined ? {} : { knuckles: song(image, knuckles) }),
     ...(results === undefined ? {} : { results: song(image, results) }),
     ...(inv === undefined ? {} : { invincibility: song(image, inv) }),
     ...(drown === undefined || drown === inv ? {} : { drowning: song(image, drown) }),

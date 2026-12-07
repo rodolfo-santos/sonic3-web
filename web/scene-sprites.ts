@@ -4,6 +4,8 @@
 // dust, shield, stars, Rhinobot DPLC) are copied into the shared VRAM-sized tile buffer.
 import type { Aiz1MinibossState } from '../src/core/objects/aiz1-miniboss.ts';
 import { MinibossSprites } from './video/miniboss-sprites.ts';
+import type { Aiz2BossSprites } from './video/aiz2-boss-sprites.ts';
+import type { Aiz2BossView } from './aiz2-boss-view.ts';
 import type { SpriteDefinition } from '../src/core/frame/scene.ts';
 import {
   OBJECT_ID_AIZ1_TREE,
@@ -37,6 +39,8 @@ import { appendProjectileSprites, appendRingSprites, appendRockFragments } from 
 /** Per-frame values shared by the sprite assembly and the overlay effects. */
 export interface StageFrameInput {
   miniboss?: Readonly<Aiz1MinibossState>;
+  /** Visão do chefe de AIZ2 neste quadro, quando os ganchos da rotina core estão ligados. */
+  aiz2Boss?: Aiz2BossView | undefined;
   animTick: number;
   activeInputMask: number;
   camX: number;
@@ -48,6 +52,7 @@ export interface StageFrameInput {
 
 export class SpriteAssembler {
   readonly miniboss: MinibossSprites | undefined;
+  readonly aiz2Boss: Aiz2BossSprites | undefined;
   readonly dustPlayer: AnimScriptPlayer | undefined;
   readonly shieldPlayer: AnimScriptPlayer | undefined;
   private readonly coreState: CoreState;
@@ -76,7 +81,9 @@ export class SpriteAssembler {
     assets: RomSession,
     combinedTiles: Uint8Array,
     selector: PlayerFrameSelector,
+    aiz2Boss?: Aiz2BossSprites,
   ) {
+    this.aiz2Boss = aiz2Boss;
     this.coreState = coreState;
     this.stageObjects = stageObjects;
     this.ringManager = ringManager;
@@ -246,6 +253,7 @@ export class SpriteAssembler {
     }
 
     this.miniboss?.append(sprites, frame, frame.miniboss);
+    this.aiz2Boss?.append(sprites, frame.aiz2Boss, camX, camY);
     if (objectAssets !== undefined) {
       const ctx = this.objectContext;
       ctx.animTick = animTick;

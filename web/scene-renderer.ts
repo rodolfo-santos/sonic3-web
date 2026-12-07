@@ -16,6 +16,7 @@ import type { StageDefinition, StageRuntime } from './stage-loader.ts';
 import type { CanvasPresenter } from './video/canvas.ts';
 import type { SuperSonicPaletteCycle } from './video/super-sonic-palette.ts';
 import { minibossTileCount } from './video/miniboss-sprites.ts';
+import { Aiz2BossSprites, aiz2BossTileCount } from './video/aiz2-boss-sprites.ts';
 import type { GhostArt } from './video/ghost.ts';
 import {
   WATER_NO_SPLIT,
@@ -71,8 +72,11 @@ export class SceneRenderer {
     this.options = options;
     const { level, session, art } = options;
     this.levelTiles = level !== undefined ? level.tiles : new Uint8Array(64 * 64);
-    const extraTiles = session.minibossVisuals ? minibossTileCount(session.minibossVisuals) : 0;
-    this.combinedTiles = new Uint8Array((VRAM_TOTAL_TILES + extraTiles) * 64);
+    const minibossTiles = session.minibossVisuals ? minibossTileCount(session.minibossVisuals) : 0;
+    // A arte do chefe de AIZ2 só entra no buffer da cena da AIZ2, depois da arte do Fire Breath.
+    const bossVisuals = options.definition.id === 'aiz2' && level !== undefined ? session.aiz2BossVisuals : undefined;
+    const bossTiles = bossVisuals ? aiz2BossTileCount(bossVisuals) : 0;
+    this.combinedTiles = new Uint8Array((VRAM_TOTAL_TILES + minibossTiles + bossTiles) * 64);
     const objectAssets = session.stage.objectAssets;
     if (objectAssets !== undefined) {
       this.combinedTiles.set(objectAssets.vramTiles, 0);
@@ -101,6 +105,7 @@ export class SceneRenderer {
         session,
         this.combinedTiles,
         options.selector,
+        bossVisuals && new Aiz2BossSprites(bossVisuals, this.combinedTiles, VRAM_TOTAL_TILES + minibossTiles),
       )
       : undefined;
   }
@@ -122,9 +127,20 @@ export class SceneRenderer {
     if (level === undefined || this.sprites === undefined) return;
     const { camX, camY, animTick } = frame;
 
-    // Update Foreground (Plane A) and Background (Plane B)
-    level.populatePlaneWindow(this.planeA, camX, camY, 'fg');
-    definition.scrollBackground?.(level, this.planeB, camX, camY, animTick);
+    // Update Foreground (Plane A) and Background (Plane B). Durante o bombardeio da AIZ2 o plano B é a
+    // nave: o layout do primeiro plano visto pela segunda câmera, com o banco secundário trocado.
+    const boss = frame.aiz2Boss;
+    const drawPlanes = () => {
+      level.populatePlaneWindow(this.planeA, camX, camY, 'fg');
+      if (boss?.ship !== undefined && this.sprites?.aiz2Boss !== undefined) {
+        level.populatePlaneWindow(this.planeB, boss.ship.cameraX, boss.ship.cameraY, 'fg');
+      } else {
+        definition.scrollBackground?.(level, this.planeB, camX, camY, animTick);
+      }
+    };
+    const bossSprites = this.sprites.aiz2Boss;
+    if (bossSprites !== undefined) bossSprites.withShipBank(level.blockWords, this.combinedTiles, boss, drawPlanes);
+    else drawPlanes();
 
     // Assemble scene sprites in strict hardware priority order (max 80 pieces).
     const sprites = this.sprites.assemble(frame);
@@ -264,6 +280,8 @@ export class SceneRenderer {
     sonicPaletteCycle?.apply(surfacePalette, waterMerged);
     this.sprites?.miniboss?.applyPalette(surfacePalette, miniboss);
     this.sprites?.miniboss?.applyPalette(waterMerged, miniboss);
+    this.sprites?.aiz2Boss?.applyPalette(surfacePalette, frame.aiz2Boss);
+    this.sprites?.aiz2Boss?.applyPalette(waterMerged, frame.aiz2Boss);
 
     return {
       tiles: this.combinedTiles,
